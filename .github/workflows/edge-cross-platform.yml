@@ -27,7 +27,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: darwin-arm64, os: macos-14, bin: target/release/mlog, py: python3 }
+          # №1030 (issue #2133): the macos-14 image was removed from
+          # GitHub Actions on 2026-11-02 — the darwin-arm64 slot had no
+          # reachable runner (run 46214793452: twice cancelled instantly,
+          # the check-run annotation «The configuration
+          # 'macos-14-arm64-us-default' is not supported»). The slot
+          # moves to macos-15 (arm64 native); macos-13 (darwin-x86_64)
+          # stays — the image is alive, the 29.11 queue starvation is an
+          # operational fact, not a removal.
+          - { name: darwin-arm64, os: macos-15, bin: target/release/mlog, py: python3 }
           - { name: darwin-x86_64, os: macos-13, bin: target/release/mlog, py: python3 }
           - { name: windows-x86_64, os: windows-latest, bin: target/release/mlog.exe, py: python }
           - { name: linux-arm64, os: ubuntu-24.04-arm, bin: target/release/mlog, py: python3 }

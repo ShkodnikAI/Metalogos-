@@ -54,6 +54,8 @@ with both waivers printed by name.
 
 | What | Where |
 |---|---|
-| The dispatch-run link (the gate against `v0.40.1`) | _the owner fills this in after the dispatch run_ |
-| The verdict text (the summary line + the waivers) | _the owner fills this in after the dispatch run_ |
-| The release URL | _the owner fills this in after the publish_ |
+| The dispatch-run link (the gate against `v0.40.1`) | https://github.com/ShkodnikAI/Metalogos-/actions/runs/44987484185 (success, workflow_dispatch, 2026-11-22) |
+| The verdict text (the summary line + the waivers) | verified exactly the tag commit `245fe996` — required 26, waived 2 (Red-team gate, rust-doc-tests — both printed by name), present 24, missing 0 — OK |
+| The release URL | https://github.com/ShkodnikAI/Metalogos-/releases/tag/v0.40.1 (published 2026-11-22) |
+
+(The three placeholders above were filled by №1029 — the post-release sync of 0.40.2 — from the recorded public facts: the run page, the published release body, the release API. A record-keeping act only; no fact was re-derived.)

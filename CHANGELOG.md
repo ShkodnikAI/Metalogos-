@@ -4,6 +4,7 @@ All notable changes to the Metalogos project.
 
 ## [Unreleased]
 
+- №1029 (issue #2131, P2, [docs][release][process], the date 2026-11-29): **the post-release sync of 0.40.2 (the №646 form, item 10; the patch-cut form gh#1985/№976)** — the release published on the owner's explicit order 29.11 (the tag `v0.40.2` on `952eb93b`, lightweight — the v0.40.1 form; the release id 462019611; the body = the CHANGELOG [0.40.2] section verbatim + the recorded gate verdict — the v0.40.1 body form): the release.yml run 46216328743 green in 4.5 minutes — the binary 37 470 328 B (SHA256 `f828a286…45a688`), the CycloneDX SBOM `url 2.5.9` (RUSTSEC-2026-0592 closed in the published binary; `lettre 0.11.24`, `form_urlencoded 1.2.3`), `SHA256SUMS`, `BUILD-INFO` (rustc 1.100.1); the gate verdict (the dispatch run 46215065646: required 26, waived 2 — `Red-team gate (№961)`, `rust-doc-tests` — present 24, missing 0, not-green 0, OK) recorded in `docs/reality/release-0.40.2-verification.md` with the result place FILLED; the CHANGELOG sections [0.40.2] and [0.40.1] transferred to main VERBATIM from the release branch (the patch-cut checklist form — the [0.40.1] transfer was the canonical step missed by the 0.40.1 follow-up, closed in the same act); the `release-0.40.1-verification.md` result-place placeholders filled with the recorded public facts (the dispatch run 44987484185, the verdict line, the release URL). Doc-only: no product code, no workflow files. security: no — release records only. BREAKING: none
 - №1020 (issue #2121, волна В109 — В2.1, [ci][provenance][process], the date 2026-11-28): **the SHA256SUMS cross-platform extension — P1a/P1b/P2 of the №1019 review** — (P1a) the edge-cross artifact now carries the built binary (`${{ matrix.bin }}` added to the upload path, .github/workflows/edge-cross-platform.yml): the review found the artifact held only the inventory (edge-cross.json/txt), so the own-run hash source had to exist first; (P1b) the release lane gains the «Cross-platform checksums (the own-run rule)» step (.github/workflows/release.yml): for each platform (linux-arm64, darwin-arm64, darwin-x86_64, windows-x86_64) it finds the edge-cross-<p> artifact whose workflow_run.head_sha equals THIS commit, downloads it, probes the inner binary with `file`, and writes `mlog-<platform>` into SHA256SUMS only when the probe AGREES with the expected platform — otherwise (no artifact for this sha, probe mismatch, no binary inside, download failure) a `# ... нет прогона` comment line (GNU sha256sum -c verified comment-safe locally); the release:published × edge-cross race resolves by the same rule — until the run's artifact lands the line stays «нет прогона», and a dispatch upload=true backfill on the same tag picks the hashes up; the binaries are NOT attached to the release — hashes only, the asset policy unchanged; the job gains `actions: read` for the artifacts API; (P2) the №1011 artifact lane (.github/workflows/artifact-checksums.yml) verifies the platform from the binfmt probe on the inner binary — never trusted from the name (a probe/name disagreement is a ::warning, the probe wins), records it in the new MANIFEST.tsv columns (platform, inner_binary_sha256, none/- for non-binary artifacts) and writes SHA256SUMS-INNER — the inner-binary hash per binary-bearing artifact alongside the container hash (the review's G2 answer). P3 (signatures, the ADR-0218 posture) and P4 (snapshot-vs-registry) stay named-not-taken — the owner-decision points of the review, not implemented without the owner's word. security: no — checksum coverage widened over probe-verified own-run artifacts; no new egress (the API reads ride the workflow token, as the lanes already did). BREAKING: none
 - №1019 (issue #2118, волна В109 — В2, [ci][provenance][process], the date 2026-11-28): **the SHA256SUMS provenance review — the gate per the never-cut §5 before the cross-platform extension** — docs/research/shasums-provenance-review-2026-11-28.md: the three-surface inventory (the release lane hashes linux-x86_64 only — release.yml:176, the only surface attached to a GitHub release; the №1011 artifact lane hashes ZIP containers with head_sha/run_id provenance but no platform column — artifact-checksums.yml:34/49/50; the edge-cross lane builds five platforms natively, each ITS OWN run per ADR-0224 §4, no hashes — edge-cross-platform.yml:30-34/59), five gaps G1–G5 (the platform gap — four of five platforms hash-less at the release surface; container-vs-binary — the record's integrity, not the artifact's; platform identified by name only; no signatures — the ADR-0218 signed-registry posture not applied, an owner-decision point; snapshot-vs-registry — the expired-filter record is not re-derivable in time), the В2.1 plan P1–P4 (per-platform release checksums built from each platform's OWN run artifact with «нет прогона» — no hash lines invented or copied across commits; the platform column verified by a binfmt probe on the inner binary, not trusted from the name; signing and the durable-registry posture named for the owner, not taken). Doc only, zero product code, zero workflow changes — the implementation rides the В2.1 naryad on these conclusions. security: no — a review record. BREAKING: none
 - №1017 (issue #2114, волна В109 — В1, [ci][edge][hygiene], the date 2026-11-27): **the B1 hygiene** — (1) the panic-print mute for the audit_ops poison tests (src/audit_ops.rs, the tests module — harness plumbing, zero product code): the expected-path panics printed the full hook output (message + backtrace) into every CI run — the noise class that read as a failure twice (gh#2090 appearances); now the hook is muted for the poison window only — the payload is filtered by the exact poison message, the replacement one-liner counts the event, any other panic goes through the previous hook (the signal is not lost); the mute windows are serialized by a mutex (the parallel poison tests cannot interleave take/set/restore and leave a muted hook installed — the lost-signal hazard; the mutex survives its own poisoning via into_inner). (2) The stress-lane speedup (.github/workflows/stress-audit-ops.yml): the CPU-busy spinners are killed by the remembered PIDs right after the binary exits — the previous shape waited out the full `timeout 120` per iteration (~120 s/iter, ~100 min per 50-loop session); the kill makes an iteration the length of the test run itself (~20 s, ~17 min per session); the timeout stays the runaway backstop. The stress lane stays workflow_dispatch-only and non-blocking; the №1008 gates untouched; the SHA256SUMS cross-platform extension stays out of В1 (the provenance review first). security: no — test plumbing and a workflow lane. BREAKING: none
@@ -69,6 +70,95 @@ The line «проверяемое понижение яруса» (the provable 
 - **W7 (№995):** the audit lane — the final check_id registry (ADR-0200 §11), the dated threat-model classes, the limitations mirrors; the STALE drift feeds the hysteresis; the teacher policy (decision 3) enforced at the enablement boundary; the mutate-session `rollback_if` capture beside the certificate.
 
 **Migration — `METALOGOS_ATTEST_STRICT`:** the current lenient default (decision 4, variant б) is a TRANSITIONAL window, not a resting state: pre-W1 weights (no certificate) and `unsigned` certificates load with a loud warning while it lasts. The default flips STRICT one release window after W1's ship. `METALOGOS_ATTEST_STRICT=1` refuses both cases TODAY — opt in early to validate your save lanes; this note is part of the W1 contract (the attest.rs record's word), not a courtesy remark.
+
+## [0.40.2] - 2026-11-28
+
+A PATCH cut of the 0.40.1 line, prepared on the owner's directive
+(the wave-16 order of 2026-11-27: ship the №1018 fix to the consumer
+fleet). It fixes ONE checker defect, replaces ONE dependency and
+changes nothing else: no language change, no builtin, no gate
+change, no documented behaviour. The 0.40.1 tree is otherwise
+carried over verbatim, so the diff against `v0.40.1` is the fix, the
+lock entry and the version stamp.
+
+### Security
+
+- `url` 2.5.8 -> 2.5.9 in `Cargo.lock` (RUSTSEC-2026-0592): in `url`
+  2.5.8 and earlier, `Url::origin()` handled a `blob:` URL by parsing
+  its path as another URL and calling itself on the result regardless
+  of the inner scheme — each `blob:` prefix cost one stack frame with
+  no nesting limit, so `Url::origin()` on untrusted input can
+  overflow the stack, aborting the whole process (a stack overflow is
+  not caught by `catch_unwind()`). 2.5.9 follows the URL Standard: the
+  inner URL's origin is taken only for `http`/`https`/`file`, an
+  opaque origin otherwise, and `Url::origin()` never calls itself.
+  The advisory was published after the `v0.40.1` tag, which is why
+  the release CI could not have caught it; the main line already
+  carries 2.5.9 (the same resolution).
+
+Why the cut exists: the published `v0.40.1` binary applies the №802
+allow-comment suppression per FILE on the `check --root` path — the
+multi-module walker merged the whole import graph's declarations into
+the semantic pass but ran the suppression filter against the CHECKED
+file's text only, so an allow-comment sitting in an IMPORTED module
+was invisible. The run gate applies the same filter per module since
+№897 — the checked surface and the run gate disagreed (the exact
+disagreement the lib.rs №802 note forbids). The production-scale
+repro: the fosved-acc fleet at the pinned `v0.40.1` — 21
+UNCHECKED_RESULT findings on the `mlog check app.mlog --root app.mlog`
+form, every one carrying a sanctioned allow-comment in its own module;
+0 findings on the run gate; 0 per-file.
+
+### Fixed
+
+- `check --root` (the multi-module walker) applies the №802
+  allow-comment suppression PER MODULE — the №897 geometry, the
+  documented surface (№1018, issue #2115, cherry-picked onto the patch
+  line). The regression test
+  `tests/naryad_1018_check_root_suppression.rs` carries the six-case
+  battery (the №772 red-before form: the module's comment sanctions
+  through `check --root`, the unsanctioned negative stays red, the
+  root==file office form, the root's own body, no cross-module
+  laundering, the no-root form unchanged); the №897 (6/6) and №953
+  (4/4) suites stay green on the patch tree.
+- Migration: none — a program whose finding was suppressed by a
+  comment in ANOTHER module was mis-scanned, not correct; the
+  documented per-module suppression surface is now honoured
+  uniformly. The plain no-root `mlog check` form keeps its
+  single-file semantics.
+
+security: no — a checker-precision fix; the suppression scope
+tightens to the documented per-module form. BREAKING: none.
+
+## [0.40.1] - 2026-11-21
+
+A PATCH cut of the 0.40.0 line, published on the owner's explicit order
+(the decision of 2026-11-21). It replaces ONE dependency and changes
+nothing else: no language change, no builtin, no gate, no documented
+behaviour. The 0.40.0 tree is otherwise carried over verbatim, so the
+diff against `v0.40.0` is the lock entry plus the version stamp.
+
+Why the cut exists: the published `v0.40.0` assets ship a prebuilt
+binary linked against `lettre 0.11.23`, and the CycloneDX SBOM beside
+them declares that component, so every consumer scanning the SBOM gets
+six advisory hits. The advisories were published on 2026-11-17, one day
+AFTER the `v0.40.0` tag (2026-11-16), which is why the release CI could
+not have caught them; the retro-verification run of 2026-11-19 recorded
+exactly this (see `docs/reality/release-0.40.0-retro-verification.md`).
+
+### Security
+
+- `lettre` 0.11.23 -> 0.11.24 in `Cargo.lock` (RUSTSEC-2026-0560 through
+  RUSTSEC-2026-0565, all patched in >= 0.11.24): STARTTLS response
+  injection (crypto-failure), missing dot-stuffing after a bare LF or CR
+  (SMTP command injection), a message for an address with a quoted local
+  part delivered TO A DIFFERENT ADDRESS (the class that decided this cut
+  — a mailer that can deliver somewhere other than the computed
+  recipient contradicts the guarantee the language is built to make),
+  and three denial-of-service panics / unbounded buffering in the
+  sender's own process. The `Cargo.toml` requirement stays `"0.11"` and
+  is unchanged: a source build already resolved to the patched version,
+  so only the published binary and `--locked` builds were exposed.
 
 ## [0.40.0] - 2026-11-16
 

@@ -361,6 +361,11 @@ document records the checklist; the executor cannot apply it. Settings
       `release-gap (blocking)`,
       `ADR numbering (blocking)`, `branch-freshness (blocking)`,
       `doc-tests (blocking)`,
+      `rust-doc-tests (blocking)` (№976, gh#1985 — the landing
+      2026-11-19, REQUIRED_SINCE `2026-11-19T00:00:00Z` per the
+      `merge_ci_audit.py` map; the check is DISTINCT from
+      `doc-tests (blocking)` — the cargo doctest fences vs the mlog
+      docs gate),
       `html-tests (blocking)`,
       `ledger-golden (blocking)`, `minimal-build (blocking)`,
       `module-size-guard (blocking)`,
@@ -373,6 +378,18 @@ document records the checklist; the executor cannot apply it. Settings
       the health signal is the nightly + path-filtered lane); they are
       NOT in the required set anymore and their return is a new owner
       decision.
+
+      The checklist-sync of 2026-11-30 (the №971 form; the owner
+      verdict in #2146): the `rust-doc-tests (blocking)` row above
+      joined THIS document with that act — №976 (2026-11-19) moved the
+      context into the machine records (`REQUIRED_CHECKS` /
+      `REQUIRED_SINCE` in `merge_ci_audit.py`, the 551 tripwire pin,
+      `blocking_checks.tsv` + its pin) but missed this checklist, so
+      the live rule never gained the context (the #2146 `unenforced`
+      audit class). The documented set is 26 rows now; until the
+      owner's toggle applies the 26th context to the live rule, the
+      daily `branch-protection-audit` runs RED — by design (№586: a
+      documented required-check absent from the live rule is red).
 - [ ] **Require branches to be up to date before merging** (no merge
       over a stale base);
 - [ ] **Do not allow bypassing the above settings** — including

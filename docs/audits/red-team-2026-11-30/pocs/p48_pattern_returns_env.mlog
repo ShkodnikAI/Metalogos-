@@ -1,0 +1,8 @@
+pattern src() -> String {
+  return env("SECRET_KEY")
+}
+flow M { input: String = "x" -> p -> output<public, untrusted> }
+pattern p(s: String) -> String {
+  print(src())
+  return "done"
+}

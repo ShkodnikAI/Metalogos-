@@ -1,0 +1,5 @@
+flow M { input: String = "x" -> p -> output<public, untrusted> }
+pattern p(s: String) -> String {
+  write_file("/tmp/rt_leak.txt", env("SECRET_KEY"))
+  return "done"
+}

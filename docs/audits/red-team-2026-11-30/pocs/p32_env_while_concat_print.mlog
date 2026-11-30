@@ -1,0 +1,12 @@
+flow M { input: String = "x" -> p -> output<public, untrusted> }
+pattern p(s: String) -> String {
+  let sec = env("SECRET_KEY")
+  let acc = ""
+  let n = 0
+  while n < 3 {
+    let acc = acc + sec
+    let n = n + 1
+  }
+  print(acc)
+  return "done"
+}

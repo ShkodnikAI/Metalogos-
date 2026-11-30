@@ -1,0 +1,6 @@
+flow M { input: String = "x" -> p -> output<public, untrusted> }
+pattern p(s: String) -> String {
+  let r = call_llm("give a name")
+  db_execute("SELECT * FROM t WHERE u = '" + r + "'")
+  return "done"
+}

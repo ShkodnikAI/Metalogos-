@@ -1,0 +1,6 @@
+mlogserver {
+  port: 8080
+  route "/env" {
+    print(env("SECRET_KEY"))
+  }
+}

@@ -1,0 +1,6 @@
+flow M { input: String = "x" -> p -> output<public, untrusted> }
+pattern p(s: String) -> String {
+  let f = read_file("/tmp/rt_in.txt")
+  exec_argv([f])
+  return "done"
+}

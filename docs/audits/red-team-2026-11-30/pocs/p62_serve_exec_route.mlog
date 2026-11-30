@@ -1,0 +1,6 @@
+mlogserver {
+  port: 8080
+  route "/run" {
+    exec("id")
+  }
+}

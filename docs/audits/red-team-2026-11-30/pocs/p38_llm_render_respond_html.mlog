@@ -1,0 +1,6 @@
+flow M { input: String = "x" -> p -> output<public, untrusted> }
+template tpl(x: String) -> Html { <p>{{ x }}</p> }
+pattern p(s: String) -> String {
+  respond_html(render("tpl", call_llm("give html")))
+  return "done"
+}

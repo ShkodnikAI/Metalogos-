@@ -1,0 +1,7 @@
+flow M { input: String = "x" -> p -> output<public, untrusted> }
+pattern p(s: String) -> String {
+  let u = http_get("https://example.invalid/")
+  let r = match u { is "bad": env("SECRET_KEY") else: "ok" }
+  print(r)
+  return "done"
+}

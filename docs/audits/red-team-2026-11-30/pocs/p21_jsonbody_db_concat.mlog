@@ -1,0 +1,6 @@
+flow M { input: String = "x" -> p -> output<public, untrusted> }
+pattern p(s: String) -> String {
+  let b = json_body("u")
+  db_execute("SELECT * FROM t WHERE u = '" + b + "'")
+  return "done"
+}

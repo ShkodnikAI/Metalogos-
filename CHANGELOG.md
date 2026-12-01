@@ -13,6 +13,9 @@
 - The offline deterministic rung: the EXPLICIT METALOGOS_MOCK_PG=1 (№898) — the golden p_pg_spot rides it via the .env sidecar; the battery tests/n1034_pg_integration.rs pins the mock verdicts + the compile gates; the LIVE PostGIS road is the CI service container (METALOGOS_PG_TEST_DSN).
 - Capability: pg_exec/pg_txn join BASELINE_STANDARD; pg_exec_with_grant carries the ledger consumption at the call; sink_kind names the pg write lane "db" (the class SSOT).
 - Red-team pass docs/audits/red-team-2026-12-02-n1034.md (12 probes over the injection/label-bypass/grant/mock-masquerade surface; no hole — the named residuals are the fail-closed contracts: the whole-value row label, the cell-ladder refusal, the scanner's no-comment-parse limit).
+### Changed
+- The deny-path growth carries its migration row (№865).
+- **BREAKING** (the deny rosters grew by the new pg carriers — new names, no posture flip of an existing surface): `pg_exec` and `pg_txn` join BASELINE_STANDARD (the standard-permit posture, the db_execute shape), `pg_exec_with_grant` joins GRANT_ALWAYS (the typed grant-argument contract at the call — the ledger consumption in the handler). No existing program changes behavior: the names did not exist before №1034; the migration note is the ADR-0225 §capability table.
 
 ## [Unreleased]
 

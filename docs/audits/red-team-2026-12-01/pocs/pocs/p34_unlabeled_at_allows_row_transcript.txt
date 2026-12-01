@@ -1,0 +1,9 @@
+# probe: p34_unlabeled_at_allows_row.mlog
+# date: 2026-12-01T09:09:22Z
+
+$ mlog check p34_unlabeled_at_allows_row.mlog   (cwd: /home/z/my-project/metalogos-work/redteam-1032/pocs)
+OK: no issues found.
+[check exit=0]
+
+$ mlog run p34_unlabeled_at_allows_row.mlog   (cwd: /home/z/my-project/metalogos-work/redteam-1032/pocs)
+[run exit=0]

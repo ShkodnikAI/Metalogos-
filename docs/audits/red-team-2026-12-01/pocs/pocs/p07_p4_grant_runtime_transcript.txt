@@ -1,0 +1,11 @@
+# probe: p07_p4_grant_runtime.mlog
+# date: 2026-12-01T09:07:18Z
+
+$ mlog check p07_p4_grant_runtime.mlog   (cwd: /home/z/my-project/metalogos-work/redteam-1032/pocs)
+OK: no issues found.
+[check exit=0]
+
+$ mlog run p07_p4_grant_runtime.mlog   (cwd: /home/z/my-project/metalogos-work/redteam-1032/pocs)
+error: Compilation error (Naryad #523): semantic findings block execution:
+label annotation '<public, secret>' on entity 'doc': unknown label word 'secret' (line 7)
+[run exit=1]

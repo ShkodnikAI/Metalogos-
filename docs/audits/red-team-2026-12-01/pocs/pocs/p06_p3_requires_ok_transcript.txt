@@ -1,0 +1,11 @@
+# probe: p06_p3_requires_ok.mlog
+# date: 2026-12-01T09:07:18Z
+
+$ mlog check p06_p3_requires_ok.mlog   (cwd: /home/z/my-project/metalogos-work/redteam-1032/pocs)
+OK: no issues found.
+[check exit=0]
+
+$ mlog run p06_p3_requires_ok.mlog   (cwd: /home/z/my-project/metalogos-work/redteam-1032/pocs)
+error: Category A security invariant violated:
+[USER_CLEARANCE] [CLEARANCE] high -> print (the sink requires clearance 'high' — the value carries no user label)
+[run exit=1]

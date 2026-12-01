@@ -1,0 +1,12 @@
+label secret
+
+policy {
+  sink db_execute denies secret;
+}
+
+entity doc: String<public, secret> = "sensitive"
+
+pattern main() -> String {
+  db_execute(doc)
+  return "done"
+}

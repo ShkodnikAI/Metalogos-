@@ -657,6 +657,11 @@ pub enum RuleValueExpr {
 pub struct Program {
     /// Global variable names (index = slot).
     pub globals: Vec<String>,
+    /// №1032 (ZG-1): the static entity labels in canonical Display form —
+    /// the VM seeds its runtime label env with them at every generation
+    /// (serde default: the .mbc wire format is unchanged for older files).
+    #[serde(default)]
+    pub entity_labels: std::collections::BTreeMap<String, String>,
     /// Compiled user-defined patterns.
     /// Naryad №415: the CANONICAL pattern-body store — the compiler fills
     /// it exactly once (pass2 emission order = pass1 index order) and

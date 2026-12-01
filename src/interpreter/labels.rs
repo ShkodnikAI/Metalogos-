@@ -173,7 +173,8 @@ impl Interpreter {
                 if is_raw(idx) {
                     acc = acc.join(&l);
                 } else {
-                    acc = acc.join(&Label { user: Default::default(),
+                    acc = acc.join(&Label {
+                        user: Default::default(),
                         conf: l.conf,
                         integrity: crate::labels::Integrity::Trusted,
                         consent: l.consent,
@@ -220,7 +221,8 @@ impl Interpreter {
         // oracle and the executor must carry the rule, not only `mlog
         // check`.
         if crate::sink_receipt::external_sink_return(name) {
-            return Label { user: Default::default(),
+            return Label {
+                user: Default::default(),
                 conf: crate::labels::Conf::Public,
                 integrity: crate::labels::Integrity::Untrusted,
                 consent: Default::default(),

@@ -29,8 +29,8 @@
 //! catch every №950/№951 probe on both backends.
 
 use crate::labels::{Conf, Integrity, Label};
-use std::collections::HashMap;
 use std::collections::BTreeSet;
+use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};
 
 /// The TEST-ONLY static-gate silencer (the №952 "static off" test).
@@ -54,7 +54,8 @@ fn kind_label(kind: &str) -> Label {
 }
 
 fn private_trusted() -> Label {
-    Label { user: Default::default(),
+    Label {
+        user: Default::default(),
         conf: Conf::Private,
         integrity: Integrity::Trusted,
         consent: Default::default(),
@@ -308,7 +309,8 @@ pub fn lift_return_label(fn_name: &str, arg_labels: &[Label]) -> Label {
         .iter()
         .fold(Label::bottom(), |acc, l| acc.join(l));
     match fn_name {
-        "escape_html" | "escape_json" | "escape_js" | "ct_eq" => Label { user: Default::default(),
+        "escape_html" | "escape_json" | "escape_js" | "ct_eq" => Label {
+            user: Default::default(),
             conf: joined.conf,
             integrity: Integrity::Trusted,
             consent: joined.consent,
@@ -336,12 +338,14 @@ pub fn redact_return_label(policy_arg: Option<&str>, arg_labels: &[Label]) -> La
         .map(|p| p.target_conf)
         .unwrap_or("private");
     match target {
-        "public" => Label { user: Default::default(),
+        "public" => Label {
+            user: Default::default(),
             conf: Conf::Public,
             integrity: Integrity::Trusted,
             consent: Default::default(),
         },
-        _ => Label { user: Default::default(),
+        _ => Label {
+            user: Default::default(),
             conf: joined.conf.max(Conf::Private),
             integrity: Integrity::Trusted,
             consent: joined.consent,
@@ -361,7 +365,8 @@ pub fn redact_return_label(policy_arg: Option<&str>, arg_labels: &[Label]) -> La
 pub(crate) fn value_variant_floor(v: &crate::interpreter::values::Value) -> Label {
     use crate::interpreter::values::Value;
     match v {
-        Value::Secret(_) => Label { user: Default::default(),
+        Value::Secret(_) => Label {
+            user: Default::default(),
             conf: Conf::Private,
             integrity: Integrity::Trusted,
             consent: Default::default(),
@@ -472,8 +477,10 @@ pub fn install_user_policy(declarations: &[crate::ast::Declaration]) {
         .collect();
     *USER_VOCAB.lock().unwrap_or_else(|e| e.into_inner()) = Some(vocab);
     let m = crate::semantic::user_matrix_of(declarations);
-    *USER_POLICY.lock().unwrap_or_else(|e| e.into_inner()) =
-        Some(UserPolicyFacts { ranks: m.ranks, rows: m.rows });
+    *USER_POLICY.lock().unwrap_or_else(|e| e.into_inner()) = Some(UserPolicyFacts {
+        ranks: m.ranks,
+        rows: m.rows,
+    });
 }
 
 /// The vocabulary snapshot for the annotation parser.
@@ -489,11 +496,19 @@ pub fn user_vocab() -> BTreeSet<String> {
 /// for a value flowing to a gated sink. Grant-covered deny entries check
 /// the ADR-0155 ledger (`lookup_active_covering`) — fail-closed: an
 /// absent/revoked/expired/consumed grant keeps the refusal.
-pub fn runtime_user_clearance(
-    fn_name: &str,
-    label: &Label,
-    line: u32,
-) -> Result<(), String> {
+pub fn runtime_user_clearance(fn_name: &str, label: &Label, line: u32) -> Result<(), String> {
+    if std::env::var("RT_DEBUG").is_ok() {
+        eprintln!(
+            "RT: twin name={} label={:?} facts_rows={}",
+            fn_name,
+            label,
+            USER_POLICY
+                .lock()
+                .map(|f| f.as_ref().map(|x| x.rows.len()))
+                .unwrap_or(None)
+                .unwrap_or(0)
+        );
+    }
     let facts = USER_POLICY.lock().unwrap_or_else(|e| e.into_inner());
     let Some(facts) = facts.as_ref() else {
         return Ok(());
@@ -503,11 +518,9 @@ pub fn runtime_user_clearance(
     };
     for row in rules {
         // requires / allows: the SAME verdict the static lane applies.
-        if let Some(msg) = crate::semantic::user_clearance_failure(
-            std::slice::from_ref(row),
-            label,
-            &facts.ranks,
-        ) {
+        if let Some(msg) =
+            crate::semantic::user_clearance_failure(std::slice::from_ref(row), label, &facts.ranks)
+        {
             let message = crate::interpreter::values::coded_error(
                 crate::interpreter::values::CODE_USER_CLEARANCE_RUNTIME,
                 format!(
@@ -522,9 +535,7 @@ pub fn runtime_user_clearance(
         // them (fail-closed against the ledger).
         if let Some(g) = &row.unless_grant {
             for l in &row.denies {
-                if label.user.contains(l)
-                    && crate::grants::lookup_active_covering(g).is_none()
-                {
+                if label.user.contains(l) && crate::grants::lookup_active_covering(g).is_none() {
                     let message = crate::interpreter::values::coded_error(
                         crate::interpreter::values::CODE_USER_CLEARANCE_RUNTIME,
                         format!(
@@ -540,4 +551,3 @@ pub fn runtime_user_clearance(
     }
     Ok(())
 }
-

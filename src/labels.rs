@@ -524,6 +524,25 @@ impl Label {
             // before any annotation is parsed). An undeclared word keeps
             // the loud UnknownWord error — a typo (`exact_geo` vs
             // `exact-gpo`) can never silently mean "no label".
+            //
+            // The canonical Display form of the user dimension is
+            // `user(a, b)` — the parser accepts it so a rendered Label
+            // round-trips (the VM seeds its runtime env from the rendered
+            // static facts; a silent parse failure there would blind the
+            // runtime twin exactly like the red-team pass observed).
+            if let Some(inner) = part.strip_prefix("user(").and_then(|r| r.strip_suffix(')')) {
+                for w in inner.split(',').map(str::trim).filter(|w| !w.is_empty()) {
+                    if allowed.contains(w) {
+                        user.insert(w.to_string());
+                    } else {
+                        return Err(LabelParseError {
+                            kind: LabelParseErrorKind::UnknownWord,
+                            word: w.to_string(),
+                        });
+                    }
+                }
+                continue;
+            }
             if allowed.contains(part) {
                 user.insert(part.to_string());
                 continue;
@@ -585,7 +604,8 @@ pub fn legacy_taint_label(kind: &str) -> Option<Label> {
         "CanaryLeak" => (Conf::Poisoned, Integrity::Untrusted),
         _ => return None,
     };
-    Some(Label { user: Default::default(),
+    Some(Label {
+        user: Default::default(),
         conf,
         integrity,
         consent: ConsentScope::new(),
@@ -600,6 +620,7 @@ mod tests {
 
     fn label(conf: Conf, integrity: Integrity, scopes: &[&str]) -> Label {
         Label {
+            user: Default::default(),
             conf,
             integrity,
             consent: ConsentScope::from_scopes(scopes.iter().copied()),

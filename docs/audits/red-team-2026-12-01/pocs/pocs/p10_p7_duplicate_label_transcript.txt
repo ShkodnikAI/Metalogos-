@@ -1,0 +1,13 @@
+# probe: p10_p7_duplicate_label.mlog
+# date: 2026-12-01T09:07:18Z
+
+$ mlog check p10_p7_duplicate_label.mlog   (cwd: /home/z/my-project/metalogos-work/redteam-1032/pocs)
+2 errors:
+  1: строка 2: [USER_CLEARANCE] [USER_CLEARANCE] duplicate label declaration 'dup' (first declared at line 1)
+  2: [USER_CLEARANCE] [CLEARANCE] dup -> print
+[check exit=1]
+
+$ mlog run p10_p7_duplicate_label.mlog   (cwd: /home/z/my-project/metalogos-work/redteam-1032/pocs)
+error: Category A security invariant violated:
+[USER_CLEARANCE] [USER_CLEARANCE] duplicate label declaration 'dup' (first declared at line 1)
+[run exit=1]

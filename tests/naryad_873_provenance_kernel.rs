@@ -131,6 +131,7 @@ fn the_media_manifest_and_the_provenance_record_agree_on_the_same_bytes() {
     let payload = "the c2pa-consistency payload: одинаковые байты — одинаковый digest";
     let mut store = MediaStore::new();
     let label = metalogos::labels::Label {
+        user: Default::default(),
         conf: metalogos::labels::Conf::Public,
         integrity: metalogos::labels::Integrity::Trusted,
         consent: metalogos::labels::ConsentScope::new(),

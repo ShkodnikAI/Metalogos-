@@ -1,0 +1,13 @@
+label secret
+
+policy {
+  sink respond denies secret;
+}
+
+entity doc: String<public, secret> = "sensitive"
+
+pattern main() -> String {
+  let xs = [doc, "innocent padding"]
+  respond(xs)
+  return "done"
+}

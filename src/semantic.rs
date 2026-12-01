@@ -1642,7 +1642,8 @@ pub(crate) fn registry_private_flow_label(fn_name: &str) -> Option<Label> {
     if !carries_private {
         return None;
     }
-    Some(Label { user: Default::default(),
+    Some(Label {
+        user: Default::default(),
         conf: crate::labels::Conf::Private,
         integrity: crate::labels::Integrity::Trusted,
         consent: Default::default(),
@@ -1684,7 +1685,8 @@ pub(crate) fn label_source(
         // the type-layer source carries (semantic_types::secret_source_type
         // == Labeled(String, Private)); the "Secret" taint-kind
         // indirection is retired with the stage-2 migration.
-        "env" | "secret" => Some(Label { user: Default::default(),
+        "env" | "secret" => Some(Label {
+            user: Default::default(),
             conf: crate::labels::Conf::Private,
             integrity: crate::labels::Integrity::Trusted,
             consent: Default::default(),
@@ -1729,7 +1731,8 @@ pub(crate) fn label_source(
         {
             // №544 step 1: the lattice label directly (conf=private,
             // integrity=trusted) — the "Secret" taint row is retired.
-            Some(Label { user: Default::default(),
+            Some(Label {
+                user: Default::default(),
                 conf: crate::labels::Conf::Private,
                 integrity: crate::labels::Integrity::Trusted,
                 consent: Default::default(),
@@ -1750,7 +1753,8 @@ pub(crate) fn label_source(
             let joined = args
                 .iter()
                 .fold(Label::bottom(), |acc, a| acc.join(&expr_label(a, env)));
-            Some(Label { user: Default::default(),
+            Some(Label {
+                user: Default::default(),
                 conf: joined.conf,
                 integrity: crate::labels::Integrity::Trusted,
                 consent: joined.consent,
@@ -1768,7 +1772,8 @@ pub(crate) fn label_source(
             let joined = args
                 .iter()
                 .fold(Label::bottom(), |acc, a| acc.join(&expr_label(a, env)));
-            Some(Label { user: Default::default(),
+            Some(Label {
+                user: Default::default(),
                 conf: joined.conf,
                 integrity: crate::labels::Integrity::Trusted,
                 consent: joined.consent,
@@ -1844,7 +1849,8 @@ pub(crate) fn label_source(
                         .consent
                         .clone()
                         .meet(crate::labels::ConsentScope::from_scopes([value.as_str()]));
-                    Some(Label { user: Default::default(),
+                    Some(Label {
+                        user: Default::default(),
                         conf: input.conf,
                         integrity: input.integrity,
                         consent,
@@ -1859,7 +1865,8 @@ pub(crate) fn label_source(
         // (ADR-0154 §2.1) — join with anything stays poisoned, so the
         // cascade is the lattice's own semantics, not a separate
         // analysis. Quarantine clears the consent scope too.
-        "consent_revoke" => Some(Label { user: Default::default(),
+        "consent_revoke" => Some(Label {
+            user: Default::default(),
             conf: crate::labels::Conf::Poisoned,
             integrity: crate::labels::Integrity::Untrusted,
             consent: Default::default(),
@@ -2004,7 +2011,8 @@ pub(crate) fn label_source(
                 Some((
                     crate::builtins_classification::Role::Source,
                     crate::builtins_classification::Label::Secret,
-                )) => Some(Label { user: Default::default(),
+                )) => Some(Label {
+                    user: Default::default(),
                     conf: crate::labels::Conf::Private,
                     integrity: crate::labels::Integrity::Trusted,
                     consent: Default::default(),
@@ -2012,7 +2020,8 @@ pub(crate) fn label_source(
                 Some((
                     crate::builtins_classification::Role::Source,
                     crate::builtins_classification::Label::Network,
-                )) => Some(Label { user: Default::default(),
+                )) => Some(Label {
+                    user: Default::default(),
                     conf: crate::labels::Conf::Public,
                     integrity: crate::labels::Integrity::Untrusted,
                     consent: Default::default(),
@@ -2097,7 +2106,8 @@ fn expr_label(expr: &Expr, env: &BTreeMap<String, Label>) -> Label {
                     if is_raw(idx) {
                         acc = acc.join(&l);
                     } else {
-                        acc = acc.join(&Label { user: Default::default(),
+                        acc = acc.join(&Label {
+                            user: Default::default(),
                             conf: l.conf,
                             integrity: crate::labels::Integrity::Trusted,
                             consent: l.consent,
@@ -2150,7 +2160,8 @@ fn expr_label(expr: &Expr, env: &BTreeMap<String, Label>) -> Label {
             // runtime arms stood without the rule and the executor
             // executed what `mlog check` refuses.
             if crate::sink_receipt::external_sink_return(name) {
-                return Label { user: Default::default(),
+                return Label {
+                    user: Default::default(),
                     conf: crate::labels::Conf::Public,
                     integrity: crate::labels::Integrity::Untrusted,
                     consent: Default::default(),
@@ -2581,6 +2592,23 @@ fn infer_stmt(st: &Statement, env: &mut BTreeMap<String, Label>, output: &mut La
 /// initializer's own label, and the DECLARED type or explicit annotation
 /// (`entity key: Secret = …`, `entity k: String<private> = …`), with
 /// one-level `type Token = Secret` alias resolution.
+/// №1032 (ZG-1, gh#2137): the program's static ENTITY labels in canonical
+/// Display form — the facts the VM seeds its runtime label env with at
+/// every generation (the user dimension rides the value; the red-team
+/// pass caught the VM twin blind to entity-annotated labels).
+/// №1032: the static entity labels as full Label values (the TW lane's
+/// label env seeding — no Display round-trip needed there).
+pub fn entity_seed_env_public(declarations: &[Declaration]) -> BTreeMap<String, Label> {
+    entity_seed_env(declarations)
+}
+
+pub fn entity_static_labels(declarations: &[Declaration]) -> BTreeMap<String, String> {
+    entity_seed_env(declarations)
+        .into_iter()
+        .map(|(k, v)| (k, v.to_string()))
+        .collect()
+}
+
 fn entity_seed_env(declarations: &[Declaration]) -> BTreeMap<String, Label> {
     // The module denies wildcard enum arms (№532: a new `Value` variant
     // must not slip through a `_`). Here the wildcard is over
@@ -2599,7 +2627,8 @@ fn entity_seed_env(declarations: &[Declaration]) -> BTreeMap<String, Label> {
     let declared_label = |type_name: &str, ann: Option<&LabelAnn>| -> Label {
         let mut l = Label::bottom();
         if type_name == "Secret" || secret_aliases.contains(type_name) {
-            l = l.join(&Label { user: Default::default(),
+            l = l.join(&Label {
+                user: Default::default(),
                 conf: crate::labels::Conf::Private,
                 integrity: crate::labels::Integrity::Trusted,
                 consent: Default::default(),
@@ -2862,12 +2891,14 @@ impl ProbeAxis {
     /// confidentiality, so the two axes genuinely carry different answers).
     fn view(self, label: &Label) -> Label {
         match self {
-            ProbeAxis::Conf => Label { user: Default::default(),
+            ProbeAxis::Conf => Label {
+                user: Default::default(),
                 conf: label.conf,
                 integrity: crate::labels::Integrity::Trusted,
                 consent: label.consent.clone(),
             },
-            ProbeAxis::Integrity => Label { user: Default::default(),
+            ProbeAxis::Integrity => Label {
+                user: Default::default(),
                 conf: crate::labels::Conf::Public,
                 integrity: label.integrity,
                 consent: label.consent.clone(),
@@ -3090,7 +3121,8 @@ fn conservative_summary(
     strictest_sink: Option<(String, usize, &'static str)>,
 ) -> InterprocSummary {
     InterprocSummary {
-        return_internal: Label { user: Default::default(),
+        return_internal: Label {
+            user: Default::default(),
             conf: crate::labels::Conf::Private,
             integrity: crate::labels::Integrity::Untrusted,
             consent: Default::default(),
@@ -6161,7 +6193,8 @@ fn literal_confidentiality(text: &str) -> bool {
 /// bottom (the №322 permissive default).
 fn entity_seed_label(value: Option<&Expr>) -> Label {
     match value {
-        Some(Expr::StringLit { value, .. }) if literal_confidentiality(value) => Label { user: Default::default(),
+        Some(Expr::StringLit { value, .. }) if literal_confidentiality(value) => Label {
+            user: Default::default(),
             conf: crate::labels::Conf::Private,
             integrity: crate::labels::Integrity::Trusted,
             consent: Default::default(),
@@ -6182,7 +6215,8 @@ fn sink_arg_label(
     origin_labels: &BTreeMap<String, Label>,
 ) -> Label {
     match expr {
-        Expr::StringLit { value, .. } if literal_confidentiality(value) => Label { user: Default::default(),
+        Expr::StringLit { value, .. } if literal_confidentiality(value) => Label {
+            user: Default::default(),
             conf: crate::labels::Conf::Private,
             integrity: crate::labels::Integrity::Trusted,
             consent: Default::default(),
@@ -6611,8 +6645,6 @@ pub(crate) fn sink_kind(name: &str) -> &'static str {
     }
 }
 
-#[allow(clippy::wildcard_enum_match_arm)] // №532 tail: report/parse-only catch-all, no security decision reads this arm (docs/wildcard-tail-ledger.md)
-
 // ── №1032 (ZG-1, gh#2137): the user-clearance matrix ────────────────────
 //
 // The user-declared confidentiality labels (`label X`) and the per-sink
@@ -6662,6 +6694,7 @@ impl UserMatrix {
 /// Build the matrix from the declarations (the validated view — the loud
 /// word validation runs separately via
 /// [`user_clearance_declaration_errors`]).
+#[allow(clippy::wildcard_enum_match_arm)] // №532 tail: the facts walk reads Label/Policy only — every other declaration kind contributes no vocabulary row by construction (docs/wildcard-tail-ledger.md)
 pub fn user_matrix_of(declarations: &[Declaration]) -> UserMatrix {
     let mut ranks: BTreeMap<String, usize> = BTreeMap::new();
     let mut rows: BTreeMap<String, Vec<crate::ast::PolicyRule>> = BTreeMap::new();
@@ -6824,7 +6857,7 @@ pub fn user_clearance_declaration_errors(declarations: &[Declaration]) -> Vec<Sp
 pub(crate) fn parse_label_ann(raw: &str) -> Result<Label, crate::labels::LabelParseError> {
     Label::parse_with_users(raw, &crate::runtime_labels::user_vocab())
 }
-
+#[allow(clippy::wildcard_enum_match_arm)] // №532 tail: report/parse-only catch-all, no security decision reads this arm (docs/wildcard-tail-ledger.md)
 pub fn sink_clearance_violations(declarations: &[Declaration]) -> Vec<SinkViolation> {
     let mut violations = Vec::new();
 
@@ -6867,7 +6900,8 @@ pub fn sink_clearance_violations(declarations: &[Declaration]) -> Vec<SinkViolat
                 }
                 Some((
                     o.name.clone(),
-                    Label { user: Default::default(),
+                    Label {
+                        user: Default::default(),
                         conf,
                         integrity: crate::labels::Integrity::Trusted,
                         consent: Default::default(),
@@ -8001,7 +8035,8 @@ pub fn sink_clearance_violations(declarations: &[Declaration]) -> Vec<SinkViolat
                     // §12.2 mismatch. Zero corpus migration (measured:
                     // 0 exec-step carriers — the naryad's record).
                     if step_name == "exec" {
-                        edge = edge.join(&crate::labels::Label { user: Default::default(),
+                        edge = edge.join(&crate::labels::Label {
+                            user: Default::default(),
                             conf: crate::labels::Conf::Public,
                             integrity: crate::labels::Integrity::Untrusted,
                             consent: crate::labels::ConsentScope::default(),

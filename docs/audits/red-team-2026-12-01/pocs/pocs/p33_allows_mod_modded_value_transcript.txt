@@ -1,0 +1,20 @@
+# probe: p33_allows_mod_modded_value.mlog
+# date: 2026-12-01T09:09:22Z
+
+$ mlog check p33_allows_mod_modded_value.mlog   (cwd: /home/z/my-project/metalogos-work/redteam-1032/pocs)
+error: parse error:  --> 7:34
+  |
+7 | entity doc: String<public, secret(encrypted)> = "sensitive"
+  |                                  ^---
+  |
+  = expected COMMA or GT
+[check exit=1]
+
+$ mlog run p33_allows_mod_modded_value.mlog   (cwd: /home/z/my-project/metalogos-work/redteam-1032/pocs)
+error: parse error:  --> 7:34
+  |
+7 | entity doc: String<public, secret(encrypted)> = "sensitive"
+  |                                  ^---
+  |
+  = expected COMMA or GT
+[run exit=1]

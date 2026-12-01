@@ -355,6 +355,10 @@ pub fn check_program_with_root(
 ) -> Result<semantic::AnalysisResult, String> {
     let declarations = parser::parse(source).map_err(|e| format!("parse error: {}", e))?;
 
+    // №1032: the vocabulary snapshot before ANY annotation parse (the
+    // --root static path installs its own declarations first).
+    crate::runtime_labels::install_user_policy(&declarations);
+
     // №954 (the audit 12.11 H-2): the imported capability-profile refusal
     // (or nothing) — captured on the static-resolution path below, ridden
     // by the AnalysisResult.
@@ -658,6 +662,10 @@ fn compile_session_declarations(
 /// oracle in CI and behind `--reference`).
 pub fn run_program_on_vm(source: &str) -> Result<Option<String>, String> {
     let declarations = parser::parse(source).map_err(|e| format!("parse error: {}", e))?;
+    // №1032: the vocabulary snapshot before the run gates read annotations
+    // (the red-team p03–p07 pass caught the VM lane reading an EMPTY
+    // vocabulary — check-clean programs refused at run).
+    crate::runtime_labels::install_user_policy(&declarations);
     enforce_run_gates(&declarations, std::path::Path::new("."), source)?;
     install_vm_llm_config(&declarations);
     let program = compile_program(source)?;
@@ -670,6 +678,8 @@ pub fn run_program_on_vm(source: &str) -> Result<Option<String>, String> {
 /// — the same `call_llm` path a user call takes).
 pub fn eval_program_on_vm(source: &str) -> Result<Vec<interpreter::types::EvalResult>, String> {
     let declarations = parser::parse(source).map_err(|e| format!("parse error: {}", e))?;
+    // №1032: the vocabulary snapshot (every program entry installs first).
+    crate::runtime_labels::install_user_policy(&declarations);
     // №800: the run-path gate set — the default eval lane is a USER path
     // (the same posture `run` keeps); the `--reference` oracle lane keeps
     // the TW eval's historical ungated form.

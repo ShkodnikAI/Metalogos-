@@ -1,0 +1,12 @@
+label alpha
+
+policy {
+  sink print allows alpha;
+}
+
+entity good: String<public, alpha> = "ok data"
+
+pattern main() -> String {
+  print(good)
+  return "done"
+}

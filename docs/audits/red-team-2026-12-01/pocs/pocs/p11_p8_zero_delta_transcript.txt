@@ -1,0 +1,9 @@
+# probe: p11_p8_zero_delta.mlog
+# date: 2026-12-01T09:07:21Z
+
+$ mlog check p11_p8_zero_delta.mlog   (cwd: /home/z/my-project/metalogos-work/redteam-1032/pocs)
+OK: no issues found.
+[check exit=0]
+
+$ mlog run p11_p8_zero_delta.mlog   (cwd: /home/z/my-project/metalogos-work/redteam-1032/pocs)
+[run exit=0]

@@ -72,7 +72,8 @@ pub fn media_store_dispatch(
     let data = expect_string(fn_name, args, 0)?;
     let sensitivity = expect_string(fn_name, args, 1)?;
     let conf = parse_sensitivity(&sensitivity).map_err(|e| format!("{}: {}", fn_name, e))?;
-    let label = Label { user: Default::default(),
+    let label = Label {
+        user: Default::default(),
         conf,
         integrity: Integrity::Trusted,
         consent: Default::default(),

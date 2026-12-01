@@ -1,0 +1,12 @@
+label Secret
+
+policy {
+  sink print denies secret;
+}
+
+entity doc: String<public, Secret> = "sensitive"
+
+pattern main() -> String {
+  print(doc)
+  return "done"
+}

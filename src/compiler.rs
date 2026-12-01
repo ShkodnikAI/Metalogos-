@@ -488,6 +488,10 @@ impl Compiler {
 
     /// Compile a list of declarations into a bytecode Program.
     pub fn compile(&mut self, declarations: Vec<Declaration>) -> Result<Program, String> {
+        // №1032 (ZG-1): the static entity labels BEFORE the declarations
+        // move into the passes (program-constant facts; the VM seeds its
+        // runtime label env with them per generation).
+        let entity_labels = crate::semantic::entity_static_labels(&declarations);
         // №954 (the audit 12.11 H-2): the transition-window flag reads the
         // ENTRY's own `profile legacy` BEFORE the loop consumes the list.
         let entry_warns_954 = declarations.iter().any(|d| {
@@ -703,6 +707,9 @@ impl Compiler {
         }
 
         let program = Program {
+            // №1032 (ZG-1): the static entity labels ride the program —
+            // the VM seeds its runtime label env with them per generation.
+            entity_labels,
             egress_advisory: self.egress_advisory,
             // Build globals list with actual names (indexed by slot)
             globals: (0..self.next_global)

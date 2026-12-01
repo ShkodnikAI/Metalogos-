@@ -1,0 +1,15 @@
+label alpha
+label beta
+
+policy {
+  sink print allows alpha;
+}
+
+entity good: String<public, alpha> = "ok data"
+entity bad: String<public, beta> = "beta data"
+
+pattern main() -> String {
+  print(good)
+  print(bad)
+  return "done"
+}

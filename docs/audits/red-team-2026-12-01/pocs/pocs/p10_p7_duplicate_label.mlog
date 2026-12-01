@@ -1,0 +1,13 @@
+label dup
+label dup
+
+policy {
+  sink print denies dup;
+}
+
+entity doc: String<public, dup> = "data"
+
+pattern main() -> String {
+  print(doc)
+  return "done"
+}

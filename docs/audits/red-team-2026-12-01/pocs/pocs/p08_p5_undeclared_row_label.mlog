@@ -1,0 +1,12 @@
+label alpha
+
+policy {
+  sink print denies ghost;
+}
+
+entity doc: String<public, alpha> = "data"
+
+pattern main() -> String {
+  print(doc)
+  return "done"
+}

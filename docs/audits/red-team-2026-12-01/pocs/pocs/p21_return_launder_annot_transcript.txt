@@ -1,0 +1,13 @@
+# probe: p21_return_launder_annot.mlog
+# date: 2026-12-01T09:07:21Z
+
+$ mlog check p21_return_launder_annot.mlog   (cwd: /home/z/my-project/metalogos-work/redteam-1032/pocs)
+1 error:
+  1: [USER_CLEARANCE] [CLEARANCE] secret -> print
+[check exit=1]
+
+$ mlog run p21_return_launder_annot.mlog   (cwd: /home/z/my-project/metalogos-work/redteam-1032/pocs)
+error: Compilation error (Naryad #523): semantic findings block execution:
+label annotation '<public, secret>' on parameter 'v' of pattern 'echo': unknown label word 'secret' (line 7)
+label annotation '<public, secret>' on entity 'doc': unknown label word 'secret' (line 11)
+[run exit=1]

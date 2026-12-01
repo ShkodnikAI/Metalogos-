@@ -1,0 +1,13 @@
+label secret
+
+policy {
+  sink print denies secret;
+}
+
+entity doc: String<public, secret> = "sensitive"
+
+pattern main() -> String {
+  let s = doc + "public padding"
+  print(s)
+  return "done"
+}

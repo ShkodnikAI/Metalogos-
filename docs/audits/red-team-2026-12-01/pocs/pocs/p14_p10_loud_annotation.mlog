@@ -1,0 +1,6 @@
+entity doc: String<public, banana> = "mystery word"
+
+pattern main() -> String {
+  print(doc)
+  return "done"
+}

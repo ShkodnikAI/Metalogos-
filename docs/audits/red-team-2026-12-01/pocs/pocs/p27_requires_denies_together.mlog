@@ -1,0 +1,18 @@
+label low
+label high
+label banned
+
+policy {
+  sink print requires high denies banned;
+}
+
+entity ok1: String<public, high> = "high and clean"
+entity ok2: String<public, low> = "low but clean"
+entity ok3: String<public, high, banned> = "high but banned"
+
+pattern main() -> String {
+  print(ok1)
+  print(ok2)
+  print(ok3)
+  return "done"
+}

@@ -34,6 +34,14 @@ impl Interpreter {
         // №1032 (ZG-1): the user-clearance facts — the vocabulary and
         // the matrix both lanes read (install at EVERY program setup).
         crate::runtime_labels::install_user_policy(&declarations);
+        // №1032 (ZG-1): the static entity labels seed the TW label env
+        // (the parity with the VM's load_program seeding).
+        for (name, label) in crate::semantic::entity_seed_env_public(&declarations) {
+            self.label_env
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .insert(name, label);
+        }
 
         // Наряд №119: build type alias map for runtime resolution
         let (type_alias_map, alias_errors) = crate::ast::build_type_alias_map(&declarations);

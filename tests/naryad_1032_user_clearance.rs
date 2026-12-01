@@ -24,10 +24,7 @@
 use metalogos::compile_program;
 
 fn compile_error(source: &str) -> Option<String> {
-    match compile_program(source) {
-        Ok(_) => None,
-        Err(e) => Some(e),
-    }
+    compile_program(source).err()
 }
 
 // ── (а) The naryad scenario, red/green ───────────────────────────────
@@ -142,11 +139,7 @@ fn n1032_closed_allows_refuses_unlisted_labels() {
         }
     "#;
     let err = compile_error(src).expect("media is not in the allows list");
-    assert!(
-        err.contains("[CLEARANCE] media -> respond"),
-        "got: {}",
-        err
-    );
+    assert!(err.contains("[CLEARANCE] media -> respond"), "got: {}", err);
 }
 
 // ── (г) requires — the declaration-order clearance rank ──────────────

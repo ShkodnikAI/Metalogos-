@@ -4947,7 +4947,8 @@ fn interp_expr_label(
                     if is_raw(idx) {
                         acc = acc.join(&l);
                     } else {
-                        acc = acc.join(&crate::labels::Label { user: Default::default(),
+                        acc = acc.join(&crate::labels::Label {
+                            user: Default::default(),
                             conf: l.conf,
                             integrity: crate::labels::Integrity::Trusted,
                             consent: l.consent,
@@ -4965,7 +4966,8 @@ fn interp_expr_label(
                 let joined = args.iter().fold(crate::labels::Label::bottom(), |acc, a| {
                     acc.join(&interp_expr_label(a, state, summaries))
                 });
-                return crate::labels::Label { user: Default::default(),
+                return crate::labels::Label {
+                    user: Default::default(),
                     conf: joined.conf,
                     integrity: crate::labels::Integrity::Trusted,
                     consent: joined.consent,
@@ -6168,15 +6170,12 @@ fn check_sink_clearance(
                 severity: Severity::Error,
                 check_id: "USER_CLEARANCE",
                 line: v.span.start_line as usize,
-                message: v
-                    .annotation
-                    .clone()
-                    .unwrap_or_else(|| {
-                        format!(
-                            "[CLEARANCE] {} -> {} (the policy matrix refuses the flow)",
-                            v.label, v.fn_name
-                        )
-                    }),
+                message: v.annotation.clone().unwrap_or_else(|| {
+                    format!(
+                        "[CLEARANCE] {} -> {} (the policy matrix refuses the flow)",
+                        v.label, v.fn_name
+                    )
+                }),
             });
             continue;
         }

@@ -1,0 +1,11 @@
+label lonely
+
+policy {
+}
+
+entity doc: String<public, lonely> = "data"
+
+pattern main() -> String {
+  print(doc)
+  return "done"
+}

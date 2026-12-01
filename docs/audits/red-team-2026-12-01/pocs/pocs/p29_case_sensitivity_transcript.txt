@@ -1,0 +1,12 @@
+# probe: p29_case_sensitivity.mlog
+# date: 2026-12-01T09:07:21Z
+
+$ mlog check p29_case_sensitivity.mlog   (cwd: /home/z/my-project/metalogos-work/redteam-1032/pocs)
+1 error:
+  1: строка 4: [USER_CLEARANCE] [USER_CLEARANCE] policy row for 'print' names label 'secret' which no                                  `label` declaration declares (a typo can never silently mean "no label")
+[check exit=1]
+
+$ mlog run p29_case_sensitivity.mlog   (cwd: /home/z/my-project/metalogos-work/redteam-1032/pocs)
+error: Category A security invariant violated:
+[USER_CLEARANCE] [USER_CLEARANCE] policy row for 'print' names label 'secret' which no                                  `label` declaration declares (a typo can never silently mean "no label")
+[run exit=1]

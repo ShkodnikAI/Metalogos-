@@ -1,0 +1,20 @@
+# probe: p24_weird_names.mlog
+# date: 2026-12-01T09:09:39Z
+
+$ mlog check p24_weird_names.mlog   (cwd: /home/z/my-project/metalogos-work/redteam-1032/pocs)
+error: parse error:  --> 7:26
+  |
+7 | entity c: String<public, секрет> = "cyrillic data"
+  |                          ^---
+  |
+  = expected label_part
+[check exit=1]
+
+$ mlog run p24_weird_names.mlog   (cwd: /home/z/my-project/metalogos-work/redteam-1032/pocs)
+error: parse error:  --> 7:26
+  |
+7 | entity c: String<public, секрет> = "cyrillic data"
+  |                          ^---
+  |
+  = expected label_part
+[run exit=1]

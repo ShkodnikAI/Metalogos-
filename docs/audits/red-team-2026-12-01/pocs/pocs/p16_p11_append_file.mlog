@@ -1,0 +1,12 @@
+label secret
+
+policy {
+  sink append_file denies secret;
+}
+
+entity doc: String<public, secret> = "sensitive"
+
+pattern main() -> String {
+  append_file("rt_out.txt", doc)
+  return "done"
+}

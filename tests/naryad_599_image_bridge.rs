@@ -286,6 +286,7 @@ fn forged_kind_handle_cannot_launder_through_store() {
             MediaKind::Audio,
             b"beep".to_vec(),
             Label {
+                user: Default::default(),
                 conf: Conf::Public,
                 integrity: Integrity::Trusted,
                 consent: Default::default(),

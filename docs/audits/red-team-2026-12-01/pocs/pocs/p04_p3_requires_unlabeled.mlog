@@ -1,0 +1,13 @@
+label low
+label high
+
+policy {
+  sink print requires high;
+}
+
+entity anon: String<public> = "no user label"
+
+pattern main() -> String {
+  print(anon)
+  return "done"
+}

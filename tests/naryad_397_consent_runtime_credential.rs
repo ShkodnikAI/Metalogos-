@@ -138,6 +138,7 @@ fn n397_revoke_withdraws_the_runtime_credential() {
     // (a) Store-level: the scope lands on the entry and clears on revoke.
     let mut store = metalogos::media::MediaStore::new();
     let label = metalogos::labels::Label {
+        user: Default::default(),
         conf: metalogos::labels::Conf::Private,
         integrity: metalogos::labels::Integrity::Trusted,
         consent: metalogos::labels::ConsentScope::new(),

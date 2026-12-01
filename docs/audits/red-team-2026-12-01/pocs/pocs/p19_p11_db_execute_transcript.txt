@@ -1,0 +1,13 @@
+# probe: p19_p11_db_execute.mlog
+# date: 2026-12-01T09:07:21Z
+
+$ mlog check p19_p11_db_execute.mlog   (cwd: /home/z/my-project/metalogos-work/redteam-1032/pocs)
+2 errors:
+  1: строка 1: [SQL_DYNAMIC] SQL injection risk — db_execute() with non-literal SQL at argument 0 (doc)
+  2: [USER_CLEARANCE] [CLEARANCE] secret -> db_execute
+[check exit=1]
+
+$ mlog run p19_p11_db_execute.mlog   (cwd: /home/z/my-project/metalogos-work/redteam-1032/pocs)
+error: Category A security invariant violated:
+[SQL_DYNAMIC] SQL injection risk — db_execute() with non-literal SQL at argument 0 (doc)
+[run exit=1]

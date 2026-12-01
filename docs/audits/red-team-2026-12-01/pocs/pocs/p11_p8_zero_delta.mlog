@@ -1,0 +1,8 @@
+entity greeting: String = "hello"
+
+pattern main() -> String {
+  let x = greeting + " world"
+  print(x)
+  respond(x)
+  return x
+}

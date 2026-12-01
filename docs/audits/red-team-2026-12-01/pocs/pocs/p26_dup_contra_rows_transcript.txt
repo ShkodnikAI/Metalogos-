@@ -1,0 +1,12 @@
+# probe: p26_dup_contra_rows.mlog
+# date: 2026-12-01T09:07:21Z
+
+$ mlog check p26_dup_contra_rows.mlog   (cwd: /home/z/my-project/metalogos-work/redteam-1032/pocs)
+1 error:
+  1: [USER_CLEARANCE] [CLEARANCE] alpha -> print
+[check exit=1]
+
+$ mlog run p26_dup_contra_rows.mlog   (cwd: /home/z/my-project/metalogos-work/redteam-1032/pocs)
+error: Compilation error (Naryad #523): semantic findings block execution:
+label annotation '<public, alpha>' on entity 'doc': unknown label word 'alpha' (line 8)
+[run exit=1]

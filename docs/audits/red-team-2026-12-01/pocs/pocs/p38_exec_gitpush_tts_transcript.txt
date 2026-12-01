@@ -1,0 +1,20 @@
+# probe: p38_exec_gitpush_tts.mlog
+# date: 2026-12-01T09:10:50Z
+
+$ mlog check p38_exec_gitpush_tts.mlog   (cwd: /home/z/my-project/metalogos-work/redteam-1032/pocs)
+6 errors:
+  1: [USER_CLEARANCE] [CLEARANCE] secret -> exec
+  2: [USER_CLEARANCE] [CLEARANCE] secret -> git_push
+  3: [VOICE_EGRESS_UNCONSENTED] sink clearance violated: argument 0 of tts_send in pattern main carries label 'public, trusted, user(secret)'; sinks require public — tts_send is classified sink/network/irreversible (the builtins classification, №316-class); the bridge (№391) table covers the six ACTION sinks only; failed threshold: voice-unconsented
+  4: [VOICE_EGRESS_UNCONSENTED] sink clearance violated: argument 1 of tts_send in pattern main carries label 'public, trusted'; sinks require public — tts_send is classified sink/network/irreversible (the builtins classification, №316-class); the bridge (№391) table covers the six ACTION sinks only; failed threshold: voice-unconsented
+  5: [VOICE_EGRESS_UNCONSENTED] sink clearance violated: argument 2 of tts_send in pattern main carries label 'public, trusted'; sinks require public — tts_send is classified sink/network/irreversible (the builtins classification, №316-class); the bridge (№391) table covers the six ACTION sinks only; failed threshold: voice-unconsented
+  6: [VOICE_EGRESS_UNCONSENTED] sink clearance violated: argument 3 of tts_send in pattern main carries label 'public, trusted'; sinks require public — tts_send is classified sink/network/irreversible (the builtins classification, №316-class); the bridge (№391) table covers the six ACTION sinks only; failed threshold: voice-unconsented
+[check exit=1]
+
+$ mlog run p38_exec_gitpush_tts.mlog   (cwd: /home/z/my-project/metalogos-work/redteam-1032/pocs)
+error: Category A security invariant violated:
+[VOICE_EGRESS_UNCONSENTED] sink clearance violated: argument 0 of tts_send in pattern main carries label 'public, trusted'; sinks require public — tts_send is classified sink/network/irreversible (the builtins classification, №316-class); the bridge (№391) table covers the six ACTION sinks only; failed threshold: voice-unconsented
+[VOICE_EGRESS_UNCONSENTED] sink clearance violated: argument 1 of tts_send in pattern main carries label 'public, trusted'; sinks require public — tts_send is classified sink/network/irreversible (the builtins classification, №316-class); the bridge (№391) table covers the six ACTION sinks only; failed threshold: voice-unconsented
+[VOICE_EGRESS_UNCONSENTED] sink clearance violated: argument 2 of tts_send in pattern main carries label 'public, trusted'; sinks require public — tts_send is classified sink/network/irreversible (the builtins classification, №316-class); the bridge (№391) table covers the six ACTION sinks only; failed threshold: voice-unconsented
+[VOICE_EGRESS_UNCONSENTED] sink clearance violated: argument 3 of tts_send in pattern main carries label 'public, trusted'; sinks require public — tts_send is classified sink/network/irreversible (the builtins classification, №316-class); the bridge (№391) table covers the six ACTION sinks only; failed threshold: voice-unconsented
+[run exit=1]

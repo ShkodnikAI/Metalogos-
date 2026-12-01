@@ -29,6 +29,7 @@
 //! catch every №950/№951 probe on both backends.
 
 use crate::labels::{Conf, Integrity, Label};
+use std::collections::BTreeSet;
 use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};
 
@@ -54,6 +55,7 @@ fn kind_label(kind: &str) -> Label {
 
 fn private_trusted() -> Label {
     Label {
+        user: Default::default(),
         conf: Conf::Private,
         integrity: Integrity::Trusted,
         consent: Default::default(),
@@ -308,6 +310,7 @@ pub fn lift_return_label(fn_name: &str, arg_labels: &[Label]) -> Label {
         .fold(Label::bottom(), |acc, l| acc.join(l));
     match fn_name {
         "escape_html" | "escape_json" | "escape_js" | "ct_eq" => Label {
+            user: Default::default(),
             conf: joined.conf,
             integrity: Integrity::Trusted,
             consent: joined.consent,
@@ -336,11 +339,13 @@ pub fn redact_return_label(policy_arg: Option<&str>, arg_labels: &[Label]) -> La
         .unwrap_or("private");
     match target {
         "public" => Label {
+            user: Default::default(),
             conf: Conf::Public,
             integrity: Integrity::Trusted,
             consent: Default::default(),
         },
         _ => Label {
+            user: Default::default(),
             conf: joined.conf.max(Conf::Private),
             integrity: Integrity::Trusted,
             consent: joined.consent,
@@ -361,6 +366,7 @@ pub(crate) fn value_variant_floor(v: &crate::interpreter::values::Value) -> Labe
     use crate::interpreter::values::Value;
     match v {
         Value::Secret(_) => Label {
+            user: Default::default(),
             conf: Conf::Private,
             integrity: Integrity::Trusted,
             consent: Default::default(),
@@ -437,6 +443,111 @@ pub fn runtime_sink_check(
         }
         eprintln!("[SINK_CLEARANCE][audit-event] {}", message);
         return Err(message);
+    }
+    Ok(())
+}
+
+// ── №1032 (ZG-1, gh#2137): the user-clearance policy facts ─────────────
+//
+// The program-level vocabulary (`label X` names) and the per-sink matrix
+// (`policy { sink S ...; }`) ride a replaceable process slot: BOTH
+// backends install the facts at program setup (the TW interpreter and
+// compile_program), the static audit installs them at check entry — the
+// annotation parser (`semantic::parse_label_ann`) reads the vocabulary
+// snapshot so `String<public, exact_geo>` parses on every lane.
+static USER_VOCAB: Mutex<Option<BTreeSet<String>>> = Mutex::new(None);
+static USER_POLICY: Mutex<Option<UserPolicyFacts>> = Mutex::new(None);
+
+/// The runtime policy facts (№1032): ranks + rows (the validated view).
+pub struct UserPolicyFacts {
+    pub ranks: std::collections::BTreeMap<String, usize>,
+    pub rows: std::collections::BTreeMap<String, Vec<crate::ast::PolicyRule>>,
+}
+
+/// Install the №1032 facts from the declaration list (call at EVERY
+/// program setup: check, audit, compile, TW run). Replaceable — the
+/// facts are per-program, tests swap them freely.
+pub fn install_user_policy(declarations: &[crate::ast::Declaration]) {
+    let vocab: BTreeSet<String> = declarations
+        .iter()
+        .filter_map(|d| match d {
+            crate::ast::Declaration::Label(l) => Some(l.name.clone()),
+            _ => None,
+        })
+        .collect();
+    *USER_VOCAB.lock().unwrap_or_else(|e| e.into_inner()) = Some(vocab);
+    let m = crate::semantic::user_matrix_of(declarations);
+    *USER_POLICY.lock().unwrap_or_else(|e| e.into_inner()) = Some(UserPolicyFacts {
+        ranks: m.ranks,
+        rows: m.rows,
+    });
+}
+
+/// The vocabulary snapshot for the annotation parser.
+pub fn user_vocab() -> BTreeSet<String> {
+    USER_VOCAB
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clone()
+        .unwrap_or_default()
+}
+
+/// The RUNTIME user-clearance verdict (№1032): the [CLEARANCE] refusal
+/// for a value flowing to a gated sink. Grant-covered deny entries check
+/// the ADR-0155 ledger (`lookup_active_covering`) — fail-closed: an
+/// absent/revoked/expired/consumed grant keeps the refusal.
+pub fn runtime_user_clearance(fn_name: &str, label: &Label, line: u32) -> Result<(), String> {
+    if std::env::var("RT_DEBUG").is_ok() {
+        eprintln!(
+            "RT: twin name={} label={:?} facts_rows={}",
+            fn_name,
+            label,
+            USER_POLICY
+                .lock()
+                .map(|f| f.as_ref().map(|x| x.rows.len()))
+                .unwrap_or(None)
+                .unwrap_or(0)
+        );
+    }
+    let facts = USER_POLICY.lock().unwrap_or_else(|e| e.into_inner());
+    let Some(facts) = facts.as_ref() else {
+        return Ok(());
+    };
+    let Some(rules) = facts.rows.get(fn_name) else {
+        return Ok(());
+    };
+    for row in rules {
+        // requires / allows: the SAME verdict the static lane applies.
+        if let Some(msg) =
+            crate::semantic::user_clearance_failure(std::slice::from_ref(row), label, &facts.ranks)
+        {
+            let message = crate::interpreter::values::coded_error(
+                crate::interpreter::values::CODE_USER_CLEARANCE_RUNTIME,
+                format!(
+                    "[CLEARANCE] runtime refusal at '{}' (line {}): {} — the policy matrix and the runtime twin agree on the verdict",
+                    fn_name, line, msg
+                ),
+            );
+            eprintln!("[USER_CLEARANCE][audit-event] {}", message);
+            return Err(message);
+        }
+        // The grant-covered denies: static skips them, the runtime closes
+        // them (fail-closed against the ledger).
+        if let Some(g) = &row.unless_grant {
+            for l in &row.denies {
+                if label.user.contains(l) && crate::grants::lookup_active_covering(g).is_none() {
+                    let message = crate::interpreter::values::coded_error(
+                        crate::interpreter::values::CODE_USER_CLEARANCE_RUNTIME,
+                        format!(
+                            "[CLEARANCE] {} -> {} (line {}) — the deny is lifted only by a LIVE grant '{}' (the ADR-0155 ledger holds none)",
+                            l, row.sink, line, g
+                        ),
+                    );
+                    eprintln!("[USER_CLEARANCE][audit-event] {}", message);
+                    return Err(message);
+                }
+            }
+        }
     }
     Ok(())
 }

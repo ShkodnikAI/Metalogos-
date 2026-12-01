@@ -1,0 +1,7 @@
+pattern main() -> String {
+  append_file("p36_evidence.txt", "side effect")
+  while true {
+    let q = 1
+  }
+  return "done"
+}

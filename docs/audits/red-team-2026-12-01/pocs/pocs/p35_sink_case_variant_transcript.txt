@@ -1,0 +1,12 @@
+# probe: p35_sink_case_variant.mlog
+# date: 2026-12-01T09:09:39Z
+
+$ mlog check p35_sink_case_variant.mlog   (cwd: /home/z/my-project/metalogos-work/redteam-1032/pocs)
+1 error:
+  1: строка 4: [USER_CLEARANCE] [USER_CLEARANCE] policy row names 'PRINT' which is not a classified sink                              (the №316 classification is the SSOT)
+[check exit=1]
+
+$ mlog run p35_sink_case_variant.mlog   (cwd: /home/z/my-project/metalogos-work/redteam-1032/pocs)
+error: Category A security invariant violated:
+[USER_CLEARANCE] [USER_CLEARANCE] policy row names 'PRINT' which is not a classified sink                              (the №316 classification is the SSOT)
+[run exit=1]

@@ -1,0 +1,16 @@
+label secret
+
+policy {
+  sink exec denies secret;
+  sink git_push denies secret;
+  sink tts_send denies secret;
+}
+
+entity doc: String<public, secret> = "sensitive"
+
+pattern main() -> String {
+  exec(doc)
+  git_push(doc)
+  tts_send(doc, "default-voice", "en", "unused-key")
+  return "done"
+}

@@ -31,6 +31,17 @@ impl Interpreter {
         // entry declarations the static audit reads (audit.rs:6002); the
         // advisory verdicts are audit events, not refusals, on BOTH lanes.
         self.egress_advisory = crate::profile::resolve(&declarations).permissive();
+        // №1032 (ZG-1): the user-clearance facts — the vocabulary and
+        // the matrix both lanes read (install at EVERY program setup).
+        crate::runtime_labels::install_user_policy(&declarations);
+        // №1032 (ZG-1): the static entity labels seed the TW label env
+        // (the parity with the VM's load_program seeding).
+        for (name, label) in crate::semantic::entity_seed_env_public(&declarations) {
+            self.label_env
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .insert(name, label);
+        }
 
         // Наряд №119: build type alias map for runtime resolution
         let (type_alias_map, alias_errors) = crate::ast::build_type_alias_map(&declarations);
@@ -75,6 +86,11 @@ impl Interpreter {
                 // №801: the MCP policy is gateway-level — no runtime
                 // effect in the interpreter either.
                 Declaration::McpPolicy(_) => {}
+                // №1032 (ZG-1): the user-label vocabulary and the policy
+                // matrix are gate facts read from the declaration list —
+                // no runtime effect here.
+                Declaration::Label(_) => {}
+                Declaration::Policy(_) => {}
                 // №392: registered in the pre-pass — nothing here.
                 Declaration::OnDeny(_) => {}
                 Declaration::Import(import) => {

@@ -1,0 +1,9 @@
+# re-run vs rebuilt binary 2026-12-01T10:25:45Z
+$ mlog check p05_p3_requires_lowrank.mlog
+1 error:
+  1: [USER_CLEARANCE] [CLEARANCE] high -> print (the sink requires clearance 'high' — the value carries user(low) — max rank 0 < 1)
+[check exit=1]
+$ mlog run p05_p3_requires_lowrank.mlog
+error: Category A security invariant violated:
+[USER_CLEARANCE] [CLEARANCE] high -> print (the sink requires clearance 'high' — the value carries user(low) — max rank 0 < 1)
+[run exit=1]

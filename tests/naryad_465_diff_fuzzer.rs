@@ -1357,6 +1357,12 @@ fn walk_decl(d: &metalogos::ast::Declaration, kinds: &mut Kinds) {
         D::McpPolicy(_) => {
             kinds.insert("mcp_policy".to_string());
         }
+        D::Label(_) => {
+            kinds.insert("label".to_string());
+        }
+        D::Policy(_) => {
+            kinds.insert("policy".to_string());
+        }
         D::Import(_) => {
             kinds.insert("import".to_string());
         }

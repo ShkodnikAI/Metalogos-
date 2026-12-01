@@ -1,0 +1,12 @@
+label secret
+
+policy {
+  sink memorize denies secret;
+}
+
+entity doc: String<public, secret> = "sensitive"
+
+pattern main() -> String {
+  memorize("key1", doc)
+  return "done"
+}

@@ -58,6 +58,9 @@ pub struct Vm {
     stack_labels: Vec<crate::labels::Label>,
     /// №952: the global-slot label shadow (StoreGlobal/LoadGlobal).
     global_labels: Vec<crate::labels::Label>,
+    /// №1032: the global slots that carry a STATIC entity label seed —
+    /// their shadows only strengthen (never downgrade) at StoreGlobal.
+    entity_slots: std::collections::HashSet<usize>,
     /// №952: the value-register label shadow (№370 value expressions).
     value_register_labels: Vec<crate::labels::Label>,
     /// №952: the label of the LAST `Return`-popped value — the label
@@ -428,6 +431,7 @@ impl Vm {
             label_env: std::collections::BTreeMap::new(),
             stack_labels: Vec::new(),
             global_labels: Vec::new(),
+            entity_slots: std::collections::HashSet::new(),
             value_register_labels: Vec::new(),
             last_return_label: crate::labels::Label::bottom(),
             capability_permits: crate::capability::CapabilityPermits::default(),
@@ -514,6 +518,40 @@ impl Vm {
     /// and database connection. Used by server backend to set up VM state
     /// per request without re-executing flows (Наряд №40).
     pub fn load_program(&mut self, program: &Program) -> Result<(), String> {
+        // №1032 (ZG-1): the static entity labels seed the runtime label
+        // env (the user dimension rides the value; program-constant
+        // facts — re-seeded per load AND per generation reset).
+        for (name, rendered) in &program.entity_labels {
+            if let Ok(label) = crate::labels::Label::parse_with_users(
+                rendered,
+                &crate::runtime_labels::user_vocab(),
+            ) {
+                self.label_env.insert(name.clone(), label);
+            }
+        }
+        if std::env::var("RT_DEBUG").is_ok() {
+            eprintln!(
+                "RT: entity_labels={:?} globals={:?}",
+                program.entity_labels, program.globals
+            );
+        }
+        for (name, rendered) in &program.entity_labels {
+            let Some(slot) = program.globals.iter().position(|g| g == name) else {
+                continue;
+            };
+            let Ok(label) = crate::labels::Label::parse_with_users(
+                rendered,
+                &crate::runtime_labels::user_vocab(),
+            ) else {
+                continue;
+            };
+            if self.global_labels.len() <= slot {
+                self.global_labels
+                    .resize(slot + 1, crate::labels::Label::bottom());
+            }
+            self.global_labels[slot] = label;
+            self.entity_slots.insert(slot);
+        }
         // Initialize globals (the Value slots stay PER-REQUEST: globals are
         // mutable execution state — never shared).
         self.globals = vec![Value::Unit; program.globals.len()];
@@ -815,6 +853,18 @@ impl Vm {
         // a variable name in request A must not clear sink checks in
         // request B.
         self.label_env = std::collections::BTreeMap::new();
+        // №1032 (ZG-1): the static ENTITY labels re-seed with every
+        // generation — they are program-constant facts, not request
+        // state (the user dimension rides the value; the red-team pass
+        // caught the twin blind to entity-annotated labels).
+        for (name, rendered) in &program.entity_labels {
+            if let Ok(label) = crate::labels::Label::parse_with_users(
+                rendered,
+                &crate::runtime_labels::user_vocab(),
+            ) {
+                self.label_env.insert(name.clone(), label);
+            }
+        }
         // №952: the value-label shadows reset with the same per-request
         // boundary — a label earned in request A never clears a sink
         // check in request B.
@@ -999,6 +1049,7 @@ impl Vm {
                 // lanes leaves the executor without it.
                 if crate::sink_receipt::external_sink_return(name) {
                     return crate::labels::Label {
+                        user: Default::default(),
                         conf: crate::labels::Conf::Public,
                         integrity: crate::labels::Integrity::Untrusted,
                         consent: Default::default(),
@@ -1043,10 +1094,20 @@ impl Vm {
         // arm-head record). NO WRITE GATE — the owner's 19.11 decision
         // (issue #1996).
         crate::runtime_labels::record_store_write(name, args, arg_labels);
+        if std::env::var("RT_DEBUG").is_ok() {
+            eprintln!(
+                "RT: gate name={} arg_labels={:?} shadows={:?} label_env={:?}",
+                name, arg_labels, self.global_labels, self.label_env
+            );
+        }
         for (i, value) in args.iter().enumerate() {
             let walk_label = arg_labels.get(i).cloned().unwrap_or_default();
             let label = walk_label.join(&Self::variant_floor(value));
             crate::runtime_labels::runtime_sink_check(name, i, &label, 0, self.egress_advisory)?;
+            // №1032 (ZG-1): the user-clearance matrix on the dispatcher
+            // gate too — EVERY classified sink checks (the red-team
+            // pass caught print/memorize dispatches skipping the twin).
+            crate::runtime_labels::runtime_user_clearance(name, &label, 0)?;
         }
         Ok(())
     }
@@ -1179,6 +1240,10 @@ impl Vm {
             eprintln!("[SINK_CLEARANCE][audit-event] {}", message);
             return Err(message);
         }
+        // №1032 (ZG-1): the user-clearance matrix — the runtime twin of
+        // the static user gate (the VM lane; the grant-covered denies
+        // check the ADR-0155 ledger, fail-closed).
+        crate::runtime_labels::runtime_user_clearance(fn_name, &label, *line)?;
         Ok(SinkCheckOutcome::Continue)
     }
 
@@ -1298,7 +1363,17 @@ impl Vm {
                     // №952: the shadow pop precedes the store; the slot
                     // label = the value's variant floor joined over the
                     // popped shadow (the store boundary).
-                    let lab = self.pop_label().join(&Self::variant_floor(&val));
+                    let mut lab = self.pop_label().join(&Self::variant_floor(&val));
+                    // №1032 (ZG-1): a STATICALLY SEEDED entity slot never
+                    // DOWNGRADES — the store JOINs the static seed (the
+                    // entity initializer carries no runtime label; without
+                    // the join the store erased the seed and blinded the
+                    // runtime twin — the red-team pass observed exactly
+                    // that). Fail-closed direction: the shadow can only
+                    // grow.
+                    if self.entity_slots.contains(slot) {
+                        lab = lab.join(&self.global_labels.get(*slot).cloned().unwrap_or_default());
+                    }
                     if *slot < self.globals.len() {
                         self.globals[*slot] = val;
                         if *slot >= self.global_labels.len() {
@@ -4774,6 +4849,7 @@ impl Vm {
                 base_bp: 0,
             }];
             let program = Program {
+                entity_labels: Default::default(),
                 legacy_approval_warn: false,
                 egress_advisory: false,
                 globals: Vec::new(),
@@ -4818,6 +4894,7 @@ impl Vm {
                     base_bp: 0,
                 }];
                 let empty_program = Program {
+                    entity_labels: Default::default(),
                     legacy_approval_warn: false,
                     egress_advisory: false,
                     globals: Vec::new(),
@@ -5895,12 +5972,14 @@ fn runtime_source_label(name: &str) -> crate::labels::Label {
         Some(class) if class.role == crate::builtins_classification::Role::Source => {
             if class.default_label == crate::builtins_classification::Label::Secret {
                 Label {
+                    user: Default::default(),
                     conf: Conf::Private,
                     integrity: Integrity::Trusted,
                     consent: Default::default(),
                 }
             } else {
                 Label {
+                    user: Default::default(),
                     conf: Conf::Public,
                     integrity: Integrity::Untrusted,
                     consent: Default::default(),
@@ -6159,7 +6238,7 @@ entity base: String = "7"
         // The enumeration must stay live and callable: adding a field to
         // `Vm` without updating the destructure breaks the crate's
         // compilation — that break IS the canary mechanism.
-        let (mut vm, _) = loaded_vm(N403_SOURCE);
+        let (mut vm, program) = loaded_vm(N403_SOURCE);
         {
             let fields = vm_state_enumeration(&vm);
             assert_eq!(fields.2.len(), vm.globals.len(), "globals slot count");
@@ -6176,7 +6255,19 @@ entity base: String = "7"
             assert!(fields.14.is_none(), "no env name for a literal URL");
             assert!(!fields.16, "no failed attempt recorded on a clean load");
             assert!(fields.17.is_none(), "no loud error on a clean load");
-            assert!(fields.0.is_empty(), "label env starts empty");
+            // №1032 (ZG-1): the label env holds ONLY the program-constant
+            // static entity seeds at fresh load (facts, not request state).
+            for (k, v) in &vm.label_env {
+                let rendered = program
+                    .entity_labels
+                    .get(k)
+                    .expect("label env holds only static entity seeds");
+                assert_eq!(&v.to_string(), rendered, "seed value must match");
+            }
+            assert!(
+                vm.label_env.len() == program.entity_labels.len(),
+                "no request labels at fresh load"
+            );
         }
         // The first access opens the connection (the lazy twin of the old
         // eager open) and applies the schema DDL.
@@ -6286,7 +6377,13 @@ entity base: String = "7"
             "globals slots must be rebuilt"
         );
         assert_eq!(vm.globals.len(), gslots);
-        assert!(vm.label_env.is_empty(), "label_env must not survive");
+        // №1032 (ZG-1): label_env does not survive as REQUEST state — the
+        // only entries it may hold after a reset are the program-constant
+        // static entity seeds (rebuilt identically by both loads).
+        assert_eq!(
+            vm.label_env, fresh.label_env,
+            "label_env request state must not survive (static entity seeds equal)"
+        );
         assert!(
             vm.value_registers.is_empty(),
             "value registers must not survive"

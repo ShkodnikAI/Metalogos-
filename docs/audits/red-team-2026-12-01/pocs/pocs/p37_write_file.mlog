@@ -1,0 +1,12 @@
+label secret
+
+policy {
+  sink write_file denies secret;
+}
+
+entity doc: String<public, secret> = "sensitive"
+
+pattern main() -> String {
+  write_file("p37_evidence.txt", doc)
+  return "done"
+}

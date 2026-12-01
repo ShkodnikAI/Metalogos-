@@ -1,0 +1,12 @@
+label alpha
+
+policy {
+  sink not_a_sink denies alpha;
+}
+
+entity doc: String<public, alpha> = "data"
+
+pattern main() -> String {
+  print(doc)
+  return "done"
+}

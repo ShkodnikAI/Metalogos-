@@ -230,11 +230,24 @@ impl fmt::Display for ConsentScope {
 
 /// Three-component security label `(conf, integrity, consent-scope)`.
 /// join/meet are componentwise (ADR-0154 D2).
+///
+/// №1032 (ZG-1, gh#2137) adds the FOURTH, user-declared dimension:
+/// `user` — the set of user-declared confidentiality label names
+/// (`label exact_geo`, `label pii`, …) riding the value. The algebra:
+/// join = UNION (a composite carries every user label of its parts —
+/// the same data-combination rule the conf axis follows); meet =
+/// INTERSECTION; the empty set is the bottom. User labels ride ALONG
+/// the static taxonomy — the static gates and their verdicts are
+/// unchanged; the user dimension is enforced by the №1032 policy
+/// matrix (semantic + the runtime twin), never by the fixed taxonomy.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Label {
     pub conf: Conf,
     pub integrity: Integrity,
     pub consent: ConsentScope,
+    /// №1032: the user-declared confidentiality labels (`label X`).
+    /// Empty = the value carries no user label (the bottom).
+    pub user: BTreeSet<String>,
 }
 
 impl Label {
@@ -249,6 +262,7 @@ impl Label {
             conf: self.conf.join(other.conf),
             integrity: self.integrity.join(other.integrity),
             consent: self.consent.clone().join(other.consent.clone()),
+            user: self.user.union(&other.user).cloned().collect(),
         }
     }
 
@@ -258,6 +272,7 @@ impl Label {
             conf: self.conf.meet(other.conf),
             integrity: self.integrity.meet(other.integrity),
             consent: self.consent.clone().meet(other.consent.clone()),
+            user: self.user.intersection(&other.user).cloned().collect(),
         }
     }
 
@@ -290,12 +305,17 @@ impl Label {
 
 impl fmt::Display for Label {
     /// Canonical rendering — always all static components, consent only
-    /// when non-empty:
-    /// `public, trusted`, `private, untrusted, consent(gdpr, analytics)`.
+    /// when non-empty, the user dimension (№1032) only when non-empty:
+    /// `public, trusted`, `private, untrusted, consent(gdpr, analytics)`,
+    /// `public, trusted, user(exact_geo, pii)`.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{}, {}", self.conf.word(), self.integrity.word())?;
         if !self.consent.is_empty() {
             write!(f, ", {}", self.consent)?;
+        }
+        if !self.user.is_empty() {
+            let names: Vec<&str> = self.user.iter().map(String::as_str).collect();
+            write!(f, ", user({})", names.join(", "))?;
         }
         Ok(())
     }
@@ -372,6 +392,22 @@ impl Label {
     ///   unless proven otherwise, and every downgrade remains an
     ///   explicit annotation act.
     pub fn parse(raw: &str) -> Result<Label, LabelParseError> {
+        Self::parse_with_users(raw, &BTreeSet::new())
+    }
+
+    /// №1032 (ZG-1, gh#2137): the annotation parser with the program's
+    /// DECLARED user-label vocabulary. A word outside the static table
+    /// that names a DECLARED user label becomes a user-dimension label;
+    /// an unknown word stays the loud `UnknownWord` error (fail-loud on
+    /// typos is preserved — the vocabulary decides, not silence).
+    /// The static canon is untouched: conf is still REQUIRED, the
+    /// integrity default is still `trusted` — a user label ADDS to the
+    /// annotation, it never replaces the conf word
+    /// (`String<public, exact_geo>` is the canonical spelling).
+    pub fn parse_with_users(
+        raw: &str,
+        allowed: &BTreeSet<String>,
+    ) -> Result<Label, LabelParseError> {
         let raw = raw.trim();
         if raw.is_empty() {
             return Err(LabelParseError {
@@ -383,6 +419,7 @@ impl Label {
         let mut conf: Option<Conf> = None;
         let mut integrity: Option<Integrity> = None;
         let mut consent: Option<ConsentScope> = None;
+        let mut user: BTreeSet<String> = BTreeSet::new();
 
         // Split on commas OUTSIDE consent(...) parens — scope lists
         // themselves are comma-separated (`consent(gdpr, analytics)`).
@@ -482,6 +519,35 @@ impl Label {
                 continue;
             }
 
+            // №1032: a DECLARED user label? The vocabulary comes from the
+            // program's `label X` declarations (semantic collects them
+            // before any annotation is parsed). An undeclared word keeps
+            // the loud UnknownWord error — a typo (`exact_geo` vs
+            // `exact-gpo`) can never silently mean "no label".
+            //
+            // The canonical Display form of the user dimension is
+            // `user(a, b)` — the parser accepts it so a rendered Label
+            // round-trips (the VM seeds its runtime env from the rendered
+            // static facts; a silent parse failure there would blind the
+            // runtime twin exactly like the red-team pass observed).
+            if let Some(inner) = part.strip_prefix("user(").and_then(|r| r.strip_suffix(')')) {
+                for w in inner.split(',').map(str::trim).filter(|w| !w.is_empty()) {
+                    if allowed.contains(w) {
+                        user.insert(w.to_string());
+                    } else {
+                        return Err(LabelParseError {
+                            kind: LabelParseErrorKind::UnknownWord,
+                            word: w.to_string(),
+                        });
+                    }
+                }
+                continue;
+            }
+            if allowed.contains(part) {
+                user.insert(part.to_string());
+                continue;
+            }
+
             return Err(LabelParseError {
                 kind: LabelParseErrorKind::UnknownWord,
                 word: part.to_string(),
@@ -497,6 +563,7 @@ impl Label {
             conf,
             integrity: integrity.unwrap_or(Integrity::Trusted),
             consent: consent.unwrap_or_default(),
+            user,
         })
     }
 }
@@ -538,6 +605,7 @@ pub fn legacy_taint_label(kind: &str) -> Option<Label> {
         _ => return None,
     };
     Some(Label {
+        user: Default::default(),
         conf,
         integrity,
         consent: ConsentScope::new(),
@@ -552,6 +620,7 @@ mod tests {
 
     fn label(conf: Conf, integrity: Integrity, scopes: &[&str]) -> Label {
         Label {
+            user: Default::default(),
             conf,
             integrity,
             consent: ConsentScope::from_scopes(scopes.iter().copied()),

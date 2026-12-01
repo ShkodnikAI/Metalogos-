@@ -18,6 +18,7 @@ use metalogos::vm::Vm;
 
 fn program_with(main_code: Vec<Instruction>) -> Program {
     Program {
+        entity_labels: Default::default(),
         legacy_approval_warn: false,
         egress_advisory: false,
         globals: vec![],
@@ -245,6 +246,7 @@ fn n328_runtime_label_is_the_adr0154_label() {
     // join(private, trusted, public, untrusted) = (private, untrusted).
     assert!(err.contains("private, untrusted"), "{err}");
     let l = Label {
+        user: Default::default(),
         conf: Conf::Private,
         integrity: metalogos::labels::Integrity::Untrusted,
         consent: Default::default(),

@@ -1,0 +1,13 @@
+label low
+label high
+
+policy {
+  sink print requires high;
+}
+
+entity weak: String<public, low> = "low rank"
+
+pattern main() -> String {
+  print(weak)
+  return "done"
+}

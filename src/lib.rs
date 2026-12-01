@@ -186,6 +186,9 @@ pub fn run_program_with_dir(
     crate::builtins::consent::reset_quarantine_seq();
     let declarations = parser::parse(source).map_err(|e| format!("parse error: {}", e))?;
 
+    // №1032: the vocabulary snapshot before the run gates read annotations.
+    crate::runtime_labels::install_user_policy(&declarations);
+
     enforce_run_gates(&declarations, &base_dir, source)?;
 
     let mut interp = interpreter::Interpreter::new();
@@ -320,6 +323,8 @@ pub fn audit_program(source: &str) -> Result<audit::AuditResult, String> {
 /// Returns an AnalysisResult with errors and warnings.
 pub fn check_program(source: &str) -> Result<semantic::AnalysisResult, String> {
     let declarations = parser::parse(source).map_err(|e| format!("parse error: {}", e))?;
+    // №1032: the vocabulary snapshot before ANY annotation parse.
+    crate::runtime_labels::install_user_policy(&declarations);
     let mut result = semantic::check_program(&declarations);
     // №802: the explicit allow-comment suppressions are honored where
     // the span lines map to THIS source.
@@ -349,6 +354,10 @@ pub fn check_program_with_root(
     root: Option<&std::path::Path>,
 ) -> Result<semantic::AnalysisResult, String> {
     let declarations = parser::parse(source).map_err(|e| format!("parse error: {}", e))?;
+
+    // №1032: the vocabulary snapshot before ANY annotation parse (the
+    // --root static path installs its own declarations first).
+    crate::runtime_labels::install_user_policy(&declarations);
 
     // №954 (the audit 12.11 H-2): the imported capability-profile refusal
     // (or nothing) — captured on the static-resolution path below, ridden
@@ -495,6 +504,10 @@ pub fn feed_line(
 /// №673-era scope).
 pub fn compile_program(source: &str) -> Result<bytecode::Program, String> {
     let declarations = parser::parse(source).map_err(|e| format!("parse error: {}", e))?;
+
+    // №1032 (ZG-1): the user-clearance facts before ANY gate reads
+    // annotations (the vocabulary snapshot drives parse_label_ann).
+    crate::runtime_labels::install_user_policy(&declarations);
 
     enforce_compile_gates(&declarations)?;
 
@@ -649,6 +662,10 @@ fn compile_session_declarations(
 /// oracle in CI and behind `--reference`).
 pub fn run_program_on_vm(source: &str) -> Result<Option<String>, String> {
     let declarations = parser::parse(source).map_err(|e| format!("parse error: {}", e))?;
+    // №1032: the vocabulary snapshot before the run gates read annotations
+    // (the red-team p03–p07 pass caught the VM lane reading an EMPTY
+    // vocabulary — check-clean programs refused at run).
+    crate::runtime_labels::install_user_policy(&declarations);
     enforce_run_gates(&declarations, std::path::Path::new("."), source)?;
     install_vm_llm_config(&declarations);
     let program = compile_program(source)?;
@@ -661,6 +678,8 @@ pub fn run_program_on_vm(source: &str) -> Result<Option<String>, String> {
 /// — the same `call_llm` path a user call takes).
 pub fn eval_program_on_vm(source: &str) -> Result<Vec<interpreter::types::EvalResult>, String> {
     let declarations = parser::parse(source).map_err(|e| format!("parse error: {}", e))?;
+    // №1032: the vocabulary snapshot (every program entry installs first).
+    crate::runtime_labels::install_user_policy(&declarations);
     // №800: the run-path gate set — the default eval lane is a USER path
     // (the same posture `run` keeps); the `--reference` oracle lane keeps
     // the TW eval's historical ungated form.

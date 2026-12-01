@@ -1,6 +1,10 @@
-# Changelog
-
-All notable changes to the Metalogos project.
+## [0.41.0] — unreleased
+### Added — №1032 (ZG-1, issue #2137): user-declarable confidentiality labels + the per-sink clearance matrix
+- `label X` declarations and `policy { sink S [requires C] [allows L(mod)?...] [denies L...] [unless grant(G)]; }` rows (grammar/AST/parser, additive).
+- The `user` dimension on the label lattice (join=union, meet=intersection); annotations `String<public, mylabel>` parse against the declared vocabulary.
+- The loud `[CLEARANCE] <label> -> <sink>` verdict: static (check + run gates) AND the runtime twin on TW+VM; `unless grant(G)` rows are runtime-enforced fail-closed against the ADR-0155 ledger.
+- Loud matrix validation (duplicate labels, undeclared words, unknown sinks); negatives examples/leak/n46–n48 + golden examples/p_policy_matrix; tests/naryad_1032_user_clearance.rs.
+- Red-team pass docs/audits/red-team-2026-12-01 (38 probes; the found run-lane blindness fixed in-PR: parser-side fact install, entity label seeding, `user(...)` annotation round-trip, seeded-slot shadow join).
 
 ## [Unreleased]
 

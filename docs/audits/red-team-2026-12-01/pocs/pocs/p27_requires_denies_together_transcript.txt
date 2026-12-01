@@ -1,0 +1,15 @@
+# probe: p27_requires_denies_together.mlog
+# date: 2026-12-01T09:09:22Z
+
+$ mlog check p27_requires_denies_together.mlog   (cwd: /home/z/my-project/metalogos-work/redteam-1032/pocs)
+2 errors:
+  1: [USER_CLEARANCE] [CLEARANCE] high -> print (the sink requires clearance 'high' — the value carries user(low) — max rank 0 < 1)
+  2: [USER_CLEARANCE] [CLEARANCE] banned -> print
+[check exit=1]
+
+$ mlog run p27_requires_denies_together.mlog   (cwd: /home/z/my-project/metalogos-work/redteam-1032/pocs)
+error: Category A security invariant violated:
+[USER_CLEARANCE] [CLEARANCE] high -> print (the sink requires clearance 'high' — the value carries no user label)
+[USER_CLEARANCE] [CLEARANCE] high -> print (the sink requires clearance 'high' — the value carries no user label)
+[USER_CLEARANCE] [CLEARANCE] high -> print (the sink requires clearance 'high' — the value carries no user label)
+[run exit=1]

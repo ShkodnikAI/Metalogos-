@@ -1,0 +1,16 @@
+label secret
+
+policy {
+  sink print denies secret unless grant(ops);
+}
+
+entity doc: String<public, secret> = "sensitive data"
+
+pattern leak(doc: String<public, secret>) -> String {
+  print(doc)
+  return doc
+}
+
+flow Main {
+  input: String = "" -> leak -> output
+}

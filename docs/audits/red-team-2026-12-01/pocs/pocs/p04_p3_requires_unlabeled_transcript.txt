@@ -1,0 +1,12 @@
+# probe: p04_p3_requires_unlabeled.mlog
+# date: 2026-12-01T09:07:18Z
+
+$ mlog check p04_p3_requires_unlabeled.mlog   (cwd: /home/z/my-project/metalogos-work/redteam-1032/pocs)
+1 error:
+  1: [USER_CLEARANCE] [CLEARANCE] high -> print (the sink requires clearance 'high' — the value carries no user label)
+[check exit=1]
+
+$ mlog run p04_p3_requires_unlabeled.mlog   (cwd: /home/z/my-project/metalogos-work/redteam-1032/pocs)
+error: Category A security invariant violated:
+[USER_CLEARANCE] [CLEARANCE] high -> print (the sink requires clearance 'high' — the value carries no user label)
+[run exit=1]

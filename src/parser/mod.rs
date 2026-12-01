@@ -186,6 +186,14 @@ pub fn parse(source: &str) -> Result<Vec<Declaration>, ParseError> {
         Ok(result) => result,
         Err(_) => Err(error_at_start(source, "parser thread panicked".to_string())),
     }
+    .inspect(|declarations| {
+        // №1032 (ZG-1, gh#2137): the user-clearance facts are PURELY
+        // derived from THIS program's declarations — install them at the
+        // ONE place every consumer enters through (check/run/audit/
+        // compile/server routes/LSP). Idempotent: an install of the same
+        // declaration list is a no-op rewrite of the process slot.
+        crate::runtime_labels::install_user_policy(declarations);
+    })
 }
 
 fn parse_inner(source: &str) -> Result<Vec<Declaration>, ParseError> {
@@ -249,6 +257,10 @@ fn parse_inner(source: &str) -> Result<Vec<Declaration>, ParseError> {
                 Rule::mcp_policy_decl => declarations.push(parse_mcp_policy_decl(inner_pair)?),
                 // Наряд №332 (ADR-0164): perception origin declaration.
                 Rule::origin_decl => declarations.push(decl::parse_origin_decl(inner_pair)),
+                // №1032 (ZG-1, gh#2137): the user-label vocabulary and
+                // the per-sink clearance matrix.
+                Rule::label_decl => declarations.push(decl::parse_label_decl(inner_pair)),
+                Rule::policy_decl => declarations.push(decl::parse_policy_decl(inner_pair)),
                 Rule::reflex_decl => declarations.push(parse_reflex_decl(inner_pair)?),
                 // №947 (ADR-0223, W3 §13.12): the spec declaration.
                 Rule::spec_decl => declarations.push(parse_spec_decl(inner_pair)?),

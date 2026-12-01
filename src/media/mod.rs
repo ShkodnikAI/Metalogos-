@@ -642,6 +642,7 @@ mod tests {
 
     fn label(conf: Conf) -> Label {
         Label {
+            user: Default::default(),
             conf,
             integrity: Integrity::Trusted,
             consent: Default::default(),

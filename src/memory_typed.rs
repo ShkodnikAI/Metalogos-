@@ -1737,6 +1737,7 @@ pub fn ledger_recall_denied(query: &str, container_id: &str) {
 fn hit_label(label_word: &str) -> crate::labels::Label {
     match label_word {
         "private" => crate::labels::Label {
+            user: Default::default(),
             conf: crate::labels::Conf::Private,
             integrity: crate::labels::Integrity::Trusted,
             consent: crate::labels::ConsentScope::new(),

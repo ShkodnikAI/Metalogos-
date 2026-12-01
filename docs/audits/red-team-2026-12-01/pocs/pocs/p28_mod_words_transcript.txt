@@ -1,0 +1,12 @@
+# probe: p28_mod_words.mlog
+# date: 2026-12-01T09:07:21Z
+
+$ mlog check p28_mod_words.mlog   (cwd: /home/z/my-project/metalogos-work/redteam-1032/pocs)
+1 error:
+  1: [USER_CLEARANCE] [CLEARANCE] secret -> print
+[check exit=1]
+
+$ mlog run p28_mod_words.mlog   (cwd: /home/z/my-project/metalogos-work/redteam-1032/pocs)
+error: Compilation error (Naryad #523): semantic findings block execution:
+label annotation '<public, secret>' on entity 'doc': unknown label word 'secret' (line 8)
+[run exit=1]

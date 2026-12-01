@@ -148,11 +148,13 @@ fn n322_programs_without_annotations_unchanged() {
 #[test]
 fn n322_join_meet_componentwise_and_poisoned_absorbing() {
     let public_trusted = Label {
+        user: Default::default(),
         conf: Conf::Public,
         integrity: Integrity::Trusted,
         consent: ConsentScope::new(),
     };
     let private_untrusted = Label {
+        user: Default::default(),
         conf: Conf::Private,
         integrity: Integrity::Untrusted,
         consent: ConsentScope::from_scopes(["gdpr"]),
@@ -171,6 +173,7 @@ fn n322_join_meet_componentwise_and_poisoned_absorbing() {
     // Quarantine: poisoned absorbs join AND meet — no legal sinks, and
     // meet is NOT a declassifier (ADR-0154 D1).
     let poisoned = Label {
+        user: Default::default(),
         conf: Conf::Poisoned,
         integrity: Integrity::Untrusted,
         consent: ConsentScope::new(),

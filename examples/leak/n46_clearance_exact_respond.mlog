@@ -1,0 +1,13 @@
+// №1032 negative: the policy matrix denies the exact_geo user label at
+// the respond sink; the value carries the label via the param annotation
+// (String<public, exact_geo>) — the loud [CLEARANCE] refusal.
+label exact_geo
+
+policy {
+  sink respond denies exact_geo;
+}
+
+pattern Report(pos: String<public, exact_geo>) -> String {
+  respond(pos)
+  return "reported"
+}

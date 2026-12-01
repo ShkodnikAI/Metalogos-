@@ -544,6 +544,10 @@ pub const CODE_STRING_TOO_LARGE: &str = "STRING_TOO_LARGE";
 pub const CODE_CALL_DEPTH_EXCEEDED: &str = "CALL_DEPTH_EXCEEDED";
 /// Runtime twin of the №325 static sink gate (VM `SinkCheck` backstop).
 pub const CODE_SINK_CLEARANCE_RUNTIME: &str = "SINK_CLEARANCE_RUNTIME";
+/// №1032 (ZG-1, gh#2137): the user-clearance matrix runtime refusal —
+/// the [CLEARANCE] verdict the runtime twin issues when the policy
+/// matrix refuses a flow (the static twin issues the SAME class).
+pub const CODE_USER_CLEARANCE_RUNTIME: &str = "USER_CLEARANCE_RUNTIME";
 /// Sealed-at-rest media refused materialization (№325/ADR-0162 §2.5 backstop).
 pub const CODE_MEDIA_SEALED_EGRESS: &str = "MEDIA_SEALED_EGRESS";
 /// №784 (audit-23.10 A5): the not-implemented seam — a registered
@@ -782,6 +786,8 @@ const ORIGIN_STAMPED_CODES: &[&str] = &[
     // [BUILTIN_PARKED] and route inside the same try.
     CODE_BUILTIN_PARKED,
     CODE_SINK_CLEARANCE_RUNTIME,
+    // №1032 (ZG-1): the user-clearance matrix runtime refusal.
+    CODE_USER_CLEARANCE_RUNTIME,
     CODE_MEDIA_SEALED_EGRESS,
     CODE_BACKEND_DEGRADED,
     // №413: the cron mechanics + the MCP contour. The MCP taxonomy ALREADY

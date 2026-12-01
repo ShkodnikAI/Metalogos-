@@ -1,0 +1,11 @@
+# probe: p30_empty_policy.mlog
+# date: 2026-12-01T09:07:21Z
+
+$ mlog check p30_empty_policy.mlog   (cwd: /home/z/my-project/metalogos-work/redteam-1032/pocs)
+OK: no issues found.
+[check exit=0]
+
+$ mlog run p30_empty_policy.mlog   (cwd: /home/z/my-project/metalogos-work/redteam-1032/pocs)
+error: Compilation error (Naryad #523): semantic findings block execution:
+label annotation '<public, lonely>' on entity 'doc': unknown label word 'lonely' (line 6)
+[run exit=1]

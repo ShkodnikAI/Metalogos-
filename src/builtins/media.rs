@@ -73,6 +73,7 @@ pub fn media_store_dispatch(
     let sensitivity = expect_string(fn_name, args, 1)?;
     let conf = parse_sensitivity(&sensitivity).map_err(|e| format!("{}: {}", fn_name, e))?;
     let label = Label {
+        user: Default::default(),
         conf,
         integrity: Integrity::Trusted,
         consent: Default::default(),
@@ -445,7 +446,7 @@ pub fn media_source_capture_dispatch(
             let handle = store.insert(
                 media,
                 bytes,
-                Label {
+                Label { user: Default::default(),
                     conf,
                     integrity: crate::labels::Integrity::Trusted,
                     consent: Default::default(),

@@ -1,0 +1,12 @@
+# probe: p14_p10_loud_annotation.mlog
+# date: 2026-12-01T09:07:21Z
+
+$ mlog check p14_p10_loud_annotation.mlog   (cwd: /home/z/my-project/metalogos-work/redteam-1032/pocs)
+1 error:
+  1: строка 1: label annotation '<public, banana>' on entity 'doc': unknown label word 'banana'
+[check exit=1]
+
+$ mlog run p14_p10_loud_annotation.mlog   (cwd: /home/z/my-project/metalogos-work/redteam-1032/pocs)
+error: Compilation error (Naryad #523): semantic findings block execution:
+label annotation '<public, banana>' on entity 'doc': unknown label word 'banana' (line 1)
+[run exit=1]

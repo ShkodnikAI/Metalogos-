@@ -1,0 +1,11 @@
+# probe: p03_p2_allows_pos.mlog
+# date: 2026-12-01T09:07:18Z
+
+$ mlog check p03_p2_allows_pos.mlog   (cwd: /home/z/my-project/metalogos-work/redteam-1032/pocs)
+OK: no issues found.
+[check exit=0]
+
+$ mlog run p03_p2_allows_pos.mlog   (cwd: /home/z/my-project/metalogos-work/redteam-1032/pocs)
+error: Compilation error (Naryad #523): semantic findings block execution:
+label annotation '<public, alpha>' on entity 'good': unknown label word 'alpha' (line 7)
+[run exit=1]

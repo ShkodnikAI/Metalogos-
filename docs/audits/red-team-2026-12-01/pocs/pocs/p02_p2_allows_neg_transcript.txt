@@ -1,0 +1,13 @@
+# probe: p02_p2_allows_neg.mlog
+# date: 2026-12-01T09:07:18Z
+
+$ mlog check p02_p2_allows_neg.mlog   (cwd: /home/z/my-project/metalogos-work/redteam-1032/pocs)
+1 error:
+  1: [USER_CLEARANCE] [CLEARANCE] beta -> print (the policy allows only user(alpha))
+[check exit=1]
+
+$ mlog run p02_p2_allows_neg.mlog   (cwd: /home/z/my-project/metalogos-work/redteam-1032/pocs)
+error: Compilation error (Naryad #523): semantic findings block execution:
+label annotation '<public, alpha>' on entity 'good': unknown label word 'alpha' (line 8)
+label annotation '<public, beta>' on entity 'bad': unknown label word 'beta' (line 9)
+[run exit=1]

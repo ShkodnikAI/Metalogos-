@@ -1,0 +1,9 @@
+# probe: p36_run_no_exec.mlog
+# date: 2026-12-01T09:10:38Z
+
+$ mlog check p36_run_no_exec.mlog   (cwd: /home/z/my-project/metalogos-work/redteam-1032/pocs)
+OK: no issues found.
+[check exit=0]
+
+$ mlog run p36_run_no_exec.mlog   (cwd: /home/z/my-project/metalogos-work/redteam-1032/pocs)
+[run exit=0]

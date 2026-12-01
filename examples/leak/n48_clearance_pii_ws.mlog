@@ -1,0 +1,13 @@
+// №1032 negative: `sink http_post denies pii` — personal data refuses at
+// the network-egress sink (the ZG-1 wave's `ws_send` scenario; the
+// classified network-egress spelling).
+label pii
+
+policy {
+  sink http_post denies pii;
+}
+
+pattern Push(card: String<public, pii>) -> String {
+  http_post("https://push.example/send", card)
+  return "pushed"
+}

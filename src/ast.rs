@@ -170,6 +170,14 @@ pub enum Declaration {
     /// Value variants (the W1 rule). The compile contract: pass-1 registry
     /// (the `reflex_decls` architecton) + the `spec_of` accessor.
     Spec(SpecDecl),
+    /// №1032 (ZG-1, gh#2137): `label exact_geo` — one user-declared
+    /// confidentiality label; the declared names form the program's
+    /// user-label vocabulary (label_ann words that match a declared
+    /// name annotate values with that label; policy rules reference
+    /// them in the matrix).
+    Label(LabelDecl),
+    /// №1032: `policy { sink S ...; }` — the per-sink clearance matrix.
+    Policy(PolicyDecl),
 }
 
 /// A program-level compatibility profile (Наряд №325, ADR-0161).
@@ -238,12 +246,61 @@ pub struct OriginDecl {
     pub fields: Vec<(String, String)>,
 }
 
+// ── №1032 (ZG-1, gh#2137): user labels + the clearance matrix ──────────
+
+/// `label exact_geo` (№1032) — one user-declared confidentiality label.
+#[derive(Debug, Clone)]
+pub struct LabelDecl {
+    pub span: Span,
+    /// The declared label name, e.g. `exact_geo`.
+    pub name: String,
+}
+
+/// One rule line of the `policy { }` block (№1032): a row of the
+/// per-sink clearance matrix. Shape:
+/// `sink <name> [requires <C>] [allows <L(mod)?>, ...] [denies <L>, ...]
+///  [unless grant(<G>)];`
+#[derive(Debug, Clone)]
+pub struct PolicyRule {
+    pub span: Span,
+    /// The sink builtin name the row keys on, e.g. `respond`.
+    pub sink: String,
+    /// `requires C` — the sink demands a user clearance at least C
+    /// (the declaration-order lattice; the ADR pins the semantics).
+    pub requires: Option<String>,
+    /// `allows L(mod)?` — the CLOSED posture: the listed user labels are
+    /// the only ones allowed to flow; the optional modifier names the
+    /// required transform (e.g. `exact_geo(encrypted)`), recorded in the
+    /// refusal message (the transform-tracking lands with №1033/№1034).
+    pub allows: Vec<(String, Option<String>)>,
+    /// `denies L, ...` — the listed user labels are refused at this sink
+    /// (the loud `[CLEARANCE] <label> -> <sink>` verdict).
+    pub denies: Vec<String>,
+    /// `unless grant(G)` — the deny is lifted when the named grant is
+    /// LIVE in the ledger (ADR-0155; absent/revoked/expired/consumed
+    /// keeps the refusal — fail-closed). Such a row is RUNTIME-enforced
+    /// (the static lane cannot prove a ledger state) — the ADR pins it.
+    pub unless_grant: Option<String>,
+}
+
+/// `policy { ... }` (№1032) — the per-sink clearance matrix declaration.
+#[derive(Debug, Clone)]
+pub struct PolicyDecl {
+    pub span: Span,
+    /// The rows, in declaration order.
+    pub rules: Vec<PolicyRule>,
+}
+
 impl Declaration {
     /// Primary name of this declaration, if it defines a named symbol.
     /// Returns `None` for singleton/config declarations (db, memory, etc.)
     /// and action declarations (rule, memorize, forget, relate).
     pub fn name(&self) -> Option<&str> {
         match self {
+            // №1032: a `label X` declares the vocabulary name X; the
+            // policy block is a singleton matrix (no symbol).
+            Declaration::Label(d) => Some(&d.name),
+            Declaration::Policy(_) => None,
             Declaration::McpPolicy(_) => None,
             Declaration::Template(d) => Some(&d.name),
             Declaration::SkillIndex(d) => Some(&d.name),
@@ -331,6 +388,8 @@ impl Declaration {
             Declaration::Vision(_) => "vision",
             Declaration::Profile(_) => "profile",
             Declaration::Origin(_) => "origin",
+            Declaration::Label(_) => "label",
+            Declaration::Policy(_) => "policy",
             Declaration::Spec(_) => "spec",
         }
     }
@@ -507,6 +566,11 @@ impl Declaration {
             }
             // №392: the deny handler's type signature is its class selector.
             Declaration::OnDeny(d) => format!("on_deny({})", d.class),
+            // №1032: the signature is the vocabulary/matrix shape.
+            Declaration::Label(d) => format!("label {}", d.name),
+            Declaration::Policy(d) => {
+                format!("policy {{ {} rules }}", d.rules.len())
+            }
             // №801: the policy signature is its entry count.
             Declaration::McpPolicy(d) => {
                 format!("mcp_policy {{ {} entries }}", d.entries.len())
@@ -564,6 +628,8 @@ impl Declaration {
             Declaration::Vision(d) => &d.span,
             Declaration::Profile(d) => &d.span,
             Declaration::Origin(d) => &d.span,
+            Declaration::Label(d) => &d.span,
+            Declaration::Policy(d) => &d.span,
             // №392: the deny handler carries its own span.
             Declaration::OnDeny(d) => &d.span,
         }

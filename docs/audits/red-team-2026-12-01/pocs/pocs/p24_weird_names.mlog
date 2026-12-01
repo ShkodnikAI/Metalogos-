@@ -1,0 +1,12 @@
+label секрет
+
+policy {
+  sink print denies секрет;
+}
+
+entity c: String<public, секрет> = "cyrillic data"
+
+pattern main() -> String {
+  print(c)
+  return "done"
+}

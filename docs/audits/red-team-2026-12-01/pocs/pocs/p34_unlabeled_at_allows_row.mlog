@@ -1,0 +1,12 @@
+label alpha
+
+policy {
+  sink print allows alpha;
+}
+
+entity anon: String<public> = "no user label"
+
+pattern main() -> String {
+  print(anon)
+  return "done"
+}

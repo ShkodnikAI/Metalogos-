@@ -101,6 +101,13 @@ impl Interpreter {
                 // №801: the MCP policy is gateway-level — no runtime
                 // effect in the interpreter either.
                 Declaration::McpPolicy(_) => {}
+                // №1032 (ZG-1): the user-label vocabulary and the policy
+                // matrix are gate facts of the IMPORTING program — an
+                // imported module's labels/policy do not extend the
+                // importer's vocabulary (the label names are
+                // program-scoped; the ADR pins the scoping).
+                Declaration::Label(_) => {}
+                Declaration::Policy(_) => {}
                 // №392: deny handlers merge into the importing interpreter
                 // (an imported module's handlers cover its own sink calls
                 // in the importing program too).

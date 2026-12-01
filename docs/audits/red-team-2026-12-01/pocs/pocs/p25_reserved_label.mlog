@@ -1,0 +1,12 @@
+label label
+
+policy {
+  sink print denies label;
+}
+
+entity doc: String<public, label> = "data"
+
+pattern main() -> String {
+  print(doc)
+  return "done"
+}

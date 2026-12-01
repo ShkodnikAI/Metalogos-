@@ -12,6 +12,7 @@
 - The cell ladder (bool/int/float/text → typed values, NULL → Unit, the rest refuses [PG_ROW_CELL] — cast in SQL); pg_query_one's empty result is the loud [PG_QUERY_EMPTY].
 - The offline deterministic rung: the EXPLICIT METALOGOS_MOCK_PG=1 (№898) — the golden p_pg_spot rides it via the .env sidecar; the battery tests/n1034_pg_integration.rs pins the mock verdicts + the compile gates; the LIVE PostGIS road is the CI service container (METALOGOS_PG_TEST_DSN).
 - Capability: pg_exec/pg_txn join BASELINE_STANDARD; pg_exec_with_grant carries the ledger consumption at the call; sink_kind names the pg write lane "db" (the class SSOT).
+- Red-team pass docs/audits/red-team-2026-12-02-n1034.md (12 probes over the injection/label-bypass/grant/mock-masquerade surface; no hole — the named residuals are the fail-closed contracts: the whole-value row label, the cell-ladder refusal, the scanner's no-comment-parse limit).
 
 ## [Unreleased]
 

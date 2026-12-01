@@ -119,9 +119,9 @@ fn n1034_pg_lane_battery() {
     .expect("the txn list runs on the mock lane");
     assert_eq!(txn.as_deref(), Some("txn-ok"), "the txn output");
 
-    // 6. The granted write lane WITHOUT a grant: the capability gate
-    //    refuses before the action (ADR-0203 §2.4) — on the mock lane
-    //    too (the gate precedes the dispatch).
+    // 6. The granted write lane WITHOUT a grant: the GrantAlways
+    //    carrier's own typed contract refuses at the call (ADR-0203
+    //    §2.4) — on the mock lane too.
     let no_grant = match run_program(
         r#"pattern p(d: String) -> String {
              let _ = pg_connect("PG_DSN")
@@ -134,8 +134,8 @@ fn n1034_pg_lane_battery() {
         Ok(_) => panic!("pg_exec_with_grant without a covering grant must refuse"),
     };
     assert!(
-        no_grant.contains("IRREVERSIBLE_NO_GRANT"),
-        "the capability refusal, got: {no_grant}"
+        no_grant.contains("must be a Grant"),
+        "the typed grant-argument refusal (the GrantAlways contract), got: {no_grant}"
     );
 
     // ── the compile gates (the n49–n52 vocabulary, pinned in-process) ──

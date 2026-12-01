@@ -190,4 +190,14 @@ line stays outside the match)
 # the PRECISE_TYPES definition is untouched.
 # precise: 245
 # total: 531
-# threshold_bp: 4613
+# threshold_bp was 4613 — superseded by the №1034 move below (the
+# gate parser reads the FIRST "# threshold_bp: N" line — the history
+# is prose here).
+#
+# №1034 (issue #2139, ADR-0225): the floors follow the fact (the №863
+# form) — the registry grew by the six external-Postgres rows (2 bare
+# scalars + 4 parameterized spellings): precise 247/537 = 4599 bp.
+# The honest trade is named: the №623 parameterized share ROSE
+# (105/135 → 109/139 = 7842 bp) — the movement this cycle lives in the
+# parameterized metric, exactly the №623 verdict.
+# threshold_bp: 4599

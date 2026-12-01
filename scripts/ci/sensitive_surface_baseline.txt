@@ -364,4 +364,13 @@ line stays outside the match)
 # (the №757/№613 procedure — the machine's own note).
 # covered: 112
 # sensitive: 147
-# threshold_bp: 7619
+# threshold_bp was 7619 — superseded by the №1034 move below (the
+# gate parser reads the FIRST "# threshold_bp: N" line — the history
+# blocks stay "was"-prefixed or behind it).
+#
+# №1034 (issue #2139, ADR-0225): the floors follow the fact (the №863
+# form) — the six external-Postgres rows grew the sensitive-source
+# denominator by two (pg_query/pg_query_one: Source ∧ Secret; the row
+# results carry the whole-value labels — the coarse List/Struct
+# spelling is the honest one, the uncovered reason "typed-coarse").
+# threshold_bp: 7600

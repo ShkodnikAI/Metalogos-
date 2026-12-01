@@ -3244,6 +3244,12 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `env_or` | source | secret | pure | env read with an explicit silent default (the _or name carries the semantics, 481) — environment ingest, Secret taint |
 | `query` | source | internal | pure | reads the program's persistent DB (state input with provenance) |
 | `db_execute` | sink | internal | irreversible | arbitrary SQL write against the persistent DB — destructive statements are non-undoable (issue minimum list) |
+| `pg_connect` | sink | internal | reversible | №1034 opens the EXTERNAL Postgres connection — the DSN env NAME leaves, the value rides the secret lane (ADR-0225 §dsn); replace-the-slot semantics |
+| `pg_query` | source | secret | pure | №1034 reads the EXTERNAL Postgres — rows carry db_private + the schema-joined №1032 user labels (the whole-value posture, ADR-0225 §rows) |
+| `pg_query_one` | source | secret | pure | №1034 the FIRST row of the external read lane — the same labeled posture (empty → the loud refusal, never a silent Unit) |
+| `pg_exec` | sink | internal | irreversible | №1034 arbitrary SQL write against the EXTERNAL Postgres — destructive statements are non-undoable (n52; the shared sink-walk gate) |
+| `pg_exec_with_grant` | sink | internal | irreversible | №1034 the granted write lane — the ledger consumption at the call; the destructive license IS the grant |
+| `pg_txn` | sink | internal | irreversible | №1034 the transaction unit — BEGIN/COMMIT atomic, a mid-way failure rolls back; the per-element destructive scan |
 | `call_llm` | source | network | pure | ingests untrusted model output (LlmOutput taint, ADR-0117); DUAL: the prompt is transmitted to an external provider — №317 corpus must cover prompt-egress |
 | `call_claude` | source | network | pure | ingests untrusted model output (LlmOutput taint); DUAL: prompt egress to provider |
 | `llm_usage` | source | internal | pure | reads LLM usage accounting state |

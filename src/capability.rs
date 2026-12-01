@@ -204,6 +204,10 @@ pub const BASELINE_STANDARD: &[&str] = &[
     "sleep",
     "db_insert",
     "db_execute",
+    // №1034: the external write lane rides the same baseline posture as
+    // db_execute (the standard permit; the totality test keeps coverage).
+    "pg_exec",
+    "pg_txn",
     "kv_delete",
     "mem_delete",
     "session_clear",

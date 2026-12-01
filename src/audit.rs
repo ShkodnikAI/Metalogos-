@@ -5892,12 +5892,39 @@ fn check_canary_leak(declarations: &[Declaration], source: &str, findings: &mut 
 // the exact same mapping the static audit uses. (Section comment, not
 // a doc block: the doc above this point belongs to the section header.)
 // №567: pub for the metalogos-server transport (the runtime deny path).
+
+// ── Check: PG_SCHEMA_LABEL — №1034: the pg column-label schema ──────
+/// The pg_connect schema literal binds columns to the DECLARED №1032
+/// vocabulary. An undeclared word refuses at compile time (fail-closed:
+/// the label lattice is the program's declared truth, not free text).
+fn check_pg_schema_labels(
+    declarations: &[Declaration],
+    source: &str,
+    findings: &mut Vec<AuditFinding>,
+) {
+    let ctx = crate::semantic::pg_schema_ctx_of(declarations);
+    for (col, word) in &ctx.columns {
+        if !ctx.declared.contains(word) {
+            findings.push(AuditFinding {
+                severity: Severity::Error,
+                check_id: "PG_SCHEMA_LABEL",
+                line: find_line(source, word),
+                message: format!(
+                    "pg_connect schema binds column `{col}` to `{word}` — not a declared label (add `label {word}` or fix the word; the №1032 vocabulary is the SSOT)"
+                ),
+            });
+        }
+    }
+}
+
 pub fn sink_kind(fn_name: &str) -> &'static str {
     match fn_name {
         "exec" | "exec_argv" => "exec",
         "git_push" => "vcs",
         "tts_send" => "voice",
-        "db_execute" | "db_execute_with_grant" => "db",
+        "db_execute" | "db_execute_with_grant" | "pg_exec" | "pg_exec_with_grant" | "pg_txn" => {
+            "db"
+        }
         "print" | "respond" | "respond_html" | "html_response" => "output",
         "write_file" | "append_file" | "delete_file" => "file",
         // №331 (ADR-0162): the sanctioned materialization sink is file
@@ -7401,7 +7428,15 @@ pub fn audit_category_a(declarations: &[Declaration], source: &str) -> Vec<Audit
     // category read them at the call sites. After seed_render_raw: the
     // probe runs re-enter the sink walk, whose render arm reads that map.
     crate::semantic::seed_interproc_summaries(declarations);
+    // №1034: the pg schema context — the compile-time twin the
+    // expr_label pg_row_flow_label arm reads (self-contained per
+    // invocation; re-seeding overwrites).
+    crate::semantic::install_pg_schemas(declarations);
     check_sql_dynamic(declarations, source, &mut findings);
+    // №1034 (ADR-0225 §schema): the pg_connect schema binds ONLY the
+    // declared №1032 words — a typo (`exact-gpo`) can never silently
+    // mean "no label".
+    check_pg_schema_labels(declarations, source, &mut findings);
     check_secret_leak(declarations, source, &mut findings);
     // Наряд №458: provider-format secret literals refuse at compile time —
     // the high-precision half of check_secrets promoted to Category A

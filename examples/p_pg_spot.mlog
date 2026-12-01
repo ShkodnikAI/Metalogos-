@@ -1,0 +1,16 @@
+// №1034 golden: the pg lane's legal flows run — the connect (the mock
+// rung METALOGOS_MOCK_PG=1, №898), the constant-SQL read with the $1
+// parameter bound server-side, the schema binding. The labeled row never
+// reaches a sink; the program's output is the compiler-side constant
+// (the golden-cycle idiom). The refused shapes are the negatives
+// n49–n52; the live Postgres road is the CI service container.
+label exact_geo
+
+pattern spot(data: String) -> String {
+  let _ = pg_connect("PG_DSN", { geom: "exact_geo" })
+  let rows = pg_query("SELECT geom FROM parcels WHERE id = $1", ["a-1"])
+  let _ = rows
+  return "pg-ok"
+}
+
+flow Main { input: String = data -> spot -> output }

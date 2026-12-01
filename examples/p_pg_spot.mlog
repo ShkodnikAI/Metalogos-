@@ -13,4 +13,4 @@ pattern spot(data: String) -> String {
   return "pg-ok"
 }
 
-flow Main { input: String = data -> spot -> output }
+flow Main { input: String = "" -> spot -> output }

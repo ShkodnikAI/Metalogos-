@@ -1137,11 +1137,11 @@ owner's ADR gate.
 <!-- BEGIN GENERATED NUMBERS (scripts/gen_metrics.py — do not edit inside) -->
 | Machine fact (generated — do not hand-edit) | Value |
 | --- | --- |
-| Typed-signature floor — the 0.28-gate line (ADR-0179) | 7137 bp (379/531) — 379/531 = 71.37% (precise 245/531 = 46.13%) |
-| BUILTIN_REGISTRY rows | 531 |
+| Typed-signature floor — the 0.28-gate line (ADR-0179) | 7169 bp (385/537) — 385/537 = 71.69% (precise 247/537 = 45.99%) |
+| BUILTIN_REGISTRY rows | 537 |
 | LICENSED_FLOOR — the 8D-1 machine fact (№841) | 10000 bp (19/19) |
 | PASSPORT_FRESH — the 8D-1 machine fact (№841) | 10000 bp (19/19) |
-| GRANT_COVERAGE — the 8B-1 machine fact (№846) | 10000 bp (44/44) |
+| GRANT_COVERAGE — the 8B-1 machine fact (№846) | 9787 bp (46/47) |
 | SEMA_EXTERNAL — the 8F-1 machine fact (№857) | 3 |
 | APPROVAL_COVERAGE — the 8B-2 machine fact (№862) | 10000 bp (1/1) |
 | ATTEST_MAP — the 8A-1 machine fact (№869) | 46 live attestation rows |
@@ -1149,11 +1149,11 @@ owner's ADR gate.
 | OFFLINE_SUITE — the 8E-1/C5 machine fact (№881) | 10000 bp (12/12) |
 | JURISDICTION_MATRIX — the 8D-2/C10 machine fact (№888) | 3 (3/3) jurisdictions |
 | REPLAY_MATCH — the 8G/C8 machine fact (№894) | 10000 bp (2/2) |
-| TAINT_GENERATOR_SPACE — the 8F-2/C9 machine fact (№906) | 324241748923742258252688 |
+| TAINT_GENERATOR_SPACE — the 8F-2/C9 machine fact (№906) | 442147839441466715799120 |
 | REPRO_BITFORBIT — the 8E-2/C7+C12 machine fact (№912) | 10000 bp (11/11) |
 | INSTITUTIONAL_READY — the 8H-1/C13б machine fact (№918) | 12/12 items |
 | VERTICAL_PROFILES — the 8H-2/C13а machine fact (№921) | 12/12 anchors |
-| TERMINAL_STOP — the W-T aggregate machine fact (№924) | 13/13 slots |
+| TERMINAL_STOP — the W-T aggregate machine fact (№924) | 12/13 slots |
 | TERMINAL_STOP by class (№959) | structural 13/13 · behavioural 1/13 · user-surface 6/13 |
 <!-- END GENERATED NUMBERS -->
 

@@ -5,6 +5,13 @@
 - The loud `[CLEARANCE] <label> -> <sink>` verdict: static (check + run gates) AND the runtime twin on TW+VM; `unless grant(G)` rows are runtime-enforced fail-closed against the ADR-0155 ledger.
 - Loud matrix validation (duplicate labels, undeclared words, unknown sinks); negatives examples/leak/n46–n48 + golden examples/p_policy_matrix; tests/naryad_1032_user_clearance.rs.
 - Red-team pass docs/audits/red-team-2026-12-01 (38 probes; the found run-lane blindness fixed in-PR: parser-side fact install, entity label seeding, `user(...)` annotation round-trip, seeded-slot shadow join).
+### Added — №1034 (ZG-3, issue #2139): the external Postgres/PostGIS client — the constant-SQL lane, the server-side $n parameters, the column labels (ADR-0225)
+- Six builtins (pg_connect/pg_query/pg_query_one/pg_exec/pg_exec_with_grant/pg_txn) over the sync `postgres` stack (pure Rust, no libpq, no tokio at the call sites — №278); the DSN from the allowlisted env lane ONLY ([PG_DSN_ENV]) — the value rides the secret lane (n50).
+- The column-label schema binds DECLARED №1032 words to columns ([PG_SCHEMA_LABEL]); the row results carry db_private + the schema-joined user labels (the whole-value posture, pg_row_flow_label) — the matrix enforces on both lanes (n51: PII_EGRESS_OUTPUT).
+- The SQL arguments ride the typed literal SSOT (SQL_ARG_POSITIONS: n49 SQL_DYNAMIC); destructive literals refuse at compile on the ungranted write lane (n52 IRREVERSIBLE_NO_GRANT) and at run on every lane but the granted one ([PG_DESTRUCTIVE_SQL]); pg_txn is the atomic BEGIN/…/COMMIT unit with the per-element scan and the rollback naming the failing statement.
+- The cell ladder (bool/int/float/text → typed values, NULL → Unit, the rest refuses [PG_ROW_CELL] — cast in SQL); pg_query_one's empty result is the loud [PG_QUERY_EMPTY].
+- The offline deterministic rung: the EXPLICIT METALOGOS_MOCK_PG=1 (№898) — the golden p_pg_spot rides it via the .env sidecar; the battery tests/n1034_pg_integration.rs pins the mock verdicts + the compile gates; the LIVE PostGIS road is the CI service container (METALOGOS_PG_TEST_DSN).
+- Capability: pg_exec/pg_txn join BASELINE_STANDARD; pg_exec_with_grant carries the ledger consumption at the call; sink_kind names the pg write lane "db" (the class SSOT).
 
 ## [Unreleased]
 

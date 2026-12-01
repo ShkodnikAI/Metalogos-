@@ -44,8 +44,6 @@ struct PgSlot {
     /// flat — one projection). The semantic mirror lives in
     /// `semantic::install_pg_schemas` (the compile-time twin).
     schema: BTreeMap<String, String>,
-    /// The ALLOWLISTED env NAME (never the DSN value — ADR-0225 §dsn).
-    dsn_env: String,
 }
 
 static PG_SLOT: OnceLock<Mutex<Option<PgSlot>>> = OnceLock::new();
@@ -105,7 +103,6 @@ pub(crate) fn builtin_pg_connect(args: &[Value]) -> Result<Value, String> {
         *guard = Some(PgSlot {
             client: None,
             schema,
-            dsn_env,
         });
         return Ok(handle);
     }
@@ -122,7 +119,6 @@ pub(crate) fn builtin_pg_connect(args: &[Value]) -> Result<Value, String> {
     *guard = Some(PgSlot {
         client: Some(client),
         schema,
-        dsn_env,
     });
     Ok(handle)
 }
@@ -362,9 +358,9 @@ pub(crate) fn builtin_pg_query_one(args: &[Value]) -> Result<Value, String> {
         let rows = c
             .query(sql.as_str(), &refs)
             .map_err(|e| format!("[PG_QUERY_FAILED] pg_query_one: {e}"))?;
-        let first = rows.first().ok_or_else(|| {
-            "[PG_QUERY_EMPTY] pg_query_one: the query returned no rows — narrow the predicate or use pg_query (the №758 named-remedy form)"
-        })?;
+        let first = rows
+            .first()
+            .ok_or("[PG_QUERY_EMPTY] pg_query_one: the query returned no rows — narrow the predicate or use pg_query (the №758 named-remedy form)")?;
         row_to_value(first).map_err(|e| format!("pg_query_one: {e}"))
     })
 }

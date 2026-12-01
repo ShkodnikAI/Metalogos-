@@ -835,6 +835,30 @@ fn check_hardcoded_secrets(
     }
 }
 
+// ── Check: PG_SCHEMA_LABEL — №1034: the pg column-label schema ──────
+// The pg_connect schema literal binds columns to the DECLARED №1032
+// vocabulary. An undeclared word refuses at compile time (fail-closed:
+// the label lattice is the program's declared truth, not free text).
+fn check_pg_schema_labels(
+    declarations: &[Declaration],
+    source: &str,
+    findings: &mut Vec<AuditFinding>,
+) {
+    let ctx = crate::semantic::pg_schema_ctx_of(declarations);
+    for (col, word) in &ctx.columns {
+        if !ctx.declared.contains(word) {
+            findings.push(AuditFinding {
+                severity: Severity::Error,
+                check_id: "PG_SCHEMA_LABEL",
+                line: find_line(source, word),
+                message: format!(
+                    "pg_connect schema binds column `{col}` to `{word}` — not a declared label (add `label {word}` or fix the word; the №1032 vocabulary is the SSOT)"
+                ),
+            });
+        }
+    }
+}
+
 // ── Check: SQL_DYNAMIC — non-literal SQL in EVERY classified SQL carrier
 //    (№831: the SSOT position table) + the db_insert identifier arm ──────
 
@@ -5892,31 +5916,6 @@ fn check_canary_leak(declarations: &[Declaration], source: &str, findings: &mut 
 // the exact same mapping the static audit uses. (Section comment, not
 // a doc block: the doc above this point belongs to the section header.)
 // №567: pub for the metalogos-server transport (the runtime deny path).
-
-// ── Check: PG_SCHEMA_LABEL — №1034: the pg column-label schema ──────
-/// The pg_connect schema literal binds columns to the DECLARED №1032
-/// vocabulary. An undeclared word refuses at compile time (fail-closed:
-/// the label lattice is the program's declared truth, not free text).
-fn check_pg_schema_labels(
-    declarations: &[Declaration],
-    source: &str,
-    findings: &mut Vec<AuditFinding>,
-) {
-    let ctx = crate::semantic::pg_schema_ctx_of(declarations);
-    for (col, word) in &ctx.columns {
-        if !ctx.declared.contains(word) {
-            findings.push(AuditFinding {
-                severity: Severity::Error,
-                check_id: "PG_SCHEMA_LABEL",
-                line: find_line(source, word),
-                message: format!(
-                    "pg_connect schema binds column `{col}` to `{word}` — not a declared label (add `label {word}` or fix the word; the №1032 vocabulary is the SSOT)"
-                ),
-            });
-        }
-    }
-}
-
 pub fn sink_kind(fn_name: &str) -> &'static str {
     match fn_name {
         "exec" | "exec_argv" => "exec",

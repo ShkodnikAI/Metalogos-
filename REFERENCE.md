@@ -2260,13 +2260,13 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 
 <!-- BEGIN GENERATED BUILTIN INDEX (scripts/gen_reference.py — do not edit inside) -->
 
-## 6. Builtin Index — 531 registered builtins — the three maturity tiers: stable 486 / experimental 24 / parked 21 (№809: the C3(a) levels)
+## 6. Builtin Index — 537 registered builtins — the three maturity tiers: stable 492 / experimental 24 / parked 21 (№809: the C3(a) levels)
 
 > Generated from `BUILTIN_REGISTRY` (`src/builtins/registry.rs`) by `scripts/gen_reference.py` — the SSOT per `AGENTS.md` §5. Arity follows ADR-0095 (`variadic` = any count). Descriptions are imported from the curated sections above when present, otherwise from the handler's doc comment; `TODO(doc)` marks a description nobody has written yet — `tests/reference_consistency.rs` keeps the NAMES at 100%, humans keep the prose honest. The sections read by MATURITY TIER (№809): the `stable` tier is the primary reference; `experimental` and `parked` are explicitly separated so a reader never mistakes a gated builtin for an always-available one.
 
-### Tier `stable` — the primary reference (486)
+### Tier `stable` — the primary reference (492)
 
-#### `action` — 5 builtin(s)
+#### `action` — 6 builtin(s)
 
 | Builtin | Arity | Signature (curated) | Description | Tier |
 |---|---|---|---|---|
@@ -2275,6 +2275,7 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `grant_revoke(...)` | 1 | `Grant -> Number` | Cascading revocation — the grant and every descendant become revoked; returns the count | stable |
 | `grant_subgrant(...)` | 3..5 | `Grant, String, Number[, ...] -> Capability` | Attenuation-only derivation: narrower scope, shorter TTL, lower class power; a Once parent is consumed by the split. Returns the typed Capability view (№844) | stable |
 | `grant_use(...)` | 1 | `Grant -> Number` | Consumes one use; returns the remaining count (-1 = unlimited) | stable |
+| `pg_exec_with_grant(...)` | 2..3 | — | `pg_exec_with_grant(g, sql, params?) -> String` — the GRANTED write lane: the ledger consumption at the call (post-success semantics per ADR-0203 §2.1), the destructive license IS the grant. | stable |
 
 #### `bot` — 36 builtin(s)
 
@@ -2395,11 +2396,16 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `sha256(...)` | 1 | `String -> String` | The SHA-256 hash, hex representation (64 characters). Unicode-aware: hashes the UTF-8 bytes | stable |
 | `verify_password(...)` | 2 | `String, Hash -> Bool` | Verifies a password (constant-time comparison) | stable |
 
-#### `db` — 2 builtin(s)
+#### `db` — 7 builtin(s)
 
 | Builtin | Arity | Signature (curated) | Description | Tier |
 |---|---|---|---|---|
 | `db_execute(...)` | 1..2 | `String -> Unit` | Executes an SQL query without returning data | stable |
+| `pg_connect(...)` | 1..2 | — | `pg_connect(dsn_env, schema?) -> Struct<Pg>` — open (or replace) the process slot. The schema literal binds DECLARED №1032 labels to columns: `{ geom: "exact_geo", owner: "pii" }` (flat — one projection; the undeclared-word and the shape refusals are loud). | stable |
+| `pg_exec(...)` | 1..2 | — | `pg_exec(sql, params?) -> String` — the UNGRANTED write lane; the affected count as a String (the №474 ONE contract, the db_execute form). Destructive literals refuse at compile time (the n52 pin) and again here (defense in depth). | stable |
+| `pg_query(...)` | 1..2 | — | `pg_query(sql, params?) -> List<Struct<Row>>` — the READ lane. The row VALUES are plain data; the LABELS ride the type system: the result carries db_private + the schema-joined user labels (semantic::pg_row_flow_label — the compile-time twin of this lane). | stable |
+| `pg_query_one(...)` | 2 | — | `pg_query_one(sql, params) -> Struct<Row>` — the FIRST row; an empty result is the loud [PG_QUERY_EMPTY] (a missing row is a decision point, never a silent Unit). | stable |
+| `pg_txn(...)` | 1 | — | `pg_txn(sqls: List<String>) -> List<String>` — the transaction unit: BEGIN … per-statement execute … COMMIT; a mid-way failure rolls back and names the failing statement index. The destructive scan runs per element (the list lane is not compile-screened — the runtime scan is THE gate here; a grant lane for txns is not taken in №1034). | stable |
 | `query(...)` | 1..2 | `String, List -> List` | An SQL query. SELECT returns List[Row{...}], everything else returns a string with the number of affected rows | stable |
 
 #### `diagram` — 21 builtin(s)
@@ -2696,7 +2702,7 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | Builtin | Arity | Signature (curated) | Description | Tier |
 |---|---|---|---|---|
 | `backend_list(...)` | variadic | — | `backend_list()` — the static backend registry as `List[Struct { name, class, weights_id, pin, license, license_note }]`. | stable |
-| `backend_select(...)` | 2..3 | — | `backend_select(class, ladder, input?)` — the backend try-chain (Наряд №336, ADR-0165; the capability axis №973, ADR-0182 §3.2). Walks the ladder in priority order over the №333 registry SSOT; every rung attempt is an audit event (stderr line + the program-visible `attempts` list, №326 posture). The optional third argument names the media input the call needs (`image` \| `audio` \| `video_frame` \| `video_segment`): a rung whose registry entry does not DECLARE the capability is unavailable — the ladder descends, it never steps sideways into an unsatisfied capability (fail-closed, §3.2); exhaustion is the typed `Degraded` with the capability named in the message; an unknown capability word is a loud Err. | stable |
+| `backend_select(...)` | 2..3 | — | `backend_select(class, ladder, input?)` — the backend try-chain (Наряд №336, ADR-0165; the capability axis №973, ADR-0182 §3.2). Walks the ladder in priority order over the №333 registry SSOT; every rung attempt is an audit event (stderr line + the program-visible `attempts` list, №326 posture). | stable |
 
 #### `security` — 18 builtin(s)
 
@@ -2719,7 +2725,7 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `ledger_verify(...)` | 1 | — | `ledger_verify(path)` — Naryad #415 (P2-2 residue): READ (ingress, NOT egress) — a sandboxed read of an exported JSONL chain that returns the STRUCTURAL verification verdict as a `LedgerVerdict` struct: `ok`, `records`, `head_hash`, `distinct_keys`, `anchored_start`, `error_record` (1-based Float, or Unit when the fault is chain-level or absent), `error_reason` ("" when ok). The chain checks are the library's `ledger_verify` — the crypto is not re-implemented here. A missing file is a soft verdict (`ok=false`, "cannot read") per the №254 read contract; a sandbox escape stays a loud `[SANDBOX_VIOLATION]`. | stable |
 | `likeness_challenge(...)` | 1..3 | — | `likeness_challenge(subject, scope?, ttl_seconds?)` — issue a one-time likeness challenge (ADR-0149 D1). | stable |
 | `likeness_verify(...)` | 1..3 | — | `likeness_verify(challenge, subject?, scope?)` — consume the challenge, record the consent-ledger grant, return the opaque token. | stable |
-| `quarantine_write(...)` | 1..2 | — | `quarantine_write(value, reason?)` — the quarantine sink: the ONLY legal egress for a poisoned value. Returns the audit-event text (the program-visible half of the event; the static half is the QUARANTINE_EGRESS audit finding + stderr line, №326 posture). | stable |
+| `quarantine_write(...)` | 1..2 | — | TODO(doc) | stable |
 
 #### `session` — 8 builtin(s)
 
@@ -2757,7 +2763,7 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `capitalize(...)` | 1 | — | `capitalize(s)` — uppercases the first character and lowercases the rest. | stable |
 | `char_at(...)` | 2 | `String, Float -> String` | Returns the character at an index. An empty string on out-of-bounds | stable |
 | `chomp(...)` | 1 | — | `chomp(s)` -- remove a single trailing newline (\n or \r\n). | stable |
-| `contains(...)` | 2 | `String, String -> Float` | Returns `1.0` if it contains it, `0.0` otherwise | stable |
+| `contains(...)` | 2 | `String, String -> Bool` | Returns `true` if it contains it, `false` otherwise | stable |
 | `ends_with(...)` | 2 | `String, String -> Bool` | Checks whether the string ends with a suffix | stable |
 | `escape_html(...)` | 1 | `String -> String` | Escapes HTML special characters: `& < > " '` | stable |
 | `escape_js(...)` | 1 | — | `escape_js(s) -> String` -- escape a string for safe insertion into JavaScript. Escapes: backslash, single quote, double quote, newline, carriage return, tab, line separator, paragraph separator, and NUL. | stable |

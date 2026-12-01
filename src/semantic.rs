@@ -6701,8 +6701,6 @@ impl UserMatrix {
 /// Build the matrix from the declarations (the validated view — the loud
 /// word validation runs separately via
 /// [`user_clearance_declaration_errors`]).
-#[allow(clippy::wildcard_enum_match_arm)]
-// №532 tail: the facts walk reads Label/Policy only — every other declaration kind contributes no vocabulary row by construction (docs/wildcard-tail-ledger.md)
 // ── №1034 (issue #2139, ADR-0225): the pg schema context ────────────
 /// The compile-time twin of the runtime slot (builtins/pg.rs): the
 /// pg_connect schema literals of ONE program (column → declared №1032
@@ -6724,6 +6722,7 @@ thread_local! {
 /// The schema facts of one program: the vocabulary of the `label X`
 /// declarations + the pg_connect schema literals found in the pattern /
 /// test / server-route bodies and the flow sources.
+#[allow(clippy::wildcard_enum_match_arm)] // №532 tail: the residual declarations carry no body that hosts a pg_connect call (ADR-0225 §schema — the ledger note)
 pub(crate) fn pg_schema_ctx_of(declarations: &[Declaration]) -> PgSchemaCtx {
     let mut ctx = PgSchemaCtx::default();
     for d in declarations {
@@ -6875,6 +6874,8 @@ fn pg_walk_expr(expr: &Expr, ctx: &mut PgSchemaCtx) {
     }
 }
 
+#[allow(clippy::wildcard_enum_match_arm)]
+// №532 tail: the facts walk reads Label/Policy only — every other declaration kind contributes no vocabulary row by construction (docs/wildcard-tail-ledger.md)
 pub fn user_matrix_of(declarations: &[Declaration]) -> UserMatrix {
     let mut ranks: BTreeMap<String, usize> = BTreeMap::new();
     let mut rows: BTreeMap<String, Vec<crate::ast::PolicyRule>> = BTreeMap::new();

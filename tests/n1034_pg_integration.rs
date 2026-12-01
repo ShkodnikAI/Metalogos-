@@ -55,15 +55,16 @@ fn n1034_pg_lane_battery() {
 
     // 2. No slot → the loud named remedy, before anything executes.
     std::env::remove_var(MOCK_FLAG);
-    let no_slot = run_program(
+    let no_slot = match run_program(
         r#"pattern p(d: String) -> String {
              let rows = pg_query("SELECT 1")
              return "x"
            }
            flow Main { input: String = "" -> p -> output }"#,
-    )
-    .err()
-    .expect("pg_query without pg_connect must refuse");
+    ) {
+        Err(e) => e,
+        Ok(_) => panic!("pg_query without pg_connect must refuse"),
+    };
     assert!(
         no_slot.contains("[PG_NOT_CONNECTED]"),
         "the not-connected refusal names the remedy, got: {no_slot}"
@@ -71,15 +72,16 @@ fn n1034_pg_lane_battery() {
     std::env::set_var(MOCK_FLAG, "1");
 
     // 3. The DSN env-name allowlist: a stray name refuses loudly.
-    let bad_env = run_program(
+    let bad_env = match run_program(
         r#"pattern p(d: String) -> String {
              let _ = pg_connect("DATABASE_URL")
              return "x"
            }
            flow Main { input: String = "" -> p -> output }"#,
-    )
-    .err()
-    .expect("the off-allowlist env name must refuse");
+    ) {
+        Err(e) => e,
+        Ok(_) => panic!("the off-allowlist env name must refuse"),
+    };
     assert!(
         bad_env.contains("[PG_DSN_ENV]"),
         "the allowlist refusal, got: {bad_env}"
@@ -87,16 +89,17 @@ fn n1034_pg_lane_battery() {
 
     // 4. The destructive scan on the read lane (the runtime net behind
     //    the compile gates — the read lane has no sink walk).
-    let drop_read = run_program(
+    let drop_read = match run_program(
         r#"pattern p(d: String) -> String {
              let _ = pg_connect("PG_DSN")
              let rows = pg_query("DROP TABLE parcels")
              return "x"
            }
            flow Main { input: String = "" -> p -> output }"#,
-    )
-    .err()
-    .expect("the destructive literal must refuse at run");
+    ) {
+        Err(e) => e,
+        Ok(_) => panic!("the destructive literal must refuse at run"),
+    };
     assert!(
         drop_read.contains("[PG_DESTRUCTIVE_SQL]"),
         "the runtime destructive refusal, got: {drop_read}"
@@ -119,16 +122,17 @@ fn n1034_pg_lane_battery() {
     // 6. The granted write lane WITHOUT a grant: the capability gate
     //    refuses before the action (ADR-0203 §2.4) — on the mock lane
     //    too (the gate precedes the dispatch).
-    let no_grant = run_program(
+    let no_grant = match run_program(
         r#"pattern p(d: String) -> String {
              let _ = pg_connect("PG_DSN")
              let n = pg_exec_with_grant("g-1", "UPDATE parcels SET status = 'a'")
              return "x"
            }
            flow Main { input: String = "" -> p -> output }"#,
-    )
-    .err()
-    .expect("pg_exec_with_grant without a covering grant must refuse");
+    ) {
+        Err(e) => e,
+        Ok(_) => panic!("pg_exec_with_grant without a covering grant must refuse"),
+    };
     assert!(
         no_grant.contains("IRREVERSIBLE_NO_GRANT"),
         "the capability refusal, got: {no_grant}"

@@ -17,6 +17,7 @@ use metalogos::vm::Vm;
 
 fn empty_program() -> Program {
     Program {
+        entity_labels: Default::default(),
         legacy_approval_warn: false,
         egress_advisory: false,
         globals: vec![],

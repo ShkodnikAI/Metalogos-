@@ -10,6 +10,7 @@ use metalogos::bytecode::{Instruction, Program};
 
 fn minimal_program() -> Program {
     Program {
+        entity_labels: Default::default(),
         legacy_approval_warn: false,
         egress_advisory: false,
         globals: vec!["x".to_string()],

@@ -414,6 +414,7 @@ fn n385_vm_runtime_sink_refusal_carries_classifier_stamp() {
     use metalogos::bytecode::{Instruction, Program};
     use metalogos::vm::Vm;
     let program = Program {
+        entity_labels: Default::default(),
         legacy_approval_warn: false,
         egress_advisory: false,
         globals: vec![],

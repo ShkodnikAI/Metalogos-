@@ -194,6 +194,7 @@ pattern bad_assign() -> String {
 fn test_z21_startswith_instruction_vm() {
     let mut vm = Vm::new();
     let program = Program {
+        entity_labels: Default::default(),
         legacy_approval_warn: false,
         egress_advisory: false,
         globals: vec![],
@@ -242,6 +243,7 @@ fn test_z21_startswith_in_pattern_body() {
             &mut Vec::new(),
             &mut Vec::new(),
             &Program {
+                entity_labels: Default::default(),
                 legacy_approval_warn: false,
                 egress_advisory: false,
                 globals: vec![],
@@ -280,6 +282,7 @@ fn test_z21_startswith_in_pattern_body() {
 fn test_z21_startswith_negative() {
     let mut vm = Vm::new();
     let program = Program {
+        entity_labels: Default::default(),
         legacy_approval_warn: false,
         egress_advisory: false,
         globals: vec![],
@@ -369,6 +372,7 @@ fn test_z22_make_list_in_pattern_body() {
             &mut Vec::new(),
             &mut Vec::new(),
             &Program {
+                entity_labels: Default::default(),
                 legacy_approval_warn: false,
                 egress_advisory: false,
                 globals: vec![],
@@ -416,6 +420,7 @@ fn test_z22_pop_in_pattern_body() {
             &mut Vec::new(),
             &mut Vec::new(),
             &Program {
+                entity_labels: Default::default(),
                 legacy_approval_warn: false,
                 egress_advisory: false,
                 globals: vec![],
@@ -463,6 +468,7 @@ fn test_z22_contains_in_pattern_body() {
             &mut Vec::new(),
             &mut Vec::new(),
             &Program {
+                entity_labels: Default::default(),
                 legacy_approval_warn: false,
                 egress_advisory: false,
                 globals: vec![],
@@ -515,6 +521,7 @@ fn test_z22_index_access_in_pattern_body() {
             &mut Vec::new(),
             &mut Vec::new(),
             &Program {
+                entity_labels: Default::default(),
                 legacy_approval_warn: false,
                 egress_advisory: false,
                 globals: vec![],
@@ -566,6 +573,7 @@ fn test_z22_struct_in_pattern_body() {
             &mut Vec::new(),
             &mut Vec::new(),
             &Program {
+                entity_labels: Default::default(),
                 legacy_approval_warn: false,
                 egress_advisory: false,
                 globals: vec![],

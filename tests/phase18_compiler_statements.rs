@@ -32,6 +32,7 @@ fn compile_ok(source: &str) {
 fn test_make_list_instruction() {
     let mut vm = Vm::new();
     let program = Program {
+        entity_labels: Default::default(),
         legacy_approval_warn: false,
         egress_advisory: false,
         globals: vec![],
@@ -71,6 +72,7 @@ fn test_make_list_instruction() {
 fn test_list_len_instruction() {
     let mut vm = Vm::new();
     let program = Program {
+        entity_labels: Default::default(),
         legacy_approval_warn: false,
         egress_advisory: false,
         globals: vec![],
@@ -109,6 +111,7 @@ fn test_list_len_instruction() {
 fn test_pop_instruction() {
     let mut vm = Vm::new();
     let program = Program {
+        entity_labels: Default::default(),
         legacy_approval_warn: false,
         egress_advisory: false,
         globals: vec![],

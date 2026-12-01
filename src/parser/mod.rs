@@ -186,14 +186,13 @@ pub fn parse(source: &str) -> Result<Vec<Declaration>, ParseError> {
         Ok(result) => result,
         Err(_) => Err(error_at_start(source, "parser thread panicked".to_string())),
     }
-    .map(|declarations| {
+    .inspect(|declarations| {
         // №1032 (ZG-1, gh#2137): the user-clearance facts are PURELY
         // derived from THIS program's declarations — install them at the
         // ONE place every consumer enters through (check/run/audit/
         // compile/server routes/LSP). Idempotent: an install of the same
         // declaration list is a no-op rewrite of the process slot.
-        crate::runtime_labels::install_user_policy(&declarations);
-        declarations
+        crate::runtime_labels::install_user_policy(declarations);
     })
 }
 

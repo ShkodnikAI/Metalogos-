@@ -1,0 +1,8 @@
+# re-run vs rebuilt binary 2026-12-01T10:25:45Z
+$ mlog check p07b_p4_grant_runtime_flow.mlog
+OK: no issues found.
+[check exit=0]
+$ mlog run p07b_p4_grant_runtime_flow.mlog
+[USER_CLEARANCE][audit-event] [USER_CLEARANCE_RUNTIME] [CLEARANCE] secret -> print (line 1) — the deny is lifted only by a LIVE grant 'ops' (the ADR-0155 ledger holds none)
+error: [USER_CLEARANCE_RUNTIME] [CLEARANCE] secret -> print (line 1) — the deny is lifted only by a LIVE grant 'ops' (the ADR-0155 ledger holds none)
+[run exit=1]

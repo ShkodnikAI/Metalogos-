@@ -1,0 +1,5 @@
+flow M { input: String = "x" -> p -> output<public, untrusted> }
+pattern p(s: String) -> String {
+  delete_file("/tmp/rt_delete_me.txt")
+  return "done"
+}

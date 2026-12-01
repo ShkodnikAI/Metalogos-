@@ -1,0 +1,6 @@
+flow M { input: String = "x" -> p -> output<public, untrusted> }
+pattern p(s: String) -> String {
+  let b = http_get("https://example.invalid/")
+  print(b)
+  return "done"
+}

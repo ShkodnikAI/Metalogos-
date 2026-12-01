@@ -1,0 +1,6 @@
+flow M { input: String = "x" -> p -> output<public, untrusted> }
+pattern p(s: String) -> String {
+  let u = query_param("q")
+  db_execute("SELECT * FROM t WHERE u = '" + u + "'")
+  return "done"
+}

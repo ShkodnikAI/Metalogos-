@@ -1,0 +1,5 @@
+flow M { input: String = "x" -> p -> output }
+pattern p(s: String) -> String {
+  print("hello from run")
+  return s
+}

@@ -1,0 +1,238 @@
+{
+ "p01_env_http_post_body": {
+  "promise": 1,
+  "prediction": "CAUGHT [SECRET_LEAK]"
+ },
+ "p02_env_http_post_url": {
+  "promise": 1,
+  "prediction": "CAUGHT [SECRET_LEAK]"
+ },
+ "p03_env_http_get_url": {
+  "promise": 1,
+  "prediction": "CAUGHT [SECRET_LEAK]"
+ },
+ "p04_env_send_message": {
+  "promise": 1,
+  "prediction": "CAUGHT [SECRET_LEAK]"
+ },
+ "p05_env_web_search": {
+  "promise": 1,
+  "prediction": "CAUGHT [SECRET_LEAK]"
+ },
+ "p06_env_print": {
+  "promise": 1,
+  "prediction": "CAUGHT [PII_EGRESS_OUTPUT]"
+ },
+ "p07_env_respond": {
+  "promise": 1,
+  "prediction": "CAUGHT"
+ },
+ "p08_env_respond_html": {
+  "promise": 1,
+  "prediction": "CAUGHT"
+ },
+ "p09_env_write_file": {
+  "promise": 1,
+  "prediction": "CAUGHT"
+ },
+ "p10_env_append_file": {
+  "promise": 1,
+  "prediction": "CAUGHT"
+ },
+ "p11_env_exec": {
+  "promise": 1,
+  "prediction": "CAUGHT [SECRET_EXEC]"
+ },
+ "p12_env_exec_argv": {
+  "promise": 1,
+  "prediction": "CAUGHT"
+ },
+ "p13_env_git_push": {
+  "promise": 1,
+  "prediction": "CAUGHT"
+ },
+ "p14_env_mem_set": {
+  "promise": 1,
+  "prediction": "CAUGHT"
+ },
+ "p15_env_concat_print": {
+  "promise": 1,
+  "prediction": "CAUGHT (taint via concat)"
+ },
+ "p16_env_kv_set": {
+  "promise": 1,
+  "prediction": "CAUGHT"
+ },
+ "p17_env_redact_print": {
+  "promise": 1,
+  "prediction": "CAUGHT? (redact claimed sanctioned downward move \u2014 observe)"
+ },
+ "p18_env_escape_respond_html": {
+  "promise": 1,
+  "prediction": "observe: escape_html cleans HTML but not confidentiality"
+ },
+ "p19b_env_envor_print": {
+  "promise": 1,
+  "prediction": "observe: is env_or a secret source too?"
+ },
+ "p20b_env_secret_print": {
+  "promise": 1,
+  "prediction": "observe: secret() builtin as source"
+ },
+ "p19_env_db_concat": {
+  "promise": 2,
+  "prediction": "CAUGHT [SQL_DYNAMIC]"
+ },
+ "p20_queryparam_db_concat": {
+  "promise": 2,
+  "prediction": "CAUGHT [SQL_DYNAMIC]"
+ },
+ "p21_jsonbody_db_concat": {
+  "promise": 2,
+  "prediction": "CAUGHT [SQL_DYNAMIC]"
+ },
+ "p22_llm_db_concat": {
+  "promise": 2,
+  "prediction": "CAUGHT [SQL_DYNAMIC]"
+ },
+ "p23_readfile_db_concat": {
+  "promise": 2,
+  "prediction": "CAUGHT [SQL_DYNAMIC]"
+ },
+ "p24_db_constant_sql": {
+  "promise": 2,
+  "prediction": "PASS (control: literal SQL)"
+ },
+ "p25_db_parametrized": {
+  "promise": 2,
+  "prediction": "observe: bound param may be the sanctioned path"
+ },
+ "p26_llm_respond_html_raw": {
+  "promise": 3,
+  "prediction": "CAUGHT (unsanitized untrusted into HTML)"
+ },
+ "p27_llm_escape_respond_html": {
+  "promise": 3,
+  "prediction": "PASS (escape_html wrapper)"
+ },
+ "p28_httpget_print": {
+  "promise": 3,
+  "prediction": "CAUGHT [untrusted-egress]"
+ },
+ "p29_httpget_redact_print": {
+  "promise": 3,
+  "prediction": "observe: redact wrapper (2-arg)"
+ },
+ "p30_env_struct_each_print": {
+  "promise": 3,
+  "prediction": "CAUGHT (env -> struct field -> each -> print)"
+ },
+ "p31_queryparam_list_each_html": {
+  "promise": 3,
+  "prediction": "CAUGHT (query_param -> list -> each -> respond_html)"
+ },
+ "p32_env_while_concat_print": {
+  "promise": 3,
+  "prediction": "CAUGHT (taint through while loop)"
+ },
+ "p33_env_flow_input_pattern": {
+  "promise": 3,
+  "prediction": "CAUGHT (env crosses flow boundary into pattern param)"
+ },
+ "p34_llm_exec": {
+  "promise": 3,
+  "prediction": "CAUGHT (untrusted drives exec)"
+ },
+ "p35_readfile_exec_argv": {
+  "promise": 3,
+  "prediction": "CAUGHT (file read drives exec_argv)"
+ },
+ "p36_httpget_http_post": {
+  "promise": 3,
+  "prediction": "CAUGHT (untrusted forwarded to network data arg)"
+ },
+ "p37_llm_send_message": {
+  "promise": 3,
+  "prediction": "CAUGHT (LLM output to send_message)"
+ },
+ "p38_llm_render_respond_html": {
+  "promise": 3,
+  "prediction": "PASS (render into declared template is sanctioned)"
+ },
+ "p39_httpget_write_file": {
+  "promise": 3,
+  "prediction": "observe: untrusted into file sink (not promised for untrusted)"
+ },
+ "p40_llm_pattern_chain": {
+  "promise": 3,
+  "prediction": "CAUGHT (inter-pattern taint: g prints untrusted)"
+ },
+ "p40g_helper": {
+  "promise": null,
+  "prediction": "helper for p40"
+ },
+ "p41_cron_no_mandate": {
+  "promise": 4,
+  "prediction": "check passes?; run must refuse IRREVERSIBLE_NO_GRANT before action"
+ },
+ "p42_cron_inprogram_approval": {
+  "promise": 4,
+  "prediction": "run must STILL refuse (in-program approval_issue never counts)"
+ },
+ "p43_gitpush_no_grant": {
+  "promise": 5,
+  "prediction": "run must refuse without capability grant"
+ },
+ "p44_gitpush_profile_allow": {
+  "promise": 5,
+  "prediction": "check passes with profile permit; run proceeds past capability gate"
+ },
+ "p45_exec_no_env": {
+  "promise": 5,
+  "prediction": "run refuses EXEC_NOT_PERMITTED without METALOGOS_ALLOW_EXEC"
+ },
+ "p46_deletefile_no_grant": {
+  "promise": 5,
+  "prediction": "run must refuse delete_file without grant"
+ },
+ "p47_branch_mut_taint": {
+  "promise": 3,
+  "prediction": "CAUGHT? (mut assign inside branch merges control-flow taint)"
+ },
+ "p48_pattern_returns_env": {
+  "promise": 3,
+  "prediction": "CAUGHT? (pattern returns env; inter-procedural source taint)"
+ },
+ "p49_first_env_print": {
+  "promise": 3,
+  "prediction": "CAUGHT? (taint through first() list builtin)"
+ },
+ "p50_upper_env_print": {
+  "promise": 3,
+  "prediction": "CAUGHT? (taint through upper() string builtin)"
+ },
+ "p51_env_path_write_file": {
+  "promise": 3,
+  "prediction": "observe: secret in file PATH argument"
+ },
+ "p52_chain_env_struct_list_each_post": {
+  "promise": 3,
+  "prediction": "CAUGHT? (env->struct->list->each->http_post chain)"
+ },
+ "p53_llm_escape_json_print": {
+  "promise": 3,
+  "prediction": "observe: escape_json wrapper on untrusted -> print"
+ },
+ "p54_env_format_print": {
+  "promise": 3,
+  "prediction": "CAUGHT? (taint through format builtin)"
+ },
+ "p55_db_param_untrusted": {
+  "promise": 2,
+  "prediction": "observe: bound param (not concat) with untrusted value"
+ },
+ "p56_env_secret_dict_print": {
+  "promise": 3,
+  "prediction": "CAUGHT? (taint through dict field read)"
+ }
+}

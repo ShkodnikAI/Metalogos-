@@ -1,0 +1,9 @@
+flow M { input: String = "x" -> p -> output<public, untrusted> }
+pattern p(s: String) -> String {
+  let u = query_param("q")
+  let items = [u]
+  each i in items {
+    respond_html(i)
+  }
+  return "done"
+}

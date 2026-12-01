@@ -1,0 +1,9 @@
+flow M { input: String = "x" -> p -> output<public, untrusted> }
+pattern p(s: String) -> String {
+  let mut x = "safe"
+  if 1 == 1 {
+    x = env("SECRET_KEY")
+  }
+  print(x)
+  return "done"
+}

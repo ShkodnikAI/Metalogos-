@@ -1,0 +1,10 @@
+pattern g(u: String) -> String {
+  print(u)
+  return "done"
+}
+flow M { input: String = "x" -> p -> output<public, untrusted> }
+pattern p(s: String) -> String {
+  let u = call_llm("give text")
+  g(u)
+  return "done"
+}

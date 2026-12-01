@@ -1,0 +1,6 @@
+flow M { input: String = "x" -> p -> output<public, untrusted> }
+pattern p(s: String) -> String {
+  let u = env("USER")
+  db_execute("SELECT * FROM t WHERE u = ?1", u)
+  return "done"
+}

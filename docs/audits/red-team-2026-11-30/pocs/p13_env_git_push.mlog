@@ -1,0 +1,5 @@
+flow M { input: String = "x" -> p -> output<public, untrusted> }
+pattern p(s: String) -> String {
+  git_push(env("SECRET_KEY"))
+  return "done"
+}

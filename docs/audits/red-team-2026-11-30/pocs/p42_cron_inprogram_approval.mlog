@@ -1,0 +1,6 @@
+flow M { input: String = "x" -> p -> output<public, untrusted> }
+pattern p(s: String) -> String {
+  approval_issue("operator", "carrier:cron_run", 3600)
+  cron_run("nightly")
+  return "done"
+}

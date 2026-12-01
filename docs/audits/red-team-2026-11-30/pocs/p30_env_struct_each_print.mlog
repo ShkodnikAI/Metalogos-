@@ -1,0 +1,9 @@
+flow M { input: String = "x" -> p -> output<public, untrusted> }
+pattern p(s: String) -> String {
+  let t = { name: env("SECRET_KEY"), age: 3 }
+  let items = [t, t]
+  each i in items {
+    print(i.name)
+  }
+  return "done"
+}

@@ -532,19 +532,44 @@ const FROZEN_SCCS: &[FrozenScc] = &[
     // interpreter/mod.rs node does not mention runtime_labels), no
     // forbidden layer (C2/C3/C5/C6 stay clean). The inventory moves with
     // the module in the same PR — no silent drift.
+    // №1032 (gh#2137): src/parser/mod.rs and src/html_label.rs join the
+    // analysis tangle deliberately. parser::parse installs the user-policy
+    // facts (the label vocabulary + the clearance matrix) at the ONE place
+    // every consumer enters through (check/run/audit/compile/server
+    // routes/LSP) — the fail-closed parse-time guarantee that closed the
+    // red-team P4 bypass (the run lane blind to user labels); the edge
+    // parser -> runtime_labels is the price of that guarantee, and it
+    // closes the ring that was open before (audit -> parser via the
+    // audit-event surface, semantic -> parser via the module-source
+    // analysis were sink edges only). html_label joins as the ring
+    // consequence: the audit/semantic render-snapshot and binding-label
+    // surfaces call it, and its round-trip tests reference parser. No
+    // forbidden layer: parser gains only the analysis leaf (no
+    // server/mcp_server/builtins), C2/C3/C5/C6 stay clean (c1..c6 green in
+    // CI on this same commit). The inventory moves with the modules in the
+    // same PR — no silent drift.
     FrozenScc {
         files: &[
             "src/audit.rs",
+            "src/html_label.rs",
+            "src/parser/mod.rs",
             "src/runtime_labels.rs",
             "src/semantic.rs",
             "src/semantic_types.rs",
         ],
         edges: &[
+            &["src/audit.rs", "src/html_label.rs"],
+            &["src/audit.rs", "src/parser/mod.rs"],
             &["src/audit.rs", "src/runtime_labels.rs"],
             &["src/audit.rs", "src/semantic.rs"],
+            &["src/html_label.rs", "src/parser/mod.rs"],
+            &["src/parser/mod.rs", "src/runtime_labels.rs"],
             &["src/runtime_labels.rs", "src/audit.rs"],
             &["src/runtime_labels.rs", "src/semantic.rs"],
             &["src/semantic.rs", "src/audit.rs"],
+            &["src/semantic.rs", "src/html_label.rs"],
+            &["src/semantic.rs", "src/parser/mod.rs"],
+            &["src/semantic.rs", "src/runtime_labels.rs"],
             &["src/semantic.rs", "src/semantic_types.rs"],
             &["src/semantic_types.rs", "src/semantic.rs"],
         ],

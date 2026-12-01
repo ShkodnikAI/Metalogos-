@@ -5,7 +5,7 @@ COMMENT      = _{ "//" ~ (!("\n" | "\r") ~ ANY)* }
 
 program     =  { SOI ~ (declaration ~ WHITESPACE*)* ~ EOI }
 
-declaration = _{ test_decl | type_alias_decl | context_budget_decl | llm_decl | mcp_policy_decl | mlogserver_decl | template_decl | db_decl | schema_decl | skill_index_decl | memory_decl | import_decl | hook_decl | on_deny_decl | relate_decl | sandbox_decl | mutate_decl | eval_decl | fluid_decl | adapt_decl | memorize_decl | forget_decl | entity_type_decl | entity_record_decl | entity_simple_decl | rule_decl | learnable_pattern_decl | pattern_decl | flow_decl | conversation_decl | tool_decl | reflex_decl | reflex_seq_decl | reflex_gen_decl | vision_decl | spec_decl | profile_decl | origin_decl }
+declaration = _{ test_decl | type_alias_decl | context_budget_decl | llm_decl | mcp_policy_decl | mlogserver_decl | template_decl | db_decl | schema_decl | skill_index_decl | memory_decl | import_decl | hook_decl | on_deny_decl | relate_decl | sandbox_decl | mutate_decl | eval_decl | fluid_decl | adapt_decl | memorize_decl | forget_decl | entity_type_decl | entity_record_decl | entity_simple_decl | rule_decl | learnable_pattern_decl | pattern_decl | flow_decl | conversation_decl | tool_decl | reflex_decl | reflex_seq_decl | reflex_gen_decl | vision_decl | spec_decl | profile_decl | origin_decl | label_decl | policy_decl }
 
 // ── Type Alias (Наряд №119) ──────────────────────────────────────
 // type Token = Secret
@@ -709,3 +709,42 @@ vision_profile  = { "profile" ~ COLON ~ vision_ident_val }
 vision_unknown_field = { IDENT ~ COLON ~ (STRING_LITERAL | INT | vision_ident_val) }
 vision_ident_val = @{ ident_start ~ (ident_start | ASCII_DIGIT | APOSTROPHE | "-")* }
 VISION_KW       = @{ "vision" }
+
+// ── №1032 (ZG-1, gh#2137): user-declarable confidentiality labels + the
+// per-sink clearance matrix ──────────────────────────────────────────────
+//
+//   label exact_geo
+//   label pii
+//
+//   policy {
+//     respond denies exact_geo, media, pii;
+//     db_write allows exact_geo(encrypted), pii;
+//     http_post denies pii unless grant(owner_exact);
+//     log denies secret, pii, exact_geo, media;
+//   }
+//
+// Strictly additive: `label` / `policy` at declaration position were
+// previously parse errors (undeclared names), so no existing program
+// changes meaning. The grammar guarantees the SHAPE; the semantic layer
+// validates the WORDS (a rule label must be declared by `label X`; the
+// sink name must be a classified sink; a row with no action is a loud
+// parse error) — the same division of labor the label_ann comments pin.
+label_decl = { LABEL_KW ~ IDENT }
+
+policy_decl  = { POLICY_KW ~ LBRACE ~ policy_rule* ~ RBRACE }
+policy_rule  = { POLICY_SINK_KW ~ IDENT ~ policy_action+ ~ policy_unless? ~ SEMICOLON }
+policy_action = _{ policy_requires | policy_allows | policy_denies }
+policy_requires = { REQUIRES_KW ~ IDENT }
+policy_allows  = { ALLOWS_KW ~ policy_label_item ~ (COMMA ~ policy_label_item)* }
+policy_denies  = { DENIES_KW ~ policy_label_item ~ (COMMA ~ policy_label_item)* }
+policy_label_item = { IDENT ~ policy_label_mod? }
+policy_label_mod  = { "(" ~ IDENT ~ ")" }
+policy_unless  = { UNLESS_KW ~ GRANT_KW ~ "(" ~ IDENT ~ ")" }
+LABEL_KW      = @{ "label" }
+POLICY_KW     = @{ "policy" }
+POLICY_SINK_KW = @{ "sink" }
+REQUIRES_KW   = @{ "requires" }
+ALLOWS_KW     = @{ "allows" }
+DENIES_KW     = @{ "denies" }
+UNLESS_KW     = @{ "unless" }
+GRANT_KW      = @{ "grant" }

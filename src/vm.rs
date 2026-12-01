@@ -998,7 +998,7 @@ impl Vm {
                 // executor (ADR-0197) — a rule standing only in the static
                 // lanes leaves the executor without it.
                 if crate::sink_receipt::external_sink_return(name) {
-                    return crate::labels::Label {
+                    return crate::labels::Label { user: Default::default(),
                         conf: crate::labels::Conf::Public,
                         integrity: crate::labels::Integrity::Untrusted,
                         consent: Default::default(),
@@ -1179,6 +1179,10 @@ impl Vm {
             eprintln!("[SINK_CLEARANCE][audit-event] {}", message);
             return Err(message);
         }
+        // №1032 (ZG-1): the user-clearance matrix — the runtime twin of
+        // the static user gate (the VM lane; the grant-covered denies
+        // check the ADR-0155 ledger, fail-closed).
+        crate::runtime_labels::runtime_user_clearance(fn_name, &label, *line)?;
         Ok(SinkCheckOutcome::Continue)
     }
 
@@ -5894,13 +5898,13 @@ fn runtime_source_label(name: &str) -> crate::labels::Label {
     match crate::builtins_classification::classify(name) {
         Some(class) if class.role == crate::builtins_classification::Role::Source => {
             if class.default_label == crate::builtins_classification::Label::Secret {
-                Label {
+                Label { user: Default::default(),
                     conf: Conf::Private,
                     integrity: Integrity::Trusted,
                     consent: Default::default(),
                 }
             } else {
-                Label {
+                Label { user: Default::default(),
                     conf: Conf::Public,
                     integrity: Integrity::Untrusted,
                     consent: Default::default(),

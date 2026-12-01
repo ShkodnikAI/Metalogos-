@@ -1,0 +1,1 @@
+EXPECTED: USER_CLEARANCE — the policy matrix denies media at the log-file sink (№1032, [CLEARANCE] media -> append_file)

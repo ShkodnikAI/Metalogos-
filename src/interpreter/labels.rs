@@ -173,7 +173,7 @@ impl Interpreter {
                 if is_raw(idx) {
                     acc = acc.join(&l);
                 } else {
-                    acc = acc.join(&Label {
+                    acc = acc.join(&Label { user: Default::default(),
                         conf: l.conf,
                         integrity: crate::labels::Integrity::Trusted,
                         consent: l.consent,
@@ -220,7 +220,7 @@ impl Interpreter {
         // oracle and the executor must carry the rule, not only `mlog
         // check`.
         if crate::sink_receipt::external_sink_return(name) {
-            return Label {
+            return Label { user: Default::default(),
                 conf: crate::labels::Conf::Public,
                 integrity: crate::labels::Integrity::Untrusted,
                 consent: Default::default(),
@@ -391,6 +391,13 @@ impl Interpreter {
             let walk_label = arg_labels.get(i).cloned().unwrap_or_else(Label::bottom);
             let label = walk_label.join(&Self::value_variant_label(value));
             crate::runtime_labels::runtime_sink_check(name, i, &label, line, self.egress_advisory)?;
+        }
+        // №1032 (ZG-1): the user-clearance matrix — the TW lane of the
+        // runtime twin (the grant-covered denies check the ADR-0155
+        // ledger, fail-closed). The walk's label carries the user
+        // dimension (the Label::user set rides the same env).
+        if let Some(l0) = arg_labels.first() {
+            crate::runtime_labels::runtime_user_clearance(name, l0, line)?;
         }
         Ok(())
     }

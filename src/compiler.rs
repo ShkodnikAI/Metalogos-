@@ -747,6 +747,12 @@ impl Compiler {
                 // №325: the compatibility profile is a compile-time
                 // declaration — nothing to emit.
                 Declaration::Profile(_) => {}
+                // №1032 (ZG-1): the user-label vocabulary and the policy
+                // matrix are GATE facts, not code — nothing to emit here
+                // (the runtime lanes read them from the declaration list
+                // directly).
+                Declaration::Label(_) => {}
+                Declaration::Policy(_) => {}
                 // №801: the MCP policy is a GATEWAY-level declaration —
                 // the bytecode carries none of it (the gateway reads it
                 // from the parsed AST at startup).
@@ -1090,6 +1096,9 @@ impl Compiler {
                 Declaration::Profile(_) => {}
                 // №801: the MCP policy emits nothing into main_code.
                 Declaration::McpPolicy(_) => {}
+                // №1032 (ZG-1): same — gate facts, no code.
+                Declaration::Label(_) => {}
+                Declaration::Policy(_) => {}
                 // №392: deny handlers were compiled in pass 1.5 — nothing
                 // to emit into main_code.
                 Declaration::OnDeny(_) => {}

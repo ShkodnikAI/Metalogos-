@@ -4947,7 +4947,7 @@ fn interp_expr_label(
                     if is_raw(idx) {
                         acc = acc.join(&l);
                     } else {
-                        acc = acc.join(&crate::labels::Label {
+                        acc = acc.join(&crate::labels::Label { user: Default::default(),
                             conf: l.conf,
                             integrity: crate::labels::Integrity::Trusted,
                             consent: l.consent,
@@ -4965,7 +4965,7 @@ fn interp_expr_label(
                 let joined = args.iter().fold(crate::labels::Label::bottom(), |acc, a| {
                     acc.join(&interp_expr_label(a, state, summaries))
                 });
-                return crate::labels::Label {
+                return crate::labels::Label { user: Default::default(),
                     conf: joined.conf,
                     integrity: crate::labels::Integrity::Trusted,
                     consent: joined.consent,
@@ -6001,6 +6001,17 @@ fn check_sink_clearance(
     }
     let profiles = crate::profile::resolve(declarations);
     let advisory = profiles.permissive();
+    // №1032: the loud matrix validation first — a duplicate `label X`,
+    // an undeclared label word, an unknown sink name refuse BEFORE any
+    // flow walk (the deepfake-gate posture: no profile downgrades).
+    for e in crate::semantic::user_clearance_declaration_errors(declarations) {
+        findings.push(AuditFinding {
+            severity: Severity::Error,
+            check_id: "USER_CLEARANCE",
+            line: e.span.start_line as usize,
+            message: e.message,
+        });
+    }
     let violations = crate::semantic::sink_clearance_violations(declarations);
     // ── №950 (ADR-0154 §12.5): the transition window. `profile legacy
     // { interproc: warn }` downgrades EXACTLY the findings the
@@ -6143,6 +6154,29 @@ fn check_sink_clearance(
                     v.label,
                     v.label,
                 ),
+            });
+            continue;
+        }
+        // ── №1032 (ZG-1, gh#2137): the user-clearance matrix verdict —
+        // its OWN Category-A check_id (the deepfake-gate posture: no
+        // compatibility profile downgrades a declared security
+        // policy). The [CLEARANCE] message the semantic layer composed
+        // rides verbatim; the annotation names the row and the
+        // transform requirement when one applies.
+        if v.reason == crate::semantic::REASON_USER_CLEARANCE {
+            findings.push(AuditFinding {
+                severity: Severity::Error,
+                check_id: "USER_CLEARANCE",
+                line: v.span.start_line as usize,
+                message: v
+                    .annotation
+                    .clone()
+                    .unwrap_or_else(|| {
+                        format!(
+                            "[CLEARANCE] {} -> {} (the policy matrix refuses the flow)",
+                            v.label, v.fn_name
+                        )
+                    }),
             });
             continue;
         }
@@ -7465,6 +7499,9 @@ pub fn audit_category_a(declarations: &[Declaration], source: &str) -> Vec<Audit
 /// Returns an AuditResult with findings, or an error if parsing fails.
 pub fn audit_program(source: &str) -> Result<AuditResult, String> {
     let declarations = parser::parse(source).map_err(|e| format!("parse error: {}", e))?;
+
+    // №1032: the vocabulary snapshot before any annotation parse.
+    crate::runtime_labels::install_user_policy(&declarations);
 
     // №685 (gh#1252, В44): seed the raw-insert map — the taint layer and
     // the html_label sink walk read the program's template declarations

@@ -1,0 +1,24 @@
+// №1032 golden: the per-sink clearance matrix — the legal flows run.
+// The denied shapes refuse at COMPILE time (the negatives n46–n48);
+// this program holds only the allowed shapes: the pii-labelled entity
+// flows to the memory sink (allows-listed), the exact_geo deny row
+// never fires for a compliant value. Output via the Main flow (the
+// golden-cycle idiom).
+label exact_geo
+label pii
+
+policy {
+  sink respond denies exact_geo;
+  sink memorize allows exact_geo, pii;
+}
+
+entity row: String<public, pii> = "golden row"
+
+pattern run_matrix(input: String) -> String {
+  let _ = memorize(row, "№1032 golden")
+  return "matrix-ok"
+}
+
+flow Main {
+  input: String = "" -> run_matrix -> output
+}

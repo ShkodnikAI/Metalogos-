@@ -1,0 +1,13 @@
+// №1032 negative: `sink append_file denies media` — a media-labelled
+// value must not reach the local log-file sink (the ZG-1 wave's
+// `log denies media` scenario; the classified file-egress spelling).
+label media
+
+policy {
+  sink append_file denies media;
+}
+
+pattern AuditTrail(shot: String<public, media>) -> String {
+  append_file("./audit.log", shot)
+  return "audited"
+}

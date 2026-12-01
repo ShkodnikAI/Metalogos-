@@ -66,6 +66,10 @@ pub enum SemanticErrorKind {
     /// see it, `mlog check` stays exit-0, and the warning prints with
     /// the `[BUILTIN_EXPERIMENTAL]` class prefix.
     BuiltinExperimental,
+    /// №1032 (ZG-1, gh#2137): USER_CLEARANCE_INVALID — the loud word
+    /// validation of the user-label vocabulary and the policy matrix
+    /// (duplicate label, undeclared label word, unknown sink name).
+    UserClearance,
     /// №801 (gh#1548, the gateway G2): MCP_POLICY_INVALID — an mcp_policy
     /// entry that cannot be a class: an unknown Label-annotation word
     /// (the label must parse per ADR-0154 §3) or a bare (non-`upstream.`)
@@ -227,6 +231,7 @@ impl SemanticErrorKind {
             SemanticErrorKind::UnsafePipeForm => None,
             SemanticErrorKind::BuiltinParked => Some(CODE_BUILTIN_PARKED),
             SemanticErrorKind::McpPolicyInvalid => Some(CODE_MCP_POLICY_INVALID),
+            SemanticErrorKind::UserClearance => Some(CODE_USER_CLEARANCE),
             SemanticErrorKind::BuiltinExperimental => Some(CODE_BUILTIN_EXPERIMENTAL),
             SemanticErrorKind::Other => None,
         }
@@ -606,7 +611,11 @@ pub fn break_outside_loop_violations(declarations: &[Declaration]) -> Vec<Spanne
             | Declaration::McpPolicy(_)
             | Declaration::Origin(_)
             // №947 (ADR-0223): the spec declaration carries no statements.
-            | Declaration::Spec(_) => {}
+            // №1032 (ZG-1): the label vocabulary and the policy matrix
+            // carry no statements either.
+            | Declaration::Spec(_)
+            | Declaration::Label(_)
+            | Declaration::Policy(_) => {}
         }
     }
     errors
@@ -1633,7 +1642,7 @@ pub(crate) fn registry_private_flow_label(fn_name: &str) -> Option<Label> {
     if !carries_private {
         return None;
     }
-    Some(Label {
+    Some(Label { user: Default::default(),
         conf: crate::labels::Conf::Private,
         integrity: crate::labels::Integrity::Trusted,
         consent: Default::default(),
@@ -1675,7 +1684,7 @@ pub(crate) fn label_source(
         // the type-layer source carries (semantic_types::secret_source_type
         // == Labeled(String, Private)); the "Secret" taint-kind
         // indirection is retired with the stage-2 migration.
-        "env" | "secret" => Some(Label {
+        "env" | "secret" => Some(Label { user: Default::default(),
             conf: crate::labels::Conf::Private,
             integrity: crate::labels::Integrity::Trusted,
             consent: Default::default(),
@@ -1720,7 +1729,7 @@ pub(crate) fn label_source(
         {
             // №544 step 1: the lattice label directly (conf=private,
             // integrity=trusted) — the "Secret" taint row is retired.
-            Some(Label {
+            Some(Label { user: Default::default(),
                 conf: crate::labels::Conf::Private,
                 integrity: crate::labels::Integrity::Trusted,
                 consent: Default::default(),
@@ -1741,7 +1750,7 @@ pub(crate) fn label_source(
             let joined = args
                 .iter()
                 .fold(Label::bottom(), |acc, a| acc.join(&expr_label(a, env)));
-            Some(Label {
+            Some(Label { user: Default::default(),
                 conf: joined.conf,
                 integrity: crate::labels::Integrity::Trusted,
                 consent: joined.consent,
@@ -1759,7 +1768,7 @@ pub(crate) fn label_source(
             let joined = args
                 .iter()
                 .fold(Label::bottom(), |acc, a| acc.join(&expr_label(a, env)));
-            Some(Label {
+            Some(Label { user: Default::default(),
                 conf: joined.conf,
                 integrity: crate::labels::Integrity::Trusted,
                 consent: joined.consent,
@@ -1835,7 +1844,7 @@ pub(crate) fn label_source(
                         .consent
                         .clone()
                         .meet(crate::labels::ConsentScope::from_scopes([value.as_str()]));
-                    Some(Label {
+                    Some(Label { user: Default::default(),
                         conf: input.conf,
                         integrity: input.integrity,
                         consent,
@@ -1850,7 +1859,7 @@ pub(crate) fn label_source(
         // (ADR-0154 §2.1) — join with anything stays poisoned, so the
         // cascade is the lattice's own semantics, not a separate
         // analysis. Quarantine clears the consent scope too.
-        "consent_revoke" => Some(Label {
+        "consent_revoke" => Some(Label { user: Default::default(),
             conf: crate::labels::Conf::Poisoned,
             integrity: crate::labels::Integrity::Untrusted,
             consent: Default::default(),
@@ -1995,7 +2004,7 @@ pub(crate) fn label_source(
                 Some((
                     crate::builtins_classification::Role::Source,
                     crate::builtins_classification::Label::Secret,
-                )) => Some(Label {
+                )) => Some(Label { user: Default::default(),
                     conf: crate::labels::Conf::Private,
                     integrity: crate::labels::Integrity::Trusted,
                     consent: Default::default(),
@@ -2003,7 +2012,7 @@ pub(crate) fn label_source(
                 Some((
                     crate::builtins_classification::Role::Source,
                     crate::builtins_classification::Label::Network,
-                )) => Some(Label {
+                )) => Some(Label { user: Default::default(),
                     conf: crate::labels::Conf::Public,
                     integrity: crate::labels::Integrity::Untrusted,
                     consent: Default::default(),
@@ -2088,7 +2097,7 @@ fn expr_label(expr: &Expr, env: &BTreeMap<String, Label>) -> Label {
                     if is_raw(idx) {
                         acc = acc.join(&l);
                     } else {
-                        acc = acc.join(&Label {
+                        acc = acc.join(&Label { user: Default::default(),
                             conf: l.conf,
                             integrity: crate::labels::Integrity::Trusted,
                             consent: l.consent,
@@ -2141,7 +2150,7 @@ fn expr_label(expr: &Expr, env: &BTreeMap<String, Label>) -> Label {
             // runtime arms stood without the rule and the executor
             // executed what `mlog check` refuses.
             if crate::sink_receipt::external_sink_return(name) {
-                return Label {
+                return Label { user: Default::default(),
                     conf: crate::labels::Conf::Public,
                     integrity: crate::labels::Integrity::Untrusted,
                     consent: Default::default(),
@@ -2590,14 +2599,14 @@ fn entity_seed_env(declarations: &[Declaration]) -> BTreeMap<String, Label> {
     let declared_label = |type_name: &str, ann: Option<&LabelAnn>| -> Label {
         let mut l = Label::bottom();
         if type_name == "Secret" || secret_aliases.contains(type_name) {
-            l = l.join(&Label {
+            l = l.join(&Label { user: Default::default(),
                 conf: crate::labels::Conf::Private,
                 integrity: crate::labels::Integrity::Trusted,
                 consent: Default::default(),
             });
         }
         if let Some(a) = ann {
-            if let Ok(parsed) = Label::parse(&a.raw) {
+            if let Ok(parsed) = parse_label_ann(&a.raw) {
                 l = l.join(&parsed);
             }
         }
@@ -2650,7 +2659,7 @@ pub fn infer_pattern_labels_seeded(
     let mut env: BTreeMap<String, Label> = seed.clone();
     for prm in &pattern.params {
         let l = match &prm.label {
-            Some(ann) => Label::parse(&ann.raw).unwrap_or_else(|_| Label::bottom()),
+            Some(ann) => parse_label_ann(&ann.raw).unwrap_or_else(|_| Label::bottom()),
             None => Label::bottom(),
         };
         env.insert(prm.name.clone(), l);
@@ -2853,12 +2862,12 @@ impl ProbeAxis {
     /// confidentiality, so the two axes genuinely carry different answers).
     fn view(self, label: &Label) -> Label {
         match self {
-            ProbeAxis::Conf => Label {
+            ProbeAxis::Conf => Label { user: Default::default(),
                 conf: label.conf,
                 integrity: crate::labels::Integrity::Trusted,
                 consent: label.consent.clone(),
             },
-            ProbeAxis::Integrity => Label {
+            ProbeAxis::Integrity => Label { user: Default::default(),
                 conf: crate::labels::Conf::Public,
                 integrity: label.integrity,
                 consent: label.consent.clone(),
@@ -3081,7 +3090,7 @@ fn conservative_summary(
     strictest_sink: Option<(String, usize, &'static str)>,
 ) -> InterprocSummary {
     InterprocSummary {
-        return_internal: Label {
+        return_internal: Label { user: Default::default(),
             conf: crate::labels::Conf::Private,
             integrity: crate::labels::Integrity::Untrusted,
             consent: Default::default(),
@@ -3365,7 +3374,7 @@ pub(crate) fn seed_interproc_summaries(declarations: &[Declaration]) {
 /// (context first, reason last) — e.g.
 /// `label annotation '<private, bogus>' on parameter 's' of pattern 'p': unknown label word 'bogus'`.
 fn validate_label_ann(ann: &LabelAnn, context: &str, errors: &mut Vec<SpannedError>) {
-    if let Err(e) = crate::labels::Label::parse(&ann.raw) {
+    if let Err(e) = parse_label_ann(&ann.raw) {
         errors.push(SpannedError::at(
             format!("label annotation '<{}>' on {}: {}", ann.raw, context, e),
             ann.span.clone(),
@@ -5414,7 +5423,7 @@ fn verify_forecast_call(name: &str, args: &[Expr], span: &Span, out: &mut Vec<Fo
         // struct literal and the field value are literal.
         if let Some(Expr::StructLit { fields, .. }) = args.first() {
             if let Some(Expr::StringLit { value, .. }) = fields.get("label") {
-                if let Err(e) = crate::labels::Label::parse(value) {
+                if let Err(e) = parse_label_ann(value) {
                     push(
                         out,
                         ForecastViolationKind::LabelInvalid,
@@ -6152,7 +6161,7 @@ fn literal_confidentiality(text: &str) -> bool {
 /// bottom (the №322 permissive default).
 fn entity_seed_label(value: Option<&Expr>) -> Label {
     match value {
-        Some(Expr::StringLit { value, .. }) if literal_confidentiality(value) => Label {
+        Some(Expr::StringLit { value, .. }) if literal_confidentiality(value) => Label { user: Default::default(),
             conf: crate::labels::Conf::Private,
             integrity: crate::labels::Integrity::Trusted,
             consent: Default::default(),
@@ -6173,7 +6182,7 @@ fn sink_arg_label(
     origin_labels: &BTreeMap<String, Label>,
 ) -> Label {
     match expr {
-        Expr::StringLit { value, .. } if literal_confidentiality(value) => Label {
+        Expr::StringLit { value, .. } if literal_confidentiality(value) => Label { user: Default::default(),
             conf: crate::labels::Conf::Private,
             integrity: crate::labels::Integrity::Trusted,
             consent: Default::default(),
@@ -6603,6 +6612,219 @@ pub(crate) fn sink_kind(name: &str) -> &'static str {
 }
 
 #[allow(clippy::wildcard_enum_match_arm)] // №532 tail: report/parse-only catch-all, no security decision reads this arm (docs/wildcard-tail-ledger.md)
+
+// ── №1032 (ZG-1, gh#2137): the user-clearance matrix ────────────────────
+//
+// The user-declared confidentiality labels (`label X`) and the per-sink
+// policy rows (`policy { sink S ...; }`) form the program-level clearance
+// matrix. The algebra lives on the Label::user dimension (labels.rs):
+// join = union, meet = intersection, empty = bottom. THIS module owns the
+// DECISION: the validated facts (ranks + rows), the static verdict, the
+// loud declaration validation, and the runtime facts the twins read.
+//
+// Semantics (the ADR pins them):
+// - `denies L` — a value carrying user label L refuses at the sink with
+//   the loud `[CLEARANCE] L -> sink` verdict; the fixed taxonomy above is
+//   untouched (additive).
+// - `allows L(mod)?` — the CLOSED posture: only the listed user labels
+//   flow; anything else carrying a user label refuses. The optional
+//   `(mod)` transform word is RECORDED in the refusal message; enforcing
+//   the transform itself lands with №1033 (label-preserving decrypt) —
+//   the foundation states it, it does not yet verify it (honest scope).
+// - `requires C` — the sink demands a user clearance at least C; the
+//   user labels form a DECLARATION-ORDER lattice (`label A` before
+//   `label B` ranks A < B): the check passes iff the value carries a
+//   label ranked >= C. A value with no user labels has no clearance and
+//   refuses at a requires-row sink.
+// - `unless grant(G)` — the deny is RUNTIME-enforced (a ledger state is
+//   not statically provable): the static lane skips exactly that entry
+//   (fail-open ONLY for the grant-covered deny); the runtime twin closes
+//   it against the ADR-0155 ledger (lookup_active_covering, fail-closed).
+pub const CODE_USER_CLEARANCE: &str = "USER_CLEARANCE";
+pub(crate) const REASON_USER_CLEARANCE: &str = "user-clearance";
+
+/// The validated program-level user-clearance facts (№1032).
+pub struct UserMatrix {
+    /// Declaration-order ranks of the user labels (`label A` first -> 0).
+    pub ranks: BTreeMap<String, usize>,
+    /// The policy rows keyed by the sink builtin name, in order.
+    pub rows: BTreeMap<String, Vec<crate::ast::PolicyRule>>,
+}
+
+impl UserMatrix {
+    /// True when the program declares no policy rows (the additive
+    /// default: no user dimension gating anywhere).
+    pub fn is_empty(&self) -> bool {
+        self.rows.is_empty()
+    }
+}
+
+/// Build the matrix from the declarations (the validated view — the loud
+/// word validation runs separately via
+/// [`user_clearance_declaration_errors`]).
+pub fn user_matrix_of(declarations: &[Declaration]) -> UserMatrix {
+    let mut ranks: BTreeMap<String, usize> = BTreeMap::new();
+    let mut rows: BTreeMap<String, Vec<crate::ast::PolicyRule>> = BTreeMap::new();
+    for d in declarations {
+        match d {
+            Declaration::Label(l) => {
+                let next = ranks.len();
+                ranks.entry(l.name.clone()).or_insert(next);
+            }
+            Declaration::Policy(p) => {
+                for r in &p.rules {
+                    rows.entry(r.sink.clone()).or_default().push(r.clone());
+                }
+            }
+            _ => {}
+        }
+    }
+    UserMatrix { ranks, rows }
+}
+
+/// The STATIC user-dimension verdict for one sink's rule set: the loud
+/// `[CLEARANCE] <label> -> <sink>` message, or None. Grant-covered deny
+/// entries are skipped here (runtime-enforced — see the module comment).
+pub fn user_clearance_failure(
+    rules: &[crate::ast::PolicyRule],
+    label: &Label,
+    ranks: &BTreeMap<String, usize>,
+) -> Option<String> {
+    for row in rules {
+        if let Some(c) = &row.requires {
+            let need = ranks.get(c).copied().unwrap_or(0);
+            let have = label
+                .user
+                .iter()
+                .map(|l| ranks.get(l).copied().unwrap_or(0))
+                .max()
+                .unwrap_or(0);
+            if label.user.is_empty() || have < need {
+                return Some(format!(
+                    "[CLEARANCE] {} -> {} (the sink requires clearance '{}' — the value carries {})",
+                    c,
+                    row.sink,
+                    c,
+                    if label.user.is_empty() {
+                        "no user label".to_string()
+                    } else {
+                        format!(
+                            "user({}) — max rank {} < {}",
+                            label.user.iter().cloned().collect::<Vec<_>>().join(", "),
+                            have, need
+                        )
+                    }
+                ));
+            }
+        }
+        if !row.allows.is_empty() {
+            let listed: Vec<String> = row
+                .allows
+                .iter()
+                .map(|(n, m)| match m {
+                    Some(m) => format!("{}({})", n, m),
+                    None => n.clone(),
+                })
+                .collect();
+            for l in &label.user {
+                let allowed = row.allows.iter().any(|(n, _)| n == l);
+                if !allowed {
+                    return Some(format!(
+                        "[CLEARANCE] {} -> {} (the policy allows only user({}))",
+                        l,
+                        row.sink,
+                        listed.join(", ")
+                    ));
+                }
+            }
+        }
+        for l in &row.denies {
+            if label.user.contains(l) && row.unless_grant.is_none() {
+                return Some(format!("[CLEARANCE] {} -> {}", l, row.sink));
+            }
+        }
+    }
+    None
+}
+
+/// The loud declaration validation (№1032): duplicate `label X`, a policy
+/// row naming an undeclared label, a policy row naming an unknown sink
+/// (the classification is the SSOT — a typo like `respon` must never
+/// silently become an ungated row). Wired as a blocking compile gate and
+/// an audit finding family.
+pub fn user_clearance_declaration_errors(declarations: &[Declaration]) -> Vec<SpannedError> {
+    let mut errors: Vec<SpannedError> = Vec::new();
+    let mut ranks: BTreeMap<String, Span> = BTreeMap::new();
+    for d in declarations {
+        if let Declaration::Label(l) = d {
+            if let Some(first) = ranks.get(&l.name) {
+                errors.push(SpannedError {
+                    message: format!(
+                        "[USER_CLEARANCE] duplicate label declaration '{}' (first declared at line {})",
+                        l.name, first.start_line
+                    ),
+                    span: l.span.clone(),
+                    kind: crate::semantic::SemanticErrorKind::UserClearance,
+                });
+            } else {
+                ranks.insert(l.name.clone(), l.span.clone());
+            }
+        }
+    }
+    for d in declarations {
+        if let Declaration::Policy(p) = d {
+            for r in &p.rules {
+                let gated = matches!(
+                    classify(&r.sink).map(|c| c.role),
+                    Some(crate::builtins_classification::Role::Sink)
+                ) || crate::semantic::REQUEST_EGRESS_NAMES.contains(&r.sink.as_str());
+                if !gated {
+                    errors.push(SpannedError {
+                        message: format!(
+                            "[USER_CLEARANCE] policy row names '{}' which is not a classified sink                              (the №316 classification is the SSOT)",
+                            r.sink
+                        ),
+                        span: r.span.clone(),
+                        kind: crate::semantic::SemanticErrorKind::UserClearance,
+                    });
+                }
+                let mut words: Vec<&String> = Vec::new();
+                if let Some(c) = &r.requires {
+                    words.push(c);
+                }
+                for (n, _) in &r.allows {
+                    words.push(n);
+                }
+                for n in &r.denies {
+                    words.push(n);
+                }
+                for w in words {
+                    if !ranks.contains_key(w) {
+                        errors.push(SpannedError {
+                            message: format!(
+                                "[USER_CLEARANCE] policy row for '{}' names label '{}' which no                                  `label` declaration declares (a typo can never silently mean \
+                                 \"no label\")",
+                                r.sink, w
+                            ),
+                            span: r.span.clone(),
+                            kind: crate::semantic::SemanticErrorKind::UserClearance,
+                        });
+                    }
+                }
+            }
+        }
+    }
+    errors
+}
+
+/// The annotation parser WITH the program's declared user-label
+/// vocabulary (the load-time snapshot; empty before any program loads —
+/// the static-table words keep parsing, a user word outside the
+/// vocabulary stays the loud UnknownWord error).
+pub(crate) fn parse_label_ann(raw: &str) -> Result<Label, crate::labels::LabelParseError> {
+    Label::parse_with_users(raw, &crate::runtime_labels::user_vocab())
+}
+
 pub fn sink_clearance_violations(declarations: &[Declaration]) -> Vec<SinkViolation> {
     let mut violations = Vec::new();
 
@@ -6616,6 +6838,9 @@ pub fn sink_clearance_violations(declarations: &[Declaration]) -> Vec<SinkViolat
     // profile included) is untouched by construction.
     let duty = crate::profile::resolve(declarations);
     let duty_materialization_denied = duty.duty_materialization_denied;
+    // №1032: the user-clearance matrix — the rows consult at both the
+    // direct site and the summary re-decide site.
+    let user_matrix = user_matrix_of(declarations);
     let duty_surfaces_local_only = duty.duty_surfaces_local_only;
 
     // №332 (ADR-0164): declared origin labels — `source <origin>` /
@@ -6642,7 +6867,7 @@ pub fn sink_clearance_violations(declarations: &[Declaration]) -> Vec<SinkViolat
                 }
                 Some((
                     o.name.clone(),
-                    Label {
+                    Label { user: Default::default(),
                         conf,
                         integrity: crate::labels::Integrity::Trusted,
                         consent: Default::default(),
@@ -6783,6 +7008,13 @@ pub fn sink_clearance_violations(declarations: &[Declaration]) -> Vec<SinkViolat
                                 .then_some("untrusted-file-path"),
                             _ => clearance_failure(sink, &seen),
                         };
+                        // №1032: the user-dimension matrix verdict on the
+                        // summary path — the same one-rule check the direct
+                        // site applies (one rule, every lane).
+                        let user_msg = user_matrix
+                            .rows
+                            .get(sink.as_str())
+                            .and_then(|rr| user_clearance_failure(rr, &seen, &user_matrix.ranks));
                         if let Some(reason) = decided {
                             violations.push(SinkViolation {
                                 // The chain names the callee and its inner
@@ -6798,6 +7030,20 @@ pub fn sink_clearance_violations(declarations: &[Declaration]) -> Vec<SinkViolat
                                 label: label.clone(),
                                 reason,
                                 annotation: None,
+                            });
+                        } else if let Some(msg) = user_msg {
+                            violations.push(SinkViolation {
+                                // The chain names the callee and its inner
+                                // sink (the explainable refusal contract).
+                                container: format!(
+                                    "{container} → {callee}(…) → {sink} (parameter {i} reaches the sink)"
+                                ),
+                                fn_name: sink.clone(),
+                                arg_index: *sink_arg,
+                                span: expr.span().clone(),
+                                label: label.clone(),
+                                reason: REASON_USER_CLEARANCE,
+                                annotation: Some(msg),
                             });
                         }
                     }
@@ -6996,6 +7242,14 @@ pub fn sink_clearance_violations(declarations: &[Declaration]) -> Vec<SinkViolat
                         }
                         continue;
                     }
+                    // №1032: the user-dimension matrix verdict — computed
+                    // BEFORE the fixed-gate branch (the fixed push moves the
+                    // label); reported only when the fixed gate stayed silent
+                    // (one finding per site — the fixed refusal already blocks).
+                    let user_msg = user_matrix
+                        .rows
+                        .get(name.as_str())
+                        .and_then(|rr| user_clearance_failure(rr, &label, &user_matrix.ranks));
                     if let Some(reason) = clearance_failure(name, &label) {
                         // ── №729 (gh#1350 Ask 2, the owner verbatim (a)):
                         // the sanctioned read-back pair — the destructive
@@ -7017,6 +7271,16 @@ pub fn sink_clearance_violations(declarations: &[Declaration]) -> Vec<SinkViolat
                             label,
                             reason,
                             annotation: None,
+                        });
+                    } else if let Some(msg) = user_msg {
+                        violations.push(SinkViolation {
+                            container: container.to_string(),
+                            fn_name: name.clone(),
+                            arg_index: i,
+                            span: expr.span().clone(),
+                            label,
+                            reason: REASON_USER_CLEARANCE,
+                            annotation: Some(msg),
                         });
                     }
                 }
@@ -7629,7 +7893,7 @@ pub fn sink_clearance_violations(declarations: &[Declaration]) -> Vec<SinkViolat
         let mut env = seed.clone();
         for p in params {
             let l = match &p.label {
-                Some(ann) => Label::parse(&ann.raw).unwrap_or_default(),
+                Some(ann) => parse_label_ann(&ann.raw).unwrap_or_default(),
                 None => Label::bottom(),
             };
             env.insert(p.name.clone(), l);
@@ -7737,7 +8001,7 @@ pub fn sink_clearance_violations(declarations: &[Declaration]) -> Vec<SinkViolat
                     // §12.2 mismatch. Zero corpus migration (measured:
                     // 0 exec-step carriers — the naryad's record).
                     if step_name == "exec" {
-                        edge = edge.join(&crate::labels::Label {
+                        edge = edge.join(&crate::labels::Label { user: Default::default(),
                             conf: crate::labels::Conf::Public,
                             integrity: crate::labels::Integrity::Untrusted,
                             consent: crate::labels::ConsentScope::default(),
@@ -7818,7 +8082,7 @@ pub fn sink_clearance_violations(declarations: &[Declaration]) -> Vec<SinkViolat
                 let declared = f
                     .output_ann
                     .as_ref()
-                    .map(|ann| crate::labels::Label::parse(&ann.raw).ok());
+                    .map(|ann| parse_label_ann(&ann.raw).ok());
                 match (&f.output_ann, declared) {
                     (Some(ann), Some(Some(decl))) => {
                         if decl.conf != crate::labels::Conf::Public {

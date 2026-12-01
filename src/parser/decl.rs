@@ -3072,6 +3072,100 @@ pub(super) fn parse_origin_decl(pair: Pair<Rule>) -> Declaration {
     Declaration::Origin(OriginDecl { span, name, fields })
 }
 
+// ── №1032 (ZG-1, gh#2137): the user-label vocabulary + the matrix ──────
+
+/// №1032: parse `label exact_geo` — one user-declared confidentiality
+/// label. The grammar guarantees the shape (LABEL_KW ~ IDENT); the name
+/// is validated by the semantic layer (a duplicate declaration and a
+/// reserved word are loud refusals there).
+pub(super) fn parse_label_decl(pair: Pair<Rule>) -> Declaration {
+    let span = Span::from_pest(pair.as_span());
+    let children = children_of(&pair);
+    let name = find_child_str(&children, Rule::IDENT).unwrap_or_default();
+    Declaration::Label(LabelDecl { span, name })
+}
+
+/// №1032: parse the `policy { ... }` block — the per-sink clearance
+/// matrix. Each row: `sink <name> [requires C] [allows L(mod)?, ...]
+/// [denies L, ...] [unless grant(G)];` — the grammar guarantees at
+/// least ONE action per row; the semantic layer validates the words.
+pub(super) fn parse_policy_decl(pair: Pair<Rule>) -> Declaration {
+    let span = Span::from_pest(pair.as_span());
+    let children = children_of(&pair);
+    let mut rules: Vec<PolicyRule> = Vec::new();
+    for rc in children.iter().filter(|c| c.as_rule() == Rule::policy_rule) {
+        let rspan = Span::from_pest(rc.as_span());
+        let rchildren = children_of(rc);
+        let mut parts = rchildren.iter();
+        // The first IDENT is the sink name (policy_rule = POLICY_SINK_KW ~ IDENT ~ ...).
+        let sink = parts
+            .find(|p| p.as_rule() == Rule::IDENT)
+            .map(|p| p.as_str().to_string())
+            .unwrap_or_default();
+        let mut requires: Option<String> = None;
+        let mut allows: Vec<(String, Option<String>)> = Vec::new();
+        let mut denies: Vec<String> = Vec::new();
+        let mut unless_grant: Option<String> = None;
+        for part in rchildren.iter() {
+            match part.as_rule() {
+                Rule::policy_requires => {
+                    let pc = children_of(part);
+                    requires = pc
+                        .iter()
+                        .find(|p| p.as_rule() == Rule::IDENT)
+                        .map(|p| p.as_str().to_string());
+                }
+                Rule::policy_allows | Rule::policy_denies => {
+                    let is_allows = part.as_rule() == Rule::policy_allows;
+                    for item in children_of(part)
+                        .iter()
+                        .filter(|p| p.as_rule() == Rule::policy_label_item)
+                    {
+                        let ic = children_of(item);
+                        let name = ic
+                            .iter()
+                            .find(|p| p.as_rule() == Rule::IDENT)
+                            .map(|p| p.as_str().to_string())
+                            .unwrap_or_default();
+                        // The optional `(mod)` — the required transform.
+                        let modifier = ic
+                            .iter()
+                            .find(|p| p.as_rule() == Rule::policy_label_mod)
+                            .and_then(|m| {
+                                children_of(m)
+                                    .iter()
+                                    .find(|p| p.as_rule() == Rule::IDENT)
+                                    .map(|p| p.as_str().to_string())
+                            });
+                        if is_allows {
+                            allows.push((name, modifier));
+                        } else {
+                            denies.push(name);
+                        }
+                    }
+                }
+                Rule::policy_unless => {
+                    let pc = children_of(part);
+                    unless_grant = pc
+                        .iter()
+                        .find(|p| p.as_rule() == Rule::IDENT)
+                        .map(|p| p.as_str().to_string());
+                }
+                _ => {}
+            }
+        }
+        rules.push(PolicyRule {
+            span: rspan,
+            sink,
+            requires,
+            allows,
+            denies,
+            unless_grant,
+        });
+    }
+    Declaration::Policy(PolicyDecl { span, rules })
+}
+
 /// №801 (gh#1548): parse the MCP policy declaration —
 /// `mcp_policy { tool "upstream.name" source "private"; ... }`.
 /// The kind word comes through the silent `policy_kind` rule (the

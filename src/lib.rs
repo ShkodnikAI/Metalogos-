@@ -186,6 +186,9 @@ pub fn run_program_with_dir(
     crate::builtins::consent::reset_quarantine_seq();
     let declarations = parser::parse(source).map_err(|e| format!("parse error: {}", e))?;
 
+    // №1032: the vocabulary snapshot before the run gates read annotations.
+    crate::runtime_labels::install_user_policy(&declarations);
+
     enforce_run_gates(&declarations, &base_dir, source)?;
 
     let mut interp = interpreter::Interpreter::new();
@@ -320,6 +323,8 @@ pub fn audit_program(source: &str) -> Result<audit::AuditResult, String> {
 /// Returns an AnalysisResult with errors and warnings.
 pub fn check_program(source: &str) -> Result<semantic::AnalysisResult, String> {
     let declarations = parser::parse(source).map_err(|e| format!("parse error: {}", e))?;
+    // №1032: the vocabulary snapshot before ANY annotation parse.
+    crate::runtime_labels::install_user_policy(&declarations);
     let mut result = semantic::check_program(&declarations);
     // №802: the explicit allow-comment suppressions are honored where
     // the span lines map to THIS source.
@@ -495,6 +500,10 @@ pub fn feed_line(
 /// №673-era scope).
 pub fn compile_program(source: &str) -> Result<bytecode::Program, String> {
     let declarations = parser::parse(source).map_err(|e| format!("parse error: {}", e))?;
+
+    // №1032 (ZG-1): the user-clearance facts before ANY gate reads
+    // annotations (the vocabulary snapshot drives parse_label_ann).
+    crate::runtime_labels::install_user_policy(&declarations);
 
     enforce_compile_gates(&declarations)?;
 

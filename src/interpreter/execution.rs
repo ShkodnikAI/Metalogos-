@@ -1211,16 +1211,22 @@ impl Interpreter {
         // with the VALUE-variant floors joined over the FLOW EDGE label
         // (the edge contract: the first step's argument carries the
         // source's label; №965 owns the full per-edge chain).
+        // №1033 (а): the parameter's ANNOTATION joins the seed — the same
+        // twin rule as the call-expr site above (the static lane trusts
+        // the annotation verbatim; the flow step was blind to it).
         let edge_label =
             std::mem::replace(&mut self.flow_current_label, crate::labels::Label::bottom());
         for (param, value) in pattern.params.iter().zip(args.iter()) {
+            let mut lab = Self::value_variant_label(value).join(&edge_label);
+            if let Some(ann) = &param.label {
+                if let Ok(parsed) = crate::semantic::parse_label_ann(&ann.raw) {
+                    lab = lab.join(&parsed);
+                }
+            }
             self.label_env
                 .lock()
                 .unwrap_or_else(|e| e.into_inner())
-                .insert(
-                    param.name.clone(),
-                    Self::value_variant_label(value).join(&edge_label),
-                );
+                .insert(param.name.clone(), lab);
         }
         // Bind parameters with Fluid collapse
         // ADR-0089: reset propagated confidence before collapse
@@ -3066,8 +3072,25 @@ impl Interpreter {
                 // №952: the pattern call seeds the runtime label env with
                 // the arguments' labels (the B2 parameter→sink contract at
                 // runtime): the callee's own sinks check against them.
+                // №1033 (а): the parameter's ANNOTATION joins the seed —
+                // the static lane trusts the annotation
+                // (`infer_pattern_labels_seeded`, semantic.rs: the ann
+                // parsed verbatim); the runtime twin was blind to it (the
+                // seeded env carried the arg's label only), so a
+                // `String<public, exact_geo>` param lost the user
+                // dimension the moment the static gate was off. The parse
+                // reads the SAME vocabulary snapshot; an unparseable ann
+                // joins nothing (the №322 swallow at the seeding site —
+                // the loud word validation is the compile gate's job).
                 for (param, arg) in pattern.params.iter().zip(args.iter()) {
-                    let lab = self.label_of_expr(arg, 0);
+                    let mut lab = self.label_of_expr(arg, 0);
+                    if let Some(ann) = &param.label {
+                        if let Ok(parsed) =
+                            crate::semantic::parse_label_ann(&ann.raw)
+                        {
+                            lab = lab.join(&parsed);
+                        }
+                    }
                     self.label_env
                         .lock()
                         .unwrap_or_else(|e| e.into_inner())

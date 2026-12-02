@@ -2116,6 +2116,18 @@ fn expr_label(expr: &Expr, env: &BTreeMap<String, Label>) -> Label {
                 }
                 return acc;
             }
+            // №1033 (а): the crypto round-trip verbatim rule — the more
+            // specific fact wins over the generic join (the same order
+            // the №982 store lookup uses). encrypt/decrypt are not in
+            // label_source; the arm is reached on every call and the
+            // helper answers only for the two names.
+            if let Some(first) = args.first() {
+                if let Some(l) =
+                    crate::runtime_labels::crypto_roundtrip_label(name, &expr_label(first, env))
+                {
+                    return l;
+                }
+            }
             if let Some(l) = label_source(name, args, env) {
                 return l;
             }

@@ -1166,6 +1166,25 @@ impl Compiler {
                             .iter()
                             .map(|param| param.type_name.clone())
                             .collect(),
+                        // №1033 (а): the rendered annotation labels for the
+                        // VM's runtime seeding (the twin of the static
+                        // infer_pattern_labels_seeded). Unparseable → empty
+                        // (the compile gate refuses loud).
+                        param_labels: p
+                            .params
+                            .iter()
+                            .map(|param| {
+                                param
+                                    .label
+                                    .as_ref()
+                                    .and_then(|ann| {
+                                        crate::semantic::parse_label_ann(&ann.raw)
+                                            .ok()
+                                            .map(|l| l.to_string())
+                                    })
+                                    .unwrap_or_default()
+                            })
+                            .collect(),
                         code: fn_code,
                         is_pure,
                     };
@@ -1430,6 +1449,24 @@ impl Compiler {
                                 .params
                                 .iter()
                                 .map(|param| param.type_name.clone())
+                                .collect(),
+                            // №1033 (а): the same rendered-annotation shape
+                            // as the pattern arm (the tool-method params
+                            // carry annotations too).
+                            param_labels: method
+                                .params
+                                .iter()
+                                .map(|param| {
+                                    param
+                                        .label
+                                        .as_ref()
+                                        .and_then(|ann| {
+                                            crate::semantic::parse_label_ann(&ann.raw)
+                                                .ok()
+                                                .map(|l| l.to_string())
+                                        })
+                                        .unwrap_or_default()
+                                })
                                 .collect(),
                             code: fn_code,
                             is_pure,

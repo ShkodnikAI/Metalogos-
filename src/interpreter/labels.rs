@@ -195,6 +195,18 @@ impl Interpreter {
         if let Some(l) = crate::runtime_labels::store_lookup_recorded(name, args) {
             return l;
         }
+        // ── №1033 (а): the crypto round-trip verbatim rule — the SAME
+        // helper the static lane reads, the same position (after the
+        // recorded-lookup principle: the specific fact wins over the
+        // generic join, before the label_source table).
+        if let Some(a) = args.first() {
+            if let Some(l) = crate::runtime_labels::crypto_roundtrip_label(
+                name,
+                &self.label_of_expr_env(a, depth, overlay),
+            ) {
+                return l;
+            }
+        }
         if let Some(l) = crate::semantic::label_source(name, args, &self.label_env_for(overlay)) {
             return l;
         }

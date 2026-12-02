@@ -1020,6 +1020,16 @@ impl Vm {
         args: &[Value],
         arg_labels: &[crate::labels::Label],
     ) -> crate::labels::Label {
+        // №1033 (а): the crypto round-trip verbatim rule — the SAME
+        // helper, the SAME position (before the role match) as the
+        // static lane's arm: the key is a capability, the payload rides
+        // its original label, the miss stays the Secret floor.
+        if let Some(l) = crate::runtime_labels::crypto_roundtrip_label(
+            name,
+            arg_labels.first().unwrap_or(&Self::bottom()),
+        ) {
+            return l;
+        }
         use crate::builtins_classification::{classify, Role};
         let joined = arg_labels.iter().fold(Self::bottom(), |acc, l| acc.join(l));
         match classify(name).map(|c| c.role) {
@@ -1667,11 +1677,29 @@ impl Vm {
                     call_stack.push(CallFrame { return_ip, base_bp });
 
                     // Push locals onto stack
-                    for (local, lab) in locals.into_iter().zip(local_labels) {
+                    for (i, (local, lab)) in
+                        locals.into_iter().zip(local_labels).enumerate()
+                    {
                         // №952: the parameter's label seeds the shadow —
                         // the callee's sinks check against it (B2 at
-                        // runtime).
-                        self.push_label(lab.join(&Self::variant_floor(&local)));
+                        // runtime). №1033 (а): the parameter's ANNOTATION
+                        // joins the seed — the twin of the static
+                        // `infer_pattern_labels_seeded` (the rendered
+                        // strings ride CompiledFn.param_labels; the parse
+                        // reads the vocabulary snapshot like
+                        // reset_for_reuse's entity seeding).
+                        let mut seeded = lab.join(&Self::variant_floor(&local));
+                        if let Some(raw) = pattern.param_labels.get(i) {
+                            if !raw.is_empty() {
+                                if let Ok(parsed) = crate::labels::Label::parse_with_users(
+                                    raw,
+                                    &crate::runtime_labels::user_vocab(),
+                                ) {
+                                    seeded = seeded.join(&parsed);
+                                }
+                            }
+                        }
+                        self.push_label(seeded);
                         stack.push(local);
                     }
 
@@ -2737,10 +2765,25 @@ impl Vm {
                         return_ip: ip + 1,
                         base_bp,
                     });
-                    for (local, lab) in locals.into_iter().zip(local_labels) {
+                    for (i, (local, lab)) in
+                        locals.into_iter().zip(local_labels).enumerate()
+                    {
                         // №952: the parameter's label seeds the shadow
-                        // (B2 at runtime, the inner-loop site).
-                        self.push_label(lab.join(&Self::variant_floor(&local)));
+                        // (B2 at runtime, the inner-loop site). №1033 (а):
+                        // the annotation joins the seed — the same twin
+                        // rule as the outer CallPattern arm.
+                        let mut seeded = lab.join(&Self::variant_floor(&local));
+                        if let Some(raw) = pattern.param_labels.get(i) {
+                            if !raw.is_empty() {
+                                if let Ok(parsed) = crate::labels::Label::parse_with_users(
+                                    raw,
+                                    &crate::runtime_labels::user_vocab(),
+                                ) {
+                                    seeded = seeded.join(&parsed);
+                                }
+                            }
+                        }
+                        self.push_label(seeded);
                         stack.push(local);
                     }
                     let result = self.execute_code(&pattern.code, stack, call_stack, program)?;
@@ -4874,10 +4917,40 @@ impl Vm {
                 collections_loaded: false,
                 shared_cache: crate::bytecode::ProgramSharedCache::new(),
             };
-            for arg in collapsed_args {
-                stack.push(arg);
+            // №1033 (а): the flow-step param seeding — the SAME twin rule
+            // as the CallPattern arms. The pre-№1033 flow step seeded
+            // NOTHING — worse, the pattern body's LoadLocal reads
+            // `stack_labels[bp + slot]` with bp = 0 against the SHARED
+            // label stack, so the body judged its sinks by whatever the
+            // OUTER execution left in the first cells (the pre-existing
+            // flow-step desync). The seeding therefore ISOLATES the label
+            // stack for the step: saved, replaced by the parameter labels
+            // (the annotations ride CompiledFn.param_labels; the value
+            // floors keep the Secret-source secrecy on the step
+            // boundary), restored after — the body's zero-based slots
+            // index exactly the seeds. The flow EDGE label chain (№965)
+            // stays the TW-side contract; the VM's per-step edge tracking
+            // remains the pre-existing gap, not this naryad's surface.
+            let saved_step_labels = std::mem::take(&mut self.stack_labels);
+            for (i, arg) in collapsed_args.iter().enumerate() {
+                let mut lab = Self::variant_floor(arg);
+                if let Some(raw) = pattern.param_labels.get(i) {
+                    if !raw.is_empty() {
+                        if let Ok(parsed) = crate::labels::Label::parse_with_users(
+                            raw,
+                            &crate::runtime_labels::user_vocab(),
+                        ) {
+                            lab = lab.join(&parsed);
+                        }
+                    }
+                }
+                self.push_label(lab);
+            }
+            for arg in &collapsed_args {
+                stack.push(arg.clone());
             }
             let result = self.execute_code(&code, &mut stack, &mut call_stack, &program);
+            self.stack_labels = saved_step_labels;
             // ADR-0089: wrap result as Fluid if confidence was propagated
             return Self::vm_wrap_with_confidence(result, self.propagated_confidence);
         }

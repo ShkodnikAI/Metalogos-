@@ -1,7 +1,7 @@
 # METALOGOS — Language Reference
 
 > **Version:** 0.40.0
-> **Synced with code:** 2026-11-24 (naryad №1001) · 531 builtins · 212 ADR files
+> **Synced with code:** 2026-12-02 (naryad №1033) · 531 builtins · 213 ADR files
 > **Single source of truth** for developers writing in Metalogos.
 > Contains the full list of built-in functions with signatures, types, descriptions, and examples,
 > as well as a reference for syntax, data types, and the CLI.
@@ -2720,7 +2720,7 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `ledger_verify(...)` | 1 | — | `ledger_verify(path)` — Naryad #415 (P2-2 residue): READ (ingress, NOT egress) — a sandboxed read of an exported JSONL chain that returns the STRUCTURAL verification verdict as a `LedgerVerdict` struct: `ok`, `records`, `head_hash`, `distinct_keys`, `anchored_start`, `error_record` (1-based Float, or Unit when the fault is chain-level or absent), `error_reason` ("" when ok). The chain checks are the library's `ledger_verify` — the crypto is not re-implemented here. A missing file is a soft verdict (`ok=false`, "cannot read") per the №254 read contract; a sandbox escape stays a loud `[SANDBOX_VIOLATION]`. | stable |
 | `likeness_challenge(...)` | 1..3 | — | `likeness_challenge(subject, scope?, ttl_seconds?)` — issue a one-time likeness challenge (ADR-0149 D1). | stable |
 | `likeness_verify(...)` | 1..3 | — | `likeness_verify(challenge, subject?, scope?)` — consume the challenge, record the consent-ledger grant, return the opaque token. | stable |
-| `quarantine_write(...)` | 1..2 | — | TODO(doc) | stable |
+| `quarantine_write(...)` | 1..2 | — | `quarantine_write(value, reason?)` — the quarantine sink: the ONLY legal egress for a poisoned value. Returns a machine id of the program-visible half of the event (deterministic, reset per program run on both backends — the golden-pair crosscheck requires it); the reason goes to the audit journal on stderr (№326 unconditional event), not into the return (№983). | stable |
 
 #### `session` — 8 builtin(s)
 

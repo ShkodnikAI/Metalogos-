@@ -1,0 +1,10 @@
+// №1033 negative: the round-trip of an UNLABELED literal carries the
+// miss default (the Secret floor: private, trusted — no label source);
+// respond refuses — zero delta with the pre-№1033 key-taint verdict.
+pattern P(x: String) -> String {
+  let k = generate_key()
+  let enc = encrypt("plain payload", k)
+  let plain = decrypt(enc, k)
+  respond(plain)
+  return "unreachable"
+}

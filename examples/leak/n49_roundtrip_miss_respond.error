@@ -1,0 +1,1 @@
+EXPECTED: PII_EGRESS_OUTPUT — the unlabeled round-trip carries the miss default (private, trusted — the Secret floor without a label source); respond refuses (№1033, zero delta with the pre-№1033 key-taint verdict)

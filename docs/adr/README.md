@@ -262,3 +262,4 @@ real ADRs (№309/№320/№412) before the booking.
 | 0222 | The C2PA contour completion — the generation-path egress manifest | Accepted (2026-11-11 |
 | 0223 | The `spec` declaration — the code-level form of the attestation spec | Accepted (2026-11-18) |
 | 0224 | Phase 7 «Edge deepening + verifier» — the line ADR (the edge profile as a measured surface + the verifier depth) | Accepted (the owner's verbatim 24.11 |
+| 0226 | Crypto residual gap — the label-preserving round-trip, the argon2 cost surface, the real authenticate | Accepted (executed within naryad №1033, gh#2138, ZG-2 внеочередной, P2 |

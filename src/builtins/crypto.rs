@@ -1,6 +1,5 @@
 // ── Phase 6.4/6.5 — Crypto & Auth builtins ───────────────────────────
 
-use crate::interpreter::values::{coded_error, CODE_NOT_IMPLEMENTED};
 use crate::interpreter::{SecretString, Value};
 
 use super::core::expect_string_arg;
@@ -20,14 +19,93 @@ pub(crate) fn builtin_hash_password(args: &[Value]) -> Result<Value, String> {
         }
         None => return Err("hash_password() requires 1 argument".to_string()),
     };
+    // №1033 (б, gh#2138): the OPTIONAL parameter tail —
+    // hash_password(password, m?, t?, p?) — the Argon2 cost parameters
+    // (m in KiB, t iterations, p lanes). The defaults stay
+    // Argon2::default() (the crate's OWASP floor: 19456 KiB / 2 / 1).
+    // A configuration BELOW the floor still hashes (the caller may have
+    // a reason) but refuses to do it SILENTLY: the [ARGON2_WEAK]
+    // audit-event warning rides the log — the audit trail is the
+    // threshold's teeth (the spec's «порог слабых конфигураций с
+    // аудиторским предупреждением»).
+    use argon2::{password_hash::generate_salt, Argon2, Params, PasswordHasher};
+
+    let n = args.len();
+    if n > 4 {
+        return Err(format!(
+            "hash_password() takes at most 4 arguments (password, m, t, p), got {}",
+            n
+        ));
+    }
+    let read_cost = |idx: usize, what: &str| -> Result<u32, String> {
+        match args.get(idx) {
+            Some(Value::Float(f)) => {
+                if *f <= 0.0 || f.fract() != 0.0 {
+                    return Err(format!(
+                        "hash_password() {} must be a positive integer, got {}",
+                        what, f
+                    ));
+                }
+                Ok(*f as u32)
+            }
+            Some(other) => Err(format!(
+                "hash_password() {} must be a Num, got {}",
+                what,
+                other.type_name()
+            )),
+            None => Err(format!(
+                "hash_password() {} is required when later cost arguments are supplied",
+                what
+            )),
+        }
+    };
+    let params = if n == 1 {
+        None
+    } else {
+        let m = read_cost(1, "m (memory KiB)")?;
+        let t = read_cost(2, "t (iterations)")?;
+        let p = if n >= 4 { read_cost(3, "p (lanes)")? } else { 1 };
+        if m < 8 {
+            return Err(format!(
+                "hash_password() m (memory KiB) must be >= 8 (the argon2 floor), got {}",
+                m
+            ));
+        }
+        if t < 1 {
+            return Err("hash_password() t (iterations) must be >= 1".to_string());
+        }
+        if p < 1 {
+            return Err("hash_password() p (lanes) must be >= 1".to_string());
+        }
+        Some(Params::new(m, t, p, None)
+            .map_err(|e| format!("hash_password() invalid cost parameters: {}", e))?)
+    };
+    // The OWASP floor check: the DEFAULT parameters ARE the floor
+    // (19456/2/1); an EXPLICIT set below it warns. Only an explicit
+    // tail can weaken the hash — the default never does.
+    if let Some(p) = &params {
+        if p.m_cost() < 19456 || p.t_cost() < 2 {
+            eprintln!(
+                "[ARGON2_WEAK][audit-event] hash_password(): the cost set (m={} KiB, t={}, p={}) is below the OWASP floor (m>=19456 KiB, t>=2) — the hash computes, the warning rides the audit log",
+                p.m_cost(),
+                p.t_cost(),
+                p.p_cost()
+            );
+        }
+    }
     // Argon2id with random salt — real password hashing (Phase 7.3)
     // Наряд №173: argon2 0.6 dropped `SaltString`. Use `generate_salt()`
     // (returns `[u8; 16]`) and `hash_password_with_salt(password, &[u8])`.
-    use argon2::{password_hash::generate_salt, Argon2, PasswordHasher};
-
     let salt = generate_salt();
-    let argon2 = Argon2::default(); // Argon2id
-    match argon2.hash_password_with_salt(password.as_bytes(), &salt) {
+    let hashed = match &params {
+        Some(p) => {
+            let argon2 =
+                Argon2::new(argon2::Algorithm::Argon2id, argon2::Version::V0x13, p.clone());
+            argon2.hash_password_with_salt(password.as_bytes(), &salt)
+        }
+        None => Argon2::default().hash_password_with_salt(password.as_bytes(), &salt),
+    };
+    match hashed {
         Ok(hash) => Ok(Value::Hash(hash.to_string())),
         Err(e) => Err(format!("hash_password() failed: {}", e)),
     }
@@ -222,34 +300,63 @@ pub(crate) fn builtin_generate_key(args: &[Value]) -> Result<Value, String> {
 
 pub(crate) fn builtin_authenticate(args: &[Value]) -> Result<Value, String> {
     let _email = expect_string_arg("authenticate", args, 0)?;
-    let _password = match args.get(1) {
-        Some(Value::Secret(_)) => true,
-        Some(Value::String(_)) => true,
+    let password: &str = match args.get(1) {
+        Some(Value::Secret(zs)) => zs.as_str(),
+        Some(Value::String(s)) => s.as_str(),
         Some(other) => {
             return Err(format!(
                 "authenticate() expected Secret or String as password, got {}",
                 other.type_name()
             ))
         }
-        None => return Err("authenticate() requires 2 arguments (email, password)".to_string()),
+        None => {
+            return Err(
+                "authenticate() requires 3 arguments (email, password, stored_hash)".to_string(),
+            )
+        }
     };
-    // №784 (gh#1495, Wave 62 — audit-23.10 A5): the pre-№784 mock answered
-    // Ok(Unit) while the REFERENCE row promised "In a server context,
-    // checks the credentials" — a promise with no code behind it (no
-    // server user-store exists on either backend). The honest contract is
-    // the loud failure (ADR-0198): every call refuses with the coded
-    // [NOT_IMPLEMENTED] refusal naming the real credential path.
-    Err(coded_error(
-        CODE_NOT_IMPLEMENTED,
-        "authenticate() is not implemented in this build (no server user-store): to check credentials call verify_password(password, hash) against the stored hash",
-    ))
+    let stored_hash = match args.get(2) {
+        Some(Value::Hash(h)) => h.as_str(),
+        Some(other) => {
+            return Err(format!(
+                "authenticate() expected Hash as third arg (the stored hash), got {}",
+                other.type_name()
+            ))
+        }
+        None => {
+            return Err(
+                "authenticate() requires 3 arguments (email, password, stored_hash)".to_string(),
+            )
+        }
+    };
+    // №1033 (в, gh#2138): the №784 loud-refusal seam is now a REAL
+    // credential check — the caller supplies the STORED hash (no server
+    // user-store exists on either backend, so the store lookup stays the
+    // caller's side: the pattern reads the hash from its db/kv and hands
+    // it here). The verification is the SAME Argon2id path
+    // verify_password rides; the outcome rides the AUDIT LOG — the
+    // attempt is recorded pass-or-fail, the EMAIL NEVER IS (the ПДн
+    // discipline: an identifier does not belong in a security log).
+    use argon2::password_hash::Error as PhError;
+    use argon2::{Argon2, PasswordVerifier};
+
+    let outcome = match Argon2::default().verify_password(password.as_bytes(), stored_hash) {
+        Ok(_) => "pass",
+        Err(PhError::PasswordInvalid) => "fail",
+        Err(e) => return Err(format!("authenticate() hash verification failed: {}", e)),
+    };
+    eprintln!(
+        "[AUTH_ATTEMPT][audit-event] authenticate(): a credential check ran — outcome: {} (the email is not logged)",
+        outcome
+    );
+    Ok(Value::Bool(outcome == "pass"))
 }
 
 // ── Naryad №348: the session mock handlers (builtin_session_login /
 // builtin_session_logout) MOVED to src/builtins/session.rs — the real
 // session surface over the process-global registry (src/session.rs,
-// ADR-0172). `authenticate` stays the not-implemented seam here: a
-// server user-store is a separate pillar slice, not part of №348.
+// ADR-0172). `authenticate` became the real caller-supplied-hash check
+// (№1033 в): the server user-store remains a separate pillar slice.
 
 // ── Наряд №50 Block 3: SHA-256 / HMAC-SHA-256 / hex builtins ──
 

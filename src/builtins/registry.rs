@@ -304,22 +304,23 @@ pub const BUILTIN_REGISTRY: &[BuiltinSpec] = &[
     spec!("geo_distance", 2, 5, "web"; builtin_geo_distance, "Float", "stable"),
     spec!("weather_forecast", 1, 3, "web"; builtin_weather_forecast, "List<DayForecast>", "stable"), // city | lat,lon | lat,lon,days
     // ── Crypto builtins ──
-    spec!("hash_password", 1, "crypto"; builtin_hash_password, "stable"),
+    // №1033 (б): the optional cost tail (password, m?, t?, p?) — min 1, max 4.
+    spec!("hash_password", 1, 4, "crypto"; builtin_hash_password, "stable"),
     spec!("verify_password", 2, "crypto"; builtin_verify_password, "Bool", "stable"),
     spec!("ct_eq", 2, "crypto"; builtin_ct_eq, "Bool", "stable"), // N2 (gh#1211): constant-time string equality — the secret-comparison builtin (no `==` timing leak)
-    spec!("encrypt", 2, "crypto"; builtin_encrypt, "stable"),
-    spec!("decrypt", 2, "crypto"; builtin_decrypt, "String", "stable"), // №757 precise movement (N6, gh#1216): the compensation package — the verified single-shape handler fact (the ONLY Ok arm is Value::String(s) — the UTF-8 plaintext)
+    spec!("encrypt", 2, "crypto"; builtin_encrypt, "stable"), // №1033 (а): the ciphertext carries the source label verbatim (the key is a capability)
+    spec!("decrypt", 2, "crypto"; builtin_decrypt, "String", "stable"), // №757 precise movement (N6, gh#1216): the verified single-shape handler fact (the ONLY Ok arm is Value::String(s)); №1033 (а): the plaintext RESTORES the source label verbatim (the miss default: the Secret floor)
     spec!("generate_key", 0, "crypto"; builtin_generate_key, "stable"), // №712 re-refusal: the REAL 256-bit random key returns Value::Secret (src/builtins/crypto.rs:206-216; the №730 re-verified anchor) — the opaque-Secret ground (the secret() form; no Secret spelling in the vocabulary)
     spec!("base64_encode", 1, "encoding"; builtin_base64_encode, "String", "stable"),
     spec!("base64_decode", 1, "encoding"; builtin_base64_decode, "String", "stable"),
-    // ── Auth stubs (interpreter-mode mocks; real auth requires server mode; builtin_base64_decode) ──
-    // authenticate: №784 (audit-23.10 A5) — the handler refuses LOUDLY
-    // with [NOT_IMPLEMENTED] naming verify_password (the Ok(Unit) mock
-    // answered while REFERENCE promised credential checking — the
-    // promise had no code behind it). The "stub" class names the
-    // not-implemented seam; the declared Unit is the vacuous success
-    // type (every call errs — the error channel is the contract).
-    spec!("authenticate", 2, "stub"; builtin_authenticate, "Unit", "experimental"),
+    // ── Crypto/auth — the REAL caller-supplied-hash credential check (№1033 в) ──
+    // authenticate(email, password, stored_hash) -> Bool: the №784
+    // loud-refusal seam became the real Argon2id verification with the
+    // [AUTH_ATTEMPT] audit event (the email never logged). The STORED
+    // hash is the CALLER's side (no server user-store on either backend —
+    // the store lookup rides the db/kv builtins). The superseded stub
+    // contract (2 args, Unit, [NOT_IMPLEMENTED]) is gone with №1033.
+    spec!("authenticate", 3, "crypto"; builtin_authenticate, "Bool", "stable"),
     // ── Session (№348, ADR-0172): real session surface over the process-global
     // registry (src/session.rs) — the pre-№348 mock handlers lived above in
     // crypto.rs. Every transition is an Action-Ledger record (ADR-0167 §3.4).

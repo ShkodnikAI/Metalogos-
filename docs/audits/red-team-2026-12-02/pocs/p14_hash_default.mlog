@@ -1,0 +1,8 @@
+pattern P(data: String) -> String {
+  let _ = hash_password("hunter2")
+  return "ok"
+}
+
+flow Main {
+  input: String = "hello" -> P -> output
+}

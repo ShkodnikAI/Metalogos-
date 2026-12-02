@@ -1,0 +1,2 @@
+1 error:
+  1: строка 4: [USER_CLEARANCE] [USER_CLEARANCE] policy row for 'respond' names label 'public' which no                                  `label` declaration declares (a typo can never silently mean "no label")

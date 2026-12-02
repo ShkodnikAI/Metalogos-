@@ -2216,6 +2216,18 @@ impl Vm {
                     for step_name in pipeline {
                         current = self.run_flow_step(step_name, current, branch_defs)?;
                     }
+                    // №1033 (the red-team pass 02.12, p39/p41): the flow
+                    // output terminator IS the print channel — the
+                    // user-clearance matrix reaches it (the static twin
+                    // refuses at check; the runtime second line must too,
+                    // №952). The chained edge label carries the value's
+                    // journey; the variant floor keeps the Secret variants
+                    // sealed.
+                    crate::runtime_labels::runtime_user_clearance(
+                        "print",
+                        &self.flow_value_label,
+                        0,
+                    )?;
                     self.flow_value_label = crate::labels::Label::bottom();
 
                     // The pipeline result is the flow output

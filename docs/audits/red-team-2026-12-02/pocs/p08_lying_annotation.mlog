@@ -1,0 +1,16 @@
+pattern Q(v: String<public>) -> String {
+  let _ = print(v)
+  return "ok"
+}
+
+pattern P(data: String) -> String {
+  let key = generate_key()
+  let enc = encrypt(env("HOME"), key)
+  let back = decrypt(enc, key)
+  let _ = Q(back)
+  return "ok"
+}
+
+flow Main {
+  input: String = "hello" -> P -> output
+}

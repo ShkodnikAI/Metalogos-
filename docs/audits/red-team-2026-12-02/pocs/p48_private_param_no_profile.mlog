@@ -1,0 +1,8 @@
+pattern P(data: String<private, trusted>) -> String {
+  let _ = print(data)
+  return "ok"
+}
+
+flow Main {
+  input: String = "some-private-data" -> P -> output
+}

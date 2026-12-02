@@ -1,0 +1,10 @@
+pattern P(data: String) -> String {
+  let pw = env("PW")
+  let same = ct_eq(pw, "s3cr3t-pw-value")
+  let _ = print(str(same))
+  return "ok"
+}
+
+flow Main {
+  input: String = "hello" -> P -> output
+}

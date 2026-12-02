@@ -1,0 +1,1 @@
+error: hash_password() t (iterations) must be a positive integer, got 1.5

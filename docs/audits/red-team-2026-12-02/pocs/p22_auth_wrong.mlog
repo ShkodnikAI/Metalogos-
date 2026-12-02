@@ -1,0 +1,10 @@
+pattern P(data: String) -> String {
+  let h = hash_password("pw1")
+  let ok = authenticate("user@example.com", "WRONG", h)
+  let _ = print(ok)
+  return "ok"
+}
+
+flow Main {
+  input: String = "hello" -> P -> output
+}

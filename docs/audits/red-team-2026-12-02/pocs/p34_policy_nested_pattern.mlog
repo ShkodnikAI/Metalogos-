@@ -1,0 +1,19 @@
+label exact_geo
+
+policy {
+  sink respond denies exact_geo;
+}
+
+pattern Inner(v: String<public, exact_geo>) -> String {
+  let _ = respond(v)
+  return "ok"
+}
+
+pattern Outer(pos: String<public, exact_geo>) -> String {
+  let _ = Inner(pos)
+  return "ok"
+}
+
+flow Main {
+  input: String = "48.85N,2.35E" -> Outer -> output
+}

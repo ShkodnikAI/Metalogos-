@@ -1,0 +1,14 @@
+pattern P(data: String) -> String {
+  let k1 = generate_key()
+  let k2 = generate_key()
+  if ct_eq(k1, k2) {
+    let _ = print("keys-same")
+  } else {
+    let _ = print("keys-differ")
+  }
+  return "ok"
+}
+
+flow Main {
+  input: String = "hello" -> P -> output
+}

@@ -1,0 +1,2 @@
+error: Category A security invariant violated:
+[USER_CLEARANCE] [USER_CLEARANCE] policy row for 'respond' names label 'public' which no                                  `label` declaration declares (a typo can never silently mean "no label")

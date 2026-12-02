@@ -1,0 +1,2 @@
+1 error:
+  1: function 'authenticate' expects 3 argument(s), got 2

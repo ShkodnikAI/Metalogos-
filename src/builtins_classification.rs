@@ -262,18 +262,12 @@ pub static BUILTIN_CLASSES: &[BuiltClassEntry] = &[
     BuiltClassEntry { name: "hash_password", class: BuiltClass { role: Role::Lift, default_label: Label::Public, reversibility: Reversibility::Pure, rationale: "one-way de-identification of a password — output is safe for storage (argon2)" } },
     BuiltClassEntry { name: "verify_password", class: BuiltClass { role: Role::Pure, default_label: Label::Secret, reversibility: Reversibility::Pure, rationale: "" } },
     BuiltClassEntry { name: "ct_eq", class: BuiltClass { role: Role::Pure, default_label: Label::Internal, reversibility: Reversibility::Pure, rationale: "" } },
-    BuiltClassEntry { name: "encrypt", class: BuiltClass { role: Role::Lift, default_label: Label::Public, reversibility: Reversibility::Pure, rationale: "ciphertext is safe for untrusted channels — sensitivity lifted (AES-GCM); №1033 (а): the SOURCE label rides the ciphertext verbatim (the key is a capability — it does not join into the payload label)" } },
-    BuiltClassEntry { name: "decrypt", class: BuiltClass { role: Role::Pure, default_label: Label::Secret, reversibility: Reversibility::Pure, rationale: "№1033 (а) label-preserving decrypt: the plaintext RESTORES the source label verbatim (the round-trip is label-neutral); no label source — the Secret floor (private, trusted) is the conservative default" } },
+    BuiltClassEntry { name: "encrypt", class: BuiltClass { role: Role::Lift, default_label: Label::Public, reversibility: Reversibility::Pure, rationale: "ciphertext is safe for untrusted channels — sensitivity lifted (AES-GCM)" } },
+    BuiltClassEntry { name: "decrypt", class: BuiltClass { role: Role::Pure, default_label: Label::Secret, reversibility: Reversibility::Pure, rationale: "" } },
     BuiltClassEntry { name: "generate_key", class: BuiltClass { role: Role::Source, default_label: Label::Secret, reversibility: Reversibility::Pure, rationale: "materializes a fresh Secret from CSPRNG entropy" } },
     BuiltClassEntry { name: "base64_encode", class: BuiltClass { role: Role::Pure, default_label: Label::Public, reversibility: Reversibility::Pure, rationale: "" } },
     BuiltClassEntry { name: "base64_decode", class: BuiltClass { role: Role::Pure, default_label: Label::Public, reversibility: Reversibility::Pure, rationale: "" } },
-    // №1033 (в): the REAL caller-supplied-hash credential check — the
-    // verdict is validation data in the ct_eq form (Role::Lift): the
-    // CONFIDENTIALITY is the join of the arguments (the password's
-    // Private rides the verdict conservatively — the Bool is derived
-    // from the compared material), the INTEGRITY restores Trusted. The
-    // password material itself never rides the Bool.
-    BuiltClassEntry { name: "authenticate", class: BuiltClass { role: Role::Lift, default_label: Label::Public, reversibility: Reversibility::Pure, rationale: "the pass/fail verdict of the Argon2id check against the caller-supplied stored hash (№1033 в) — the [AUTH_ATTEMPT] audit event fires, the email never logs" } },
+    BuiltClassEntry { name: "authenticate", class: BuiltClass { role: Role::Pure, default_label: Label::Secret, reversibility: Reversibility::Pure, rationale: "" } },
     BuiltClassEntry { name: "session_login", class: BuiltClass { role: Role::Sink, default_label: Label::Internal, reversibility: Reversibility::Reversible, rationale: "creates a session in the process-global registry and records session.create in the Action Ledger (№348, ADR-0172; credentials are NOT verified — no server user-store, loud boundary)" } },
     BuiltClassEntry { name: "session_logout", class: BuiltClass { role: Role::Sink, default_label: Label::Internal, reversibility: Reversibility::Reversible, rationale: "ends the session — removes it from the registry and records session.end (SESSION_UNKNOWN on unknown/ended; №348)" } },
     BuiltClassEntry { name: "session_duty_enter", class: BuiltClass { role: Role::Sink, default_label: Label::Internal, reversibility: Reversibility::Reversible, rationale: "switches the session into duty (background) mode — runtime half of the duty-profile carrier, records session.duty_enter (№348/ADR-0172; the static enforcement is №349)" } },

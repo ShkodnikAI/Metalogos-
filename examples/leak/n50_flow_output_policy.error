@@ -1,0 +1,1 @@
+EXPECTED: USER_CLEARANCE — the policy deny at print reaches the flow output terminator (the red-team p39/p41 bypass fixed; [USER_CLEARANCE] exact_geo -> print)

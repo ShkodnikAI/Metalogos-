@@ -1,0 +1,15 @@
+// №1033 negative (the red-team pass 02.12, p39/p41 — the BYPASS form,
+// fixed in this PR): a declared policy deny at print is enforced on every
+// explicit print AND on the flow output terminator — returning the
+// protected value no longer defeats the row silently.
+label exact_geo
+
+policy {
+  sink print denies exact_geo;
+}
+
+pattern P(data: String<public, exact_geo>) -> String {
+  return data
+}
+
+flow Main { input: String = "geo" -> P -> output }

@@ -1,0 +1,11 @@
+profile legacy { egress: permissive_with_audit }
+
+pattern P(data: String) -> String {
+  let s = env("HOME")
+  let _ = print(s)
+  return "ok"
+}
+
+flow Main {
+  input: String = "hello" -> P -> output
+}

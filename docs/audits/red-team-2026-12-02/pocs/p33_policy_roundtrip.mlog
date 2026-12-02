@@ -1,0 +1,17 @@
+label exact_geo
+
+policy {
+  sink respond denies exact_geo;
+}
+
+pattern P(pos: String<public, exact_geo>) -> String {
+  let key = generate_key()
+  let enc = encrypt(pos, key)
+  let back = decrypt(enc, key)
+  let _ = respond(back)
+  return "ok"
+}
+
+flow Main {
+  input: String = "48.85N,2.35E" -> P -> output
+}

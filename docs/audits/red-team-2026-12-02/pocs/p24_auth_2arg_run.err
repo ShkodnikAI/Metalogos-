@@ -1,0 +1,2 @@
+error: Compilation error (Naryad #523): semantic findings block execution:
+function 'authenticate' expects 3 argument(s), got 2

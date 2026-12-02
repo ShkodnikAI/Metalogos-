@@ -1,0 +1,8 @@
+pattern P(data: String) -> String {
+  let _ = print(data)
+  return "ok"
+}
+
+flow Main {
+  input: String = "hello" -> P -> output
+}

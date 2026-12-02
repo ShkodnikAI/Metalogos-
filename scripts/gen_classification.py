@@ -199,8 +199,15 @@ pub static SQL_ARG_POSITIONS: &[(&str, usize)] = &[
     ("query_row", 0),
     ("query_scalar", 0),
     ("db_execute", 0),
-    // The grant handle occupies arg 0 — the SQL template is arg 1.
+    // №1034 (ADR-0225): the external pg lane joins the same SSOT — the
+    // compile-time literal gate covers every SQL carrier by construction.
+    ("pg_query", 0),
+    ("pg_query_one", 0),
+    ("pg_exec", 0),
+    // pg_txn's SQL arrives as a LIST (its own arm in check_sql_dynamic);
+    // the grant handle occupies arg 0 on the granted forms.
     ("db_execute_with_grant", 1),
+    ("pg_exec_with_grant", 1),
 ];
 
 /// The SQL-template position for `name`, or `None` when the builtin does

@@ -123,6 +123,7 @@ fn n780_main_only_set_is_pinned() {
             name: String::new(),
             param_count: 0,
             param_types: vec![],
+            param_labels: Vec::new(), // №1033 (а): the annotation labels (empty in this hand-built fixture)
             code: vec![],
             is_pure: false,
         })),

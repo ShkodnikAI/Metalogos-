@@ -140,6 +140,7 @@ fn n780_label_gates_in_pattern_body_bytecode_direct() {
         name: "leak".to_string(),
         param_count: 0,
         param_types: vec![],
+        param_labels: Vec::new(), // №1033 (а): the annotation labels (empty in this hand-built fixture)
         code: vec![
             label_join("k", "@env"),
             sink_check("print", "k"),
@@ -163,6 +164,7 @@ fn n780_main_only_instruction_in_body_is_loud() {
         name: "weird".to_string(),
         param_count: 0,
         param_types: vec![],
+        param_labels: Vec::new(), // №1033 (а): the annotation labels (empty in this hand-built fixture)
         code: vec![
             Instruction::StoreGlobal(0),
             Instruction::Const(Box::new(Value::Float(0.0))),
@@ -244,6 +246,7 @@ fn n780_world_state_in_body_keeps_the_typed_code() {
         name: "snap".to_string(),
         param_count: 0,
         param_types: vec![],
+        param_labels: Vec::new(), // №1033 (а): the annotation labels (empty in this hand-built fixture)
         code: vec![
             label_join("w", "@world_state"),
             Instruction::Const(Box::new(Value::WorldState(Default::default()))),

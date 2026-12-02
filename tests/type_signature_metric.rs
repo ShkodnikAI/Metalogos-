@@ -332,7 +332,12 @@ fn n661_every_parameterized_struct_row_carries_field_meta() {
     // reviewed PR decision (the anti-Goodhart posture: never a silent
     // default). A NEW parameterized Struct row that lands bare reddens
     // THIS test and the CI step at once — the red-proof the naryad pins.
-    const DYNAMIC_CARVE_OUTS: &[&str] = &["form_data", "json_body"];
+    // №1034: pg_query_one joins the carve-outs (both sides grown in the
+    // same PR — the Rust test + the Python FIELD_META_ENFORCE_EXCEPTIONS):
+    // the Row shape is the query's projection, the fields are whatever
+    // the schema returned (ADR-0225 §rows) — the labels ride the
+    // whole-value posture, not the field-meta.
+    const DYNAMIC_CARVE_OUTS: &[&str] = &["form_data", "json_body", "pg_query_one"];
     let mut violations: Vec<String> = Vec::new();
     for spec in BUILTIN_REGISTRY.iter() {
         if !(spec.parameterized && spec.return_type == Type::Struct) {

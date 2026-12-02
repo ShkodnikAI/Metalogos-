@@ -1688,9 +1688,7 @@ impl Vm {
                     call_stack.push(CallFrame { return_ip, base_bp });
 
                     // Push locals onto stack
-                    for (i, (local, lab)) in
-                        locals.into_iter().zip(local_labels).enumerate()
-                    {
+                    for (i, (local, lab)) in locals.into_iter().zip(local_labels).enumerate() {
                         // №952: the parameter's label seeds the shadow —
                         // the callee's sinks check against it (B2 at
                         // runtime). №1033 (а): the parameter's ANNOTATION
@@ -2787,9 +2785,7 @@ impl Vm {
                         return_ip: ip + 1,
                         base_bp,
                     });
-                    for (i, (local, lab)) in
-                        locals.into_iter().zip(local_labels).enumerate()
-                    {
+                    for (i, (local, lab)) in locals.into_iter().zip(local_labels).enumerate() {
                         // №952: the parameter's label seeds the shadow
                         // (B2 at runtime, the inner-loop site). №1033 (а):
                         // the annotation joins the seed — the same twin
@@ -4954,7 +4950,8 @@ impl Vm {
             // stays the TW-side contract; the VM's per-step edge tracking
             // remains the pre-existing gap, not this naryad's surface.
             let saved_step_labels = std::mem::take(&mut self.stack_labels);
-            let edge = std::mem::replace(&mut self.flow_value_label, crate::labels::Label::bottom());
+            let edge =
+                std::mem::replace(&mut self.flow_value_label, crate::labels::Label::bottom());
             for (i, arg) in collapsed_args.iter().enumerate() {
                 // №1033 (а): the seed = the value's variant floor JOIN the
                 // FLOW EDGE label (the source's label travels the pipeline —
@@ -4980,15 +4977,10 @@ impl Vm {
             // The step's RETURN label becomes the NEXT edge (the multi-step
             // pipeline chain); the value floor keeps the Secret variants
             // sealed.
-            match &result {
-                Ok(v) => {
-                    let ret_lab = std::mem::replace(
-                        &mut self.last_return_label,
-                        crate::labels::Label::bottom(),
-                    );
-                    self.flow_value_label = ret_lab.join(&Self::variant_floor(v));
-                }
-                Err(_) => {}
+            if let Ok(v) = &result {
+                let ret_lab =
+                    std::mem::replace(&mut self.last_return_label, crate::labels::Label::bottom());
+                self.flow_value_label = ret_lab.join(&Self::variant_floor(v));
             }
             self.stack_labels = saved_step_labels;
             // ADR-0089: wrap result as Fluid if confidence was propagated
@@ -5057,12 +5049,10 @@ impl Vm {
         // value floor keeps the Secret variants sealed on the boundary).
         match step_result {
             Ok(v) => {
-                self.flow_value_label = Self::variant_floor(&v).join(
-                    &std::mem::replace(
-                        &mut self.last_return_label,
-                        crate::labels::Label::bottom(),
-                    ),
-                );
+                self.flow_value_label = Self::variant_floor(&v).join(&std::mem::replace(
+                    &mut self.last_return_label,
+                    crate::labels::Label::bottom(),
+                ));
                 Ok(v)
             }
             Err(e) => Err(e),

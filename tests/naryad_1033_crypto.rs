@@ -26,21 +26,21 @@ fn parse_decls(source: &str) -> Vec<metalogos::ast::Declaration> {
 
 fn tw_out(source: &str) -> Result<String, String> {
     let mut interp = metalogos::interpreter::Interpreter::new();
-    interp.run(parse_decls(source))
+    interp
+        .run(parse_decls(source))
         .map(|o| o.unwrap_or_default().trim_end().to_string())
 }
 
 fn vm_out(source: &str) -> Result<String, String> {
     let mut comp =
         metalogos::compiler::Compiler::with_std_root(Path::new("examples").to_path_buf());
-    let program = comp.compile(parse_decls(source) )?;
+    let program = comp.compile(parse_decls(source))?;
     metalogos::run_bytecode(program).map(|o| o.unwrap_or_default().trim_end().to_string())
 }
 
 fn tw_err(source: &str) -> String {
     let mut interp = metalogos::interpreter::Interpreter::new();
-    interp.run(parse_decls(source))
-        .expect_err("TW must refuse")
+    interp.run(parse_decls(source)).expect_err("TW must refuse")
 }
 
 fn vm_err(source: &str) -> String {
@@ -63,7 +63,10 @@ fn assert_parity_error(source: &str, fragments: &[&str], what: &str) {
     for (backend, res) in [("TW", tw_out(source)), ("VM", vm_out(source))] {
         let err = res.expect_err(&format!("{what}: {backend} must refuse loudly"));
         for f in fragments {
-            assert!(err.contains(f), "{what}: {backend} refusal must carry '{f}', got: {err}");
+            assert!(
+                err.contains(f),
+                "{what}: {backend} refusal must carry '{f}', got: {err}"
+            );
         }
     }
 }
@@ -140,7 +143,11 @@ pattern P(x: String) -> String {
 }
 flow Main { input: String = "pw" -> P -> output }
 "#;
-    assert_parity(src, "RT-OK", "hash_password: the explicit cost set round-trips");
+    assert_parity(
+        src,
+        "RT-OK",
+        "hash_password: the explicit cost set round-trips",
+    );
 }
 
 fn n1033_hash_default_params_roundtrip() {
@@ -152,7 +159,11 @@ pattern P(x: String) -> String {
 }
 flow Main { input: String = "pw" -> P -> output }
 "#;
-    assert_parity(src, "RT-OK", "hash_password: the default (OWASP floor) set round-trips");
+    assert_parity(
+        src,
+        "RT-OK",
+        "hash_password: the default (OWASP floor) set round-trips",
+    );
 }
 
 fn n1033_hash_wrong_password_fails() {
@@ -164,7 +175,11 @@ pattern P(x: String) -> String {
 }
 flow Main { input: String = "not the password" -> P -> output }
 "#;
-    assert_parity(src, "RT-BROKEN", "verify_password: the wrong password fails");
+    assert_parity(
+        src,
+        "RT-BROKEN",
+        "verify_password: the wrong password fails",
+    );
 }
 
 fn n1033_hash_cost_validation_refuses() {
@@ -212,7 +227,11 @@ pattern P(x: String) -> String {
 }
 flow Main { input: String = "x" -> P -> output }
 "#;
-    assert_parity(src, "KEYS-DIFFER", "generate_key: CSPRNG entropy (the wrong-key round-trip fails)");
+    assert_parity(
+        src,
+        "KEYS-DIFFER",
+        "generate_key: CSPRNG entropy (the wrong-key round-trip fails)",
+    );
 }
 
 fn n1033_secret_eq_refuses() {
@@ -230,11 +249,7 @@ pattern P(x: String) -> String {
 flow Main { input: String = "x" -> P -> output }
 "#,
     );
-    assert!(
-        err.contains("Secret Eq Secret"),
-        "got: {}",
-        err
-    );
+    assert!(err.contains("Secret Eq Secret"), "got: {}", err);
 }
 
 fn n1033_ct_eq_verdicts() {
@@ -323,7 +338,10 @@ fn n1033_rt_static_allow_compiles() {
     }
     "#;
     if let Err(e) = metalogos::compile_program(src) {
-        panic!("the verbatim restore must pass the allows row statically, got: {}", e);
+        panic!(
+            "the verbatim restore must pass the allows row statically, got: {}",
+            e
+        );
     }
 }
 
@@ -336,11 +354,7 @@ fn n1033_rt_flow_terminator_zero_delta() {
     // conservative floor. (The runtime lanes have no static terminator —
     // the allow flows RUN clean, pinned by n1033_rt_runtime_allow_*.)
     let err = metalogos::compile_program(RT_ALLOW).expect_err("the flow terminator stays private");
-    assert!(
-        err.contains("PII_EGRESS_OUTPUT"),
-        "got: {}",
-        err
-    );
+    assert!(err.contains("PII_EGRESS_OUTPUT"), "got: {}", err);
 }
 
 fn n1033_rt_runtime_deny_tw() {
@@ -368,14 +382,22 @@ fn n1033_rt_runtime_deny_vm() {
 fn n1033_rt_runtime_allow_tw() {
     std::env::set_var("METALOGOS_STATIC_LABEL_GATE_OFF", "1");
     let res = tw_out(RT_ALLOW);
-    assert!(res.is_ok(), "TW: the allows row admits the round-trip, got: {:?}", res.err());
+    assert!(
+        res.is_ok(),
+        "TW: the allows row admits the round-trip, got: {:?}",
+        res.err()
+    );
     std::env::remove_var("METALOGOS_STATIC_LABEL_GATE_OFF");
 }
 
 fn n1033_rt_runtime_allow_vm() {
     std::env::set_var("METALOGOS_STATIC_LABEL_GATE_OFF", "1");
     let res = vm_out(RT_ALLOW);
-    assert!(res.is_ok(), "VM: the allows row admits the round-trip, got: {:?}", res.err());
+    assert!(
+        res.is_ok(),
+        "VM: the allows row admits the round-trip, got: {:?}",
+        res.err()
+    );
     std::env::remove_var("METALOGOS_STATIC_LABEL_GATE_OFF");
 }
 

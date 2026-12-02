@@ -3085,9 +3085,7 @@ impl Interpreter {
                 for (param, arg) in pattern.params.iter().zip(args.iter()) {
                     let mut lab = self.label_of_expr(arg, 0);
                     if let Some(ann) = &param.label {
-                        if let Ok(parsed) =
-                            crate::semantic::parse_label_ann(&ann.raw)
-                        {
+                        if let Ok(parsed) = crate::semantic::parse_label_ann(&ann.raw) {
                             lab = lab.join(&parsed);
                         }
                     }

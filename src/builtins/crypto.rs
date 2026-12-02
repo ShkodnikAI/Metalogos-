@@ -64,7 +64,11 @@ pub(crate) fn builtin_hash_password(args: &[Value]) -> Result<Value, String> {
     } else {
         let m = read_cost(1, "m (memory KiB)")?;
         let t = read_cost(2, "t (iterations)")?;
-        let p = if n >= 4 { read_cost(3, "p (lanes)")? } else { 1 };
+        let p = if n >= 4 {
+            read_cost(3, "p (lanes)")?
+        } else {
+            1
+        };
         if m < 8 {
             return Err(format!(
                 "hash_password() m (memory KiB) must be >= 8 (the argon2 floor), got {}",
@@ -77,8 +81,10 @@ pub(crate) fn builtin_hash_password(args: &[Value]) -> Result<Value, String> {
         if p < 1 {
             return Err("hash_password() p (lanes) must be >= 1".to_string());
         }
-        Some(Params::new(m, t, p, None)
-            .map_err(|e| format!("hash_password() invalid cost parameters: {}", e))?)
+        Some(
+            Params::new(m, t, p, None)
+                .map_err(|e| format!("hash_password() invalid cost parameters: {}", e))?,
+        )
     };
     // The OWASP floor check: the DEFAULT parameters ARE the floor
     // (19456/2/1); an EXPLICIT set below it warns. Only an explicit
@@ -99,8 +105,11 @@ pub(crate) fn builtin_hash_password(args: &[Value]) -> Result<Value, String> {
     let salt = generate_salt();
     let hashed = match &params {
         Some(p) => {
-            let argon2 =
-                Argon2::new(argon2::Algorithm::Argon2id, argon2::Version::V0x13, p.clone());
+            let argon2 = Argon2::new(
+                argon2::Algorithm::Argon2id,
+                argon2::Version::V0x13,
+                p.clone(),
+            );
             argon2.hash_password_with_salt(password.as_bytes(), &salt)
         }
         None => Argon2::default().hash_password_with_salt(password.as_bytes(), &salt),

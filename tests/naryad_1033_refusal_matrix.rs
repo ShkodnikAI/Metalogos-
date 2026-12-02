@@ -38,8 +38,7 @@ fn run_vm(source: &str) -> Result<String, String> {
     let mut comp =
         metalogos::compiler::Compiler::with_std_root(Path::new("examples").to_path_buf());
     let program = comp.compile(parse_decls(source))?;
-    metalogos::run_bytecode(program)
-        .map(|o| o.unwrap_or_default().trim_end().to_string())
+    metalogos::run_bytecode(program).map(|o| o.unwrap_or_default().trim_end().to_string())
 }
 
 /// The cell program: the named form flows to the named sink. The sink

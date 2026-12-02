@@ -252,6 +252,14 @@ FIELD_META_ENFORCE_EXCEPTIONS = {
     '(limitations.md): outside the per-field tables BY CONSTRUCTION',
     'form_data': 'FormData is dynamic — the fields are whatever the user sent '
     '(limitations.md): outside the per-field tables BY CONSTRUCTION',
+    # №1034 (ADR-0225): the pg row shape is the query's projection — the
+    # fields are whatever the schema returned (the cell ladder); the
+    # static per-field labeling would be the fictional table the №712
+    # armor refuses. The LABELS ride the whole-value posture
+    # (pg_row_flow_label), not the field-meta.
+    'pg_query_one': 'Row is dynamic — the fields are whatever the query '
+    'returned (the schema projection; ADR-0225 §rows): outside the '
+    'per-field tables BY CONSTRUCTION',
 }
 
 

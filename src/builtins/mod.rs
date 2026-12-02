@@ -482,6 +482,7 @@ pub mod vision;
 // refusal. The rows themselves gate in registry.rs; the parity lock
 // (tests/naryad_799_parked_parity.rs) pins table ↔ rows set-equality.
 pub mod parked;
+pub mod pg;
 // Наряд №331 (ADR-0162): unified media layer — media_store_* / media_save /
 // media_retain / media_release / media_meta. NOT feature-gated: the store,
 // handles, and at-rest sealing have no inference-stack dependencies (mirrors

@@ -288,6 +288,12 @@ pub static BUILTIN_CLASSES: &[BuiltClassEntry] = &[
     BuiltClassEntry { name: "env_or", class: BuiltClass { role: Role::Source, default_label: Label::Secret, reversibility: Reversibility::Pure, rationale: "env read with an explicit silent default (the _or name carries the semantics, 481) — environment ingest, Secret taint" } },
     BuiltClassEntry { name: "query", class: BuiltClass { role: Role::Source, default_label: Label::Internal, reversibility: Reversibility::Pure, rationale: "reads the program's persistent DB (state input with provenance)" } },
     BuiltClassEntry { name: "db_execute", class: BuiltClass { role: Role::Sink, default_label: Label::Internal, reversibility: Reversibility::Irreversible, rationale: "arbitrary SQL write against the persistent DB — destructive statements are non-undoable (issue minimum list)" } },
+    BuiltClassEntry { name: "pg_connect", class: BuiltClass { role: Role::Sink, default_label: Label::Internal, reversibility: Reversibility::Reversible, rationale: "№1034 opens the EXTERNAL Postgres connection — the DSN env NAME leaves, the value rides the secret lane (ADR-0225 §dsn); replace-the-slot semantics" } },
+    BuiltClassEntry { name: "pg_query", class: BuiltClass { role: Role::Source, default_label: Label::Secret, reversibility: Reversibility::Pure, rationale: "№1034 reads the EXTERNAL Postgres — rows carry db_private + the schema-joined №1032 user labels (the whole-value posture, ADR-0225 §rows)" } },
+    BuiltClassEntry { name: "pg_query_one", class: BuiltClass { role: Role::Source, default_label: Label::Secret, reversibility: Reversibility::Pure, rationale: "№1034 the FIRST row of the external read lane — the same labeled posture (empty → the loud refusal, never a silent Unit)" } },
+    BuiltClassEntry { name: "pg_exec", class: BuiltClass { role: Role::Sink, default_label: Label::Internal, reversibility: Reversibility::Irreversible, rationale: "№1034 arbitrary SQL write against the EXTERNAL Postgres — destructive statements are non-undoable (n52; the shared sink-walk gate)" } },
+    BuiltClassEntry { name: "pg_exec_with_grant", class: BuiltClass { role: Role::Sink, default_label: Label::Internal, reversibility: Reversibility::Irreversible, rationale: "№1034 the granted write lane — the ledger consumption at the call; the destructive license IS the grant" } },
+    BuiltClassEntry { name: "pg_txn", class: BuiltClass { role: Role::Sink, default_label: Label::Internal, reversibility: Reversibility::Irreversible, rationale: "№1034 the transaction unit — BEGIN/COMMIT atomic, a mid-way failure rolls back; the per-element destructive scan" } },
     BuiltClassEntry { name: "call_llm", class: BuiltClass { role: Role::Source, default_label: Label::Network, reversibility: Reversibility::Pure, rationale: "ingests untrusted model output (LlmOutput taint, ADR-0117); DUAL: the prompt is transmitted to an external provider — №317 corpus must cover prompt-egress" } },
     BuiltClassEntry { name: "call_claude", class: BuiltClass { role: Role::Source, default_label: Label::Network, reversibility: Reversibility::Pure, rationale: "ingests untrusted model output (LlmOutput taint); DUAL: prompt egress to provider" } },
     BuiltClassEntry { name: "llm_usage", class: BuiltClass { role: Role::Source, default_label: Label::Internal, reversibility: Reversibility::Pure, rationale: "reads LLM usage accounting state" } },
@@ -678,8 +684,15 @@ pub static SQL_ARG_POSITIONS: &[(&str, usize)] = &[
     ("query_row", 0),
     ("query_scalar", 0),
     ("db_execute", 0),
-    // The grant handle occupies arg 0 — the SQL template is arg 1.
+    // №1034 (ADR-0225): the external pg lane joins the same SSOT — the
+    // compile-time literal gate covers every SQL carrier by construction.
+    ("pg_query", 0),
+    ("pg_query_one", 0),
+    ("pg_exec", 0),
+    // pg_txn's SQL arrives as a LIST (its own arm in check_sql_dynamic);
+    // the grant handle occupies arg 0 on the granted forms.
     ("db_execute_with_grant", 1),
+    ("pg_exec_with_grant", 1),
 ];
 
 /// The SQL-template position for `name`, or `None` when the builtin does

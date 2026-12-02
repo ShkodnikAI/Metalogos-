@@ -199,8 +199,15 @@ pub static SQL_ARG_POSITIONS: &[(&str, usize)] = &[
     ("query_row", 0),
     ("query_scalar", 0),
     ("db_execute", 0),
-    // The grant handle occupies arg 0 — the SQL template is arg 1.
+    // №1034 (ADR-0225): the external pg lane joins the same SSOT — the
+    // compile-time literal gate covers every SQL carrier by construction.
+    ("pg_query", 0),
+    ("pg_query_one", 0),
+    ("pg_exec", 0),
+    // pg_txn's SQL arrives as a LIST (its own arm in check_sql_dynamic);
+    // the grant handle occupies arg 0 on the granted forms.
     ("db_execute_with_grant", 1),
+    ("pg_exec_with_grant", 1),
 ];
 
 /// The SQL-template position for `name`, or `None` when the builtin does
@@ -531,6 +538,14 @@ OVERRIDES = {
     # ── db / event ──
     "query": ("Source", "Internal", "Pure", "reads the program's persistent DB (state input with provenance)"),
     "db_execute": ("Sink", "Internal", "Irreversible", "arbitrary SQL write against the persistent DB — destructive statements are non-undoable (issue minimum list)"),
+    # №1034 (ADR-0225): the EXTERNAL Postgres lane — the same posture the
+    # embedded db lane carries, the foreign-schema labels joined.
+    "pg_connect": ("Sink", "Internal", "Reversible", "№1034 opens the EXTERNAL Postgres connection — the DSN env NAME leaves, the value rides the secret lane (ADR-0225 §dsn); replace-the-slot semantics"),
+    "pg_query": ("Source", "Secret", "Pure", "№1034 reads the EXTERNAL Postgres — rows carry db_private + the schema-joined №1032 user labels (the whole-value posture, ADR-0225 §rows)"),
+    "pg_query_one": ("Source", "Secret", "Pure", "№1034 the FIRST row of the external read lane — the same labeled posture (empty → the loud refusal, never a silent Unit)"),
+    "pg_exec": ("Sink", "Internal", "Irreversible", "№1034 arbitrary SQL write against the EXTERNAL Postgres — destructive statements are non-undoable (n52; the shared sink-walk gate)"),
+    "pg_exec_with_grant": ("Sink", "Internal", "Irreversible", "№1034 the granted write lane — the ledger consumption at the call; the destructive license IS the grant"),
+    "pg_txn": ("Sink", "Internal", "Irreversible", "№1034 the transaction unit — BEGIN/COMMIT atomic, a mid-way failure rolls back; the per-element destructive scan"),
     "db_insert": ("Sink", "Internal", "Irreversible", "parameterized INSERT into the declared db (the DbAccess lane path, №409/№783; №820 registry sync) — persistent write"),
     "query_scalar": ("Source", "Internal", "Pure", "VM-native DB read — state input"),
     "query_row": ("Source", "Internal", "Pure", "VM-native DB read — state input"),

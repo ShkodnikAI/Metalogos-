@@ -164,7 +164,15 @@ pub enum Disposition {
 
 /// The GrantAlways roster: the destroy-effect classes whose typed
 /// grant-argument contract IS the enforcement site (ADR-0203 §2.4).
-pub const GRANT_ALWAYS: &[&str] = &["memory_forget_cascade", "forget"];
+pub const GRANT_ALWAYS: &[&str] = &[
+    "memory_forget_cascade",
+    "forget",
+    // №1034: the granted pg write lane — the typed grant-argument contract
+    // at the call itself (the ledger consumption in the handler; the
+    // dispatch layer does not re-decide what the carrier's own gate
+    // refuses — the ADR-0203 §2.4 GrantAlways semantics).
+    "pg_exec_with_grant",
+];
 
 /// The ProfilePermit sharp roster: the delivery / egress / host-effect
 /// classes — no baseline permit; every call needs a covering grant, an
@@ -204,6 +212,10 @@ pub const BASELINE_STANDARD: &[&str] = &[
     "sleep",
     "db_insert",
     "db_execute",
+    // №1034: the external write lane rides the same baseline posture as
+    // db_execute (the standard permit; the totality test keeps coverage).
+    "pg_exec",
+    "pg_txn",
     "kv_delete",
     "mem_delete",
     "session_clear",

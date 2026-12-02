@@ -51,7 +51,11 @@ use crate::interpreter::values::Value;
 /// BOTH the opaque `Value::Grant` (the pre-№844 form) and the typed
 /// Capability view. The refusal text keeps the historical "must be a
 /// Grant" wording (the №390 contract tests pin it).
-fn expect_grant_arg(fn_name: &str, args: &[Value], idx: usize) -> Result<GrantHandle, String> {
+pub(crate) fn expect_grant_arg(
+    fn_name: &str,
+    args: &[Value],
+    idx: usize,
+) -> Result<GrantHandle, String> {
     match args.get(idx).and_then(capability::grant_from_value) {
         Some(h) => Ok(h),
         None => match args.get(idx) {

@@ -1,0 +1,16 @@
+// №1034 negative: the exact_geo-labelled pg row field reaches the
+// respond body. The schema binds the declared №1032 word to the column;
+// the row results carry db_private + exact_geo (the whole-value posture,
+// pg_row_flow_label) — the joined label refuses at the output sink. The
+// fixed private-egress gate names the class (PII_EGRESS_OUTPUT); the
+// №1032 matrix verdict rides the same refusal chain.
+label exact_geo
+
+pattern spot(data: String) -> String {
+  let _ = pg_connect("PG_DSN", { geom: "exact_geo" })
+  let rows = pg_query("SELECT geom FROM parcels")
+  let _ = respond("200 OK", rows[0].geom)
+  return "spotted"
+}
+
+flow Main { input: String = data -> spot -> output }

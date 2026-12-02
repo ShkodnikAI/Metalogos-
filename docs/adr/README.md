@@ -262,3 +262,4 @@ real ADRs (№309/№320/№412) before the booking.
 | 0222 | The C2PA contour completion — the generation-path egress manifest | Accepted (2026-11-11 |
 | 0223 | The `spec` declaration — the code-level form of the attestation spec | Accepted (2026-11-18) |
 | 0224 | Phase 7 «Edge deepening + verifier» — the line ADR (the edge profile as a measured surface + the verifier depth) | Accepted (the owner's verbatim 24.11 |
+| 0225 | the external Postgres/PostGIS client — the constant-SQL lane, the server-side $n parameters, the column labels | Accepted (naryad №1034, issue #2139, ZG-3 «ЗАГРИБАЛКА», P0 |

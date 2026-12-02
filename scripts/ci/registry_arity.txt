@@ -345,6 +345,12 @@ pdf_split|3|3
 pdf_to_markdown|1|1
 pdf_watermark|2|5
 pdf_write_text|4|6
+pg_connect|1|2
+pg_exec|1|2
+pg_exec_with_grant|2|3
+pg_query|1|2
+pg_query_one|2|2
+pg_txn|1|1
 policy_check|1|1
 pose_make|4|4
 pow|2|2

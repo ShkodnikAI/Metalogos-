@@ -1,0 +1,1 @@
+EXPECTED: SQL_DYNAMIC — the search term concatenated into the pg SQL template (the external lane rides the same typed literal gate)

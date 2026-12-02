@@ -1,0 +1,12 @@
+// №1034 negative: the destructive literal on the ungranted write lane.
+// DROP TABLE needs no tainted data to destroy state — the CONTENT gate
+// refuses (the shared sink-walk vocabulary; sink_kind names pg_exec
+// "db", the class is IRREVERSIBLE_NO_GRANT). The granted form is
+// pg_exec_with_grant.
+pattern wipe(data: String) -> String {
+  let _ = pg_connect("PG_DSN")
+  let _ = pg_exec("DROP TABLE parcels")
+  return "wiped"
+}
+
+flow Main { input: String = data -> wipe -> output }

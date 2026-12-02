@@ -1,0 +1,1 @@
+EXPECTED: IRREVERSIBLE_NO_GRANT — the destructive literal on the ungranted pg write lane (DROP TABLE; the granted form is pg_exec_with_grant)

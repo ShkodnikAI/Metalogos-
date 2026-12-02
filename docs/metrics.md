@@ -11,7 +11,7 @@ construction.
 | Metric | Value (generated — do not hand-edit) |
 | ------ | ------------------------------------- |
 | Version | 0.40.0 |
-| Leak Suite | 62 negatives / 27 positives (examples/leak/ — the BLOCKING gate) |
+| Leak Suite | 63 negatives / 27 positives (examples/leak/ — the BLOCKING gate) |
 | Built-in Functions | 531 functions across 47 modules |
 | Typed Signatures | 379/531 (71.37%) — precise 245/531 (46.13%) |
 | Typed Signatures (stable tier — the PRIMARY definition, №809/ADR-0199) | 368/487 (75.56%) — the full-registry figure beside: 379/531 (71.37%) |

@@ -185,7 +185,8 @@ fn n1034_pg_lane_battery() {
         Ok(dsn) if !dsn.is_empty() => {
             std::env::set_var("PG_DSN", &dsn);
             let live = run_program(
-                r#"pattern p(d: String) -> String {
+                r#"label exact_geo
+                   pattern p(d: String) -> String {
                      let _ = pg_connect("PG_DSN", { title: "exact_geo" })
                      let n = pg_exec("CREATE TEMP TABLE n1034_live (id int, title text)")
                      let _ = n

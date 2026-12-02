@@ -181,6 +181,10 @@ pub fn run_program_with_dir(
     source: &str,
     base_dir: std::path::PathBuf,
 ) -> Result<Option<String>, String> {
+    // №1033: the label-state window — install → run gates → execution —
+    // serialized against every other thread's compile/run window (the
+    // label-policy state is process-ambient; see runtime_labels::label_gate).
+    let _label_gate = crate::runtime_labels::label_gate();
     // №983: the quarantine record ids are per-RUN deterministic — the
     // sequence resets at every program start (see Vm::run for the twin).
     crate::builtins::consent::reset_quarantine_seq();
@@ -316,12 +320,18 @@ fn enforce_run_gates(
 /// Static security audit on a .mlog program (ADR-0057).
 /// Analyzes without executing; returns AuditResult with findings.
 pub fn audit_program(source: &str) -> Result<audit::AuditResult, String> {
+    // №1033: the audit's label-state window (its probes may execute — the
+    // runtime twin reads the ambient facts) serialized; see label_gate.
+    let _label_gate = crate::runtime_labels::label_gate();
     audit::audit_program(source)
 }
 
 /// Parse and check a .mlog program without execution.
 /// Returns an AnalysisResult with errors and warnings.
 pub fn check_program(source: &str) -> Result<semantic::AnalysisResult, String> {
+    // №1033: the label-state window — install → annotation parse → gates —
+    // serialized against every other thread's compile window; see label_gate.
+    let _label_gate = crate::runtime_labels::label_gate();
     let declarations = parser::parse(source).map_err(|e| format!("parse error: {}", e))?;
     // №1032: the vocabulary snapshot before ANY annotation parse.
     crate::runtime_labels::install_user_policy(&declarations);
@@ -353,6 +363,9 @@ pub fn check_program_with_root(
     source: &str,
     root: Option<&std::path::Path>,
 ) -> Result<semantic::AnalysisResult, String> {
+    // №1033: the label-state window serialized BEFORE the parse (the
+    // annotation parse reads the vocabulary; see label_gate).
+    let _label_gate = crate::runtime_labels::label_gate();
     let declarations = parser::parse(source).map_err(|e| format!("parse error: {}", e))?;
 
     // №1032: the vocabulary snapshot before ANY annotation parse (the
@@ -503,6 +516,10 @@ pub fn feed_line(
 /// compile path keeps its narrower №673/№685/№695 gate set — the recorded
 /// №673-era scope).
 pub fn compile_program(source: &str) -> Result<bytecode::Program, String> {
+    // №1033: the label-state window — install → parse → gates → codegen —
+    // serialized process-wide (reentrant: run_program_on_vm re-enters
+    // here; see runtime_labels::label_gate).
+    let _label_gate = crate::runtime_labels::label_gate();
     let declarations = parser::parse(source).map_err(|e| format!("parse error: {}", e))?;
 
     // №1032 (ZG-1): the user-clearance facts before ANY gate reads
@@ -661,6 +678,10 @@ fn compile_session_declarations(
 /// VM (the single user-command executor, ADR-0197; TW stays the reference
 /// oracle in CI and behind `--reference`).
 pub fn run_program_on_vm(source: &str) -> Result<Option<String>, String> {
+    // №1033: the label-state window — install → run gates → compile → VM
+    // execution — one serialized window (reentrant at compile_program;
+    // see runtime_labels::label_gate).
+    let _label_gate = crate::runtime_labels::label_gate();
     let declarations = parser::parse(source).map_err(|e| format!("parse error: {}", e))?;
     // №1032: the vocabulary snapshot before the run gates read annotations
     // (the red-team p03–p07 pass caught the VM lane reading an EMPTY
@@ -677,6 +698,8 @@ pub fn run_program_on_vm(source: &str) -> Result<Option<String>, String> {
 /// then score the eval blocks through the VM harness (`Vm::run_eval_blocks`
 /// — the same `call_llm` path a user call takes).
 pub fn eval_program_on_vm(source: &str) -> Result<Vec<interpreter::types::EvalResult>, String> {
+    // №1033: the label-state window serialized (see runtime_labels::label_gate).
+    let _label_gate = crate::runtime_labels::label_gate();
     let declarations = parser::parse(source).map_err(|e| format!("parse error: {}", e))?;
     // №1032: the vocabulary snapshot (every program entry installs first).
     crate::runtime_labels::install_user_policy(&declarations);
@@ -770,6 +793,11 @@ fn install_vm_llm_config(declarations: &[ast::Declaration]) {
 
 /// Run a pre-compiled bytecode Program on the VM.
 pub fn run_bytecode(program: bytecode::Program) -> Result<Option<String>, String> {
+    // №1033: the VM-run window holds the gate — the runtime twin and the
+    // VM's vocabulary reads stay consistent while other threads' compile
+    // windows serialize behind the run (reentrant: the run entries that
+    // compiled already hold it; see runtime_labels::label_gate).
+    let _label_gate = crate::runtime_labels::label_gate();
     let mut vm = vm::Vm::new();
     vm.run(program)
 }

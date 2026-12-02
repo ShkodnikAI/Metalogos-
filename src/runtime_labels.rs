@@ -31,7 +31,7 @@
 use crate::labels::{Conf, Integrity, Label};
 use std::collections::BTreeSet;
 use std::collections::HashMap;
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Mutex, MutexGuard, OnceLock};
 
 /// The TEST-ONLY static-gate silencer (the №952 "static off" test).
 /// `METALOGOS_STATIC_LABEL_GATE_OFF=1` makes `mlog check` skip the
@@ -509,6 +509,66 @@ pub fn runtime_sink_check(
 // snapshot so `String<public, exact_geo>` parses on every lane.
 static USER_VOCAB: Mutex<Option<BTreeSet<String>>> = Mutex::new(None);
 static USER_POLICY: Mutex<Option<UserPolicyFacts>> = Mutex::new(None);
+
+// ── №1033 (the landing hotfix, 02.12): the label-state gate ──────────────
+//
+// The label-policy state above is process-ambient BY DESIGN: the runtime
+// twin (`runtime_user_clearance`) and the VM's vocabulary reads
+// (`user_vocab`) must stay visible on EVERY thread that executes a
+// program — the interpreter's worker threads (learnable) and the test
+// servers' handler threads included — so a thread_local here would
+// silently weaken exactly the fail-closed paths №525 protects (the
+// absent-state is indistinguishable from «the program declares no user
+// labels»). But the state is PER-PROGRAM: two concurrent compile windows
+// raced it — the second `install_user_policy` swapped the vocabulary
+// under the first program's parse/gate walk. The observable defect: the
+// leak-suite negatives n46/n47 flipped caught/not-caught across CI runs
+// (tests/run_leak_suite.rs runs its two tests concurrently, both
+// compiling programs; the annotation parse read a foreign vocabulary and
+// dropped the user dimension). The gate serializes every label-state
+// window — install → parse → gates → codegen, and the VM-run window —
+// process-wide, reentrant per thread (the entries call entries:
+// run_program_on_vm → compile_program, audit → check_program_with_root).
+static LABEL_GATE: Mutex<()> = Mutex::new(());
+thread_local! {
+    static LABEL_GATE_DEPTH: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    static LABEL_GATE_GUARD: std::cell::RefCell<Option<MutexGuard<'static, ()>>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// The reentrant, process-exclusive guard for a label-state window.
+/// Acquire at the entry that installs the facts (or that runs a program
+/// against them); release on drop (panic-safe). Nested acquisitions on
+/// the same thread are free; the mutex serializes across threads.
+pub struct LabelGate;
+
+impl Drop for LabelGate {
+    fn drop(&mut self) {
+        LABEL_GATE_DEPTH.with(|d| {
+            let n = d.get();
+            if n <= 1 {
+                LABEL_GATE_GUARD.with(|c| {
+                    c.borrow_mut().take(); // the guard drop releases the mutex
+                });
+                d.set(0);
+            } else {
+                d.set(n - 1);
+            }
+        });
+    }
+}
+
+pub fn label_gate() -> LabelGate {
+    LABEL_GATE_DEPTH.with(|d| {
+        let n = d.get();
+        if n == 0 {
+            let g = LABEL_GATE.lock().unwrap_or_else(|e| e.into_inner());
+            LABEL_GATE_GUARD.with(|c| *c.borrow_mut() = Some(g));
+        }
+        d.set(n + 1);
+    });
+    LabelGate
+}
 
 /// The runtime policy facts (№1032): ranks + rows (the validated view).
 pub struct UserPolicyFacts {

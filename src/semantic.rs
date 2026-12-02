@@ -6686,6 +6686,11 @@ pub(crate) fn sink_kind(name: &str) -> &'static str {
 //   it against the ADR-0155 ledger (lookup_active_covering, fail-closed).
 pub const CODE_USER_CLEARANCE: &str = "USER_CLEARANCE";
 pub(crate) const REASON_USER_CLEARANCE: &str = "user-clearance";
+/// №1033 (the red-team pass 02.12): the flow output terminator IS the
+/// print channel — ONE spelling for both lanes (the tw-vm-dup-names gate
+/// counts the duplicated builtin-name literals; the shared constant keeps
+/// the count at zero).
+pub(crate) const FLOW_OUTPUT_SINK: &str = "print";
 
 /// The validated program-level user-clearance facts (№1032).
 pub struct UserMatrix {
@@ -8219,7 +8224,7 @@ pub fn sink_clearance_violations(declarations: &[Declaration]) -> Vec<SinkViolat
                         // The unannotated edge answers to the REAL print
                         // sink's clearance — both axes, the frozen
                         // classes (ADR-0154 §12.4).
-                        if let Some(reason) = clearance_failure("print", &edge) {
+                        if let Some(reason) = clearance_failure(FLOW_OUTPUT_SINK, &edge) {
                             violations.push(SinkViolation {
                                 container: format!("flow {}", f.name),
                                 fn_name: "print".to_string(),
@@ -8244,7 +8249,7 @@ pub fn sink_clearance_violations(declarations: &[Declaration]) -> Vec<SinkViolat
                 // idiom covers the FIXED halves; the user policy is a
                 // different layer — never waived by the annotation),
                 // after the fixed verdict (one finding per site).
-                if let Some(rr) = user_matrix.rows.get("print") {
+                if let Some(rr) = user_matrix.rows.get(FLOW_OUTPUT_SINK) {
                     if let Some(msg) = user_clearance_failure(rr, &edge, &user_matrix.ranks) {
                         violations.push(SinkViolation {
                             container: format!("flow {}", f.name),

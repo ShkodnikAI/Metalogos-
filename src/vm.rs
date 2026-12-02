@@ -2224,7 +2224,7 @@ impl Vm {
                     // journey; the variant floor keeps the Secret variants
                     // sealed.
                     crate::runtime_labels::runtime_user_clearance(
-                        "print",
+                        crate::semantic::FLOW_OUTPUT_SINK,
                         &self.flow_value_label,
                         0,
                     )?;

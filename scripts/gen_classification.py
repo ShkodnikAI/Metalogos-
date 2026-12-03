@@ -583,6 +583,16 @@ OVERRIDES = {
     "metric_counter": ("Sink", "Public", "Irreversible", "increments the process metric — the aggregate carries the delta into the journal; no decrement surface, cannot be unsent"),
     "metric_histogram": ("Sink", "Public", "Irreversible", "records one histogram observation — the value enters the aggregate and the journal; cannot be unsent"),
     "trace_span": ("Sink", "Public", "Irreversible", "records one span point in the journal — cannot be unsent; the labeled fields refuse [CLEARANCE]"),
+<<<<<<< HEAD
+=======
+    # №1037 (ZG-6, issue #2142, ADR-0229): the durable job queue — the
+    # persistence-lane payload gate rides sink_kind "memory".
+    "job_enqueue": ("Sink", "Public", "Irreversible", "the durable enqueue — the payload persists beyond the process (sink_kind memory: the confidential labels and the UNTRUSTED integrity refuse; the №1032 rows judge the user dimension)"),
+    "job_poll": ("Source", "Internal", "Reversible", "claims the oldest pending job — the read-back carries the payload that was Public-gated at the enqueue"),
+    "job_ack": ("Sink", "Internal", "Reversible", "settles the claimed job — the !ok path returns it to pending until the DLQ budget exhausts"),
+    "on_job": ("Sink", "Internal", "Reversible", "records the handler binding — the loud replace event; the auto-dispatch attaches to this registry"),
+    "job_list": ("Source", "Internal", "Pure", "the queue snapshot — the ids/statuses/attempts, no payloads"),
+>>>>>>> 6023263a (№1037 fixup2: the curated overrides in gen_classification (telemetry+jobs roles canonical per the coverage machine), the machine-source fact sync (precise 4653/parameterized 7826/sensitive 7565 — the counts move with the registry), the expected debt pairs (p_telemetry, p_jobs_aggregate) — the coverage/gate-facts/debt classes closed on the stack)
     "encrypt": ("Lift", "Public", "Pure", "ciphertext is safe for untrusted channels — sensitivity lifted (AES-GCM)"),
     "decrypt": ("Pure", "Secret", "Pure", "produces Secret plaintext from ciphertext (label-raising transform)"),
     "generate_key": ("Source", "Secret", "Pure", "materializes a fresh Secret from CSPRNG entropy"),

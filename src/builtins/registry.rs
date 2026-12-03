@@ -293,8 +293,8 @@ pub const BUILTIN_REGISTRY: &[BuiltinSpec] = &[
     // №1037 (ZG-6, issue #2142, ADR-0229): the durable job queue — the
     // idempotent enqueue (sink_kind "memory": the persistence gate), the
     // claim/settle cycle, the handler binding, the DLQ.
-    spec!("job_enqueue", 2, 3, "jobs"; builtin_job_enqueue, "Struct<JobHandle>", "stable"),
-    spec!("job_poll", 1, "jobs"; builtin_job_poll, "Struct<JobClaim>", "stable"),
+    spec!("job_enqueue", 2, 3, "jobs"; builtin_job_enqueue, "Struct<JobHandle>{job_id:internal,duplicate:internal}", "stable"),
+    spec!("job_poll", 1, "jobs"; builtin_job_poll, "Struct<JobClaim>{job_id:internal,payload:internal,attempts:internal}", "stable"),
     spec!("job_ack", 2, "jobs"; builtin_job_ack, "Bool", "stable"),
     spec!("on_job", 2, "jobs"; builtin_on_job, "Unit", "stable"),
     spec!("job_list", 0, 1, "jobs"; builtin_job_list, "List<Struct<JobRow>>", "stable"),

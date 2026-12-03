@@ -617,10 +617,11 @@ mod kernel_tests {
                 "write_file",
                 "http_get",
                 "http_post",
+                "http_post_stream_open",
                 "respond",
                 "print"
             ],
-            "the wave-77 registry transaction is explicit (ADR-0207 §4)"
+            "the registry transaction is explicit (ADR-0207 §4; the №1040 addition — ADR-0231 §3: the streaming POST open joins the http_post network-egress boundary, the same pinned direction)"
         );
         for s in PROVENANCE_CARRIERS {
             match s.name {

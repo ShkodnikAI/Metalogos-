@@ -8,7 +8,7 @@ pattern Rebuild(input: String) -> String {
   let h = job_enqueue("kanon", {kind: "k_anon_rebuild", cohort: "c7"}, {idempotency: "rebuild-c7", retries: 3.0})
   let dup = job_enqueue("kanon", {kind: "k_anon_rebuild", cohort: "c7"}, {idempotency: "rebuild-c7", retries: 3.0})
   let claim = job_poll("kanon")
-  let ok = job_ack(claim.job_id, true)
+  let ok = if type_of(claim) == "Unit" then true else job_ack(claim.job_id, true)
   on_job("kanon", "RebuildWorker")
   // The job-id read-back lives in the TESTS (the process-global seq
   // accumulates across the TW+VM pair — the golden stays STATELESS, the

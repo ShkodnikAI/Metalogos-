@@ -702,7 +702,33 @@ pub struct MlogServerDecl {
     /// Наряд №296: `redact_mode: "pii"` — opt-in redact middleware mode.
     /// Only used when "redact" is in middleware list. Defaults to "all".
     pub redact_mode: Option<String>,
+    /// №1035 (ZG-4, issue #2140, ADR-0227): `ws_path: "/ws"` — the declared
+    /// WebSocket upgrade endpoint. `None` → no WS surface (the program that
+    /// declares no ws_path serves NO upgrade route — fail-closed default).
+    pub ws_path: Option<String>,
+    /// №1035: `on_ws_open { ... }` — runs once per accepted connection, in
+    /// the serve-route context (ADR-0227 §3: the same exec-deny guard).
+    pub on_ws_open: Option<Vec<Statement>>,
+    /// №1035: `on_ws_message { ... }` — runs per inbound text frame; the
+    /// frame text is bound as `ws_message()` (classified Untrusted — the
+    /// n49 negative pins the untrusted→exec refusal).
+    pub on_ws_message: Option<Vec<Statement>>,
+    /// №1035: `on_ws_close { ... }` — runs once per closed connection.
+    pub on_ws_close: Option<Vec<Statement>>,
     pub routes: Vec<RouteDecl>,
+}
+
+impl MlogServerDecl {
+    /// №1035 (ZG-4, issue #2140, ADR-0227): the declared WS handler
+    /// bodies — every body-walking pass (the label/sink walk, the
+    /// string walk, the scopes, the tainted-memory walk) treats them
+    /// exactly like the route bodies: the WS surface is first-class.
+    pub fn ws_bodies(&self) -> impl Iterator<Item = &Vec<Statement>> {
+        [&self.on_ws_open, &self.on_ws_message, &self.on_ws_close]
+            .into_iter()
+            .filter_map(|b| b.as_ref())
+            .filter(|b| !b.is_empty())
+    }
 }
 
 /// `route "/path" method=GET requires=[admin] { body }`

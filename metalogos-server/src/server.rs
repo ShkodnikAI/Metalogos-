@@ -458,6 +458,14 @@ pub struct ServerState {
     /// Наряд №296: redact middleware mode ("pii"|"secrets"|"all"), only
     /// used when "redact" is in middleware list. None → "all" (default).
     pub redact_mode: Option<String>,
+    /// №1035 (ZG-4, issue #2140, ADR-0227): the WebSocket surface — the
+    /// hub and the declared handlers. `ws_surface: None` = NO upgrade
+    /// route at all (fail-closed default; no declaration, no surface).
+    pub ws_hub: Arc<crate::ws::WsHub>,
+    pub ws_surface: Option<crate::ws::WsSurface>,
+    /// The VM-compiled WS handler codes (the VM boot fills them; the
+    /// interpreter lane runs the AST statements directly).
+    pub ws_vm: Option<crate::ws::WsSurfaceVm>,
 }
 
 #[derive(Debug, Clone)]
@@ -1077,6 +1085,9 @@ pub async fn run_server(source: &str) -> Result<(), Box<dyn std::error::Error + 
         let program = Arc::new(program);
         state.vm_program = Some(program.clone());
         state.vm_routes = compiled_routes;
+        // №1035 (ZG-4, ADR-0227): compile the WS handler bodies for the
+        // VM lane (the event execution runs the fragments per event).
+        state.ws_vm = crate::ws::compile_surface_vm(&compiler, &state.ws_surface);
         // №403: warm VM pool — env opt-in, read ONCE at startup (the №263
         // read-once discipline; default OFF until the №404 re-gate, the
         // decision is fixed in ADR-0141).
@@ -1326,6 +1337,9 @@ async fn run_test_server_in_dir_impl(
         let program = Arc::new(program);
         state.vm_program = Some(program.clone());
         state.vm_routes = compiled_routes;
+        // №1035 (ZG-4, ADR-0227): compile the WS handler bodies for the
+        // VM lane (the event execution runs the fragments per event).
+        state.ws_vm = crate::ws::compile_surface_vm(&compiler, &state.ws_surface);
         // №403: explicit test pool (never env-driven — tests must not
         // race on env vars); None keeps the pre-pool behavior.
         state.vm_pool = pool_max.map(|max| metalogos::vm_pool::VmPool::with_max(program, max));
@@ -1425,6 +1439,19 @@ pub(crate) async fn build_state(
     check_route_template_conflicts(&config.routes)
         .map_err(|e| format!("server startup aborted — route template conflict: {}", e))?;
 
+    // №1035 (ZG-4, ADR-0227 §2): the declared ws_path must not collide
+    // with a program route — the upgrade endpoint and the HTTP handler
+    // on one path are ambiguous; the boot refuses LOUDLY.
+    if let Some(ws_path) = &config.ws_path {
+        if config.routes.iter().any(|r| r.path == *ws_path) {
+            return Err(format!(
+                "server startup aborted — ws_path '{}' collides with a declared route path (ADR-0227 §2)",
+                ws_path
+            )
+            .into());
+        }
+    }
+
     // №426 (ADR-0175 §3.4): the startup merge carries the program's
     // schema declarations AND the db connection from DIFFERENT
     // throwaway interpreters (each declaration runs isolated) — the
@@ -1478,6 +1505,16 @@ pub(crate) async fn build_state(
         // helpers) — it needs the declaration list + the audit log Arc.
         distill: None,
         redact_mode: config.redact_mode.clone(),
+        // №1035 (ZG-4, ADR-0227): the WS surface from the declaration —
+        // None ws_path = None surface (no upgrade route; fail-closed).
+        ws_hub: Arc::new(crate::ws::WsHub::new()),
+        ws_surface: config.ws_path.as_ref().map(|p| crate::ws::WsSurface {
+            path: p.clone(),
+            on_open: config.on_ws_open.clone(),
+            on_message: config.on_ws_message.clone(),
+            on_close: config.on_ws_close.clone(),
+        }),
+        ws_vm: None,
     })
 }
 
@@ -1552,6 +1589,15 @@ fn build_router(state: ServerState) -> Router {
             "DELETE" => app = app.route(&path, delete(handler)),
             _ => app = app.route(&path, any(handler)),
         }
+    }
+
+    // №1035 (ZG-4, issue #2140, ADR-0227): the declared WebSocket
+    // upgrade endpoint — ONE route at ws_path, only when the program
+    // declares the surface (the fail-closed default keeps the pre-№1035
+    // behavior byte-identical for programs without ws_path).
+    if let Some(surface) = &state.ws_surface {
+        let ws_path = surface.path.clone();
+        app = app.route(&ws_path, get(crate::ws::ws_upgrade));
     }
 
     // №511 (the audit 28.09 C-05): the built-in LIVENESS route —
@@ -2034,7 +2080,7 @@ fn extract_cookie(cookie_header: &str, name: &str) -> Option<String> {
 }
 
 /// Extract the session cookie (unsigned) from the Cookie header.
-fn extract_session_cookie(headers: &HeaderMap) -> Option<String> {
+pub(crate) fn extract_session_cookie(headers: &HeaderMap) -> Option<String> {
     headers
         .get("cookie")
         .and_then(|c| c.to_str().ok())
@@ -2505,7 +2551,7 @@ pub fn json_value_to_value(val: &serde_json::Value) -> Value {
 /// shared interpreter, memory persistence re-attached, db reconnected).
 /// The cron tick gets THIS, not the raw shared interpreter: «тик
 /// исполняется в контексте программы».
-async fn fresh_program_context(state: &ServerState) -> Interpreter {
+pub(crate) async fn fresh_program_context(state: &ServerState) -> Interpreter {
     let mut interp = Interpreter::new();
     {
         let shared = state.interpreter.read().await;
@@ -3215,7 +3261,11 @@ async fn execute_route_body_vm(
 
 /// Flush audit entries to the SQLite audit_log table and in-memory log.
 /// Shared implementation used by both interpreter and VM paths.
-async fn flush_audit_entries_to_db(state: &ServerState, entries: &[String], sandbox: &str) {
+pub(crate) async fn flush_audit_entries_to_db(
+    state: &ServerState,
+    entries: &[String],
+    sandbox: &str,
+) {
     if entries.is_empty() {
         return;
     }
@@ -4403,6 +4453,9 @@ mlogserver {
             vm_routes: Vec::new(),
             vm_pool: None,
             redact_mode: None,
+            ws_hub: Arc::new(crate::ws::WsHub::new()),
+            ws_surface: None,
+            ws_vm: None,
         }
     }
 

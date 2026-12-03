@@ -191,6 +191,9 @@ pub const PROFILE_PERMIT_SHARP: &[&str] = &[
     "smtp_send",
     "smtp_send_html",
     "tts_send",
+    // №1035 (ZG-4, ADR-0227 §4): the WebSocket room fan-out — the
+    // delivery class (it reaches OTHER sockets, the send_message shape).
+    "ws_broadcast",
 ];
 
 /// The named `standard` baseline roster — the ProfilePermit carriers the
@@ -242,6 +245,9 @@ pub const BASELINE_STANDARD: &[&str] = &[
     "metric_counter",
     "metric_histogram",
     "trace_span",
+    // №1035 (ZG-4, ADR-0227 §4): the own-channel WebSocket frame — the
+    // same posture as respond (the caller's own socket).
+    "ws_send",
 ];
 
 /// The disposition of a registered builtin, by the classification SSOT

@@ -4326,4 +4326,33 @@ impl Compiler {
         }
         Ok(compiled)
     }
+
+    /// №1035 (ZG-4, issue #2140, ADR-0227): compile the mlogserver WS
+    /// handler bodies (on_ws_open / on_ws_message / on_ws_close) into the
+    /// bytecode fragments the serve VM lane executes per event. The plain
+    /// pattern-body lowering — NO terminal-respond rewrite (the WS lane
+    /// has no HTTP response to terminate into; a respond* call inside a
+    /// WS handler compiles as the ordinary sink call it is).
+    pub fn compile_ws_handlers(
+        &self,
+        open: Option<&[crate::ast::Statement]>,
+        message: Option<&[crate::ast::Statement]>,
+        close: Option<&[crate::ast::Statement]>,
+    ) -> Result<[Option<Vec<crate::bytecode::Instruction>>; 3], String> {
+        let one = |body: Option<&[crate::ast::Statement]>| -> Result<Option<Vec<crate::bytecode::Instruction>>, String> {
+            match body {
+                Some(stmts) if !stmts.is_empty() => {
+                    let mut locals = HashMap::new();
+                    let mut mutable = HashSet::new();
+                    Ok(Some(self.compile_pattern_body_with_locals(
+                        stmts,
+                        &mut locals,
+                        &mut mutable,
+                    )?))
+                }
+                _ => Ok(None),
+            }
+        };
+        Ok([one(open)?, one(message)?, one(close)?])
+    }
 }

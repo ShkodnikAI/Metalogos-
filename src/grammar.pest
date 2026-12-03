@@ -103,7 +103,7 @@ ON_DENY_KW    = @{ "on_deny" }
 // wrapper keeps the inner field rules directly in body_children).
 mlogserver_decl    = { "mlogserver" ~ LBRACE ~ mlogserver_body ~ RBRACE | "server" ~ LBRACE ~ mlogserver_body ~ RBRACE }
 mlogserver_body    = { (mlogserver_field | route_decl)* ~ WHITESPACE* }
-mlogserver_field   = _{ mlogserver_port | mlogserver_host | mlogserver_middleware | mlogserver_rate_limit | mlogserver_redact_mode }
+mlogserver_field   = _{ mlogserver_port | mlogserver_host | mlogserver_middleware | mlogserver_rate_limit | mlogserver_redact_mode | mlogserver_ws_path | mlogserver_on_ws_open | mlogserver_on_ws_message | mlogserver_on_ws_close }
 mlogserver_port    = { "port" ~ COLON ~ INT }
 mlogserver_host    = { "host" ~ COLON ~ STRING_LITERAL }
 mlogserver_middleware = { "middleware" ~ COLON ~ LBRACKET ~ ident_list? ~ RBRACKET }
@@ -111,6 +111,14 @@ mlogserver_middleware = { "middleware" ~ COLON ~ LBRACKET ~ ident_list? ~ RBRACK
 // Same strict-order style as port/host/middleware (no comma separators — WHITESPACE is implicit).
 mlogserver_rate_limit = { "rate_limit" ~ COLON ~ INT }
 mlogserver_redact_mode = { "redact_mode" ~ COLON ~ STRING_LITERAL }
+// №1035 (ZG-4, issue #2140): the WebSocket surface — the declared upgrade
+// path and the three event handler bodies. The handlers parse exactly like
+// route bodies (statement*) and execute in the serve-route context (the
+// same exec-deny guard, ADR-0227 §3).
+mlogserver_ws_path = { "ws_path" ~ COLON ~ STRING_LITERAL }
+mlogserver_on_ws_open = { "on_ws_open" ~ LBRACE ~ statement* ~ RBRACE }
+mlogserver_on_ws_message = { "on_ws_message" ~ LBRACE ~ statement* ~ RBRACE }
+mlogserver_on_ws_close = { "on_ws_close" ~ LBRACE ~ statement* ~ RBRACE }
 route_decl         = { "route" ~ STRING_LITERAL ~ "method" ~ ASSIGN ~ IDENT ~ route_requires? ~ LBRACE ~ statement* ~ RBRACE }
 route_requires     = { "requires" ~ ASSIGN ~ LBRACKET ~ ident_list? ~ RBRACKET }
 

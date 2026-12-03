@@ -617,6 +617,10 @@ fn collect_decl_string_literals(decl: &Declaration) -> Vec<&String> {
             for route in &srv.routes {
                 walk_string_stmts(&route.body, &mut strings);
             }
+            // №1035 (ADR-0227): the WS handler bodies join the walk.
+            for body in srv.ws_bodies() {
+                walk_string_stmts(body, &mut strings);
+            }
         }
         Declaration::Hook(h) => walk_string_stmts(&h.body, &mut strings),
         Declaration::Eval(_e) => {
@@ -1318,6 +1322,12 @@ fn check_sql_dynamic(declarations: &[Declaration], source: &str, findings: &mut 
                         &mut literal_count,
                     );
                 }
+                // №1035 (ADR-0227): the WS handler bodies pass the SAME
+                // label/sink walk — the n49 negative (the inbound frame
+                // driving exec) refuses statically on both lanes.
+                for body in srv.ws_bodies() {
+                    check_stmts(body, source, findings, &mut all_literal, &mut literal_count);
+                }
             }
             Declaration::Hook(h) => check_stmts(
                 &h.body,
@@ -1619,6 +1629,9 @@ fn check_html_injection(
                 for route in &srv.routes {
                     analyze_scope(&route.body, &learnable_names, source, findings);
                 }
+                for body in srv.ws_bodies() {
+                    analyze_scope(body, &learnable_names, source, findings);
+                }
             }
             Declaration::Pattern(p) => analyze_scope(&p.body, &learnable_names, source, findings),
             Declaration::Tool(t) => {
@@ -1867,6 +1880,9 @@ fn check_telegram_html_injection(
             Declaration::MlogServer(srv) => {
                 for route in &srv.routes {
                     analyze_scope(&route.body, &learnable_names, source, findings);
+                }
+                for body in srv.ws_bodies() {
+                    analyze_scope(body, &learnable_names, source, findings);
                 }
             }
             Declaration::Pattern(p) => analyze_scope(&p.body, &learnable_names, source, findings),
@@ -2236,6 +2252,9 @@ fn check_secret_leak(declarations: &[Declaration], source: &str, findings: &mut 
                 for route in &srv.routes {
                     analyze_scope(&route.body, source, findings);
                 }
+                for body in srv.ws_bodies() {
+                    analyze_scope(body, source, findings);
+                }
             }
             Declaration::Pattern(p) => analyze_scope(&p.body, source, findings),
             Declaration::Tool(t) => {
@@ -2411,6 +2430,9 @@ fn check_vision_export_gates_impl(
             Declaration::MlogServer(srv) => {
                 for route in &srv.routes {
                     analyze_scope(&route.body, has_vision_decl, errors_only, source, findings);
+                }
+                for body in srv.ws_bodies() {
+                    analyze_scope(body, has_vision_decl, errors_only, source, findings);
                 }
             }
             Declaration::Pattern(p) => {
@@ -2604,6 +2626,11 @@ fn check_model_weights_unsafe(
                         walk_stmt(s, source, findings);
                     }
                 }
+                for body in srv.ws_bodies() {
+                    for s in body {
+                        walk_stmt(s, source, findings);
+                    }
+                }
             }
             Declaration::Pattern(p) => {
                 for s in &p.body {
@@ -2712,6 +2739,11 @@ fn check_media_synthetic_unmarked(
             Declaration::MlogServer(srv) => {
                 for route in &srv.routes {
                     for s in &route.body {
+                        walk_stmt(s, source, findings);
+                    }
+                }
+                for body in srv.ws_bodies() {
+                    for s in body {
                         walk_stmt(s, source, findings);
                     }
                 }
@@ -2890,6 +2922,9 @@ fn check_open_redirect(
                 for route in &srv.routes {
                     analyze_scope(&route.body, source, findings);
                 }
+                for body in srv.ws_bodies() {
+                    analyze_scope(body, source, findings);
+                }
             }
             Declaration::Pattern(p) => analyze_scope(&p.body, source, findings),
             Declaration::Tool(t) => {
@@ -3063,6 +3098,9 @@ fn check_set_header(declarations: &[Declaration], source: &str, findings: &mut V
                 for route in &srv.routes {
                     analyze_scope(&route.body, source, findings);
                 }
+                for body in srv.ws_bodies() {
+                    analyze_scope(body, source, findings);
+                }
             }
             Declaration::Pattern(p) => analyze_scope(&p.body, source, findings),
             Declaration::Tool(t) => {
@@ -3193,10 +3231,12 @@ fn check_taint_persistence(
                 .methods
                 .iter()
                 .any(|m| scope_has_recall_and_respond(&m.body)),
-            Declaration::MlogServer(srv) => srv
-                .routes
-                .iter()
-                .any(|r| scope_has_recall_and_respond(&r.body)),
+            Declaration::MlogServer(srv) => {
+                srv.routes
+                    .iter()
+                    .any(|r| scope_has_recall_and_respond(&r.body))
+                    || srv.ws_bodies().any(|b| scope_has_recall_and_respond(b))
+            }
             Declaration::Hook(h) => scope_has_recall_and_respond(&h.body),
             _ => false,
         };
@@ -3904,6 +3944,15 @@ fn check_taint_persistence_cross_module(
                     let mut scope_bindings = std::collections::HashMap::new();
                     collect_tainted_memory_writes_stmts(
                         &r.body,
+                        &mut direct_keys,
+                        &mut direct_any,
+                        &mut scope_bindings,
+                    );
+                }
+                for body in s.ws_bodies() {
+                    let mut scope_bindings = std::collections::HashMap::new();
+                    collect_tainted_memory_writes_stmts(
+                        body,
                         &mut direct_keys,
                         &mut direct_any,
                         &mut scope_bindings,
@@ -7777,6 +7826,10 @@ mod tests {
     fn test_rate_limit_check_direct() {
         // Test check_rate_limit by constructing a MlogServerDecl directly
         let srv = ast::MlogServerDecl {
+            ws_path: None,
+            on_ws_open: None,
+            on_ws_message: None,
+            on_ws_close: None,
             span: Span::unknown(),
             port: 8080,
             host: None,
@@ -7800,6 +7853,10 @@ mod tests {
     #[test]
     fn test_rate_limit_with_middleware_direct() {
         let srv = ast::MlogServerDecl {
+            ws_path: None,
+            on_ws_open: None,
+            on_ws_message: None,
+            on_ws_close: None,
             span: Span::unknown(),
             port: 8080,
             host: None,
@@ -7819,6 +7876,10 @@ mod tests {
     #[test]
     fn test_csrf_post_without_csrf_direct() {
         let srv = ast::MlogServerDecl {
+            ws_path: None,
+            on_ws_open: None,
+            on_ws_message: None,
+            on_ws_close: None,
             span: Span::unknown(),
             port: 8080,
             host: None,
@@ -7844,6 +7905,10 @@ mod tests {
     #[test]
     fn test_csrf_post_with_csrf_direct() {
         let srv = ast::MlogServerDecl {
+            ws_path: None,
+            on_ws_open: None,
+            on_ws_message: None,
+            on_ws_close: None,
             span: Span::unknown(),
             port: 8080,
             host: None,
@@ -7973,6 +8038,10 @@ mod tests {
     fn test_format_output() {
         // Construct MlogServerDecl directly to test taint + server checks together
         let srv = ast::MlogServerDecl {
+            ws_path: None,
+            on_ws_open: None,
+            on_ws_message: None,
+            on_ws_close: None,
             span: Span::unknown(),
             port: 8080,
             host: None,
@@ -8355,6 +8424,10 @@ mod tests {
     /// Helper: build a MlogServerDecl with a single route containing the given statements.
     fn make_server_route(stmts: Vec<Statement>) -> Declaration {
         Declaration::MlogServer(ast::MlogServerDecl {
+            ws_path: None,
+            on_ws_open: None,
+            on_ws_message: None,
+            on_ws_close: None,
             span: Span::unknown(),
             port: 8080,
             host: None,

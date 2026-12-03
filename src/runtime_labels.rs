@@ -81,6 +81,8 @@ pub fn source_return_label(fn_name: &str, args: &[crate::interpreter::values::Va
         // Untrusted-input sources (№268/№N2/№N5/№N6 — the label_source
         // table verbatim).
         "form_data" | "json_body" | "query_param" | "request_header" | "mcp_call"
+        // №1035 (ZG-4, ADR-0227 §4): the inbound WebSocket frame text.
+        | "ws_message"
         | "html_select" | "html_text" | "html_links" | "feed_parse" | "sitemap_parse"
         | "xml_parse" => kind_label("UserInput"),
         // №325: network/file ingress — untrusted; read_file keeps the

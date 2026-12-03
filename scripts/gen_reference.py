@@ -93,6 +93,17 @@ MANUAL_DESCRIPTIONS = {
     "query_row": "VM-native DB helper (handled inside `src/vm.rs`, no host handler): executes an SQL query and returns the first row as a Dict.",
     "resolve_skill_index": "VM-native skill resolver (handled inside `src/vm.rs`, no host handler): resolves a skill index entry for the VM execution path.",
     "fit_to_budget": "VM-native fluid-budget helper (handled inside `src/vm.rs`, no host handler): trims a List of items to fit a token budget.",
+    # №1035 (ZG-4, ADR-0227): the WebSocket surface — the handlers live in
+    # src/serve/ws.rs over the process-ambient event window (outside the
+    # builtins-module doc-scan), so the descriptions ride the manual map
+    # (the same convention as the VM-native entries).
+    "ws_message": "`ws_message()` — the inbound WebSocket frame text in `on_ws_message` (№1035, ADR-0227): the UserInput-tainted source (the same integrity lane as json_body/query_param) — the frame must never drive an exec decision (n49). Outside the on_ws_message handler it is a loud typed refusal (WS_NO_CONTEXT).",
+    "ws_conn_id": "`ws_conn_id()` — the server-generated connection id in the WS handler context (№1035, ADR-0227): stable for the connection's lifetime; the handlers key their bookkeeping on it. Outside the on_ws_* handlers it is a loud typed refusal.",
+    "ws_room": "`ws_room()` — the current connection's room name (№1035, ADR-0227): the empty string when the connection has joined none (the honest empty read, not an error). Single-membership design: a connection holds ONE room.",
+    "ws_join": "`ws_join(room)` — attach the current connection to the room (№1035, ADR-0227): the room is created on the first join; the single-membership semantics — joining a second room implicitly leaves the first. Returns true.",
+    "ws_leave": "`ws_leave()` — detach the current connection from every room (№1035, ADR-0227). Returns Unit; the close handler runs it implicitly too.",
+    "ws_send": "`ws_send(text)` — one text frame to the CURRENT connection (№1035, ADR-0227): the own-channel egress (BASELINE_STANDARD, the respond posture). The bounded queue: a full queue refuses loudly Degraded(ws_send: backpressure) + the [WS_BACKPRESSURE] audit event — the slow consumer is named, never absorbed.",
+    "ws_broadcast": "`ws_broadcast(room, text)` — one text frame to EVERY connection in the room (№1035, ADR-0227): the cross-peer delivery lane (PROFILE_PERMIT_SHARP — the covering grant or the profile permit is the enforcement site). ALL-OR-NOTHING: a capacity failure on any target refuses the whole broadcast with the loud Degraded(ws_broadcast: backpressure) — a partial delivery is a silent partial delivery, forbidden.",
     "newline": "Registry-only stub — no handler on TW or VM; calling the name errors on both backends (entry kept for registry/opcode indexing completeness).",
     "stdin": "Registry-only stub — no handler on TW or VM; calling the name errors on both backends (entry kept for registry/opcode indexing completeness).",
     "split_tokens": "Registry-only stub — no handler on TW or VM; calling the name errors on both backends (entry kept for registry/opcode indexing completeness).",

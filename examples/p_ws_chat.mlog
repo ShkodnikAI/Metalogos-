@@ -1,0 +1,29 @@
+// №1035 (ZG-4, issue #2140, ADR-0227): the golden chat-echo example —
+// the WebSocket surface in its primary shape. The connection joins the
+// lobby on open, every inbound frame echoes back on the SAME connection
+// (the own-channel lane — ws_send rides BASELINE_STANDARD, the sink_kind
+// "ws" confidentiality-only gate: the untrusted frame echoes fine, the
+// confidential labels refuse [CLEARANCE]); the room fan-out variant rides
+// the profile permit (ws_broadcast — the cross-peer delivery class,
+// PROFILE_PERMIT_SHARP: without the permit every broadcast refuses).
+mlogserver {
+  port: 8080
+  middleware: ["rate_limit"]
+  ws_path: "/ws"
+
+  on_ws_open {
+    ws_join("lobby")
+    ws_send("welcome, " + ws_conn_id())
+  }
+
+  on_ws_message {
+    ws_send("echo: " + ws_message())
+    ws_broadcast("lobby", "said: " + ws_message())
+  }
+
+  on_ws_close {
+    ws_leave()
+  }
+}
+
+profile capability { allow_carrier: "ws_broadcast" }

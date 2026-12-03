@@ -521,5 +521,12 @@ word_wrap|2|2
 words|1|1
 world_state|1|1
 write_file|2|2
+ws_broadcast|2|2
+ws_conn_id|0|0
+ws_join|1|1
+ws_leave|0|0
+ws_message|0|0
+ws_room|0|0
+ws_send|1|1
 xml_parse|1|1
 zip|2|2

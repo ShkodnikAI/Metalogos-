@@ -7,6 +7,12 @@
 // limit close (1009), the no-context loud refusal and the static n49
 // negative (the inbound frame driving exec — UNTRUSTED_EXEC_DECISION).
 #![cfg(feature = "server")]
+// №475 (issue #723): the fs_gate ratchet targets PRODUCTION I/O paths; the
+// test fixtures use the sanctioned tempfile crate — the allow is scoped to
+// this file (the naryad_160 form).
+#![allow(clippy::disallowed_methods)]
+
+use tempfile::tempdir;
 
 use metalogos::interpreter::values::Value;
 use metalogos::serve::ws::{ws_send_impl, WsAccess, WsError};
@@ -114,11 +120,10 @@ fn n1035_static_n49_ws_untrusted_exec_refuses() {
     // The negative rides the corpus contract too (examples/leak/
     // n49_ws_untrusted_exec.{mlog,error} — the leak suite runs it); this
     // local assert pins the refusal independent of the corpus walker.
-    let source = std::fs::read_to_string(concat!(
+    let source = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../examples/leak/n49_ws_untrusted_exec.mlog"
-    ))
-    .unwrap();
+    ));
     let err = metalogos::compile_program(&source).unwrap_err();
     assert!(
         err.contains("UNTRUSTED_EXEC_DECISION") || err.contains("UNTRUSTED"),
@@ -130,14 +135,7 @@ fn n1035_static_n49_ws_untrusted_exec_refuses() {
 // ── The golden chat-echo LIVE, both backends ─────────────────────────────
 
 async fn golden_echo_on(backend: ServeBackend) {
-    let dir = std::env::temp_dir().join(format!(
-        "n1035_ws_{}",
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
-            .as_nanos()
-    ));
-    std::fs::create_dir_all(&dir).unwrap();
+    let dir = tempdir().expect("tempdir").keep();
     let (port, handle, _state) =
         run_test_server_with_backend_state_in_dir(CHAT_SOURCE, backend, dir)
             .await
@@ -170,7 +168,7 @@ async fn golden_echo_on(backend: ServeBackend) {
 
     // The clean close → on_ws_close runs (ws_leave) — the hub bookkeeping.
     ws.close(None).ok();
-    let _ = handle.abort();
+    handle.abort();
 }
 
 #[tokio::test]
@@ -185,14 +183,7 @@ async fn n1035_golden_chat_echo_vm() {
 
 #[tokio::test]
 async fn n1035_frame_limit_closes_connection() {
-    let dir = std::env::temp_dir().join(format!(
-        "n1035_ws_limit_{}",
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
-            .as_nanos()
-    ));
-    std::fs::create_dir_all(&dir).unwrap();
+    let dir = tempdir().expect("tempdir").keep();
     let (port, handle, _state) =
         run_test_server_with_backend_state_in_dir(CHAT_SOURCE, ServeBackend::Interpreter, dir)
             .await
@@ -221,5 +212,5 @@ async fn n1035_frame_limit_closes_connection() {
             other
         ),
     }
-    let _ = handle.abort();
+    handle.abort();
 }

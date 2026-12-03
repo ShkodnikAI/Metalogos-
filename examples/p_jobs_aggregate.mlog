@@ -1,0 +1,16 @@
+// №1037 (ZG-6, issue #2142, ADR-0229): the golden jobs example — the
+// durable queue in its primary shape: the idempotent enqueue (the k-anon
+// aggregate rebuild story — the opt-out re-enqueues the rebuild), the
+// claim/settle cycle, the retries budget and the DLQ. The payload gate:
+// the durable store is a persistence lane (sink_kind "memory") — the
+// confidential labels and the UNTRUSTED integrity refuse at compile.
+pattern Rebuild(input: String) -> String {
+  let h = job_enqueue("kanon", {kind: "k_anon_rebuild", cohort: "c7"}, {idempotency: "rebuild-c7", retries: 3.0})
+  let dup = job_enqueue("kanon", {kind: "k_anon_rebuild", cohort: "c7"}, {idempotency: "rebuild-c7", retries: 3.0})
+  let claim = job_poll("kanon")
+  let ok = job_ack(claim.job_id, true)
+  on_job("kanon", "RebuildWorker")
+  return str(dup.duplicate) + "|" + str(ok) + "|" + claim.job_id
+}
+
+flow Main { input: String = "" -> Rebuild -> output }

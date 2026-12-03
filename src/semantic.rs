@@ -6696,6 +6696,11 @@ pub(crate) fn sink_kind(name: &str) -> &'static str {
         // №1035 (ZG-4, ADR-0227 §4): the WebSocket delivery lane — its
         // own kind: the confidentiality-only gate (see clearance_failure).
         "ws_send" | "ws_broadcast" => "ws",
+        // №1037 (ZG-6, ADR-0229 §2): the durable enqueue is a PERSISTENCE
+        // lane — the "memory" kind (the taint-persistence vocabulary): the
+        // confidential labels and the UNTRUSTED integrity refuse; the
+        // payload stored beyond the process must be clean.
+        "job_enqueue" => "memory",
         "print"
         | "respond"
         | "respond_html"

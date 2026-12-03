@@ -52,6 +52,17 @@ fn pg_slot() -> &'static Mutex<Option<PgSlot>> {
     PG_SLOT.get_or_init(|| Mutex::new(None))
 }
 
+/// The live-connection probe (the №1037 jobs storage rung chooses between
+/// the pg rung and the deterministic KV rung by this).
+pub(crate) fn has_live_client() -> bool {
+    pg_slot()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .as_ref()
+        .map(|s| s.client.is_some())
+        .unwrap_or(false)
+}
+
 /// The explicit offline rung: the var must EQUAL "1" — a stray value
 /// (METALOGOS_MOCK_PG=yes) is NOT a mock (the №898 explicitness form).
 fn mock_enabled() -> bool {

@@ -1,4 +1,8 @@
 ## [0.41.0] — unreleased
+### Changed
+
+- **BREAKING (№865):** the deny-path growth names TWO carriers: `pg_exec_with_grant` (the №1034 grant-covered Postgres execution — the grant-recorded egress lane) and `ws_broadcast` (the №1035 room fan-out — the deny-path on the broadcast carrier). Migration: the Postgres grant flows must carry a live grant record (the №1033 ledger lane; the absent/revoked/expired grant refuses); the ws broadcasts must declare the WebSocket lane (`mlogserver { ws_path: "/ws", ... }` — the no-declaration default refuses the upgrade route, fail-closed) and hold the room membership; the refusals are loud ([WS_ROOM_REQUIRED] / [WS_UPGRADE_FORBIDDEN] / [GRANT_REQUIRED]).
+
 ### Added — №1032 (ZG-1, issue #2137): user-declarable confidentiality labels + the per-sink clearance matrix
 - `label X` declarations and `policy { sink S [requires C] [allows L(mod)?...] [denies L...] [unless grant(G)]; }` rows (grammar/AST/parser, additive).
 - The `user` dimension on the label lattice (join=union, meet=intersection); annotations `String<public, mylabel>` parse against the declared vocabulary.

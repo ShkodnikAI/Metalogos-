@@ -1,5 +1,8 @@
 // №1035 (ZG-4, issue #2140, ADR-0227): the WebSocket surface tests.
 //
+// The compile-shape demo lives in examples/p_ws_chat.mlog (the corpus
+// compile-checks the declaration surface; the runtime scenarios run HERE).
+//
 // The golden chat-echo LIVE on BOTH backends (the TW interpreter and the
 // VM — the twin parity the naryad's done-criterion demands), the hub
 // unit semantics (the bounded queues → the loud backpressure, the
@@ -124,7 +127,7 @@ fn n1035_static_n49_ws_untrusted_exec_refuses() {
         env!("CARGO_MANIFEST_DIR"),
         "/../examples/leak/n49_ws_untrusted_exec.mlog"
     ));
-    let err = metalogos::compile_program(&source).unwrap_err();
+    let err = metalogos::compile_program(source).unwrap_err();
     assert!(
         err.contains("UNTRUSTED_EXEC_DECISION") || err.contains("UNTRUSTED"),
         "expected the untrusted-exec refusal, got: {}",
@@ -171,17 +174,17 @@ async fn golden_echo_on(backend: ServeBackend) {
     handle.abort();
 }
 
-#[tokio::test]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn n1035_golden_chat_echo_tw() {
     golden_echo_on(ServeBackend::Interpreter).await;
 }
 
-#[tokio::test]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn n1035_golden_chat_echo_vm() {
     golden_echo_on(ServeBackend::Vm).await;
 }
 
-#[tokio::test]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn n1035_frame_limit_closes_connection() {
     let dir = tempdir().expect("tempdir").keep();
     let (port, handle, _state) =

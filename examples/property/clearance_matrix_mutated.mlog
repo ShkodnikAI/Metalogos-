@@ -1,0 +1,10 @@
+// №1039 (ZG-8, issue #2144, ADR-0230): the MUTATED fixture — the deny row
+// is GONE (the policy mutation). The harness run on it confirms ZERO
+// refusals (the machine cannot confirm what the matrix no longer
+// declares) — the positive's assertion (refusals >= 1) turns RED: the
+// mutation breaks the run (the wave contract, pinned by the test).
+label pii
+
+pattern Demo(input: String) -> String {
+  return "clean"
+}

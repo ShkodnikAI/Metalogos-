@@ -1222,6 +1222,22 @@ jobs:
       - name: Scan the working tree (no-git; blocking posture)
         run: gitleaks detect --no-banner --redact --no-git --config .gitleaks.toml
 
+  property-harness:
+    name: property-harness (blocking)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          prefix-key: v2
+      # №1039 (issue #2144, ADR-0230): the №1032 clearance matrix held by
+      # PROPERTY — the synthetic label×sink sweep reconciles every policy
+      # row against the machine verdict; a mismatch is a loud exit 1.
+      - name: Gate — the clearance matrix holds by property (№1039)
+        run: |
+          cargo run -q -p metalogos-server --bin mlog -- test --property clearance_matrix examples/property/clearance_matrix_positive.mlog
+
   docs-metrics:
     name: docs-metrics (blocking)
     runs-on: ubuntu-latest

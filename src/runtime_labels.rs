@@ -612,15 +612,16 @@ pub fn user_vocab() -> BTreeSet<String> {
 /// absent/revoked/expired/consumed grant keeps the refusal.
 pub fn runtime_user_clearance(fn_name: &str, label: &Label, line: u32) -> Result<(), String> {
     if std::env::var("RT_DEBUG").is_ok() {
+        let facts_rows = match USER_POLICY.lock() {
+            Ok(g) => match g.as_ref() {
+                Some(x) => x.rows.len(),
+                None => 0,
+            },
+            Err(_) => 0,
+        };
         eprintln!(
             "RT: twin name={} label={:?} facts_rows={}",
-            fn_name,
-            label,
-            USER_POLICY
-                .lock()
-                .map(|f| f.as_ref().map(|x| x.rows.len()))
-                .unwrap_or(None)
-                .unwrap_or(0)
+            fn_name, label, facts_rows
         );
     }
     let facts = USER_POLICY.lock().unwrap_or_else(|e| e.into_inner());

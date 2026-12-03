@@ -65,6 +65,10 @@ pub mod ledger;
 pub mod backends;
 pub mod backends_weights;
 pub mod builtins_classification;
+// №1039 (ZG-8, issue #2144, ADR-0230): the clearance-matrix property
+// harness — the №1032 matrix held by PROPERTY (the synthetic
+// label×sink sweep, the seeded determinism, the minimal counterexamples;
+// the policy mutation breaks the run).
 pub mod bytecode;
 pub mod compiler;
 pub mod db_ops;
@@ -78,6 +82,7 @@ pub mod labels;
 pub mod llm;
 pub mod mcp_session; // №793: the MCP stdio session layer (the gateway upstream pool form)
 pub mod model_passport; // №838 (ADR-0202, wave 71 — W-A): the model passport — the License-Typed Model Layer (the 8D-1 subphase)
+pub mod property;
 pub mod sink_receipt;
 /// №685 (gh#1252, В44): the shared template tokenizer + the raw-insert
 /// scan — the UNGATED home (render() is ungated, the raw-insert gates

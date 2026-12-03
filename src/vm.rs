@@ -67,6 +67,13 @@ pub struct Vm {
     /// rides the `Result<Value>` boundary of `execute_code` (the caller
     /// pushes the value; the label is consumed from here).
     last_return_label: crate::labels::Label,
+    /// №1033 (а): the flow EDGE label — the label of the value currently
+    /// travelling through a FlowPipeline (the TW's `flow_current_label`
+    /// twin; the VM's flow steps passed VALUES only, so the step seeding
+    /// had no edge fact). Set at FlowPipeline/FlowExec from the source's
+    /// pushed label, chained through each step's return, consumed by
+    /// `invoke_step`'s parameter seeding.
+    flow_value_label: crate::labels::Label,
     /// №845 (ADR-0203 §2.4): the program's capability permit roster —
     /// loaded from `Program::capability_permits` in `load_program`
     /// (the TW twin lives on Interpreter::capability_permits); consulted
@@ -434,6 +441,7 @@ impl Vm {
             entity_slots: std::collections::HashSet::new(),
             value_register_labels: Vec::new(),
             last_return_label: crate::labels::Label::bottom(),
+            flow_value_label: crate::labels::Label::bottom(),
             capability_permits: crate::capability::CapabilityPermits::default(),
             egress_advisory: false,
             call_depth: 0,
@@ -872,6 +880,9 @@ impl Vm {
         self.global_labels = Vec::new();
         self.value_register_labels = Vec::new();
         self.last_return_label = crate::labels::Label::bottom();
+        // №1033 (а): the flow edge label resets with the per-request
+        // boundary (the same per-request discipline as the label env).
+        self.flow_value_label = crate::labels::Label::bottom();
         // Mutate log: per-execution messages, never carried over.
         self.mutate_log = Vec::new();
         // Propagated confidence (ADR-0089): resets to the neutral 1.0.
@@ -1020,6 +1031,16 @@ impl Vm {
         args: &[Value],
         arg_labels: &[crate::labels::Label],
     ) -> crate::labels::Label {
+        // №1033 (а): the crypto round-trip verbatim rule — the SAME
+        // helper, the SAME position (before the role match) as the
+        // static lane's arm: the key is a capability, the payload rides
+        // its original label, the miss stays the Secret floor.
+        if let Some(l) = crate::runtime_labels::crypto_roundtrip_label(
+            name,
+            arg_labels.first().unwrap_or(&Self::bottom()),
+        ) {
+            return l;
+        }
         use crate::builtins_classification::{classify, Role};
         let joined = arg_labels.iter().fold(Self::bottom(), |acc, l| acc.join(l));
         match classify(name).map(|c| c.role) {
@@ -1667,11 +1688,27 @@ impl Vm {
                     call_stack.push(CallFrame { return_ip, base_bp });
 
                     // Push locals onto stack
-                    for (local, lab) in locals.into_iter().zip(local_labels) {
+                    for (i, (local, lab)) in locals.into_iter().zip(local_labels).enumerate() {
                         // №952: the parameter's label seeds the shadow —
                         // the callee's sinks check against it (B2 at
-                        // runtime).
-                        self.push_label(lab.join(&Self::variant_floor(&local)));
+                        // runtime). №1033 (а): the parameter's ANNOTATION
+                        // joins the seed — the twin of the static
+                        // `infer_pattern_labels_seeded` (the rendered
+                        // strings ride CompiledFn.param_labels; the parse
+                        // reads the vocabulary snapshot like
+                        // reset_for_reuse's entity seeding).
+                        let mut seeded = lab.join(&Self::variant_floor(&local));
+                        if let Some(raw) = pattern.param_labels.get(i) {
+                            if !raw.is_empty() {
+                                if let Ok(parsed) = crate::labels::Label::parse_with_users(
+                                    raw,
+                                    &crate::runtime_labels::user_vocab(),
+                                ) {
+                                    seeded = seeded.join(&parsed);
+                                }
+                            }
+                        }
+                        self.push_label(seeded);
                         stack.push(local);
                     }
 
@@ -2169,12 +2206,29 @@ impl Vm {
                     let source_val = stack
                         .pop()
                         .ok_or_else(|| underflow_err("FlowPipeline (source)"))?;
+                    // №1033 (а): the source's label rides the value in
+                    // lockstep (compile_expr pushed both) — it becomes the
+                    // FIRST flow edge fact.
+                    self.flow_value_label = self.pop_label();
 
                     // Execute pipeline steps
                     let mut current = source_val;
                     for step_name in pipeline {
                         current = self.run_flow_step(step_name, current, branch_defs)?;
                     }
+                    // №1033 (the red-team pass 02.12, p39/p41): the flow
+                    // output terminator IS the print channel — the
+                    // user-clearance matrix reaches it (the static twin
+                    // refuses at check; the runtime second line must too,
+                    // №952). The chained edge label carries the value's
+                    // journey; the variant floor keeps the Secret variants
+                    // sealed.
+                    crate::runtime_labels::runtime_user_clearance(
+                        crate::semantic::FLOW_OUTPUT_SINK,
+                        &self.flow_value_label,
+                        0,
+                    )?;
+                    self.flow_value_label = crate::labels::Label::bottom();
 
                     // The pipeline result is the flow output
                     let output_str = format!("{}", current);
@@ -2211,11 +2265,17 @@ impl Vm {
                         FlowExpr::Const(v) => v.clone(),
                     };
 
+                    // №1033 (а): the legacy path loads the value without a
+                    // lockstep label push — the edge starts at the value's
+                    // variant floor (the conservative fact available).
+                    self.flow_value_label = Self::variant_floor(&source_val);
+
                     // Execute pipeline steps
                     let mut current = source_val;
                     for step_name in pipeline {
                         current = self.run_flow_step(step_name, current, branch_defs)?;
                     }
+                    self.flow_value_label = crate::labels::Label::bottom();
 
                     // The pipeline result is the flow output
                     let output_str = format!("{}", current);
@@ -2737,10 +2797,23 @@ impl Vm {
                         return_ip: ip + 1,
                         base_bp,
                     });
-                    for (local, lab) in locals.into_iter().zip(local_labels) {
+                    for (i, (local, lab)) in locals.into_iter().zip(local_labels).enumerate() {
                         // №952: the parameter's label seeds the shadow
-                        // (B2 at runtime, the inner-loop site).
-                        self.push_label(lab.join(&Self::variant_floor(&local)));
+                        // (B2 at runtime, the inner-loop site). №1033 (а):
+                        // the annotation joins the seed — the same twin
+                        // rule as the outer CallPattern arm.
+                        let mut seeded = lab.join(&Self::variant_floor(&local));
+                        if let Some(raw) = pattern.param_labels.get(i) {
+                            if !raw.is_empty() {
+                                if let Ok(parsed) = crate::labels::Label::parse_with_users(
+                                    raw,
+                                    &crate::runtime_labels::user_vocab(),
+                                ) {
+                                    seeded = seeded.join(&parsed);
+                                }
+                            }
+                        }
+                        self.push_label(seeded);
                         stack.push(local);
                     }
                     let result = self.execute_code(&pattern.code, stack, call_stack, program)?;
@@ -4874,10 +4947,54 @@ impl Vm {
                 collections_loaded: false,
                 shared_cache: crate::bytecode::ProgramSharedCache::new(),
             };
-            for arg in collapsed_args {
-                stack.push(arg);
+            // №1033 (а): the flow-step param seeding — the SAME twin rule
+            // as the CallPattern arms. The pre-№1033 flow step seeded
+            // NOTHING — worse, the pattern body's LoadLocal reads
+            // `stack_labels[bp + slot]` with bp = 0 against the SHARED
+            // label stack, so the body judged its sinks by whatever the
+            // OUTER execution left in the first cells (the pre-existing
+            // flow-step desync). The seeding therefore ISOLATES the label
+            // stack for the step: saved, replaced by the parameter labels
+            // (the annotations ride CompiledFn.param_labels; the value
+            // floors keep the Secret-source secrecy on the step
+            // boundary), restored after — the body's zero-based slots
+            // index exactly the seeds. The flow EDGE label chain (№965)
+            // stays the TW-side contract; the VM's per-step edge tracking
+            // remains the pre-existing gap, not this naryad's surface.
+            let saved_step_labels = std::mem::take(&mut self.stack_labels);
+            let edge =
+                std::mem::replace(&mut self.flow_value_label, crate::labels::Label::bottom());
+            for (i, arg) in collapsed_args.iter().enumerate() {
+                // №1033 (а): the seed = the value's variant floor JOIN the
+                // FLOW EDGE label (the source's label travels the pipeline —
+                // the b2 contract: an env-sourced flow input must reach the
+                // step's sinks private) JOIN the parameter's annotation.
+                let mut lab = Self::variant_floor(arg).join(&edge);
+                if let Some(raw) = pattern.param_labels.get(i) {
+                    if !raw.is_empty() {
+                        if let Ok(parsed) = crate::labels::Label::parse_with_users(
+                            raw,
+                            &crate::runtime_labels::user_vocab(),
+                        ) {
+                            lab = lab.join(&parsed);
+                        }
+                    }
+                }
+                self.push_label(lab);
+            }
+            for arg in &collapsed_args {
+                stack.push(arg.clone());
             }
             let result = self.execute_code(&code, &mut stack, &mut call_stack, &program);
+            // The step's RETURN label becomes the NEXT edge (the multi-step
+            // pipeline chain); the value floor keeps the Secret variants
+            // sealed.
+            if let Ok(v) = &result {
+                let ret_lab =
+                    std::mem::replace(&mut self.last_return_label, crate::labels::Label::bottom());
+                self.flow_value_label = ret_lab.join(&Self::variant_floor(v));
+            }
+            self.stack_labels = saved_step_labels;
             // ADR-0089: wrap result as Fluid if confidence was propagated
             return Self::vm_wrap_with_confidence(result, self.propagated_confidence);
         }
@@ -4886,7 +5003,7 @@ impl Vm {
         // refusal fires the deny event here too (the flow-step parity leg:
         // the CallBuiltin arms carry the same wrap; a refusal the handler
         // degrades to Unit, without one the loud typed error fires).
-        match self.call_builtin(name, &args) {
+        let step_result = match self.call_builtin(name, &args) {
             Err(e) if e.starts_with("IRREVERSIBLE_NO_GRANT") => {
                 let mut stack: Vec<Value> = Vec::new();
                 let mut call_stack: Vec<CallFrame> = vec![CallFrame {
@@ -4939,6 +5056,18 @@ impl Vm {
                 }
             }
             other => other,
+        };
+        // №1033 (а): the builtin step's result becomes the NEXT edge (the
+        // value floor keeps the Secret variants sealed on the boundary).
+        match step_result {
+            Ok(v) => {
+                self.flow_value_label = Self::variant_floor(&v).join(&std::mem::replace(
+                    &mut self.last_return_label,
+                    crate::labels::Label::bottom(),
+                ));
+                Ok(v)
+            }
+            Err(e) => Err(e),
         }
     }
 

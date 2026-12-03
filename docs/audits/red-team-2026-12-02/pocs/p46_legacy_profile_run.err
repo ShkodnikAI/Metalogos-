@@ -1,0 +1,2 @@
+error: Category A security invariant violated:
+[SECRET_LEAK] secret may be leaked — env() value passed to print()

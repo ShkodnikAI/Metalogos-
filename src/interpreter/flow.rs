@@ -331,6 +331,24 @@ impl Interpreter {
             }
         }
 
+        // №1033 (the red-team pass 02.12): the flow output terminator IS
+        // the print channel — the runtime second line gates the value's
+        // variant floor here (the Secret-typed flow output refuses). The
+        // USER-dimension edge rides the static terminator verdict
+        // (sink_clearance_violations) and the VM's flow_value_label; the
+        // TW's per-edge RETURN chain is the №965 boundary — the static
+        // check is the gate the README promise names («rejected before
+        // the program runs»).
+        let out_label = Self::value_variant_label(&current);
+        if out_label.conf == crate::labels::Conf::Private {
+            crate::runtime_labels::runtime_sink_check(
+                "print",
+                0,
+                &out_label,
+                0,
+                self.egress_advisory,
+            )?;
+        }
         Ok(format!("{}", current))
     }
 

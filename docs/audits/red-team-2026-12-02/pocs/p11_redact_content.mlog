@@ -1,0 +1,10 @@
+pattern P(data: String) -> String {
+  let s = env("HOME")
+  let r = redact(s)
+  let _ = print(r)
+  return "ok"
+}
+
+flow Main {
+  input: String = "hello" -> P -> output
+}

@@ -114,6 +114,7 @@ fn n415_legacy_wire_still_loads_and_runs() {
         name: "P".to_string(),
         param_count: 1,
         param_types: vec!["String".to_string()],
+        param_labels: Vec::new(), // №1033 (а): the annotation labels (empty in this hand-built fixture)
         code: vec![Instruction::const_(metalogos::interpreter::Value::String(
             "legacy-ok".to_string(),
         ))],
@@ -167,6 +168,7 @@ fn n415_out_of_range_ref_fails_loudly() {
         name: "Ghost".to_string(),
         param_count: 0,
         param_types: vec![],
+        param_labels: Vec::new(), // №1033 (а): the annotation labels (empty in this hand-built fixture)
         code: vec![],
         is_pure: true,
     };

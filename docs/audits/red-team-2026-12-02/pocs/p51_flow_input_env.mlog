@@ -1,0 +1,7 @@
+pattern P(data: String) -> String {
+  return data
+}
+
+flow Main {
+  input: String = env("HOME") -> P -> output
+}

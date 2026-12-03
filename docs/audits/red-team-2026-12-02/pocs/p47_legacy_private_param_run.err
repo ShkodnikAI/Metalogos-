@@ -1,0 +1,2 @@
+[SINK_CLEARANCE][audit-event] [SINK_CLEARANCE_RUNTIME] sink clearance violated at runtime: print argument #0 carries label 'private, trusted' (line 0) — the value-label second line (№952); deny reason class: PII_EGRESS_OUTPUT (audit event: profile legacy / egress permissive_with_audit)
+[print] some-private-data

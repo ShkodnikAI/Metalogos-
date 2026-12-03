@@ -1,7 +1,7 @@
 # METALOGOS — Language Reference
 
 > **Version:** 0.40.0
-> **Synced with code:** 2026-12-02 (naryad №1034) · 537 builtins · 213 ADR files
+> **Synced with code:** 2026-12-03 (naryad №1033+№1034 merge-union) · 537 builtins · 214 ADR files
 > **Single source of truth** for developers writing in Metalogos.
 > Contains the full list of built-in functions with signatures, types, descriptions, and examples,
 > as well as a reference for syntax, data types, and the CLI.
@@ -1102,9 +1102,9 @@ Temporary in-memory storage scoped to a session_id. Not persistent — it resets
 | `env(key)` | `String -> String` (→ `Secret` in an entity context) | String/Secret | Reads an environment variable. A MISSING variable is a configuration error: refused LOUDLY with `[ENV_NOT_FOUND]`, naming the variable and pointing at `env_or` (№481) — the old soft empty string masked misconfiguration silently. **Serve gate (naryad №259)**: inside serve route bodies `env()` is denied by default with a loud `ENV_NOT_PERMITTED` error — route code often receives untrusted input and must not read the process's secrets. Escape hatches (alternatives, not AND): `METALOGOS_SERVE_ALLOW_ENV=1` allows all env reads in route bodies, or `METALOGOS_ENV_ALLOWLIST="NAME1,NAME2"` allows exactly the listed names. Outside serve (`mlog run`, `mlog check`, repl, serve top level) the read is ungated, as before. The denial is identical for existing and non-existing names (the gate runs before the read).  See also the exec gates (`EXEC_NOT_PERMITTED`, naryad №253) in the threat model. **Hardcoded-secret gate (naryad №458)**: a string LITERAL in a high-precision provider token format (`ghp_`/`github_pat_`/`sk-ant-`/`AKIA`/`ASIA`/`xox[bpa]-`/`glpat-`/`AIza`/PEM headers, at the audit's length thresholds) refuses COMPILE-TIME with `HARDCODED_SECRET` (Category A) on run/compile/serve/mcp-serve — the escape crane is reading secrets through `env()` (this builtin) or binding them to a `Secret`-typed entity; EXAMPLE-marked fixture placeholders (the AWS docs key convention) stay clean, and the name heuristics (`api_key`, `token=`) remain a warning-level `mlog audit` finding, not a block |
 | `env_or(name, default)` | `String, String -> String` (→ `Secret` in an entity context) | String/Secret | The EXPLICIT-silence twin of `env` (№481): the variable's value when set, the default when missing — the `_or` suffix carries the silent-default semantics IN THE NAME (the audit 25.09 §3.9 naming rule). Every firing of the fallback is announced on the audit stderr (`[ENV_OR] '<name>' is not set — using the explicit default`; the №326 op-log posture — the VALUE is never logged, only the variable name). The SAME №259 serve gate applies — explicit silence never bypasses the env policy. Migration honesty: programs that relied on the old `env()` empty-string default switch to `env_or(name, "")` |
 | `generate_key()` | `-> Secret` | Secret | Generates a 256-bit random key (64 hex characters) |
-| `encrypt(data, key)` | `String, Secret -> Encrypted` | Encrypted | Encrypts with AES-256-GCM using a random 96-bit nonce. The key is 64 hex characters |
-| `decrypt(encrypted, key)` | `Encrypted, Secret -> String` | String | Decrypts AES-256-GCM. Errors on a wrong key |
-| `hash_password(password)` | `String -> Hash` | Hash | Hashes a password (Argon2id with a random salt) |
+| `encrypt(data, key)` | `String, Secret -> Encrypted` | Encrypted | Encrypts with AES-256-GCM using a random 96-bit nonce. The key is 64 hex characters. **Label-preserving (№1033 а)**: the ciphertext carries the SOURCE label of the data verbatim (the key is a capability — it does not join into the payload label), so the «ciphertext is safe for untrusted channels» promise is real: the fixed network sinks see the original conf; the user-policy rows still gate the original dimension wherever declared |
+| `decrypt(encrypted, key)` | `Encrypted, Secret -> String` | String | Decrypts AES-256-GCM. Errors on a wrong key. **Label-preserving (№1033 а)**: the plaintext RESTORES the source label of the value that went into `encrypt` verbatim — the round-trip `encrypt → decrypt` is label-neutral (the key is a capability, it does not taint the payload); a ciphertext with NO label source (a literal payload, a cross-process store miss) decrypts to the conservative Secret floor (private, trusted). The restore is the SAME rule on all three planes (the static walk, the TW runtime, the VM runtime — the №952 one-rule-two-lanes contract) |
+| `hash_password(password, m?, t?, p?)` | `String, Num?, Num?, Num? -> Hash` | Hash | Hashes a password (Argon2id with a random salt). **№1033 (б)**: the optional cost tail — `m` memory KiB, `t` iterations, `p` lanes; the defaults are the crate's OWASP floor (19456 KiB / 2 / 1). An EXPLICIT set below the floor still hashes but fires the loud `[ARGON2_WEAK]` audit-event warning on stderr — the audit trail is the threshold's teeth. A fractional/non-positive cost refuses with a typed message; a partial tail (m without t) refuses too |
 | `verify_password(password, hash)` | `String, Hash -> Bool` | Bool | Verifies a password (constant-time comparison) |
 | `ct_eq(a, b)` | `String, String -> Bool` | Bool | Constant-time string equality — compare secrets without the `==` prefix-timing leak. The verdict is trusted for decisions (comparing an untrusted token against the expected secret IS the validation); its confidentiality follows the compared values |
 | `sha256(text)` | `String -> String` | String | The SHA-256 hash, hex representation (64 characters). Unicode-aware: hashes the UTF-8 bytes |
@@ -1137,7 +1137,7 @@ require(age >= 18.0, "Access denied")      // with a message
 
 | Function | Signature | Return | Description |
 |---------|-----------|---------|----------|
-| `authenticate(email, password)` | `String, Secret\|String -> Unit` | Unit | Not implemented in this build (no server user-store): every call refuses loudly with [NOT_IMPLEMENTED]; to check credentials call verify_password(password, hash) against the stored hash |
+| `authenticate(email, password, stored_hash)` | `String, Secret\|String, Hash -> Bool` | Bool | **№1033 (в) — REAL**: verifies the password against the CALLER-supplied stored hash (the same Argon2id path `verify_password` rides; no server user-store exists, so the hash lookup stays the caller's side — read it from db/kv and hand it here). The attempt rides the `[AUTH_ATTEMPT]` audit event pass-or-fail; the EMAIL IS NEVER LOGGED (the ПДн discipline). The pre-№1033 2-arg shape refuses with a loud arity message; a non-Hash third argument refuses with a typed message. The №784 `[NOT_IMPLEMENTED]` stub contract is superseded |
 | `session_login(user_id)` | `String -> Session` | Session | Creates a session for the user |
 | `session_logout(session)` | `Session -> Unit` | Unit | Destroys the session |
 
@@ -2260,11 +2260,11 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 
 <!-- BEGIN GENERATED BUILTIN INDEX (scripts/gen_reference.py — do not edit inside) -->
 
-## 6. Builtin Index — 537 registered builtins — the three maturity tiers: stable 492 / experimental 24 / parked 21 (№809: the C3(a) levels)
+## 6. Builtin Index — 537 registered builtins — the three maturity tiers: stable 493 / experimental 23 / parked 21 (№809: the C3(a) levels)
 
 > Generated from `BUILTIN_REGISTRY` (`src/builtins/registry.rs`) by `scripts/gen_reference.py` — the SSOT per `AGENTS.md` §5. Arity follows ADR-0095 (`variadic` = any count). Descriptions are imported from the curated sections above when present, otherwise from the handler's doc comment; `TODO(doc)` marks a description nobody has written yet — `tests/reference_consistency.rs` keeps the NAMES at 100%, humans keep the prose honest. The sections read by MATURITY TIER (№809): the `stable` tier is the primary reference; `experimental` and `parked` are explicitly separated so a reader never mistakes a gated builtin for an always-available one.
 
-### Tier `stable` — the primary reference (492)
+### Tier `stable` — the primary reference (493)
 
 #### `action` — 6 builtin(s)
 
@@ -2380,15 +2380,16 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `cron_remove(...)` | 1 | `String -> Float` | Deletes a job by ID. Returns `1.0` if deleted, `0.0` if not found | stable |
 | `cron_run(...)` | 1 | `String -> Float` | Forces a job to run outside its schedule (sets `force_run=true`; the fire stamps the current window, so the scheduled tick in the same window will not re-fire). Returns `1.0` if found, `0.0` if not | stable |
 
-#### `crypto` — 11 builtin(s)
+#### `crypto` — 12 builtin(s)
 
 | Builtin | Arity | Signature (curated) | Description | Tier |
 |---|---|---|---|---|
+| `authenticate(...)` | 3 | `String, Secret\|String, Hash -> Bool` | **№1033 (в) — REAL**: verifies the password against the CALLER-supplied stored hash (the same Argon2id path `verify_password` rides; no server user-store exists, so the hash lookup stays the caller's side — read it from db/kv and hand it here). The attempt rides the `[AUTH_ATTEMPT]` audit event pass-or-fail; the EMAIL IS NEVER LOGGED (the ПДн discipline). The pre-№1033 2-arg shape refuses with a loud arity message; a non-Hash third argument refuses with a typed message. The №784 `[NOT_IMPLEMENTED]` stub contract is superseded | stable |
 | `ct_eq(...)` | 2 | `String, String -> Bool` | Constant-time string equality — compare secrets without the `==` prefix-timing leak. The verdict is trusted for decisions (comparing an untrusted token against the expected secret IS the validation); its confidentiality follows the compared values | stable |
-| `decrypt(...)` | 2 | `Encrypted, Secret -> String` | Decrypts AES-256-GCM. Errors on a wrong key | stable |
-| `encrypt(...)` | 2 | `String, Secret -> Encrypted` | Encrypts with AES-256-GCM using a random 96-bit nonce. The key is 64 hex characters | stable |
+| `decrypt(...)` | 2 | `Encrypted, Secret -> String` | Decrypts AES-256-GCM. Errors on a wrong key. **Label-preserving (№1033 а)**: the plaintext RESTORES the source label of the value that went into `encrypt` verbatim — the round-trip `encrypt → decrypt` is label-neutral (the key is a capability, it does not taint the payload); a ciphertext with NO label source (a literal payload, a cross-process store miss) decrypts to the conservative Secret floor (private, trusted). The restore is the SAME rule on all three planes (the static walk, the TW runtime, the VM runtime — the №952 one-rule-two-lanes contract) | stable |
+| `encrypt(...)` | 2 | `String, Secret -> Encrypted` | Encrypts with AES-256-GCM using a random 96-bit nonce. The key is 64 hex characters. **Label-preserving (№1033 а)**: the ciphertext carries the SOURCE label of the data verbatim (the key is a capability — it does not join into the payload label), so the «ciphertext is safe for untrusted channels» promise is real: the fixed network sinks see the original conf; the user-policy rows still gate the original dimension wherever declared | stable |
 | `generate_key(...)` | variadic | `-> Secret` | Generates a 256-bit random key (64 hex characters) | stable |
-| `hash_password(...)` | 1 | `String -> Hash` | Hashes a password (Argon2id with a random salt) | stable |
+| `hash_password(...)` | 1..4 | `String, Num?, Num?, Num? -> Hash` | Hashes a password (Argon2id with a random salt). **№1033 (б)**: the optional cost tail — `m` memory KiB, `t` iterations, `p` lanes; the defaults are the crate's OWASP floor (19456 KiB / 2 / 1). An EXPLICIT set below the floor still hashes but fires the loud `[ARGON2_WEAK]` audit-event warning on stderr — the audit trail is the threshold's teeth. A fractional/non-positive cost refuses with a typed message; a partial tail (m without t) refuses too | stable |
 | `hex_decode(...)` | 1 | `String -> String` | Decodes hex to a string. Invalid UTF-8 becomes a `<binary: N bytes>` placeholder | stable |
 | `hex_encode(...)` | 1 | `String -> String` | Encodes a string to hex (UTF-8 bytes to hex characters) | stable |
 | `hmac_sha256(...)` | 2 | `String, String -> String` | HMAC-SHA256 with a key, hex representation (64 characters) | stable |
@@ -2725,7 +2726,7 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `ledger_verify(...)` | 1 | — | `ledger_verify(path)` — Naryad #415 (P2-2 residue): READ (ingress, NOT egress) — a sandboxed read of an exported JSONL chain that returns the STRUCTURAL verification verdict as a `LedgerVerdict` struct: `ok`, `records`, `head_hash`, `distinct_keys`, `anchored_start`, `error_record` (1-based Float, or Unit when the fault is chain-level or absent), `error_reason` ("" when ok). The chain checks are the library's `ledger_verify` — the crypto is not re-implemented here. A missing file is a soft verdict (`ok=false`, "cannot read") per the №254 read contract; a sandbox escape stays a loud `[SANDBOX_VIOLATION]`. | stable |
 | `likeness_challenge(...)` | 1..3 | — | `likeness_challenge(subject, scope?, ttl_seconds?)` — issue a one-time likeness challenge (ADR-0149 D1). | stable |
 | `likeness_verify(...)` | 1..3 | — | `likeness_verify(challenge, subject?, scope?)` — consume the challenge, record the consent-ledger grant, return the opaque token. | stable |
-| `quarantine_write(...)` | 1..2 | — | `quarantine_write(value, reason?)` — the quarantine sink: the ONLY legal egress for a poisoned value. Returns the audit-event text (the program-visible half of the event; the static half is the QUARANTINE_EGRESS audit finding + stderr line, №326 posture). | stable |
+| `quarantine_write(...)` | 1..2 | — | `quarantine_write(value, reason?)` — the quarantine sink: the ONLY legal egress for a poisoned value. Returns a machine id of the program-visible half of the event (deterministic, reset per program run on both backends — the golden-pair crosscheck requires it); the reason goes to the audit journal on stderr (№326 unconditional event), not into the return (№983). | stable |
 
 #### `session` — 8 builtin(s)
 
@@ -2974,7 +2975,7 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `xml_parse(...)` | 1 | — | `xml_parse(xml) -> Struct<XmlNode>{tag, attrs, text, children}` — the general tree. The depth cap (256) and the node cap (10 000) both fail LOUD: the recursive build must not blow the stack on an adversarial chain. | stable |
 
 
-### Tier `experimental` — the opt-in tier (present, maturing, may change) (24)
+### Tier `experimental` — the opt-in tier (present, maturing, may change) (23)
 
 #### `db` — 1 builtin(s)
 
@@ -3014,11 +3015,10 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `attest_verify(...)` | 1 | `(Reflex) -> Struct` | Read-only provenance verification against the stored certificate. Re-serializes the live weights (the hash must match `weights_sha256`), recomputes the spec hash from the CURRENT declarations and compares the three hashes. `ok: true` means provenance consistency — NEVER quality. `level`: `unfiltered` (every W1 dataset — decision 5), `unsigned`/`signed` (the certificate's ledger-anchor levels, from W4), `none` (no certificate). Refusal codes in `reason`: `[ATTESTATION_STALE]` (the changed spec field is named), `[ATTESTATION_EMBED_MISMATCH]`, `[ATTESTATION_WEIGHTS_CHANGED]`; `[ATTESTATION_DATA_CHANGED]` is informational, not a refusal. | experimental |
 | `spec_of(...)` | 1 | `(String) -> Struct` | Read-only accessor over the program's own declared specs (the `spec` declarations — ADR-0223 §2.1). Returns the DECLARED fields exactly as written; a field absent from the declaration reads as `()` (Unit). The fallback_if carries the canonical operator word (`gt`/`lt`/`ge`/`le`/`eq`/`ne`) + the threshold value. The HASH is NOT part of the Struct — the honest boundary: `spec_hash` needs the model part (the reflex name, input size, labels, seed, layers), which the declaration does not know; the hash is computable only after the spec is bound to a model (the canonical builders `canonical_spec_json`/`canonical_spec_from_parts` — one SSOT, the canonization does not move). An unknown spec name refuses loudly naming the builtin. | experimental |
 
-#### `stub` — 6 builtin(s)
+#### `stub` — 5 builtin(s)
 
 | Builtin | Arity | Signature (curated) | Description | Tier |
 |---|---|---|---|---|
-| `authenticate(...)` | 2 | `String, Secret\|String -> Unit` | Not implemented in this build (no server user-store): every call refuses loudly with [NOT_IMPLEMENTED]; to check credentials call verify_password(password, hash) against the stored hash | experimental |
 | `if_eq(...)` | 3 | — | Registry-only stub — no handler on TW or VM; calling the name errors on both backends (the language's `if` comparison is an expression, not a builtin). | experimental |
 | `is_string_token(...)` | 1 | — | Registry-only stub — no handler on TW or VM; calling the name errors on both backends (entry kept for registry/opcode indexing completeness). | experimental |
 | `newline(...)` | variadic | — | Registry-only stub — no handler on TW or VM; calling the name errors on both backends (entry kept for registry/opcode indexing completeness). | experimental |

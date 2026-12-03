@@ -353,6 +353,49 @@ pub fn redact_return_label(policy_arg: Option<&str>, arg_labels: &[Label]) -> La
     }
 }
 
+// ── №1033 (а, gh#2138): the crypto round-trip — the label rides the
+// payload VERBATIM, not the argument join ─────────────────────────────
+//
+// The pre-№1033 rule for encrypt/decrypt was the generic join: the KEY
+// (a Secret — private/trusted) tainted everything it touched, so the
+// plaintext of a `String<public, exact_geo>` came back
+// `private, trusted, user(exact_geo)` — the ORIGINAL clearance never
+// restored, and the ciphertext itself was stuck (a lift whose
+// «ciphertext is safe for untrusted channels» promise the join silently
+// broke: nothing private may flow to a network sink, so encrypt() was a
+// label trap, not a protection).
+//
+// The №1033 rule (ADR-0226): the key is a CAPABILITY, not content — it
+// does not flow into the payload. encrypt() preserves the source label
+// VERBATIM (the ciphertext inherits the original clearance — the fixed
+// sinks see public and let it flow, the user-policy rows still gate the
+// original dimension); decrypt() restores it VERBATIM (the plaintext is
+// the ORIGINAL data at the ORIGINAL sensitivity — the round-trip is
+// label-neutral by construction). The MISS default — no label source
+// (the argument label is bottom: a literal payload, a cross-process
+// store miss) — stays the OLD conservative join floor: the Secret label
+// (private, trusted) — the spec's «Secret — дефолт без метки-источника».
+//
+// ONE helper, THREE lanes (the static expr_label walk, the TW
+// label_of_call, the VM builtin_result_label): the same rule the same
+// order on every plane, so the two-lanes-agree contract (№952) holds
+// for the round-trip too. The Secret sources stay refused through the
+// round-trip (private rides verbatim both ways); the round-trip cannot
+// LAUNDER a label — it can only return the label the value already had.
+pub fn crypto_roundtrip_label(name: &str, arg0: &Label) -> Option<Label> {
+    match name {
+        "encrypt" | "decrypt" => {
+            let miss = *arg0 == Label::bottom();
+            Some(if miss {
+                private_trusted()
+            } else {
+                arg0.clone()
+            })
+        }
+        _ => None,
+    }
+}
+
 // ── The value-variant floor ──────────────────────────────────────────
 
 /// A typed opaque value carries its own secrecy regardless of the walk:
@@ -403,6 +446,15 @@ pub fn gate_labels_only(fn_name: &str, arg_labels: &[Label], advisory: bool) -> 
     }
     for (i, label) in arg_labels.iter().enumerate() {
         runtime_sink_check(fn_name, i, label, 0, advisory)?;
+        // №1032 (ZG-1) on the TW lane too: the user-clearance matrix at
+        // the walk's gate. The VM's dispatcher gate has run this twin
+        // since №1032; the TW was blind to the matrix at runtime (the
+        // deny/allow/requires rows never fired with the static gate
+        // off). №1033 (а) leans on the same twin: the restored user
+        // dimension must gate on BOTH backends, and the round-trip's
+        // public-conf restore means the fixed-egress check alone no
+        // longer covers every refusal the static lane makes.
+        runtime_user_clearance(fn_name, label, 0)?;
     }
     Ok(())
 }

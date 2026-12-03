@@ -1,0 +1,11 @@
+pattern P(data: String) -> String {
+  let key = generate_key()
+  let enc = encrypt("plain-payload", key)
+  let back = decrypt(enc, key)
+  let _ = print("decrypt-ok")
+  return "ok"
+}
+
+flow Main {
+  input: String = "hello" -> P -> output
+}

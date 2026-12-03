@@ -1,0 +1,14 @@
+label exact_geo
+
+policy {
+  sink print denies exact_geo;
+}
+
+pattern P(pos: String<public, exact_geo>) -> String {
+  let _ = print(pos)
+  return "ok"
+}
+
+flow Main {
+  input: String = "48.85N,2.35E" -> P -> output
+}

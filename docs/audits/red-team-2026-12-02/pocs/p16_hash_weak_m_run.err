@@ -1,0 +1,1 @@
+[ARGON2_WEAK][audit-event] hash_password(): the cost set (m=8192 KiB, t=2, p=1) is below the OWASP floor (m>=19456 KiB, t>=2) — the hash computes, the warning rides the audit log

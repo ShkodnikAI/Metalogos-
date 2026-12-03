@@ -513,6 +513,16 @@ pub struct CompiledFn {
     pub param_count: usize,
     /// Parameter type names (for Fluid collapse).
     pub param_types: Vec<String>,
+    /// №1033 (а): the RENDERED parameter-annotation labels (`String<public,
+    /// exact_geo>` → `"public, exact_geo"`; an empty string — no
+    /// annotation or an unparseable word, the loud validation being the
+    /// compile gate's job). The VM's pattern-call seeding joins them into
+    /// the parameter's runtime label — the twin of
+    /// `infer_pattern_labels_seeded` (the static lane trusts the
+    /// annotation verbatim). Strings, not `Label`: the same shape the
+    /// `Program::entity_labels` map rides through bincode (Label itself
+    /// is not serde).
+    pub param_labels: Vec<String>,
     pub code: Vec<Instruction>,
     /// Whether this pattern is pure (no LLM, no side effects, no globals).
     /// Set by the compiler's purity analysis. Used by the JIT to determine

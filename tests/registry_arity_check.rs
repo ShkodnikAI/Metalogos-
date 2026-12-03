@@ -122,7 +122,7 @@ fn registry_arity_exhaustive() {
         ("geo_distance", 2, 5),
         ("weather_forecast", 1, 3),
         // ── Crypto builtins ──
-        ("hash_password", 1, 1),
+        ("hash_password", 1, 4), // №1033 (б): the optional cost tail
         ("verify_password", 2, 2),
         ("encrypt", 2, 2),
         ("decrypt", 2, 2),
@@ -133,7 +133,7 @@ fn registry_arity_exhaustive() {
         ("hex_encode", 1, 1),
         ("hex_decode", 1, 1),
         // ── Auth stubs ──
-        ("authenticate", 2, 2),
+        ("authenticate", 3, 3), // №1033 (в): the real caller-supplied-hash form
         ("session_login", 2, 2),
         ("session_logout", 1, 1),
         // ── Bot stubs ──

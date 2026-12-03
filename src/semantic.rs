@@ -2116,6 +2116,18 @@ fn expr_label(expr: &Expr, env: &BTreeMap<String, Label>) -> Label {
                 }
                 return acc;
             }
+            // №1033 (а): the crypto round-trip verbatim rule — the more
+            // specific fact wins over the generic join (the same order
+            // the №982 store lookup uses). encrypt/decrypt are not in
+            // label_source; the arm is reached on every call and the
+            // helper answers only for the two names.
+            if let Some(first) = args.first() {
+                if let Some(l) =
+                    crate::runtime_labels::crypto_roundtrip_label(name, &expr_label(first, env))
+                {
+                    return l;
+                }
+            }
             if let Some(l) = label_source(name, args, env) {
                 return l;
             }
@@ -6681,6 +6693,11 @@ pub(crate) fn sink_kind(name: &str) -> &'static str {
 //   it against the ADR-0155 ledger (lookup_active_covering, fail-closed).
 pub const CODE_USER_CLEARANCE: &str = "USER_CLEARANCE";
 pub(crate) const REASON_USER_CLEARANCE: &str = "user-clearance";
+/// №1033 (the red-team pass 02.12): the flow output terminator IS the
+/// print channel — ONE spelling for both lanes (the tw-vm-dup-names gate
+/// counts the duplicated builtin-name literals; the shared constant keeps
+/// the count at zero).
+pub(crate) const FLOW_OUTPUT_SINK: &str = "print";
 
 /// The validated program-level user-clearance facts (№1032).
 pub struct UserMatrix {
@@ -8300,6 +8317,38 @@ pub fn sink_clearance_violations(declarations: &[Declaration]) -> Vec<SinkViolat
                                 }
                             }
                         }
+                        // №1033 (the red-team pass 02.12, p39/p41): the
+                        // parameter's ANNOTATION rides the flow edge when
+                        // the parameter reaches the return — the SAME twin
+                        // rule the runtime seeding runs (the annotation
+                        // joined into the parameter's label). The interproc
+                        // summary probes the parameters to bottom, so the
+                        // baseline output never sees the annotation;
+                        // without this join a `String<public, exact_geo>`
+                        // param returned verbatim makes the flow edge
+                        // bottom and the terminator blind to the
+                        // user-policy rows.
+                        if summary.param_reaches_return.iter().any(|&r| r) {
+                            if let Some(pat) = declarations.iter().find_map(|d| match d {
+                                Declaration::Pattern(p) if p.name == *step_name => Some(p),
+                                _ => None,
+                            }) {
+                                for (i, prm) in pat.params.iter().enumerate() {
+                                    if summary
+                                        .param_reaches_return
+                                        .get(i)
+                                        .copied()
+                                        .unwrap_or(false)
+                                    {
+                                        if let Some(ann) = &prm.label {
+                                            if let Ok(parsed) = parse_label_ann(&ann.raw) {
+                                                edge = edge.join(&parsed);
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
                         edge = edge.join(&summary.return_internal);
                     }
                 }
@@ -8391,7 +8440,7 @@ pub fn sink_clearance_violations(declarations: &[Declaration]) -> Vec<SinkViolat
                         // The unannotated edge answers to the REAL print
                         // sink's clearance — both axes, the frozen
                         // classes (ADR-0154 §12.4).
-                        if let Some(reason) = clearance_failure("print", &edge) {
+                        if let Some(reason) = clearance_failure(FLOW_OUTPUT_SINK, &edge) {
                             violations.push(SinkViolation {
                                 container: format!("flow {}", f.name),
                                 fn_name: "print".to_string(),
@@ -8402,6 +8451,31 @@ pub fn sink_clearance_violations(declarations: &[Declaration]) -> Vec<SinkViolat
                                 annotation: None,
                             });
                         }
+                    }
+                }
+                // №1033 (the red-team pass 02.12, p39/p41): the USER-
+                // clearance matrix reaches the flow output terminator —
+                // the one sink every flow ends with. The red-team
+                // bypass: a declared `policy { sink print denies L; }`
+                // was enforced on every explicit print but silently
+                // defeated by RETURNING the protected value (the
+                // terminator printed it with a green check, a green run
+                // and a clean audit). The verdict fires on BOTH the
+                // annotated and the unannotated terminator (the display
+                // idiom covers the FIXED halves; the user policy is a
+                // different layer — never waived by the annotation),
+                // after the fixed verdict (one finding per site).
+                if let Some(rr) = user_matrix.rows.get(FLOW_OUTPUT_SINK) {
+                    if let Some(msg) = user_clearance_failure(rr, &edge, &user_matrix.ranks) {
+                        violations.push(SinkViolation {
+                            container: format!("flow {}", f.name),
+                            fn_name: "print".to_string(),
+                            arg_index: 0,
+                            span: f.span.clone(),
+                            label: edge.clone(),
+                            reason: REASON_USER_CLEARANCE,
+                            annotation: Some(msg),
+                        });
                     }
                 }
             }

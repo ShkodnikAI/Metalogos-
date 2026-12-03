@@ -1,0 +1,10 @@
+pattern P(data: String) -> String {
+  let a = ct_eq("abc", "abc")
+  let b = ct_eq("abc", "xyz")
+  let _ = print(str(a) + "/" + str(b))
+  return "ok"
+}
+
+flow Main {
+  input: String = "hello" -> P -> output
+}

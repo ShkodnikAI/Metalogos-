@@ -100,6 +100,7 @@ fn pattern_program(body: Vec<Instruction>) -> Program {
         name: "P".to_string(),
         param_count: 0,
         param_types: vec![],
+        param_labels: Vec::new(), // №1033 (а): the annotation labels (empty in this hand-built fixture)
         code: body,
         is_pure: true,
     }]);

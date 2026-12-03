@@ -1,0 +1,2 @@
+[AUTH_ATTEMPT][audit-event] authenticate(): a credential check ran — outcome: pass (the email is not logged)
+error: [TYPE_MISMATCH] print() expected String argument, got Bool

@@ -10,7 +10,10 @@ pattern Rebuild(input: String) -> String {
   let claim = job_poll("kanon")
   let ok = job_ack(claim.job_id, true)
   on_job("kanon", "RebuildWorker")
-  return str(dup.duplicate) + "|" + str(ok) + "|" + claim.job_id
+  // The job-id read-back lives in the TESTS (the process-global seq
+  // accumulates across the TW+VM pair — the golden stays STATELESS, the
+  // crosscheck discipline; the duplicate/ack flags are stateless).
+  return str(dup.duplicate) + "|" + str(ok)
 }
 
 flow Main { input: String = "" -> Rebuild -> output }

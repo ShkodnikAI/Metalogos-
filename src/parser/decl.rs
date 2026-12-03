@@ -103,6 +103,32 @@ pub(super) fn parse_mlogserver_decl(pair: Pair<Rule>) -> Result<Declaration, Par
         .and_then(|c| find_child_str(&children_of(c), Rule::STRING_LITERAL))
         .map(|s| s.trim_matches('"').to_string());
 
+    // №1035 (ZG-4, issue #2140, ADR-0227): the WebSocket surface — the
+    // declared upgrade path and the three event handler bodies (each parses
+    // exactly like a route body: the statement* children, same visitor).
+    let ws_path: Option<String> = body_children
+        .iter()
+        .find(|c| c.as_rule() == Rule::mlogserver_ws_path)
+        .and_then(|c| find_child_str(&children_of(c), Rule::STRING_LITERAL))
+        .map(|s| s.trim_matches('"').to_string());
+
+    let parse_ws_body = |rule: Rule| -> Result<Option<Vec<Statement>>, ParseError> {
+        match body_children.iter().find(|c| c.as_rule() == rule) {
+            Some(child) => Ok(Some(
+                child
+                    .clone()
+                    .into_inner()
+                    .filter(|c| c.as_rule() == Rule::statement)
+                    .map(|c| parse_single_statement(c))
+                    .collect::<Result<Vec<_>, _>>()?,
+            )),
+            None => Ok(None),
+        }
+    };
+    let on_ws_open = parse_ws_body(Rule::mlogserver_on_ws_open)?;
+    let on_ws_message = parse_ws_body(Rule::mlogserver_on_ws_message)?;
+    let on_ws_close = parse_ws_body(Rule::mlogserver_on_ws_close)?;
+
     let routes: Vec<RouteDecl> = body_children
         .iter()
         .filter(|c| c.as_rule() == Rule::route_decl)
@@ -118,6 +144,11 @@ pub(super) fn parse_mlogserver_decl(pair: Pair<Rule>) -> Result<Declaration, Par
             ("middleware", &[Rule::mlogserver_middleware]),
             ("rate_limit", &[Rule::mlogserver_rate_limit]),
             ("redact_mode", &[Rule::mlogserver_redact_mode]),
+            // №1035: each WS handler and the path are single-occurrence.
+            ("ws_path", &[Rule::mlogserver_ws_path]),
+            ("on_ws_open", &[Rule::mlogserver_on_ws_open]),
+            ("on_ws_message", &[Rule::mlogserver_on_ws_message]),
+            ("on_ws_close", &[Rule::mlogserver_on_ws_close]),
         ],
     )?;
 
@@ -128,6 +159,10 @@ pub(super) fn parse_mlogserver_decl(pair: Pair<Rule>) -> Result<Declaration, Par
         middleware,
         rate_limit,
         redact_mode,
+        ws_path,
+        on_ws_open,
+        on_ws_message,
+        on_ws_close,
         routes,
     }))
 }

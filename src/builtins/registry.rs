@@ -9,6 +9,10 @@ use super::telemetry::{
     log_error_impl, log_info_impl, log_warn_impl, metric_counter_impl, metric_histogram_impl,
     trace_span_impl,
 };
+use crate::serve::ws::{
+    ws_broadcast_impl, ws_conn_id_impl, ws_join_impl, ws_leave_impl, ws_message_impl, ws_room_impl,
+    ws_send_impl,
+};
 // №799 (T2, gh#1488): the parked row gates with its feature — the stub
 // import rides the same gate (the default build neither registers nor
 // compiles the parked surface; `builtins::parked` names it).
@@ -272,6 +276,17 @@ pub const BUILTIN_REGISTRY: &[BuiltinSpec] = &[
     spec!("metric_counter", 1, 2, "telemetry"; metric_counter_impl, "Float", "stable"),
     spec!("metric_histogram", 2, "telemetry"; metric_histogram_impl, "Unit", "stable"),
     spec!("trace_span", 1, 2, "telemetry"; trace_span_impl, "Unit", "stable"),
+    // №1035 (ZG-4, issue #2140, ADR-0227): the WebSocket surface — the
+    // handler sources and the room sinks. PLAIN handlers over the
+    // process-ambient event window (WsEventWindow) — the standard
+    // dispatch path applies every gate uniformly on both backends.
+    spec!("ws_message", 0, 0, "web"; ws_message_impl, "String", "stable"), // the inbound frame text — UserInput taint (Untrusted)
+    spec!("ws_conn_id", 0, 0, "web"; ws_conn_id_impl, "String", "stable"), // the server-generated connection id
+    spec!("ws_room", 0, 0, "web"; ws_room_impl, "String", "stable"), // the connection's current room ("" when none)
+    spec!("ws_join", 1, "web"; ws_join_impl, "Bool", "stable"), // the room membership write — Reversible
+    spec!("ws_leave", 0, 0, "web"; ws_leave_impl, "Unit", "stable"), // clear the room membership — Reversible
+    spec!("ws_send", 1, "web"; ws_send_impl, "Bool", "stable"), // the own-channel frame — BASELINE_STANDARD
+    spec!("ws_broadcast", 2, "web"; ws_broadcast_impl, "Bool", "stable"), // the room fan-out — PROFILE_PERMIT_SHARP
     // №523: the spec followed the then-implementation (status, html) — and
     // broke the 1-arg office corpus form (issue #892: 500 on every HTML route).
     // #892 restores the full contract: 1 arg (office form) / 2 args (documented

@@ -484,6 +484,7 @@ flow Main { input: String = "tick" -> Describe -> output }
                 Label {
                     conf: Conf::Public,
                     integrity: Integrity::Trusted,
+                    user: Default::default(),
                     consent: Default::default(),
                 },
             )
@@ -770,6 +771,7 @@ flow Main { input: String = "tick" -> Describe -> output }
                 Label {
                     conf: Conf::Public,
                     integrity: Integrity::Trusted,
+                    user: Default::default(),
                     consent: Default::default(),
                 },
             )
@@ -808,6 +810,7 @@ flow Main { input: String = "tick" -> Describe -> output }
                 Label {
                     conf: Conf::Public,
                     integrity: Integrity::Trusted,
+                    user: Default::default(),
                     consent: Default::default(),
                 },
             )

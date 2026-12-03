@@ -545,6 +545,16 @@ OVERRIDES = {
     "pg_query_one": ("Source", "Secret", "Pure", "№1034 the FIRST row of the external read lane — the same labeled posture (empty → the loud refusal, never a silent Unit)"),
     "pg_exec": ("Sink", "Internal", "Irreversible", "№1034 arbitrary SQL write against the EXTERNAL Postgres — destructive statements are non-undoable (n52; the shared sink-walk gate)"),
     "pg_exec_with_grant": ("Sink", "Internal", "Irreversible", "№1034 the granted write lane — the ledger consumption at the call; the destructive license IS the grant"),
+    # №1035 (ZG-4, issue #2140, ADR-0227): the WebSocket surface — the
+    # handler sources and the room sinks (the curated roles; the coverage
+    # machine judges the rosters against THESE verdicts).
+    "ws_message": ("Source", "Internal", "Pure", "the inbound WebSocket frame text — UserInput taint (Untrusted by construction; ADR-0227 §4)"),
+    "ws_conn_id": ("Source", "Internal", "Pure", "the server-generated connection id — not attacker-controlled"),
+    "ws_room": ("Source", "Internal", "Pure", "the connection's current room name — server state read"),
+    "ws_join": ("Sink", "Internal", "Reversible", "the room membership write — ws_leave undoes it"),
+    "ws_leave": ("Sink", "Internal", "Reversible", "clears the room membership"),
+    "ws_send": ("Sink", "Public", "Irreversible", "writes the WebSocket frame to the connected peer — the own-channel egress, cannot be unsent (ADR-0227 §4)"),
+    "ws_broadcast": ("Sink", "Network", "Irreversible", "writes the WebSocket frame to every connection in the room — cross-peer delivery, cannot be unsent (ADR-0227 §4)"),
     "pg_txn": ("Sink", "Internal", "Irreversible", "№1034 the transaction unit — BEGIN/COMMIT atomic, a mid-way failure rolls back; the per-element destructive scan"),
     "db_insert": ("Sink", "Internal", "Irreversible", "parameterized INSERT into the declared db (the DbAccess lane path, №409/№783; №820 registry sync) — persistent write"),
     "query_scalar": ("Source", "Internal", "Pure", "VM-native DB read — state input"),

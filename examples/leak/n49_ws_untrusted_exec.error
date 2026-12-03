@@ -1,0 +1,1 @@
+EXPECTED: UNTRUSTED_EXEC_DECISION — the inbound WebSocket frame text driving an exec decision (№1035, ADR-0227 §4: ws_message is the UserInput-tainted source; exec's integrity gate refuses on the static walk and the runtime twin keeps the verdict on both lanes)

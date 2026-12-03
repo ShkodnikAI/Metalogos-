@@ -561,6 +561,10 @@ pub fn break_outside_loop_violations(declarations: &[Declaration]) -> Vec<Spanne
                     let place = format!("route '{}'", r.path);
                     break_walk_stmts(&r.body, false, false, &place, &mut errors);
                 }
+                // №1035 (ADR-0227): the WS handler bodies join the walk.
+                for body in s.ws_bodies() {
+                    break_walk_stmts(body, false, false, "ws handler", &mut errors);
+                }
             }
             Declaration::Hook(h) => {
                 let place = format!("hook '{:?}'", h.phase);
@@ -1700,6 +1704,8 @@ pub(crate) fn label_source(
         // N5 (gh#1215, ADR-0192): the html extraction family — scraped
         // content is untrusted input, same lane.
         "form_data" | "json_body" | "query_param" | "request_header" | "mcp_call"
+        // №1035 (ZG-4, ADR-0227 §4): the inbound WebSocket frame text.
+        | "ws_message"
         | "html_select" | "html_text" | "html_links" | "feed_parse" | "sitemap_parse"
         | "xml_parse" => Some(kind_label("UserInput")),
         // №325: network ingress and file ingress are untrusted sources —
@@ -4738,6 +4744,10 @@ pub fn license_class_violations(declarations: &[Declaration]) -> Vec<LicenseClas
                 for r in &srv.routes {
                     check_license_class_stmts(&r.body, &profiles, &mut out);
                 }
+                // №1035 (ADR-0227): the WS handler bodies join the walk.
+                for body in srv.ws_bodies() {
+                    check_license_class_stmts(body, &profiles, &mut out);
+                }
             }
             Declaration::Hook(h) => check_license_class_stmts(&h.body, &profiles, &mut out),
             Declaration::Flow(f) => check_license_class_expr(&f.source, &profiles, &mut out),
@@ -4800,6 +4810,10 @@ pub fn backend_select_ladder_violations(declarations: &[Declaration]) -> Vec<Lad
             Declaration::MlogServer(srv) => {
                 for r in &srv.routes {
                     check_backend_stmts(&r.body, device_production, &mut violations);
+                }
+                // №1035 (ADR-0227): the WS handler bodies join the walk.
+                for body in srv.ws_bodies() {
+                    check_backend_stmts(body, device_production, &mut violations);
                 }
             }
             Declaration::Flow(f) => {
@@ -5166,6 +5180,10 @@ pub fn recall_surface_violations(declarations: &[Declaration]) -> Vec<RecallViol
                 for r in &srv.routes {
                     check_recall_stmts(&r.body, &mut violations);
                 }
+                // №1035 (ADR-0227): the WS handler bodies join the walk.
+                for body in srv.ws_bodies() {
+                    check_recall_stmts(body, &mut violations);
+                }
             }
             Declaration::Flow(f) => check_recall_expr(&f.source, &mut violations),
             _ => {}
@@ -5452,6 +5470,10 @@ pub fn forecast_surface_violations(declarations: &[Declaration]) -> Vec<Forecast
             Declaration::MlogServer(srv) => {
                 for r in &srv.routes {
                     check_forecast_stmts(&r.body, &mut violations);
+                }
+                // №1035 (ADR-0227): the WS handler bodies join the walk.
+                for body in srv.ws_bodies() {
+                    check_forecast_stmts(body, &mut violations);
                 }
             }
             Declaration::Flow(f) => check_forecast_expr(&f.source, &mut violations),
@@ -6614,6 +6636,21 @@ pub(crate) fn clearance_failure(fn_name: &str, label: &Label) -> Option<&'static
                 None
             }
         }
+        // №1035 (ZG-4, ADR-0227 §4): the WebSocket delivery lane — the
+        // №951 request-side reasoning extended: delivering UNTRUSTED text
+        // back to the chat peers is the lane's primary use (the echo), and
+        // the integrity axis is for data that DECIDES something — exec
+        // keeps its own untrusted gate (n49). The XSS class is the
+        // client-rendering boundary; the redact middleware is the
+        // operator's opt-in. The №1032 user-policy rows ride the same
+        // verdict via runtime_user_clearance.
+        "ws" => {
+            if label.conf != crate::labels::Conf::Public {
+                Some("private-egress")
+            } else {
+                None
+            }
+        }
         // Public-output and memory sinks also refuse UNTRUSTED data
         // (the HTML-injection and taint-persistence vocabularies —
         // the leak-suite classes; the general integrity gate is
@@ -6656,6 +6693,9 @@ pub(crate) fn sink_kind(name: &str) -> &'static str {
         // confidentiality-only gate (see clearance_failure; the "ws" shape).
         "log_info" | "log_warn" | "log_error" | "metric_counter" | "metric_histogram"
         | "trace_span" => "log",
+        // №1035 (ZG-4, ADR-0227 §4): the WebSocket delivery lane — its
+        // own kind: the confidentiality-only gate (see clearance_failure).
+        "ws_send" | "ws_broadcast" => "ws",
         "print"
         | "respond"
         | "respond_html"
@@ -6774,6 +6814,10 @@ pub(crate) fn pg_schema_ctx_of(declarations: &[Declaration]) -> PgSchemaCtx {
             Declaration::MlogServer(srv) => {
                 for r in &srv.routes {
                     pg_walk_stmts(&r.body, &mut ctx);
+                }
+                // №1035 (ADR-0227): the WS handler bodies join the walk.
+                for body in srv.ws_bodies() {
+                    pg_walk_stmts(body, &mut ctx);
                 }
             }
             // №532 tail: the residual declarations carry no body shapes
@@ -8234,6 +8278,10 @@ pub fn sink_clearance_violations(declarations: &[Declaration]) -> Vec<SinkViolat
                         &mut violations,
                     );
                 }
+                // №1035 (ADR-0227): the WS handler bodies join the walk.
+                for body in srv.ws_bodies() {
+                    walk_container(body, "ws handler", &[], &mut violations);
+                }
             }
             Declaration::Hook(h) => {
                 walk_container(
@@ -9253,6 +9301,10 @@ pub fn integrity_decision_violations(declarations: &[Declaration]) -> Vec<Decisi
                         &[],
                         &mut violations,
                     );
+                }
+                // №1035 (ADR-0227): the WS handler bodies join the walk.
+                for body in srv.ws_bodies() {
+                    walk_container(body, "ws handler", &[], &mut violations);
                 }
             }
             Declaration::Hook(h) => {

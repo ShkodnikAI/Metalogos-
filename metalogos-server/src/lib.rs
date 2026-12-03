@@ -43,6 +43,7 @@ pub mod mcp_server;
 /// yields the mcp-stdio-only profile.
 #[cfg(feature = "server")]
 pub mod server;
+pub mod ws;
 
 /// Serve a .mlog program as an HTTP server.
 /// Parses the source, finds the mlogserver block, and starts Axum.

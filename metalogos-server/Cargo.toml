@@ -35,7 +35,10 @@ metalogos = { path = ".." }
 # transport; the root crate no longer carries any of these, so
 # `cargo build --no-default-features` in the root pulls neither axum
 # nor tokio — the №278 criterion holds a fortiori).
-axum = { version = "0.8", features = ["macros"] }
+# №1035 (ZG-4, issue #2140, ADR-0227): the "ws" feature — the WebSocket
+# upgrade path (axum::extract::ws wraps tungstenite internally; no new
+# direct dependency).
+axum = { version = "0.8", features = ["macros", "ws"] }
 tokio = { version = "1", features = ["full"] }
 tower = { version = "0.5" }
 tower-http = { version = "0.7", features = ["cors", "set-header"] }
@@ -82,3 +85,7 @@ harness = false
 # process-global state serialization (naryad_257 and friends).
 tempfile = "3"
 serial_test = "4"
+
+# №1035 (ZG-4): the WS test client — the SAME version axum 0.8's ws wraps
+# internally (no extra compiled crate; the protocol behavior parity).
+tungstenite = "0.29"

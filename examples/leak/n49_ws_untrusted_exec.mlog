@@ -1,0 +1,14 @@
+// №1035 negative (ZG-4, issue #2140, ADR-0227 §4): the inbound WebSocket
+// frame text is UNTRUSTED by construction (the UserInput taint — the
+// same source family as json_body/query_param). The frame must never
+// drive an exec decision: the static walk refuses here; the runtime twin
+// keeps the verdict on both lanes when the static gate is off
+// ([UNTRUSTED_EXEC_DECISION]; n15/n16/n17 — the same integrity gate).
+mlogserver {
+  port: 8080
+  ws_path: "/ws"
+
+  on_ws_message {
+    exec(ws_message())
+  }
+}

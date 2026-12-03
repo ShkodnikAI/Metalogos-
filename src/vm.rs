@@ -5356,6 +5356,7 @@ impl Vm {
     // ── Server context setters (per-request, for route execution) ──
 
     /// Set the parsed JSON request body (Наряд №40: VM server backend).
+    /// Set the parsed JSON request body (Наряд №40: VM server backend).
     pub fn set_server_json_body(&mut self, val: Value) {
         self.server_json_body = Some(val);
     }

@@ -121,6 +121,7 @@ pub mod profile;
 // within the process, and the sink dispatcher refuses with THE SAME
 // clearance rule the static gate applies (one rule, two lanes).
 pub mod runtime_labels;
+pub mod serve;
 // №466 (gh#687) group 4 (reflex): the shared live module — the seven reflex
 // builtins' name literals leave both backends; the bodies were already
 // shared in src/builtins/reflex.rs since №179b/№180/№187/№193.

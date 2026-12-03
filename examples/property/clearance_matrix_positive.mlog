@@ -1,0 +1,14 @@
+// №1039 (ZG-8, issue #2144, ADR-0230): the POSITIVE property fixture — the
+// №1032 clearance matrix with the deny row; the harness must confirm the
+// row's verdict on the machine (the synthetic pii-labeled value into
+// respond refuses at compile) and hold the closed universe (the pairs
+// without rows allow).
+label pii
+
+policy {
+  sink respond denies pii;
+}
+
+pattern Demo(input: String) -> String {
+  return "clean"
+}

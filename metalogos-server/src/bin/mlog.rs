@@ -99,10 +99,25 @@ enum Commands {
         from: String,
     },
     /// Run test blocks: execute `test "..." { }` declarations (Наряд №120);
-    /// with --docs: doc-tests on markdown files instead (Наряд №287)
+    /// with --docs: doc-tests on markdown files instead (Наряд №287);
+    /// with --property clearance_matrix: the №1032 matrix held by PROPERTY
+    /// over the policy file (№1039, ADR-0230 — the file is the policy)
     Test {
-        /// Path to .mlog source file (required without --docs)
+        /// Path to .mlog source file (the program; the policy with --property)
         file: Option<PathBuf>,
+        /// Property harness to run over the policy file (№1039)
+        #[arg(long)]
+        property: Option<String>,
+        /// Comma-separated label names to sweep (empty = the policy's own)
+        #[arg(long)]
+        labels: Option<String>,
+        /// Comma-separated sink names to sweep (empty = the policy's own)
+        #[arg(long)]
+        sinks: Option<String>,
+        /// Deterministic seed for the pair visit order (the report is
+        /// reproducible per seed)
+        #[arg(long, default_value_t = 1)]
+        seed: u64,
         /// Only run tests whose name contains this substring
         #[arg(long)]
         filter: Option<String>,
@@ -319,12 +334,38 @@ fn main() {
         Commands::Test {
             file,
             filter,
+            property,
+            labels,
+            sinks,
+            seed,
             allow_unchecked,
             docs,
             docs_glob,
             backend,
         } => {
-            if docs {
+            if let Some(prop) = property {
+                let f = file.clone().unwrap_or_else(|| {
+                    eprintln!("error: --property requires the policy .mlog file");
+                    std::process::exit(1);
+                });
+                if prop != "clearance_matrix" {
+                    eprintln!(
+                        "error: unknown property `{prop}` — the available property is `clearance_matrix` (№1039)"
+                    );
+                    std::process::exit(1);
+                }
+                let split = |v: &Option<String>| -> Vec<String> {
+                    v.as_deref()
+                        .map(|s| {
+                            s.split(',')
+                                .map(|x| x.trim().to_string())
+                                .filter(|x| !x.is_empty())
+                                .collect()
+                        })
+                        .unwrap_or_default()
+                };
+                cmd_test_property(&f, &split(&labels), &split(&sinks), seed);
+            } else if docs {
                 cmd_doc_tests(docs_glob, backend);
             } else {
                 match file {
@@ -1446,6 +1487,41 @@ fn cmd_doc_tests(globs: Vec<String>, backend: String) {
 }
 
 /// `mlog test <file> [--filter=name]` — run test blocks (Наряд №120)
+/// №1039 (ZG-8, ADR-0230): the clearance-matrix property harness — the
+/// №1032 matrix held by PROPERTY over the policy file; the mismatch prints
+/// the minimal counterexample and exits 1 (the mutation breaks the run).
+fn cmd_test_property(path: &PathBuf, labels: &[String], sinks: &[String], seed: u64) {
+    let source = std::fs::read_to_string(path).unwrap_or_else(|e| {
+        eprintln!("error: cannot read {}: {e}", path.display());
+        std::process::exit(1);
+    });
+    let report = metalogos::property::run_clearance_matrix_property(&source, labels, sinks, seed)
+        .unwrap_or_else(|e| {
+            eprintln!("error: the property harness failed: {e}");
+            std::process::exit(1);
+        });
+    println!(
+        "clearance_matrix property (№1039): pairs={} refused-confirmed={} allowed-confirmed={} skipped={} seed={}",
+        report.pairs_total, report.refusals_confirmed, report.allows_confirmed, report.skipped, seed
+    );
+    println!("  order: {:?}", report.order);
+    if metalogos::property::property_holds(&report) {
+        println!("  VERDICT: HOLD — the matrix is total and faithful on its own vocabulary");
+    } else {
+        for c in &report.counterexamples {
+            eprintln!(
+                "  COUNTEREXAMPLE: ({}, {}) declared={} machine={}\n    {}\n    program:\n{}",
+                c.label, c.sink, c.declared, c.machine, c.machine_error, c.program
+            );
+        }
+        eprintln!(
+            "  VERDICT: BROKEN — {} counterexample(s); the policy mutation breaks the run (the wave contract)",
+            report.counterexamples.len()
+        );
+        std::process::exit(1);
+    }
+}
+
 fn cmd_test(file: PathBuf, filter: Option<String>, allow_unchecked: bool) {
     let source = match fs::read_to_string(&file) {
         Ok(s) => s,

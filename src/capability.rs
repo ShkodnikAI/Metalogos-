@@ -185,6 +185,9 @@ pub const PROFILE_PERMIT_SHARP: &[&str] = &[
     "git_push",
     "http_post",
     "http_post_multipart",
+    // №1040 (ZG-9, ADR-0231 §3): the streaming POST open — the same
+    // egress posture as http_post (the next/close are the local slot ops).
+    "http_post_stream_open",
     "send_message",
     "send_photo",
     "send_document",

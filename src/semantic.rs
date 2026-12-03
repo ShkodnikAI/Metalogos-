@@ -6689,6 +6689,10 @@ pub(crate) fn sink_kind(name: &str) -> &'static str {
         "git_push" => "vcs",
         "tts_send" => "voice",
         "db_execute" => "db",
+        // №1040 (ZG-9, ADR-0231 §2): the streaming POST — the network
+        // lane (the http_post twin; the №1032 rows judge the user
+        // dimension; the fixed lanes keep the SSRF posture).
+        "http_post_stream_open" | "http_post_stream_next" | "http_post_stream_close" => "network",
         // №1036 (ZG-5, ADR-0228 §2): the telemetry lane — its own kind: the
         // confidentiality-only gate (see clearance_failure; the "ws" shape).
         "log_info" | "log_warn" | "log_error" | "metric_counter" | "metric_histogram"

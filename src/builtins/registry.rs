@@ -1,5 +1,7 @@
 use super::jobs::{
     builtin_job_ack, builtin_job_enqueue, builtin_job_list, builtin_job_poll, builtin_on_job,
+use super::http::{
+    builtin_http_post_stream_close, builtin_http_post_stream_next, builtin_http_post_stream_open,
 };
 use super::reflex::{
     builtin_reflex_bpe_decode, builtin_reflex_bpe_encode, builtin_reflex_bpe_load,
@@ -270,6 +272,12 @@ pub const BUILTIN_REGISTRY: &[BuiltinSpec] = &[
     spec!("dict_keys", 1, "json"; builtin_dict_keys, "stable"),
     spec!("dict_values", 1, "json"; builtin_dict_values, "stable"), // ── Web builtins ──
     spec!("respond", 1, 2, "web"; builtin_respond, "stable"),
+    // №1040 (ZG-9, issue #2145, ADR-0231): the pull-based streaming POST —
+    // the limits ARE the signature ([HTTP_LIMITS_REQUIRED] on the missing
+    // max_bytes/timeout_ms); the llm_stream open/next/close protocol shape.
+    spec!("http_post_stream_open", 3, "web"; builtin_http_post_stream_open, "Struct<StreamHandle>", "stable"),
+    spec!("http_post_stream_next", 1, "web"; builtin_http_post_stream_next, "Struct<StreamChunk>", "stable"),
+    spec!("http_post_stream_close", 1, "web"; builtin_http_post_stream_close, "Struct<StreamSummary>", "stable"),
     // №1036 (ZG-5, issue #2141, ADR-0228): the telemetry surface — the
     // log records, the process metrics, the span points (the write-only
     // language surface; sink_kind "log" — the confidentiality-only gate).

@@ -1,0 +1,16 @@
+// №1040 (ZG-9, issue #2145, ADR-0231): the golden streaming example — the
+// pull-based http_post_stream trio. THE LIMITS ARE THE SIGNATURE: the opts
+// {max_bytes, timeout_ms} is mandatory — the missing limit refuses loudly
+// ([HTTP_LIMITS_REQUIRED]), never defaults silently; the byte budget is
+// enforced DURING the stream (the over-cap refuses loudly and drops the
+// connection — no silent truncation). The runtime scenario runs against a
+// local test server (tests/naryad_1040_http_stream.rs); this example
+// demonstrates the compile surface and the pull-loop shape.
+pattern Pull(url: String) -> String {
+  let h = http_post_stream_open(url, "payload", {max_bytes: 1000000.0, timeout_ms: 30000.0})
+  let first = http_post_stream_next(h)
+  let summary = http_post_stream_close(h)
+  return str(first.done) + "|" + str(summary.done)
+}
+
+flow Main { input: String = "" -> Pull -> output }

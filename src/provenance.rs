@@ -353,6 +353,14 @@ pub const PROVENANCE_CARRIERS: &[CarrierSpec] = &[
         channel: Channel::Network,
         direction: Direction::Egress,
     },
+    // №1040 (ZG-9, ADR-0231 §3): the streaming POST open — the same
+    // network-egress boundary crossing (the №874 gate applies; the
+    // next/close are the local slot ops, not boundary crossings).
+    CarrierSpec {
+        name: "http_post_stream_open",
+        channel: Channel::Network,
+        direction: Direction::Egress,
+    },
     CarrierSpec {
         name: "respond",
         channel: Channel::Respond,

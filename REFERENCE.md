@@ -3200,6 +3200,12 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `dict_keys` | pure | public | pure | — |
 | `dict_values` | pure | public | pure | — |
 | `respond` | sink | public | irreversible | writes the HTTP response — public channel, cannot be unsent |
+| `log_info` | pure | public | pure | — |
+| `log_warn` | pure | public | pure | — |
+| `log_error` | pure | public | pure | — |
+| `metric_counter` | pure | public | pure | — |
+| `metric_histogram` | pure | public | pure | — |
+| `trace_span` | pure | public | pure | — |
 | `respond_html` | sink | public | irreversible | writes the HTTP response as HTML — public channel (escaping contract) |
 | `respond_html_status` | sink | public | irreversible | №565: the explicit (status, body) HTML response — the same public-channel sink as respond_html (the explicit name is not a bypass) |
 | `respond_html_doc` | sink | public | irreversible | №565: the explicit (title, body) HTML document response — the same public-channel sink as respond_html (the explicit name is not a bypass) |

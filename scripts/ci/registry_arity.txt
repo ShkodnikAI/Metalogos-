@@ -265,6 +265,9 @@ llm_stream_next|1|1
 llm_stream_open|1|2
 llm_usage|0|*
 ln|1|1
+log_error|1|2
+log_info|1|2
+log_warn|1|2
 lomb_scargle|2|2
 lower|1|1
 make_list|0|*
@@ -306,6 +309,8 @@ memory_retain_ttl|3|3
 memory_retained|1|1
 memory_revise|0|*
 memory_score|1|1
+metric_counter|1|2
+metric_histogram|2|2
 min|2|2
 mtree_forget|1|1
 mtree_retrieve|1|2
@@ -486,6 +491,7 @@ toon_decode|1|1
 toon_encode|1|1
 topo_sort|1|1
 trace_end|0|*
+trace_span|1|2
 trace_start|0|*
 trajectory_make|1|1
 trim|1|1

@@ -129,7 +129,7 @@ fn n1036_negative_exact_geo_user_row_refuses_compile() {
         env!("CARGO_MANIFEST_DIR"),
         "/examples/leak/n50_log_exact_geo.mlog"
     ));
-    let err = metalogos::compile_program(&source).unwrap_err();
+    let err = metalogos::compile_program(source).unwrap_err();
     assert!(
         err.contains("USER_CLEARANCE") || err.contains("CLEARANCE"),
         "expected the [CLEARANCE] refusal, got: {}",

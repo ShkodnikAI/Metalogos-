@@ -4,15 +4,14 @@
 // labeled values refuse [CLEARANCE] at compile (the wave's core claim —
 // the leak becomes a compile failure); the untrusted values pass (logging
 // request data is the primary use); NO implicit redact.
-pattern Body(input: String) -> Float {
+pattern Body(input: String) -> String {
   log_info("auth ok", {user: "u1", lane: "password"})
-  let total = metric_counter("auth_events")
   log_warn("rate near limit", {route: "/push"})
   metric_histogram("latency_ms", 42.0)
   metric_histogram("latency_ms", 58.5)
   trace_span("auth", {user: "u1"})
   log_error("cache miss", {key: "profile:u1"})
-  return total
+  return "telemetry-ok"
 }
 
 flow Main { input: String = "" -> Body -> output }

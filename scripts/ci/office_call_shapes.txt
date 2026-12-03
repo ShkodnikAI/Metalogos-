@@ -279,6 +279,7 @@ Probe|1|5
 Process|1|1
 ProcessText|1|1
 Publish|1|1
+Pull|1|1
 Push|2|2
 Query|1|1
 QueryDotAccess|1|1
@@ -566,6 +567,9 @@ http_get|3|1
 http_post|2|14
 http_post|3|1
 http_post|6|1
+http_post_stream_close|1|1
+http_post_stream_next|1|1
+http_post_stream_open|3|1
 ical_generate|1|1
 ical_parse|1|1
 if|1|2

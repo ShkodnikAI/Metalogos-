@@ -11,6 +11,7 @@
 #
 
 
+
 SKIP|reflex_generate|4|parked (feature-gated candle; №799 — the default build refuses at check)
 SKIP|video_render|3|parked (feature-gated video; №799 — the default build refuses at check)
 SKIP|vision_export_raw|2|parked (feature-gated vision; №799 — the default build refuses at check)

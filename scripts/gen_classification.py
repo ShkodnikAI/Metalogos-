@@ -564,6 +564,15 @@ OVERRIDES = {
     # ── crypto ──
     "hash_password": ("Lift", "Public", "Pure", "one-way de-identification of a password — output is safe for storage (argon2)"),
     "verify_password": ("Pure", "Secret", "Pure", "local credential comparison — handles secrets, no egress"),
+    # №1036 (ZG-5, issue #2141, ADR-0228): the telemetry surface — the
+    # confidentiality-only observability lane (the curated roles; the
+    # coverage machine judges the rosters against THESE verdicts).
+    "log_info": ("Sink", "Public", "Irreversible", "writes the info-level record to the process journal — a log line cannot be unsent; the labeled fields refuse [CLEARANCE] (ADR-0228 §2)"),
+    "log_warn": ("Sink", "Public", "Irreversible", "writes the warn-level record to the process journal — same lane contract as log_info"),
+    "log_error": ("Sink", "Public", "Irreversible", "writes the error-level record to the process journal — same lane contract as log_info"),
+    "metric_counter": ("Sink", "Public", "Irreversible", "increments the process metric — the aggregate carries the delta into the journal; no decrement surface, cannot be unsent"),
+    "metric_histogram": ("Sink", "Public", "Irreversible", "records one histogram observation — the value enters the aggregate and the journal; cannot be unsent"),
+    "trace_span": ("Sink", "Public", "Irreversible", "records one span point in the journal — cannot be unsent; the labeled fields refuse [CLEARANCE]"),
     "encrypt": ("Lift", "Public", "Pure", "ciphertext is safe for untrusted channels — sensitivity lifted (AES-GCM)"),
     "decrypt": ("Pure", "Secret", "Pure", "produces Secret plaintext from ciphertext (label-raising transform)"),
     "generate_key": ("Source", "Secret", "Pure", "materializes a fresh Secret from CSPRNG entropy"),

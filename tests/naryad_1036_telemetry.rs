@@ -125,11 +125,10 @@ fn n1036_negative_exact_geo_user_row_refuses_compile() {
     // `policy { sink log_info denies exact_geo; }` row refuses at compile —
     // [CLEARANCE] (№1032) on the "log" sink kind (ADR-0228 §2). The static
     // walk covers the lane on BOTH backends (the shared compile check).
-    let source = std::fs::read_to_string(concat!(
+    let source = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/examples/leak/n50_log_exact_geo.mlog"
-    ))
-    .unwrap();
+    ));
     let err = metalogos::compile_program(&source).unwrap_err();
     assert!(
         err.contains("USER_CLEARANCE") || err.contains("CLEARANCE"),
@@ -187,20 +186,6 @@ flow Main { input: String = "" -> Body -> output }
     assert!(err.contains("TELEMETRY_ARG"), "got: {err}");
     let err_vm = vm_out(src).expect_err("VM refuses the wrong field shape");
     assert!(err_vm.contains("TELEMETRY_ARG"), "got: {err_vm}");
-}
-
-fn tw_err(source: &str) -> String {
-    let mut interp = metalogos::interpreter::Interpreter::new();
-    interp.run(parse_decls(source)).expect_err("TW must refuse")
-}
-
-fn vm_err(source: &str) -> String {
-    let mut comp =
-        metalogos::compiler::Compiler::with_std_root(Path::new("examples").to_path_buf());
-    match comp.compile(parse_decls(source)) {
-        Err(e) => e,
-        Ok(program) => metalogos::run_bytecode(program).expect_err("VM must refuse"),
-    }
 }
 
 // ── THE SERIAL ORCHESTRATOR ──────────────────────────────────────────────

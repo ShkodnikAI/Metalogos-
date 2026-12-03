@@ -3200,12 +3200,12 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `dict_keys` | pure | public | pure | — |
 | `dict_values` | pure | public | pure | — |
 | `respond` | sink | public | irreversible | writes the HTTP response — public channel, cannot be unsent |
-| `log_info` | pure | public | pure | — |
-| `log_warn` | pure | public | pure | — |
-| `log_error` | pure | public | pure | — |
-| `metric_counter` | pure | public | pure | — |
-| `metric_histogram` | pure | public | pure | — |
-| `trace_span` | pure | public | pure | — |
+| `log_info` | sink | public | irreversible | writes the info-level record to the process journal — a log line cannot be unsent; the labeled fields refuse [CLEARANCE] (ADR-0228 §2) |
+| `log_warn` | sink | public | irreversible | writes the warn-level record to the process journal — same lane contract as log_info |
+| `log_error` | sink | public | irreversible | writes the error-level record to the process journal — same lane contract as log_info |
+| `metric_counter` | sink | public | irreversible | increments the process metric — the aggregate carries the delta into the journal; no decrement surface, cannot be unsent |
+| `metric_histogram` | sink | public | irreversible | records one histogram observation — the value enters the aggregate and the journal; cannot be unsent |
+| `trace_span` | sink | public | irreversible | records one span point in the journal — cannot be unsent; the labeled fields refuse [CLEARANCE] |
 | `respond_html` | sink | public | irreversible | writes the HTTP response as HTML — public channel (escaping contract) |
 | `respond_html_status` | sink | public | irreversible | №565: the explicit (status, body) HTML response — the same public-channel sink as respond_html (the explicit name is not a bypass) |
 | `respond_html_doc` | sink | public | irreversible | №565: the explicit (title, body) HTML document response — the same public-channel sink as respond_html (the explicit name is not a bypass) |

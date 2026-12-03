@@ -1,0 +1,16 @@
+// №1036 negative (ZG-5, issue #2141, ADR-0228 §2): the exact_geo-labeled
+// field refuses at the log sink — observability must not carry PII/exact_geo;
+// the leak becomes a compile failure. The №1032 user row judges the user
+// dimension ([CLEARANCE] exact_geo -> log_info); the fixed lane refuses the
+// Secret/private values without any policy row. NO implicit redact — the
+// loud refusal, never a silent mask.
+label exact_geo
+
+policy {
+  sink log_info denies exact_geo;
+}
+
+pattern Push(geo: String<public, exact_geo>) -> String {
+  log_info("geo update", {geo: geo})
+  return "logged"
+}

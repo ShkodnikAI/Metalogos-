@@ -234,6 +234,14 @@ pub const BASELINE_STANDARD: &[&str] = &[
     "card_delete",
     "ledger_rotate",
     "ledger_snapshot",
+    // №1036 (ZG-5, ADR-0228 §3): the telemetry sinks — the own-journal
+    // class (the print posture): the process writes, the standard permit.
+    "log_info",
+    "log_warn",
+    "log_error",
+    "metric_counter",
+    "metric_histogram",
+    "trace_span",
 ];
 
 /// The disposition of a registered builtin, by the classification SSOT

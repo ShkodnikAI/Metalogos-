@@ -64,6 +64,14 @@ MANUAL_DESCRIPTIONS = {
     "list_reminders": "`list_reminders()` — list all active reminders.",
     "recall": "Memory recall — the front door of memory (№442): the store lane (hybrid BM25+vector RRF on the TW; the VM-native twin) plus the typed lane; a query that names gated private memory (a private container's key, no active consent grant) refuses fail-closed (MEMORY_RECALL_CONSENT_REQUIRED — the refusal is a memory.recall.denied record); typed-lane hits carry the [MEM] provenance suffix (container/subject/label/time/taint); every call records memory.recall {query hash, containers, hits, consent fact}.",
     "memory_retain_ttl": "The canon retain(memory, ttl) (№445): `memory_retain_ttl(handle, key, ttl_secs)` — gives ONE typed entry a lifetime; past the deadline the sweep auto-forgets it on the next read/keys/recall touch (the №280 v2 deferral lifted into the typed contour; the expiry is recorded as memory.ttl_expired {container, keys, hashes}). A repeat call MOVES the deadline. A POISONED entry refuses a new lifetime (MEMORY_POISONED). Records memory.retain_ttl. The deletion pin (memory_retain) and the TTL are independent.",
+    # №1036 (ZG-5, ADR-0228): the telemetry surface — the handlers live in
+    # src/builtins/telemetry.rs; the descriptions mirror the source docs.
+    "log_info": "`log_info(msg, fields?)` — the info-level structured record (№1036, ADR-0228): the message and the optional Struct field map go to the process journal. The confidentiality-only lane: the labeled values refuse [CLEARANCE] — no implicit redact; the untrusted values pass (logging request data is the primary use). Returns Unit.",
+    "log_warn": "`log_warn(msg, fields?)` — the warn-level structured record (№1036, ADR-0228): the same lane contract as log_info. Returns Unit.",
+    "log_error": "`log_error(msg, fields?)` — the error-level structured record (№1036, ADR-0228): the same lane contract as log_info. Returns Unit.",
+    "metric_counter": "`metric_counter(name, delta?)` — increments the named process counter (№1036, ADR-0228): the delta defaults to 1.0, must be finite; returns the NEW total (the honest read-back). The aggregate (count, sum) lives in the process registry.",
+    "metric_histogram": "`metric_histogram(name, value)` — records ONE observation into the named aggregate (№1036, ADR-0228): the process keeps (count, sum, min, max); the value must be finite. Returns Unit.",
+    "trace_span": "`trace_span(name, fields?)` — records ONE span-start point (№1036, ADR-0228): the name and the optional Struct field map go to the journal. No open/close pairing in the wave's scope — the point-record semantics are documented in ADR-0228 §5. Returns Unit.",
     # №1033: the quarantine_write handler's /// doc sits above the
     # `static QRT_SEQ` (the seq-reset fn follows), so the handler-doc
     # scan cannot resolve it — the manual description mirrors the source

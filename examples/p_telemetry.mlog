@@ -1,0 +1,17 @@
+// №1036 (ZG-5, issue #2141, ADR-0228): the golden telemetry example — the
+// observability lane in its primary shape: the structured log records, the
+// process metrics and the span points. The confidentiality-only lane: the
+// labeled values refuse [CLEARANCE] at compile (the wave's core claim —
+// the leak becomes a compile failure); the untrusted values pass (logging
+// request data is the primary use); NO implicit redact.
+pattern Body(input: String) -> String {
+  log_info("auth ok", {user: "u1", lane: "password"})
+  log_warn("rate near limit", {route: "/push"})
+  metric_histogram("latency_ms", 42.0)
+  metric_histogram("latency_ms", 58.5)
+  trace_span("auth", {user: "u1"})
+  log_error("cache miss", {key: "profile:u1"})
+  return "telemetry-ok"
+}
+
+flow Main { input: String = "" -> Body -> output }

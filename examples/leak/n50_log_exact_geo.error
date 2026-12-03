@@ -1,0 +1,1 @@
+EXPECTED: USER_CLEARANCE — the exact_geo-labeled field refuses at the log sink (№1036, ADR-0228 §2: observability must not carry PII/exact_geo — the leak is a compile failure; the №1032 policy row judges the user dimension; no implicit redact)

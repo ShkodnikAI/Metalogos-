@@ -161,7 +161,7 @@ fn n1040_golden_stream_pulls_chunks() {
     let mut chunks = 0u64;
     let mut bytes = 0f64;
     loop {
-        let v = next(&[handle.clone()]).expect("the next succeeds within the budget");
+        let v = next(std::slice::from_ref(&handle)).expect("the next succeeds within the budget");
         match &v {
             Value::Struct { type_name, fields } if type_name == "StreamEnd" => {
                 if let Some(Value::Float(b)) = fields.get("bytes_total") {
@@ -216,7 +216,7 @@ fn n1040_budget_exhaustion_refuses_not_truncates() {
     .expect("the open succeeds");
     let mut saw_budget_error = false;
     for _ in 0..50 {
-        match next(&[handle.clone()]) {
+        match next(std::slice::from_ref(&handle)) {
             Ok(_) => continue,
             Err(e) => {
                 assert!(

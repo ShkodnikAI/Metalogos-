@@ -2656,58 +2656,6 @@ pub(crate) fn builtin_weather_forecast(args: &[Value]) -> Result<Value, String> 
     Ok(Value::List(result))
 }
 
-#[cfg(test)]
-mod n765_tests {
-    //! №765 (gh#1418, Wave 59 — the audit S-1b): the RAW-slot runtime
-    //! backstop — the ungated dynamics (the .mbc path, the external
-    //! callers) never carry a plain String into the `{{{ }}}` surface.
-    //! The static implicit-coercion gate closes the checked programs at
-    //! the call site; this unit pins the RUNTIME backstop itself (the
-    //! pub(crate) boundary is the honest access — the external battery
-    //! pins the static layers).
-
-    use super::*;
-
-    #[test]
-    fn n765_raw_slot_backstop_refuses_plain_string() {
-        crate::builtins::http::register_template(
-            "N765Card",
-            "  <div>{{{ body }}}</div>\n",
-            vec!["body".to_string()],
-        )
-        .expect("the template registers");
-        let err = builtin_render(&[
-            Value::String("N765Card".to_string()),
-            Value::String("plain text".to_string()),
-        ])
-        .expect_err("the raw slot must refuse a plain String");
-        assert!(
-            err.contains("RAW_SLOT_NOT_HTML") && err.contains("raw insert"),
-            "the refusal must name the raw slot and the class; got: {err}"
-        );
-    }
-
-    #[test]
-    fn n765_raw_slot_accepts_html_value() {
-        crate::builtins::http::register_template(
-            "N765Card",
-            "  <div>{{{ body }}}</div>\n",
-            vec!["body".to_string()],
-        )
-        .expect("the template registers");
-        let out = builtin_render(&[
-            Value::String("N765Card".to_string()),
-            Value::Html("<b>bold</b>".to_string()),
-        ])
-        .expect("the Html value runs");
-        let out_str = match &out {
-            Value::Html(h) => h.clone(),
-            other => format!("{}", other),
-        };
-        assert_eq!(out_str, "<div><b>bold</b></div>");
-    }
-}
-
 // ── №1040 (ZG-9, issue #2145, ADR-0231): http_post_stream — the pull-based
 // streaming POST (the llm_stream_open/next/close protocol shape) ──────────
 //
@@ -2721,7 +2669,6 @@ mod n765_tests {
 
 use std::io::Read as _;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::time::Instant;
 
 pub const CODE_HTTP_LIMITS_REQUIRED: &str = "HTTP_LIMITS_REQUIRED";
 
@@ -2892,7 +2839,12 @@ pub(crate) fn builtin_http_post_stream_next(args: &[Value]) -> Result<Value, Str
     // slot mutations below — the borrow checker's lane).
     let mut buf = [0u8; 4096];
     let read = {
-        let slot = guard.as_mut().unwrap();
+        let Some(slot) = guard.as_mut() else {
+            return Err(crate::interpreter::values::coded_error(
+                CODE_HTTP_LIMITS_REQUIRED,
+                "http_post_stream_next: no live stream",
+            ));
+        };
         slot.reader.read(&mut buf)
     };
     let read = match read {
@@ -2910,7 +2862,12 @@ pub(crate) fn builtin_http_post_stream_next(args: &[Value]) -> Result<Value, Str
         }
     };
     if read == 0 {
-        let slot = guard.take().unwrap();
+        let Some(slot) = guard.take() else {
+            return Err(crate::interpreter::values::coded_error(
+                CODE_HTTP_LIMITS_REQUIRED,
+                "http_post_stream_next: no live stream",
+            ));
+        };
         return Ok(Value::Struct {
             type_name: "StreamEnd".to_string(),
             fields: [
@@ -2925,9 +2882,9 @@ pub(crate) fn builtin_http_post_stream_next(args: &[Value]) -> Result<Value, Str
             .collect(),
         });
     }
-    let (remaining, total) = {
-        let s = guard.as_ref().unwrap();
-        (s.remaining, s.total)
+    let (remaining, total) = match guard.as_ref() {
+        Some(sl) => (sl.remaining, sl.total),
+        None => (0.0, 0.0),
     };
     if (read as f64) > remaining {
         // THE BUDGET: the over-cap refuses loudly and drops the connection —
@@ -2944,7 +2901,12 @@ pub(crate) fn builtin_http_post_stream_next(args: &[Value]) -> Result<Value, Str
             ),
         ));
     }
-    let slot = guard.as_mut().unwrap();
+    let Some(slot) = guard.as_mut() else {
+        return Err(crate::interpreter::values::coded_error(
+            CODE_HTTP_LIMITS_REQUIRED,
+            "http_post_stream_next: no live stream",
+        ));
+    };
     slot.remaining -= read as f64;
     slot.chunks += 1;
     let text = String::from_utf8_lossy(&buf[..read]).to_string();
@@ -2985,5 +2947,57 @@ pub(crate) fn builtin_http_post_stream_close(args: &[Value]) -> Result<Value, St
             .collect(),
         }),
         None => Ok(Value::Unit),
+    }
+}
+
+#[cfg(test)]
+mod n765_tests {
+    //! №765 (gh#1418, Wave 59 — the audit S-1b): the RAW-slot runtime
+    //! backstop — the ungated dynamics (the .mbc path, the external
+    //! callers) never carry a plain String into the `{{{ }}}` surface.
+    //! The static implicit-coercion gate closes the checked programs at
+    //! the call site; this unit pins the RUNTIME backstop itself (the
+    //! pub(crate) boundary is the honest access — the external battery
+    //! pins the static layers).
+
+    use super::*;
+
+    #[test]
+    fn n765_raw_slot_backstop_refuses_plain_string() {
+        crate::builtins::http::register_template(
+            "N765Card",
+            "  <div>{{{ body }}}</div>\n",
+            vec!["body".to_string()],
+        )
+        .expect("the template registers");
+        let err = builtin_render(&[
+            Value::String("N765Card".to_string()),
+            Value::String("plain text".to_string()),
+        ])
+        .expect_err("the raw slot must refuse a plain String");
+        assert!(
+            err.contains("RAW_SLOT_NOT_HTML") && err.contains("raw insert"),
+            "the refusal must name the raw slot and the class; got: {err}"
+        );
+    }
+
+    #[test]
+    fn n765_raw_slot_accepts_html_value() {
+        crate::builtins::http::register_template(
+            "N765Card",
+            "  <div>{{{ body }}}</div>\n",
+            vec!["body".to_string()],
+        )
+        .expect("the template registers");
+        let out = builtin_render(&[
+            Value::String("N765Card".to_string()),
+            Value::Html("<b>bold</b>".to_string()),
+        ])
+        .expect("the Html value runs");
+        let out_str = match &out {
+            Value::Html(h) => h.clone(),
+            other => format!("{}", other),
+        };
+        assert_eq!(out_str, "<div><b>bold</b></div>");
     }
 }

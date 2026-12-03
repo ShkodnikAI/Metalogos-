@@ -265,3 +265,4 @@ real ADRs (№309/№320/№412) before the booking.
 | 0225 | the external Postgres/PostGIS client — the constant-SQL lane, the server-side $n parameters, the column labels | Accepted (naryad №1034, issue #2139, ZG-3 «ЗАГРИБАЛКА», P0 |
 | 0226 | Crypto residual gap — the label-preserving round-trip, the argon2 cost surface, the real authenticate | Accepted (executed within naryad №1033, gh#2138, ZG-2 out-of-queue, P2 |
 | 0228 | the telemetry surface — the confidentiality-only observability lane | Accepted (executed within naryad №1036, gh#2141, ZG-5 out-of-queue, P1 |
+| 0230 | the clearance-matrix property harness — the matrix held by property | Accepted (executed within naryad №1039, gh#2144, ZG-8 out-of-queue, P2 | |

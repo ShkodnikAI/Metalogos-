@@ -275,9 +275,9 @@ pub const BUILTIN_REGISTRY: &[BuiltinSpec] = &[
     // №1040 (ZG-9, issue #2145, ADR-0231): the pull-based streaming POST —
     // the limits ARE the signature ([HTTP_LIMITS_REQUIRED] on the missing
     // max_bytes/timeout_ms); the llm_stream open/next/close protocol shape.
-    spec!("http_post_stream_open", 3, "web"; builtin_http_post_stream_open, "Struct<StreamHandle>", "stable"),
-    spec!("http_post_stream_next", 1, "web"; builtin_http_post_stream_next, "Struct<StreamChunk>", "stable"),
-    spec!("http_post_stream_close", 1, "web"; builtin_http_post_stream_close, "Struct<StreamSummary>", "stable"),
+    spec!("http_post_stream_open", 3, "web"; builtin_http_post_stream_open, "Struct<StreamHandle>{stream_id:internal,max_bytes:internal,timeout_ms:internal}", "stable"),
+    spec!("http_post_stream_next", 1, "web"; builtin_http_post_stream_next, "Struct<StreamChunk>{chunk:internal,bytes:internal}", "stable"),
+    spec!("http_post_stream_close", 1, "web"; builtin_http_post_stream_close, "Struct<StreamSummary>{chunks:internal,bytes_read:internal,budget:internal}", "stable"),
     // №1036 (ZG-5, issue #2141, ADR-0228): the telemetry surface — the
     // log records, the process metrics, the span points (the write-only
     // language surface; sink_kind "log" — the confidentiality-only gate).

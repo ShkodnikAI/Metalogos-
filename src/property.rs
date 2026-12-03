@@ -182,9 +182,7 @@ pub fn run_clearance_matrix_property(
         // The DECLARED verdict from the policy rows for (label, sink).
         let rows: Vec<&PolicyRule> = rules.iter().filter(|r| r.sink == *sink).collect();
         let denies = rows.iter().any(|r| r.denies.iter().any(|d| d == label));
-        let requires = rows
-            .iter()
-            .find_map(|r| r.requires.as_ref().map(|c| c.clone()));
+        let requires = rows.iter().find_map(|r| r.requires.clone());
         // The rank of the label (the declaration order in the VOCAB source;
         // the override labels carry the rank of their position if declared,
         // else 0 — the requires check then refuses (have < need)).

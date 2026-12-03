@@ -17,10 +17,10 @@ construction.
 | Typed Signatures (stable tier — the PRIMARY definition, №809/ADR-0199) | 387/506 (76.48%) — the full-registry figure beside: 398/550 (72.36%) |
 | SVG/Graphics | 44 builtins, hand-rolled in pure Rust |
 | Grammar | 376 rules |
-| Architecture Decisions | 216 ADRs |
+| Architecture Decisions | 217 ADRs |
 | Example Programs | 263 .mlog programs |
 | Reference | REFERENCE.md (~362 KB) — 100% registry coverage |
-| Changelog | CHANGELOG.md (~488 KB) — every wave documented |
+| Changelog | CHANGELOG.md (~490 KB) — every wave documented |
 | LICENSED_FLOOR (the 8D-1 machine fact, №841) | 10000 bp (19/19) — the license class explicit + the license_note filled over the backend registry (ADR-0163/ADR-0202 terms; №900: the denominator rides the fact) |
 | PASSPORT_FRESH (the 8D-1 machine fact, №841) | 10000 bp (19/19) — the passports fresh within the 180-day verification window (the №842 rule) |
 | GRANT_COVERAGE (the 8B-1 machine fact, №846) | 10000 bp (55/55) — the irreversible carriers whose rights decision passes the capability layer (ADR-0203 §2.7; the gate_034 floor) |

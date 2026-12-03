@@ -1,7 +1,7 @@
 # METALOGOS — Language Reference
 
 > **Version:** 0.40.0
-> **Synced with code:** 2026-12-03 (naryad №1033+№1034 merge-union) · 537 builtins · 214 ADR files
+> **Synced with code:** 2026-12-03 (naryad №1036) · 543 builtins · 215 ADR files
 > **Single source of truth** for developers writing in Metalogos.
 > Contains the full list of built-in functions with signatures, types, descriptions, and examples,
 > as well as a reference for syntax, data types, and the CLI.
@@ -2260,11 +2260,11 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 
 <!-- BEGIN GENERATED BUILTIN INDEX (scripts/gen_reference.py — do not edit inside) -->
 
-## 6. Builtin Index — 537 registered builtins — the three maturity tiers: stable 493 / experimental 23 / parked 21 (№809: the C3(a) levels)
+## 6. Builtin Index — 543 registered builtins — the three maturity tiers: stable 499 / experimental 23 / parked 21 (№809: the C3(a) levels)
 
 > Generated from `BUILTIN_REGISTRY` (`src/builtins/registry.rs`) by `scripts/gen_reference.py` — the SSOT per `AGENTS.md` §5. Arity follows ADR-0095 (`variadic` = any count). Descriptions are imported from the curated sections above when present, otherwise from the handler's doc comment; `TODO(doc)` marks a description nobody has written yet — `tests/reference_consistency.rs` keeps the NAMES at 100%, humans keep the prose honest. The sections read by MATURITY TIER (№809): the `stable` tier is the primary reference; `experimental` and `parked` are explicitly separated so a reader never mistakes a gated builtin for an always-available one.
 
-### Tier `stable` — the primary reference (493)
+### Tier `stable` — the primary reference (499)
 
 #### `action` — 6 builtin(s)
 
@@ -2858,6 +2858,17 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `env_or(...)` | 2 | `String, String -> String` (→ `Secret` in an entity context) | The EXPLICIT-silence twin of `env` (№481): the variable's value when set, the default when missing — the `_or` suffix carries the silent-default semantics IN THE NAME (the audit 25.09 §3.9 naming rule). Every firing of the fallback is announced on the audit stderr (`[ENV_OR] '<name>' is not set — using the explicit default`; the №326 op-log posture — the VALUE is never logged, only the variable name). The SAME №259 serve gate applies — explicit silence never bypasses the env policy. Migration honesty: programs that relied on the old `env()` empty-string default switch to `env_or(name, "")` | stable |
 | `policy_check(...)` | 1 | `String -> Dict` | Checks a command against policy: heredoc `<<`, pipe ` | stable |
 | `replay_snapshot(...)` | 1 | `List -> Dict` | Serializes a list of values into a JSON snapshot. Returns `ReplaySnapshot { seq, items, json, created_at }`. seq=0 is a full snapshot, seq=N is a delta | stable |
+
+#### `telemetry` — 6 builtin(s)
+
+| Builtin | Arity | Signature (curated) | Description | Tier |
+|---|---|---|---|---|
+| `log_error(...)` | 1..2 | — | `log_error(msg, fields?)` — the error-level structured record (№1036, ADR-0228): the same lane contract as log_info. Returns Unit. | stable |
+| `log_info(...)` | 1..2 | — | `log_info(msg, fields?)` — the info-level structured record (№1036, ADR-0228): the message and the optional Struct field map go to the process journal. The confidentiality-only lane: the labeled values refuse [CLEARANCE] — no implicit redact; the untrusted values pass (logging request data is the primary use). Returns Unit. | stable |
+| `log_warn(...)` | 1..2 | — | `log_warn(msg, fields?)` — the warn-level structured record (№1036, ADR-0228): the same lane contract as log_info. Returns Unit. | stable |
+| `metric_counter(...)` | 1..2 | — | `metric_counter(name, delta?)` — increments the named process counter (№1036, ADR-0228): the delta defaults to 1.0, must be finite; returns the NEW total (the honest read-back). The aggregate (count, sum) lives in the process registry. | stable |
+| `metric_histogram(...)` | 2 | — | `metric_histogram(name, value)` — records ONE observation into the named aggregate (№1036, ADR-0228): the process keeps (count, sum, min, max); the value must be finite. Returns Unit. | stable |
+| `trace_span(...)` | 1..2 | — | `trace_span(name, fields?)` — records ONE span-start point (№1036, ADR-0228): the name and the optional Struct field map go to the journal. No open/close pairing in the wave's scope — the point-record semantics are documented in ADR-0228 §5. Returns Unit. | stable |
 
 #### `template` — 1 builtin(s)
 

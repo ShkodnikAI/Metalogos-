@@ -6599,6 +6599,21 @@ pub(crate) fn clearance_failure(fn_name: &str, label: &Label) -> Option<&'static
                 None
             }
         }
+        // №1036 (ZG-5, ADR-0228 §2): the observability lane — the №951
+        // delivery reasoning: logging the UNTRUSTED request data is the
+        // lane's primary use; the confidential labels refuse (the log
+        // files are the classic PII sink — the wave's core claim: the leak
+        // becomes a compile failure). NO implicit redact: a labeled value
+        // passes Public or refuses loudly — the silent masking would
+        // launder the leak (ADR-0136 D2 explicit-only). The №1032 user
+        // rows ride the same verdict via runtime_user_clearance.
+        "log" => {
+            if label.conf != crate::labels::Conf::Public {
+                Some("private-egress")
+            } else {
+                None
+            }
+        }
         // Public-output and memory sinks also refuse UNTRUSTED data
         // (the HTML-injection and taint-persistence vocabularies —
         // the leak-suite classes; the general integrity gate is
@@ -6637,6 +6652,10 @@ pub(crate) fn sink_kind(name: &str) -> &'static str {
         "git_push" => "vcs",
         "tts_send" => "voice",
         "db_execute" => "db",
+        // №1036 (ZG-5, ADR-0228 §2): the telemetry lane — its own kind: the
+        // confidentiality-only gate (see clearance_failure; the "ws" shape).
+        "log_info" | "log_warn" | "log_error" | "metric_counter" | "metric_histogram"
+        | "trace_span" => "log",
         "print"
         | "respond"
         | "respond_html"

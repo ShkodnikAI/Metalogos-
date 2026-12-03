@@ -520,6 +520,11 @@ use attest::{builtin_attest_verify_stub, builtin_spec_of_stub};
 // live in `crate::llm` (always available); HTTP streaming requires
 // `reqwest::blocking` (always available, no extra feature flag).
 pub mod llm_stream;
+// №1036 (ZG-5, issue #2141, ADR-0228): the telemetry surface — the log
+// records, the process metrics, the span points. The confidentiality-only
+// observability lane: the labeled values refuse [CLEARANCE], no implicit
+// redact (ADR-0136 D2 stays explicit-only).
+pub mod telemetry;
 #[cfg(feature = "candle")]
 pub use reflex::{build_reflex_gen_model, build_reflex_seq_model};
 pub use reflex::{

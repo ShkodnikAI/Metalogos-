@@ -5,6 +5,10 @@ use super::reflex::{
     builtin_reflex_predict_stub, builtin_reflex_save_stub, builtin_reflex_tokenize,
     builtin_reflex_train_stub,
 };
+use super::telemetry::{
+    log_error_impl, log_info_impl, log_warn_impl, metric_counter_impl, metric_histogram_impl,
+    trace_span_impl,
+};
 // №799 (T2, gh#1488): the parked row gates with its feature — the stub
 // import rides the same gate (the default build neither registers nor
 // compiles the parked surface; `builtins::parked` names it).
@@ -259,6 +263,15 @@ pub const BUILTIN_REGISTRY: &[BuiltinSpec] = &[
     spec!("dict_keys", 1, "json"; builtin_dict_keys, "stable"),
     spec!("dict_values", 1, "json"; builtin_dict_values, "stable"), // ── Web builtins ──
     spec!("respond", 1, 2, "web"; builtin_respond, "stable"),
+    // №1036 (ZG-5, issue #2141, ADR-0228): the telemetry surface — the
+    // log records, the process metrics, the span points (the write-only
+    // language surface; sink_kind "log" — the confidentiality-only gate).
+    spec!("log_info", 1, 2, "telemetry"; log_info_impl, "Unit", "stable"),
+    spec!("log_warn", 1, 2, "telemetry"; log_warn_impl, "Unit", "stable"),
+    spec!("log_error", 1, 2, "telemetry"; log_error_impl, "Unit", "stable"),
+    spec!("metric_counter", 1, 2, "telemetry"; metric_counter_impl, "Float", "stable"),
+    spec!("metric_histogram", 2, "telemetry"; metric_histogram_impl, "Unit", "stable"),
+    spec!("trace_span", 1, 2, "telemetry"; trace_span_impl, "Unit", "stable"),
     // №523: the spec followed the then-implementation (status, html) — and
     // broke the 1-arg office corpus form (issue #892: 500 on every HTML route).
     // #892 restores the full contract: 1 arg (office form) / 2 args (documented

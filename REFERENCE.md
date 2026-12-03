@@ -703,7 +703,7 @@ pattern Приветствие(кто: String) -> String { ... }
 
 ## 4. Built-in Functions (Builtins)
 
-> **Coverage note (v0.39):** This section documents **100%** of the 543 registered builtins (543 of 543): curated rows where present, handler `///`-doc rows otherwise; §6 is the generated full index over the registry.
+> **Coverage note (v0.39):** This section documents **100%** of the 550 registered builtins (550 of 550): curated rows where present, handler `///`-doc rows otherwise; §6 is the generated full index over the registry.
 > The §6 index at the bottom is generated from `src/builtins/registry.rs` (the authoritative list)
 > and pinned by `tests/reference_consistency.rs` — adding an undocumented builtin fails CI.
 >
@@ -2260,11 +2260,11 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 
 <!-- BEGIN GENERATED BUILTIN INDEX (scripts/gen_reference.py — do not edit inside) -->
 
-## 6. Builtin Index — 543 registered builtins — the three maturity tiers: stable 499 / experimental 23 / parked 21 (№809: the C3(a) levels)
+## 6. Builtin Index — 550 registered builtins — the three maturity tiers: stable 506 / experimental 23 / parked 21 (№809: the C3(a) levels)
 
 > Generated from `BUILTIN_REGISTRY` (`src/builtins/registry.rs`) by `scripts/gen_reference.py` — the SSOT per `AGENTS.md` §5. Arity follows ADR-0095 (`variadic` = any count). Descriptions are imported from the curated sections above when present, otherwise from the handler's doc comment; `TODO(doc)` marks a description nobody has written yet — `tests/reference_consistency.rs` keeps the NAMES at 100%, humans keep the prose honest. The sections read by MATURITY TIER (№809): the `stable` tier is the primary reference; `experimental` and `parked` are explicitly separated so a reader never mistakes a gated builtin for an always-available one.
 
-### Tier `stable` — the primary reference (499)
+### Tier `stable` — the primary reference (506)
 
 #### `action` — 6 builtin(s)
 
@@ -2951,7 +2951,7 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `tts_send(...)` | 4..5 | `String, String, String, String[, String] -> String` | Delivery convenience: synthesizes speech (delegates to the same exchange as `tts_generate` — `tts-1`, base-URL/key overrides behave identically) and sends the audio to a Telegram chat (`sendVoice`; optional 5th arg `"audio"` switches to `sendAudio`). Key: `METALOGOS_TTS_API_KEY` (falls back to `OPENAI_API_KEY`). For synthesis without delivery use `tts_generate` | stable |
 | `whisper_transcribe(...)` | 3..4 | `String, String, String[, String] -> String` | Downloads a voice message from Telegram by `file_id`, sends it for transcription to the Whisper API. `provider`: `"openai"` (default) or `"groq"`. `METALOGOS_STT_BASE_URL` overrides the transcription API base (mock servers / self-host proxies) — `/audio/transcriptions` is appended. Returns the recognized text. Arity 3..4 — the registry used to declare min 1 while the runtime always required 3 (Naryad #279 fact-check fix; a 1-arg call now fails `mlog check` on statics instead of exploding at runtime) | stable |
 
-#### `web` — 29 builtin(s)
+#### `web` — 36 builtin(s)
 
 | Builtin | Arity | Signature (curated) | Description | Tier |
 |---|---|---|---|---|
@@ -2983,6 +2983,13 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `weather(...)` | 2 | — | `weather(city_or_lat, lon?)` — current weather via Open-Meteo (FREE, no API key). `weather("Minsk")` or `weather(53.9, 27.57)`. Returns Struct {temp, feels_like, temp_min, temp_max, humidity, description, wind_speed, wind_direction, pressure, cloud_cover, is_day, city, country}. | stable |
 | `weather_forecast(...)` | 1..3 | — | `weather_forecast(city_or_lat, lon?, days?)` — multi-day forecast via Open-Meteo (FREE, no API key). `weather_forecast("Minsk", 7)` or `weather_forecast(53.9, 27.57, 3)`. Default: 7 days. Max: 16 days. Returns List of DayForecast structs. | stable |
 | `web_search(...)` | 1..2 | — | `web_search(query, num_results?) -> String` — search via SerpAPI. Uses SERPAPI_KEY env var. Returns raw JSON string. Usage: web_search("query") -> JSON string Usage: web_search("query", 5) -> JSON string with 5 results | stable |
+| `ws_broadcast(...)` | 2 | — | `ws_broadcast(room, text)` — one text frame to EVERY connection in the room (№1035, ADR-0227): the cross-peer delivery lane (PROFILE_PERMIT_SHARP — the covering grant or the profile permit is the enforcement site). ALL-OR-NOTHING: a capacity failure on any target refuses the whole broadcast with the loud Degraded(ws_broadcast: backpressure) — a partial delivery is a silent partial delivery, forbidden. | stable |
+| `ws_conn_id(...)` | variadic | — | `ws_conn_id()` — the server-generated connection id in the WS handler context (№1035, ADR-0227): stable for the connection's lifetime; the handlers key their bookkeeping on it. Outside the on_ws_* handlers it is a loud typed refusal. | stable |
+| `ws_join(...)` | 1 | — | `ws_join(room)` — attach the current connection to the room (№1035, ADR-0227): the room is created on the first join; the single-membership semantics — joining a second room implicitly leaves the first. Returns true. | stable |
+| `ws_leave(...)` | variadic | — | `ws_leave()` — detach the current connection from every room (№1035, ADR-0227). Returns Unit; the close handler runs it implicitly too. | stable |
+| `ws_message(...)` | variadic | — | `ws_message()` — the inbound WebSocket frame text in `on_ws_message` (№1035, ADR-0227): the UserInput-tainted source (the same integrity lane as json_body/query_param) — the frame must never drive an exec decision (n49). Outside the on_ws_message handler it is a loud typed refusal (WS_NO_CONTEXT). | stable |
+| `ws_room(...)` | variadic | — | `ws_room()` — the current connection's room name (№1035, ADR-0227): the empty string when the connection has joined none (the honest empty read, not an error). Single-membership design: a connection holds ONE room. | stable |
+| `ws_send(...)` | 1 | — | `ws_send(text)` — one text frame to the CURRENT connection (№1035, ADR-0227): the own-channel egress (BASELINE_STANDARD, the respond posture). The bounded queue: a full queue refuses loudly Degraded(ws_send: backpressure) + the [WS_BACKPRESSURE] audit event — the slow consumer is named, never absorbed. | stable |
 | `xml_parse(...)` | 1 | — | `xml_parse(xml) -> Struct<XmlNode>{tag, attrs, text, children}` — the general tree. The depth cap (256) and the node cap (10 000) both fail LOUD: the recursive build must not blow the stack on an adversarial chain. | stable |
 
 
@@ -3206,6 +3213,13 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `metric_counter` | sink | public | irreversible | increments the process metric — the aggregate carries the delta into the journal; no decrement surface, cannot be unsent |
 | `metric_histogram` | sink | public | irreversible | records one histogram observation — the value enters the aggregate and the journal; cannot be unsent |
 | `trace_span` | sink | public | irreversible | records one span point in the journal — cannot be unsent; the labeled fields refuse [CLEARANCE] |
+| `ws_message` | source | internal | pure | the inbound WebSocket frame text — UserInput taint (Untrusted by construction; ADR-0227 §4) |
+| `ws_conn_id` | source | internal | pure | the server-generated connection id — not attacker-controlled |
+| `ws_room` | source | internal | pure | the connection's current room name — server state read |
+| `ws_join` | sink | internal | reversible | the room membership write — ws_leave undoes it |
+| `ws_leave` | sink | internal | reversible | clears the room membership |
+| `ws_send` | sink | public | irreversible | writes the WebSocket frame to the connected peer — the own-channel egress, cannot be unsent (ADR-0227 §4) |
+| `ws_broadcast` | sink | network | irreversible | writes the WebSocket frame to every connection in the room — cross-peer delivery, cannot be unsent (ADR-0227 §4) |
 | `respond_html` | sink | public | irreversible | writes the HTTP response as HTML — public channel (escaping contract) |
 | `respond_html_status` | sink | public | irreversible | №565: the explicit (status, body) HTML response — the same public-channel sink as respond_html (the explicit name is not a bypass) |
 | `respond_html_doc` | sink | public | irreversible | №565: the explicit (title, body) HTML document response — the same public-channel sink as respond_html (the explicit name is not a bypass) |

@@ -11,19 +11,19 @@ construction.
 | Metric | Value (generated — do not hand-edit) |
 | ------ | ------------------------------------- |
 | Version | 0.40.0 |
-| Leak Suite | 68 negatives / 27 positives (examples/leak/ — the BLOCKING gate) |
-| Built-in Functions | 543 functions across 48 modules |
-| Typed Signatures | 391/543 (72.00%) — precise 253/543 (46.59%) |
-| Typed Signatures (stable tier — the PRIMARY definition, №809/ADR-0199) | 380/499 (76.15%) — the full-registry figure beside: 391/543 (72.00%) |
+| Leak Suite | 69 negatives / 27 positives (examples/leak/ — the BLOCKING gate) |
+| Built-in Functions | 550 functions across 48 modules |
+| Typed Signatures | 398/550 (72.36%) — precise 260/550 (47.27%) |
+| Typed Signatures (stable tier — the PRIMARY definition, №809/ADR-0199) | 387/506 (76.48%) — the full-registry figure beside: 398/550 (72.36%) |
 | SVG/Graphics | 44 builtins, hand-rolled in pure Rust |
-| Grammar | 372 rules |
-| Architecture Decisions | 215 ADRs |
-| Example Programs | 262 .mlog programs |
-| Reference | REFERENCE.md (~359 KB) — 100% registry coverage |
-| Changelog | CHANGELOG.md (~487 KB) — every wave documented |
+| Grammar | 376 rules |
+| Architecture Decisions | 216 ADRs |
+| Example Programs | 263 .mlog programs |
+| Reference | REFERENCE.md (~362 KB) — 100% registry coverage |
+| Changelog | CHANGELOG.md (~488 KB) — every wave documented |
 | LICENSED_FLOOR (the 8D-1 machine fact, №841) | 10000 bp (19/19) — the license class explicit + the license_note filled over the backend registry (ADR-0163/ADR-0202 terms; №900: the denominator rides the fact) |
 | PASSPORT_FRESH (the 8D-1 machine fact, №841) | 10000 bp (19/19) — the passports fresh within the 180-day verification window (the №842 rule) |
-| GRANT_COVERAGE (the 8B-1 machine fact, №846) | 10000 bp (53/53) — the irreversible carriers whose rights decision passes the capability layer (ADR-0203 §2.7; the gate_034 floor) |
+| GRANT_COVERAGE (the 8B-1 machine fact, №846) | 10000 bp (55/55) — the irreversible carriers whose rights decision passes the capability layer (ADR-0203 §2.7; the gate_034 floor) |
 | SEMA_EXTERNAL (the 8F-1 machine fact, №857) | 3 — the live external-consumption artifacts of the Portable Refusal Algebra (ADR-0204 §5; the gate_035 only-up floor ≥ 1): wasm-facade, policy-check action, spec page |
 | PROVENANCE_SHARE (the 8C/C3 machine fact, №875) | 10000 bp (6/6) — the registered I/O carriers whose boundary provenance record is LIVE-wired (ADR-0207 §4; the gate_038 floor 10000 bp, only-up) |
 | OFFLINE_SUITE (the 8E-1/C5 machine fact, №881) | 10000 bp (12/12) — the registered LLM-surface checks that execute without the external network (ADR-0208 §2.5; the gate_039 floor 8000 bp, only-up) |

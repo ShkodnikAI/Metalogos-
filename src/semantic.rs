@@ -6630,6 +6630,12 @@ pub(crate) fn clearance_failure(fn_name: &str, label: &Label) -> Option<&'static
         // launder the leak (ADR-0136 D2 explicit-only). The №1032 user
         // rows ride the same verdict via runtime_user_clearance.
         "log" => {
+            if label.conf != crate::labels::Conf::Public {
+                Some("private-egress")
+            } else {
+                None
+            }
+        }
         // №1035 (ZG-4, ADR-0227 §4): the WebSocket delivery lane — the
         // №951 request-side reasoning extended: delivering UNTRUSTED text
         // back to the chat peers is the lane's primary use (the echo), and

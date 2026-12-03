@@ -154,7 +154,9 @@ def iter_calls(text: str):
                 while m < n:
                     ch = text[m]
                     if ch == '"':
-                        # skip the string literal inside the args
+                        # skip the string literal inside the args — the
+                        # string IS argument content (the ws_join("lobby") case)
+                        has_content = True
                         m += 1
                         while m < n and text[m] != '"':
                             if text[m] == "\\":
@@ -164,6 +166,8 @@ def iter_calls(text: str):
                         continue
                     if ch == "(":
                         depth += 1
+                        m += 1
+                        continue  # the paren itself is not argument content (the 0-arg honesty)
                     elif ch == ")":
                         depth -= 1
                         if depth == 0:

@@ -49,6 +49,10 @@ TODO = "TODO(doc)"
 # bytecode arity validation and the index stay complete; (b) true stubs —
 # no handler anywhere, calling the name errors on both backends.
 MANUAL_DESCRIPTIONS = {
+    # №1034: the doc extractor picks the nearest preceding /// block, and
+    # reset_quarantine_seq sits between the handler and its own doc — the
+    # manual form pins the committed text (the test demands zero TODO rows).
+    "quarantine_write": "`quarantine_write(value, reason?)` — the quarantine sink: the ONLY legal egress for a poisoned value. Returns the audit-event text (the program-visible half of the event; the static half is the QUARANTINE_EGRESS audit finding + stderr line, №326 posture).",
     # №415 drive-by: the reminder stubs' handlers are `cron_wrapped!` macro
     # aliases (`n_stamped` etc. in src/builtins/cron.rs), so the handler-doc
     # scan cannot resolve them and regeneration degraded the rows to

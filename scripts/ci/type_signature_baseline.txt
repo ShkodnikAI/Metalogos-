@@ -379,4 +379,10 @@ line stays outside the match)
 # moved with the wave-75/76 registry drift alone.
 # typed: 377
 # total: 530
-# threshold_bp: 7113
+# threshold_bp was 7113 — superseded by the №1034 move below (the
+# gate parser reads the FIRST "# threshold_bp: N" line — the history
+# is prose here).
+#
+# №1034 (issue #2139, ADR-0225): the machine's own advisory note names
+# the raise: the general share rose to 7169 bp with the six typed rows.
+# threshold_bp: 7169

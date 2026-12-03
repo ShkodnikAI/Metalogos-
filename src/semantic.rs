@@ -2141,6 +2141,13 @@ fn expr_label(expr: &Expr, env: &BTreeMap<String, Label>) -> Label {
             if let Some(l) = registry_private_flow_label(name) {
                 return l;
             }
+            // №1034 (ADR-0225 §rows): the pg row lane — db_private + the
+            // schema-joined user labels on the pg_query/pg_query_one
+            // results. After the №689 registry bridge (the sanitizers
+            // keep precedence), before the receipt arm.
+            if let Some(l) = pg_row_flow_label(name) {
+                return l;
+            }
             // ── №980: a RECEIPT that ECHOES one caller argument — the
             // return carries THAT argument's label, not bottom and not
             // the payload join (`sink_receipt::RECEIPT_ECHO_ARGS`, one
@@ -6711,7 +6718,181 @@ impl UserMatrix {
 /// Build the matrix from the declarations (the validated view — the loud
 /// word validation runs separately via
 /// [`user_clearance_declaration_errors`]).
-#[allow(clippy::wildcard_enum_match_arm)] // №532 tail: the facts walk reads Label/Policy only — every other declaration kind contributes no vocabulary row by construction (docs/wildcard-tail-ledger.md)
+// ── №1034 (issue #2139, ADR-0225): the pg schema context ────────────
+/// The compile-time twin of the runtime slot (builtins/pg.rs): the
+/// pg_connect schema literals of ONE program (column → declared №1032
+/// label word) plus the declared vocabulary. Self-contained per
+/// invocation — `install_pg_schemas` OVERWRITES on every check/audit
+/// entry (the seed_render_raw contract; the parallel lane stays
+/// thread-local, so concurrent program analyses cannot cross-read).
+#[derive(Default)]
+pub(crate) struct PgSchemaCtx {
+    pub columns: BTreeMap<String, String>,
+    pub declared: std::collections::BTreeSet<String>,
+}
+
+thread_local! {
+    static PG_SCHEMA_CTX: std::cell::RefCell<Option<PgSchemaCtx>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// The schema facts of one program: the vocabulary of the `label X`
+/// declarations + the pg_connect schema literals found in the pattern /
+/// test / server-route bodies and the flow sources.
+#[allow(clippy::wildcard_enum_match_arm)] // №532 tail: the residual declarations carry no body that hosts a pg_connect call (ADR-0225 §schema — the ledger note)
+pub(crate) fn pg_schema_ctx_of(declarations: &[Declaration]) -> PgSchemaCtx {
+    let mut ctx = PgSchemaCtx::default();
+    for d in declarations {
+        if let Declaration::Label(l) = d {
+            ctx.declared.insert(l.name.clone());
+        }
+    }
+    for d in declarations {
+        match d {
+            Declaration::Pattern(p) => pg_walk_stmts(&p.body, &mut ctx),
+            Declaration::Test(t) => pg_walk_stmts(&t.body, &mut ctx),
+            Declaration::Flow(f) => pg_walk_expr(&f.source, &mut ctx),
+            Declaration::MlogServer(srv) => {
+                for r in &srv.routes {
+                    pg_walk_stmts(&r.body, &mut ctx);
+                }
+            }
+            // №532 tail: the residual declarations carry no body shapes
+            // that host a pg_connect call (the label/policy rows are
+            // read above; the entity initializers are Phase-3 scope —
+            // the ledger note lives in ADR-0225 §schema).
+            _ => {}
+        }
+    }
+    ctx
+}
+
+/// Install the program's pg schema facts for the label inference
+/// (check_program + audit_category_a — the two compile entries).
+pub(crate) fn install_pg_schemas(declarations: &[Declaration]) {
+    let ctx = pg_schema_ctx_of(declarations);
+    PG_SCHEMA_CTX.with(|c| *c.borrow_mut() = Some(ctx));
+}
+
+/// The №1034 row-label bridge — the label of the pg_query/pg_query_one
+/// RESULT: conf = db_private (Private — the whole-value fail-closed
+/// posture), user = the JOIN of the schema-bound declared words (the row
+/// is at least as labeled as its most-labeled column). No pg facts
+/// installed (a program without pg_connect) → bottom-through: the calls
+/// label as unknown calls did before (no behavior change off the lane).
+pub(crate) fn pg_row_flow_label(fn_name: &str) -> Option<crate::labels::Label> {
+    if !matches!(fn_name, "pg_query" | "pg_query_one") {
+        return None;
+    }
+    PG_SCHEMA_CTX.with(|c| {
+        let ctx = c.borrow();
+        let ctx = ctx.as_ref()?;
+        let mut user = std::collections::BTreeSet::new();
+        for w in ctx.columns.values() {
+            if ctx.declared.contains(w) {
+                user.insert(w.clone());
+            }
+        }
+        Some(crate::labels::Label {
+            conf: crate::labels::Conf::Private,
+            user,
+            ..crate::labels::Label::default()
+        })
+    })
+}
+
+#[allow(clippy::wildcard_enum_match_arm)] // №532 tail: the residual statement forms carry no new expression positions (the ledger note: ADR-0225 §schema)
+fn pg_walk_stmts(stmts: &[Statement], ctx: &mut PgSchemaCtx) {
+    for st in stmts {
+        match st {
+            Statement::LetBinding { value, .. } => pg_walk_expr(value, ctx),
+            Statement::Assign { value, .. } => pg_walk_expr(value, ctx),
+            Statement::ExprStmt { expr, .. } => pg_walk_expr(expr, ctx),
+            Statement::Return { value, .. } => pg_walk_expr(value, ctx),
+            Statement::Each { iterable, body, .. } => {
+                pg_walk_expr(iterable, ctx);
+                pg_walk_stmts(body, ctx);
+            }
+            Statement::EachWithIndex { iterable, body, .. } => {
+                pg_walk_expr(iterable, ctx);
+                pg_walk_stmts(body, ctx);
+            }
+            Statement::While { body, .. } => pg_walk_stmts(body, ctx),
+            Statement::IfElseBlock {
+                then_body,
+                else_ifs,
+                else_body,
+                ..
+            } => {
+                pg_walk_stmts(then_body, ctx);
+                for (_, body) in else_ifs {
+                    pg_walk_stmts(body, ctx);
+                }
+                if let Some(body) = else_body {
+                    pg_walk_stmts(body, ctx);
+                }
+            }
+            Statement::IfThen { body, .. } => pg_walk_stmts(body, ctx),
+            Statement::Memorize(m) => pg_walk_expr(&m.value, ctx),
+            Statement::Forget(f) => pg_walk_expr(&f.query, ctx),
+            Statement::Relate(r) => {
+                pg_walk_expr(&r.from, ctx);
+                pg_walk_expr(&r.to, ctx);
+            }
+            _ => {}
+        }
+    }
+}
+
+#[allow(clippy::wildcard_enum_match_arm)] // №532 tail: the residual expression forms are literals/idents (no call positions)
+fn pg_walk_expr(expr: &Expr, ctx: &mut PgSchemaCtx) {
+    match expr {
+        Expr::FnCall { name, args, .. } => {
+            if name == "pg_connect" {
+                // The schema literal: flat { column: "label" } — the
+                // compile-time mirror of parse_schema_arg (pg.rs).
+                if let Some(Expr::StructLit { fields, .. }) = args.get(1) {
+                    for (col, v) in fields {
+                        if let Expr::StringLit { value, .. } = v {
+                            ctx.columns.insert(col.clone(), value.clone());
+                        }
+                    }
+                }
+            }
+            for a in args {
+                pg_walk_expr(a, ctx);
+            }
+        }
+        Expr::FieldAccess { object, .. } => pg_walk_expr(object, ctx),
+        Expr::IndexAccess { object, index, .. } => {
+            pg_walk_expr(object, ctx);
+            pg_walk_expr(index, ctx);
+        }
+        Expr::BinaryOp { left, right, .. } => {
+            pg_walk_expr(left, ctx);
+            pg_walk_expr(right, ctx);
+        }
+        Expr::List { items, .. } => {
+            for i in items {
+                pg_walk_expr(i, ctx);
+            }
+        }
+        Expr::IfElse {
+            condition,
+            then_branch,
+            else_branch,
+            ..
+        } => {
+            pg_walk_expr(condition, ctx);
+            pg_walk_expr(then_branch, ctx);
+            pg_walk_expr(else_branch, ctx);
+        }
+        _ => {}
+    }
+}
+
+#[allow(clippy::wildcard_enum_match_arm)]
+// №532 tail: the facts walk reads Label/Policy only — every other declaration kind contributes no vocabulary row by construction (docs/wildcard-tail-ledger.md)
 pub fn user_matrix_of(declarations: &[Declaration]) -> UserMatrix {
     let mut ranks: BTreeMap<String, usize> = BTreeMap::new();
     let mut rows: BTreeMap<String, Vec<crate::ast::PolicyRule>> = BTreeMap::new();
@@ -7209,13 +7390,18 @@ pub fn sink_clearance_violations(declarations: &[Declaration]) -> Vec<SinkViolat
                     // them (the audit doc comment and REFERENCE.md
                     // always claimed DROP/DELETE/TRUNCATE/ALTER — and
                     // the bare runtime path trusts the static gate).
-                    if name == "db_execute"
-                        && matches!(
-                            a,
-                            Expr::StringLit { value, .. }
-                                if ["drop table", "drop database", "drop index", "truncate", "delete from", "alter table"].iter().any(|w| value.to_lowercase().contains(w))
-                        )
-                    {
+                    // №1034: the pg write lanes join the same CONTENT
+                    // gate — the vocabulary is shared, the class is the
+                    // db kind's IRREVERSIBLE_NO_GRANT (sink_kind names
+                    // pg_exec/pg_exec_with_grant/pg_txn "db").
+                    if matches!(
+                        name.as_str(),
+                        "db_execute" | "pg_exec" | "pg_exec_with_grant"
+                    ) && matches!(
+                        a,
+                        Expr::StringLit { value, .. }
+                            if ["drop table", "drop database", "drop index", "truncate", "delete from", "alter table"].iter().any(|w| value.to_lowercase().contains(w))
+                    ) {
                         violations.push(SinkViolation {
                             container: container.to_string(),
                             fn_name: name.clone(),
@@ -7226,6 +7412,36 @@ pub fn sink_clearance_violations(declarations: &[Declaration]) -> Vec<SinkViolat
                             annotation: None,
                         });
                         continue;
+                    }
+                    // №1034: the pg_txn list lane — every element is a
+                    // SQL string; the destructive scan runs per element
+                    // (the runtime refuses with [PG_DESTRUCTIVE_SQL]; the
+                    // static gate mirrors it — one vocabulary, n52's
+                    // lane-mate).
+                    if name == "pg_txn" {
+                        if let Expr::List { items, .. } = a {
+                            let hit = items.iter().any(|it| {
+                                matches!(
+                                    it,
+                                    Expr::StringLit { value, .. }
+                                        if ["drop table", "drop database", "drop index", "truncate", "delete from", "alter table"]
+                                            .iter()
+                                            .any(|w| value.to_lowercase().contains(w))
+                                )
+                            });
+                            if hit {
+                                violations.push(SinkViolation {
+                                    container: container.to_string(),
+                                    fn_name: name.clone(),
+                                    arg_index: i,
+                                    span: expr.span().clone(),
+                                    label: Label::bottom(),
+                                    reason: "irreversible-content",
+                                    annotation: None,
+                                });
+                                continue;
+                            }
+                        }
                     }
                     // ── №951: at a REQUEST position a BARE STRING LITERAL
                     // carries no program data.
@@ -9129,6 +9345,9 @@ pub fn check_program(declarations: &[Declaration]) -> AnalysisResult {
     // path; re-seeding overwrites — each invocation is self-contained,
     // the seed_render_raw contract).
     crate::html_label::seed_render_raw(declarations);
+    // №1034: the pg schema facts ride the same per-invocation contract —
+    // the expr_label pg_row_flow_label arm reads them on this path.
+    install_pg_schemas(declarations);
     // №950 (ADR-0154 §12.3): the interprocedural summaries are seeded
     // AFTER the raw-position map, because the probe runs below re-enter
     // the sink walk and the render arm reads that map. Re-seeding

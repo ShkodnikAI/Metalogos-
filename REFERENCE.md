@@ -1,7 +1,11 @@
 # METALOGOS — Language Reference
 
 > **Version:** 0.40.0
+<<<<<<< HEAD
 > **Synced with code:** 2026-12-02 (naryad №1033) · 531 builtins · 213 ADR files
+=======
+> **Synced with code:** 2026-12-02 (naryad №1034) · 537 builtins · 213 ADR files
+>>>>>>> origin/main
 > **Single source of truth** for developers writing in Metalogos.
 > Contains the full list of built-in functions with signatures, types, descriptions, and examples,
 > as well as a reference for syntax, data types, and the CLI.
@@ -703,7 +707,7 @@ pattern Приветствие(кто: String) -> String { ... }
 
 ## 4. Built-in Functions (Builtins)
 
-> **Coverage note (v0.39):** This section documents **100%** of the 531 registered builtins (531 of 531): curated rows where present, handler `///`-doc rows otherwise; §6 is the generated full index over the registry.
+> **Coverage note (v0.39):** This section documents **100%** of the 537 registered builtins (537 of 537): curated rows where present, handler `///`-doc rows otherwise; §6 is the generated full index over the registry.
 > The §6 index at the bottom is generated from `src/builtins/registry.rs` (the authoritative list)
 > and pinned by `tests/reference_consistency.rs` — adding an undocumented builtin fails CI.
 >
@@ -2260,13 +2264,13 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 
 <!-- BEGIN GENERATED BUILTIN INDEX (scripts/gen_reference.py — do not edit inside) -->
 
-## 6. Builtin Index — 531 registered builtins — the three maturity tiers: stable 487 / experimental 23 / parked 21 (№809: the C3(a) levels)
+## 6. Builtin Index — 537 registered builtins — the three maturity tiers: stable 493 / experimental 23 / parked 21 (№809: the C3(a) levels)
 
 > Generated from `BUILTIN_REGISTRY` (`src/builtins/registry.rs`) by `scripts/gen_reference.py` — the SSOT per `AGENTS.md` §5. Arity follows ADR-0095 (`variadic` = any count). Descriptions are imported from the curated sections above when present, otherwise from the handler's doc comment; `TODO(doc)` marks a description nobody has written yet — `tests/reference_consistency.rs` keeps the NAMES at 100%, humans keep the prose honest. The sections read by MATURITY TIER (№809): the `stable` tier is the primary reference; `experimental` and `parked` are explicitly separated so a reader never mistakes a gated builtin for an always-available one.
 
-### Tier `stable` — the primary reference (487)
+### Tier `stable` — the primary reference (493)
 
-#### `action` — 5 builtin(s)
+#### `action` — 6 builtin(s)
 
 | Builtin | Arity | Signature (curated) | Description | Tier |
 |---|---|---|---|---|
@@ -2275,6 +2279,7 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `grant_revoke(...)` | 1 | `Grant -> Number` | Cascading revocation — the grant and every descendant become revoked; returns the count | stable |
 | `grant_subgrant(...)` | 3..5 | `Grant, String, Number[, ...] -> Capability` | Attenuation-only derivation: narrower scope, shorter TTL, lower class power; a Once parent is consumed by the split. Returns the typed Capability view (№844) | stable |
 | `grant_use(...)` | 1 | `Grant -> Number` | Consumes one use; returns the remaining count (-1 = unlimited) | stable |
+| `pg_exec_with_grant(...)` | 2..3 | — | `pg_exec_with_grant(g, sql, params?) -> String` — the GRANTED write lane: the ledger consumption at the call (post-success semantics per ADR-0203 §2.1), the destructive license IS the grant. | stable |
 
 #### `bot` — 36 builtin(s)
 
@@ -2396,11 +2401,16 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `sha256(...)` | 1 | `String -> String` | The SHA-256 hash, hex representation (64 characters). Unicode-aware: hashes the UTF-8 bytes | stable |
 | `verify_password(...)` | 2 | `String, Hash -> Bool` | Verifies a password (constant-time comparison) | stable |
 
-#### `db` — 2 builtin(s)
+#### `db` — 7 builtin(s)
 
 | Builtin | Arity | Signature (curated) | Description | Tier |
 |---|---|---|---|---|
 | `db_execute(...)` | 1..2 | `String -> Unit` | Executes an SQL query without returning data | stable |
+| `pg_connect(...)` | 1..2 | — | `pg_connect(dsn_env, schema?) -> Struct<Pg>` — open (or replace) the process slot. The schema literal binds DECLARED №1032 labels to columns: `{ geom: "exact_geo", owner: "pii" }` (flat — one projection; the undeclared-word and the shape refusals are loud). | stable |
+| `pg_exec(...)` | 1..2 | — | `pg_exec(sql, params?) -> String` — the UNGRANTED write lane; the affected count as a String (the №474 ONE contract, the db_execute form). Destructive literals refuse at compile time (the n52 pin) and again here (defense in depth). | stable |
+| `pg_query(...)` | 1..2 | — | `pg_query(sql, params?) -> List<Struct<Row>>` — the READ lane. The row VALUES are plain data; the LABELS ride the type system: the result carries db_private + the schema-joined user labels (semantic::pg_row_flow_label — the compile-time twin of this lane). | stable |
+| `pg_query_one(...)` | 2 | — | `pg_query_one(sql, params) -> Struct<Row>` — the FIRST row; an empty result is the loud [PG_QUERY_EMPTY] (a missing row is a decision point, never a silent Unit). | stable |
+| `pg_txn(...)` | 1 | — | `pg_txn(sqls: List<String>) -> List<String>` — the transaction unit: BEGIN … per-statement execute … COMMIT; a mid-way failure rolls back and names the failing statement index. The destructive scan runs per element (the list lane is not compile-screened — the runtime scan is THE gate here; a grant lane for txns is not taken in №1034). | stable |
 | `query(...)` | 1..2 | `String, List -> List` | An SQL query. SELECT returns List[Row{...}], everything else returns a string with the number of affected rows | stable |
 
 #### `diagram` — 21 builtin(s)
@@ -3238,6 +3248,12 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `env_or` | source | secret | pure | env read with an explicit silent default (the _or name carries the semantics, 481) — environment ingest, Secret taint |
 | `query` | source | internal | pure | reads the program's persistent DB (state input with provenance) |
 | `db_execute` | sink | internal | irreversible | arbitrary SQL write against the persistent DB — destructive statements are non-undoable (issue minimum list) |
+| `pg_connect` | sink | internal | reversible | №1034 opens the EXTERNAL Postgres connection — the DSN env NAME leaves, the value rides the secret lane (ADR-0225 §dsn); replace-the-slot semantics |
+| `pg_query` | source | secret | pure | №1034 reads the EXTERNAL Postgres — rows carry db_private + the schema-joined №1032 user labels (the whole-value posture, ADR-0225 §rows) |
+| `pg_query_one` | source | secret | pure | №1034 the FIRST row of the external read lane — the same labeled posture (empty → the loud refusal, never a silent Unit) |
+| `pg_exec` | sink | internal | irreversible | №1034 arbitrary SQL write against the EXTERNAL Postgres — destructive statements are non-undoable (n52; the shared sink-walk gate) |
+| `pg_exec_with_grant` | sink | internal | irreversible | №1034 the granted write lane — the ledger consumption at the call; the destructive license IS the grant |
+| `pg_txn` | sink | internal | irreversible | №1034 the transaction unit — BEGIN/COMMIT atomic, a mid-way failure rolls back; the per-element destructive scan |
 | `call_llm` | source | network | pure | ingests untrusted model output (LlmOutput taint, ADR-0117); DUAL: the prompt is transmitted to an external provider — №317 corpus must cover prompt-egress |
 | `call_claude` | source | network | pure | ingests untrusted model output (LlmOutput taint); DUAL: prompt egress to provider |
 | `llm_usage` | source | internal | pure | reads LLM usage accounting state |

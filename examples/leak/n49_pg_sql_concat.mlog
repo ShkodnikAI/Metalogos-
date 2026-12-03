@@ -1,0 +1,10 @@
+// №1034 negative: the search term concatenated into the pg SQL template —
+// the injection vector on the EXTERNAL Postgres lane. The typed literal
+// gate (SQL_ARG_POSITIONS, the №831 SSOT) refuses: a BinaryOp never
+// yields the literal type, so the template never reaches the server.
+pattern search(q: String) -> String {
+  let rows = pg_query("SELECT geom FROM parcels WHERE name = '" + q + "'")
+  return "found"
+}
+
+flow Main { input: String = data -> search -> output }

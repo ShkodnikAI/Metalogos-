@@ -37,4 +37,11 @@ line stays outside the match)
 # registry drift alone.
 # typed (stable): 366
 # total (stable): 486
-# threshold_bp: 7530
+# threshold_bp was 7530 — superseded by the №1034 move below (the
+# gate parser reads the FIRST "# threshold_bp: N" line — the history
+# is prose here).
+#
+# №1034 (issue #2139, ADR-0225): the machine's own advisory note names
+# the raise (the stable share rose with the six typed pg rows):
+# stable 373/492 → 379/498 = 7581 bp (the №809 PRIMARY definition).
+# threshold_bp: 7581

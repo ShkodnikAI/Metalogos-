@@ -75,6 +75,10 @@ use super::grants::{
     builtin_capability_state, builtin_db_execute_with_grant, builtin_grant_issue,
     builtin_grant_revoke, builtin_grant_subgrant, builtin_grant_use,
 };
+use super::pg::{
+    builtin_pg_connect, builtin_pg_exec, builtin_pg_exec_with_grant, builtin_pg_query,
+    builtin_pg_query_one, builtin_pg_txn,
+};
 // Naryad #393 (ADR-0167): Action Ledger v1 surface — count/head/export/
 // export_intoto/rotate/snapshot.
 use super::ledger::{
@@ -352,6 +356,12 @@ pub const BUILTIN_REGISTRY: &[BuiltinSpec] = &[
     spec!("env_or", 2, "system"; builtin_env_or, "String", "stable"), // ── DB builtins ──
     spec!("query", 1, 2, "db"; builtin_query, "List<Struct<Row>>|String", "stable"), // №740 (gh#1378, Wave 53, lane α): the SQL-class UNION rows|count — the FIRST movement along the growth path №736/§6.37 named: SELECT/PRAGMA → the List of Row structs (the fields dynamic by construction — the type_name "Row" is the db_ops.rs:209/787 fact, no field-meta claimed; the rows-path NOT extended, the ADR-0194 Запреты hold), mutations → the affected count as a String on BOTH lanes (the №474 ONE contract — ADR-0194 ACCEPTED, the landing №734; TW db_ops.rs:212-218 / VM db_ops.rs:744-755; the SELECT List TW db_ops.rs:199-212 / VM db_ops.rs:757-790; the parity battery tests/n194_query_parity.rs). The union spelling names EVERY reachable arm — the №539 false-warn guard (the memory_read form: typing String alone would false-warn the PRIMARY SELECT arm) is satisfied by construction. The context-less call still refuses LOUDLY on both lanes (the №7 intercepts precede the registry dispatch — execution.rs:2440-2442 / vm.rs:2447 — the db-not-open named remedy, the №758 form; the registry handler's Value::Query wrapper is the shadowed static fallback arm; the t6 pin of tests/naryad_736_query_refusals.rs). The vocabulary: the stage-0 union grammar `arm|arm|...` (≥2 stage-0-clean arms, strictly ascending — sig_types.rs from_path/union_well_formed; the (β) fixed-result and (γ) Row/Query opaque-kind lanes NOT taken — separate owner gates, the В53 dispatch gh#1381 gate 7)
     spec!("db_execute", 1, 2, "db"; builtin_db_execute, "Unit", "stable"), // ADR-0068: optional params list — the interpreter path returns Unit; the executed surface is the Query pipeline (№484 DbAccess)
+    spec!("pg_connect", 1, 2, "db"; builtin_pg_connect, "Struct<Pg>{dsn_env:internal,columns:internal}", "stable"), // №1034 (ADR-0225): the DSN env-NAME allowlist (PG_DSN | METALOGOS_PG_DSN) — the credential VALUE rides the secret lane, the source text carries the name ([PG_DSN_ENV] elsewhere); the schema literal binds DECLARED №1032 labels to columns ([PG_SCHEMA_LABEL] on an undeclared word); the offline deterministic rung is the EXPLICIT METALOGOS_MOCK_PG=1 (№898)
+    spec!("pg_query", 1, 2, "db"; builtin_pg_query, "List<Struct<Row>>", "stable"), // №1034: the READ lane — the row VALUES are plain data, the LABELS ride the type system (semantic::pg_row_flow_label: db_private + the schema-joined user labels, the whole-value posture); the SQL is the typed literal lane (SQL_ARG_POSITIONS — a derived template refuses SQL_DYNAMIC, n49); a destructive literal refuses at run ([PG_DESTRUCTIVE_SQL]); the $n parameters bind server-side (the value never interpolates into the text)
+    spec!("pg_query_one", 2, "db"; builtin_pg_query_one, "Struct<Row>", "stable"), // №1034: the FIRST row of the same labeled lane; an empty result is the loud [PG_QUERY_EMPTY] — a missing row is a decision point, never a silent Unit
+    spec!("pg_exec", 1, 2, "db"; builtin_pg_exec, "String", "stable"), // №1034: the UNGRANTED write lane — the affected count as a String (the №474 ONE contract, the db_execute form); destructive literals refuse at compile (IRREVERSIBLE_NO_GRANT, the n52 pin — the shared sink-walk gate) and again at run
+    spec!("pg_exec_with_grant", 2, 3, "action"; builtin_pg_exec_with_grant, "String", "stable"), // №1034: the GRANTED write lane — the ledger consumption at the call (ADR-0203 §2.1); the destructive license IS the grant (the db_execute_with_grant contract)
+    spec!("pg_txn", 1, "db"; builtin_pg_txn, "List<String>", "stable"), // №1034: the transaction unit — BEGIN/…/COMMIT atomic, a mid-way failure rolls back naming the statement index; the destructive scan runs per element (the list lane's runtime gate)
     // ── LLM builtins ──
     #[cfg(feature = "llm")]
     spec!("call_llm", 1, 3, "llm"; builtin_call_llm, "String", "stable"), // prompt | prompt,input | prompt,input,model (N12 gh#1220)

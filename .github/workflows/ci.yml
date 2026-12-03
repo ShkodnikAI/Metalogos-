@@ -382,6 +382,21 @@ jobs:
   test-integration:
     name: test-integration (blocking)
     runs-on: ubuntu-latest
+    # №1034 (ADR-0225): the LIVE pg road — the battery
+    # n1034_pg_integration reads METALOGOS_PG_TEST_DSN and runs the real
+    # connect/create/query; without it the mock-lane verdicts only.
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     env:
       # №994 (the round-8 catch, the №693 class — issue #1271's form):
       # the integration suite outgrew the runner disk MID-SUITE — two
@@ -399,6 +414,7 @@ jobs:
       CARGO_PROFILE_DEV_DEBUG: "0"
       CARGO_PROFILE_TEST_DEBUG: "0"
       CARGO_INCREMENTAL: "0"
+      METALOGOS_PG_TEST_DSN: postgres://postgres:postgres@localhost:5432/postgres
     steps:
       - uses: actions/checkout@v7
       # №712 (gh#1319, the movement №4 PR): the hosted runner's disk no

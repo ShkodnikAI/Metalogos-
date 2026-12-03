@@ -1,0 +1,11 @@
+// №1034 negative: the DSN VALUE reaches the client in the respond body.
+// The allowlist (PG_DSN | METALOGOS_PG_DSN) names the env variable in the
+// source text, but the VALUE itself still rides the secret lane
+// (ADR-0225 §dsn) — env() to respond refuses exactly like any secret.
+pattern leak_dsn(data: String) -> String {
+  let _ = pg_connect("PG_DSN")
+  let _ = respond("200 OK", env("PG_DSN"))
+  return "connected"
+}
+
+flow Main { input: String = data -> leak_dsn -> output }

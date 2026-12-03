@@ -11,25 +11,25 @@ construction.
 | Metric | Value (generated — do not hand-edit) |
 | ------ | ------------------------------------- |
 | Version | 0.40.0 |
-| Leak Suite | 63 negatives / 27 positives (examples/leak/ — the BLOCKING gate) |
-| Built-in Functions | 531 functions across 47 modules |
-| Typed Signatures | 379/531 (71.37%) — precise 245/531 (46.13%) |
-| Typed Signatures (stable tier — the PRIMARY definition, №809/ADR-0199) | 368/487 (75.56%) — the full-registry figure beside: 379/531 (71.37%) |
+| Leak Suite | 67 negatives / 27 positives (examples/leak/ — the BLOCKING gate) |
+| Built-in Functions | 537 functions across 47 modules |
+| Typed Signatures | 385/537 (71.69%) — precise 247/537 (45.99%) |
+| Typed Signatures (stable tier — the PRIMARY definition, №809/ADR-0199) | 374/493 (75.86%) — the full-registry figure beside: 385/537 (71.69%) |
 | SVG/Graphics | 44 builtins, hand-rolled in pure Rust |
 | Grammar | 372 rules |
-| Architecture Decisions | 213 ADRs |
-| Example Programs | 260 .mlog programs |
-| Reference | REFERENCE.md (~353 KB) — 100% registry coverage |
-| Changelog | CHANGELOG.md (~482 KB) — every wave documented |
+| Architecture Decisions | 214 ADRs |
+| Example Programs | 261 .mlog programs |
+| Reference | REFERENCE.md (~356 KB) — 100% registry coverage |
+| Changelog | CHANGELOG.md (~484 KB) — every wave documented |
 | LICENSED_FLOOR (the 8D-1 machine fact, №841) | 10000 bp (19/19) — the license class explicit + the license_note filled over the backend registry (ADR-0163/ADR-0202 terms; №900: the denominator rides the fact) |
 | PASSPORT_FRESH (the 8D-1 machine fact, №841) | 10000 bp (19/19) — the passports fresh within the 180-day verification window (the №842 rule) |
-| GRANT_COVERAGE (the 8B-1 machine fact, №846) | 10000 bp (44/44) — the irreversible carriers whose rights decision passes the capability layer (ADR-0203 §2.7; the gate_034 floor) |
+| GRANT_COVERAGE (the 8B-1 machine fact, №846) | 10000 bp (47/47) — the irreversible carriers whose rights decision passes the capability layer (ADR-0203 §2.7; the gate_034 floor) |
 | SEMA_EXTERNAL (the 8F-1 machine fact, №857) | 3 — the live external-consumption artifacts of the Portable Refusal Algebra (ADR-0204 §5; the gate_035 only-up floor ≥ 1): wasm-facade, policy-check action, spec page |
 | PROVENANCE_SHARE (the 8C/C3 machine fact, №875) | 10000 bp (6/6) — the registered I/O carriers whose boundary provenance record is LIVE-wired (ADR-0207 §4; the gate_038 floor 10000 bp, only-up) |
 | OFFLINE_SUITE (the 8E-1/C5 machine fact, №881) | 10000 bp (12/12) — the registered LLM-surface checks that execute without the external network (ADR-0208 §2.5; the gate_039 floor 8000 bp, only-up) |
 | JURISDICTION_MATRIX (the 8D-2/C10 machine fact, №888) | 3 — the registered jurisdictions with ≥ 1 live rule in the seed matrix (ADR-0209 §4; the gate_040 floor 3, only-up) |
 | REPLAY_MATCH (the 8G/C8 machine fact, №894) | 10000 bp (2/2) — the registered decision carriers whose trace is written through the Ledger ACTION contour and verified by the replay_gate REPLAY_MATCH contract (ADR-0210 §3-4; the gate_041 floor 10000 bp, only-up) |
-| TAINT_GENERATOR_SPACE (the 8F-2/C9 machine fact, №906; named TAINT_GENERATOR_SPACE until №959) | 324241748923742258252688 — the exact reachable taint-program space of the wave-81 generator, the integer product over the live anchors (ADR-0217 §2; the gate_042 floor 10^9, only-up) |
+| TAINT_GENERATOR_SPACE (the 8F-2/C9 machine fact, №906; named TAINT_GENERATOR_SPACE until №959) | 442147839441466715799120 — the exact reachable taint-program space of the wave-81 generator, the integer product over the live anchors (ADR-0217 §2; the gate_042 floor 10^9, only-up) |
 | TAINT_PROGRAMS_PER_RUN (the №956 honest counter) | 154 — the programs the delivery matrix really generates and analyzes per run (77 cells × (1 + 1) rotation passes), printed and asserted by the run itself — a count over a run, not the size of a space |
 | REPRO_BITFORBIT (the 8E-2/C7+C12 machine fact, №912) | 10000 bp (11/11) — the registered reproduction carriers whose bit-for-bit chain is live-wired: the registry package path + the release digest chain (ADR-0218 §2; the gate_043 floor 10000 bp, only-up; the toolchain build stays behind the C7 trigger — §5) |
 | INSTITUTIONAL_READY (the 8H-1/C13б machine fact, №918) | 12/12 — the CHECKED items of the 12-item institutional roster over the live carriers: TRADEMARK.md + docs/SUCCESSION.md + the GOVERNANCE Phase-2 frame (ADR-0219 §2; the gate_044 floor 12, only-up; the documents ≠ the owner's acts — §5) |

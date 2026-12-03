@@ -269,7 +269,17 @@ def compute():
     total, typed_types, _tiers = rows()
     n_total = len(total)
     n_typed = len(typed_types)
-    n_precise = sum(1 for t in typed_types.values() if t in PRECISE_TYPES)
+    # №1040 (gh#2145): the parameterized forms exist in the source now —
+    # the metric's own clause ("the set grows when the registry starts
+    # carrying parameterized signatures — by a registry PR, never by
+    # loosening this definition") activates: a parameterized spelling
+    # names the exact shape (the №740 covered-grade rule agrees — the
+    # same predicate the per-arm grade applies).
+    n_precise = sum(
+        1
+        for t in typed_types.values()
+        if t in PRECISE_TYPES or path_is_parameterized(t)
+    )
     # №623 (gh#1086): the THIRD metric — the parameterized share among the
     # List/Struct rows. The denominator: every typed row whose base type
     # (before `<`) is List or Struct (the audit t94 base: 84 bare); the

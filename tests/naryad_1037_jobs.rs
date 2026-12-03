@@ -16,8 +16,6 @@
 // SERIAL DISCIPLINE: the process KV + the job-id seq are process-global —
 // the whole file runs as ONE serial test (the №1032/№1036 discipline).
 
-use std::path::Path;
-
 fn parse_decls(source: &str) -> Vec<metalogos::ast::Declaration> {
     metalogos::parser::parse(source).expect("parse")
 }

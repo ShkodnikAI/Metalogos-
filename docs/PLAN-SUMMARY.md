@@ -1137,15 +1137,15 @@ owner's ADR gate.
 <!-- BEGIN GENERATED NUMBERS (scripts/gen_metrics.py — do not edit inside) -->
 | Machine fact (generated — do not hand-edit) | Value |
 | --- | --- |
-| Typed-signature floor — the 0.28-gate line (ADR-0179) | 7261 bp (403/555) — 403/555 = 72.61% (precise 262/555 = 47.20%) |
-| BUILTIN_REGISTRY rows | 555 |
+| Typed-signature floor — the 0.28-gate line (ADR-0179) | 7275 bp (406/558) — 406/558 = 72.75% (precise 262/558 = 46.95%) |
+| BUILTIN_REGISTRY rows | 558 |
 | LICENSED_FLOOR — the 8D-1 machine fact (№841) | 10000 bp (19/19) |
 | PASSPORT_FRESH — the 8D-1 machine fact (№841) | 10000 bp (19/19) |
-| GRANT_COVERAGE — the 8B-1 machine fact (№846) | 10000 bp (56/56) |
+| GRANT_COVERAGE — the 8B-1 machine fact (№846) | 10000 bp (57/57) |
 | SEMA_EXTERNAL — the 8F-1 machine fact (№857) | 3 |
 | APPROVAL_COVERAGE — the 8B-2 machine fact (№862) | 10000 bp (1/1) |
 | ATTEST_MAP — the 8A-1 machine fact (№869) | 46 live attestation rows |
-| PROVENANCE_SHARE — the 8C/C3 machine fact (№875) | 10000 bp (6/6) |
+| PROVENANCE_SHARE — the 8C/C3 machine fact (№875) | 10000 bp (7/7) |
 | OFFLINE_SUITE — the 8E-1/C5 machine fact (№881) | 10000 bp (12/12) |
 | JURISDICTION_MATRIX — the 8D-2/C10 machine fact (№888) | 3 (3/3) jurisdictions |
 | REPLAY_MATCH — the 8G/C8 machine fact (№894) | 10000 bp (2/2) |

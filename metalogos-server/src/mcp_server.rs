@@ -351,7 +351,11 @@ impl McpServer {
                 // CLIENT's requested revision when it supports it (the spec
                 // matrix), its latest known otherwise; an unsupported pair
                 // surfaces as the client's loud refusal naming both versions.
-                const SERVER_KNOWN_VERSIONS: [&str; 3] = ["2024-11-05", "2025-03-26", "2025-11-25"];
+                // №1021 (пакет M1-1, внешний аудит «Проба» 28.11.2026):
+                // 2025-06-18 добавлена — самая распространённая ревизия
+                // существующих MCP-серверов; хронологический порядок.
+                const SERVER_KNOWN_VERSIONS: [&str; 4] =
+                    ["2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25"];
                 let requested = params
                     .get("protocolVersion")
                     .and_then(|v| v.as_str())
@@ -361,6 +365,15 @@ impl McpServer {
                 } else {
                     "2025-11-25"
                 };
+                // №1021 (пакет M1-1): рукопожатие журналирует СОГЛАСОВАННУЮ
+                // ревизию — форма конвенции action ledger (best-effort,
+                // ledger::record; одна строка с клиентской стороной).
+                metalogos::ledger::record(
+                    "mcp.handshake",
+                    "mcp-gateway",
+                    answer,
+                    &format!("agreed={} requested={} phase=handshake", answer, requested),
+                );
                 serde_json::json!({
                     "jsonrpc": "2.0",
                     "id": id,

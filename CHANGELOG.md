@@ -1,3 +1,4 @@
+- The MCP revision `2025-06-18` admitted into the negotiation matrix (№1021, the M1-1 audit packet «Проба» 28.11.2026): the client's known list and the server's answer list carry FOUR revisions now (chronological order); the most widespread revision of the existing servers stopped being cut off. The handshake journals the agreed revision on both sides (`mcp.handshake`, the action-ledger best-effort convention). The operation compatibility on the lowered revision is TESTED (tests/naryad_1021_mcp_revision.rs — the stateful count rides the agreed session), not declared; the unknown-revision refusal keeps the pristine №793 text. ADR-0132 D1 updated.
 ## [0.41.0] — unreleased
 ### Changed
 

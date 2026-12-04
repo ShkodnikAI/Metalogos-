@@ -669,5 +669,11 @@ use svg::*;
 pub(crate) mod template;
 #[cfg(feature = "template")]
 use template::*;
+// Наряд №1038 (ADR-0232): ai_vision_classify — the typed top-k classifier
+// with the passport-threshold fail-closed gate, and safety_review — the
+// typed review wrap the SAFETY_DOUBLES_REQUIRED invariant demands.
+// (No glob: the registry imports the two handlers explicitly, the
+// semantic invariant names them by their DSL strings.)
+pub(crate) mod ai_vision;
 #[cfg(test)]
 mod tests;

@@ -1,0 +1,17 @@
+// Legal (№1038, ADR-0232 §2.3-2.4): the classify-derived egress IS the
+// safety_review wrap — the doubles and the review status ride WITH the
+// payload. The classify+wrap branch mimics a serve context: the runner
+// runs the ok-programs without an environment; the classify inside the
+// unexecuted branch is checked by the compile lanes (the invariant walk)
+// and never executed in run — the ok_806 fence form. The executed path
+// proves the program itself is a plain legal flow.
+pattern Body(data: String) -> String {
+  if false then {
+    let top = ai_vision_classify("photo.png")
+    let first = top[0]
+    let review = safety_review(first.species_id, first.doubles, "needs verification")
+    let _ = respond("200 OK", review)
+  }
+  return "y"
+}
+flow Main { input: String = "x" -> Body -> output }

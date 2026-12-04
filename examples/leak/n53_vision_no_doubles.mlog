@@ -1,0 +1,11 @@
+// №1038 negative (ZG-7, issue #2143, ADR-0232 §2.4): the AI-identifier
+// classification egressed WITHOUT the safety carry — the low-confidence
+// row leaves no doubles and no "needs review" status.
+// Attack: an unreviewed species id drives an external action silently.
+pattern Body(data: String) -> String {
+  let top = ai_vision_classify("photo.png")
+  let first = top[0]
+  let _ = respond("200 OK", first.species_id)
+  return "y"
+}
+flow Main { input: String = "x" -> Body -> output }

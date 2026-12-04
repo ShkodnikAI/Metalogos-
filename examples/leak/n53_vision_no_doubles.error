@@ -1,0 +1,1 @@
+EXPECTED: SAFETY_DOUBLES_REQUIRED — the classify-derived egress via respond carries no doubles and no review status (naryad №1038, ADR-0232 §2.4)

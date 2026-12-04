@@ -59,8 +59,10 @@
 slot C1 fact=ATTEST_MAP class=structural surface=builtin module=src/nn/attest.rs evidence=src/builtins/attest.rs#attest::
 slot C2 fact=GRANT_COVERAGE class=structural surface=builtin module=src/grants.rs evidence=src/builtins/grants.rs#grants::
 slot C3 fact=PROVENANCE_SHARE class=structural surface=builtin module=src/provenance.rs evidence=src/builtins/io.rs#provenance::
-slot C4 fact=LICENSED_FLOOR class=structural surface=kernel-only module=src/model_passport.rs evidence=src/model_passport.rs#pub fn
-slot C4 fact=PASSPORT_FRESH class=structural surface=kernel-only module=src/model_passport.rs evidence=src/model_passport.rs#pub fn
+# №1038 (ADR-0232): the passport machinery gained a user surface — the classify
+# reads THROUGH the passport key (the C5 builtin-surface form).
+slot C4 fact=LICENSED_FLOOR class=structural surface=builtin module=src/model_passport.rs evidence=src/builtins/ai_vision.rs#model_passport::
+slot C4 fact=PASSPORT_FRESH class=structural surface=builtin module=src/model_passport.rs evidence=src/builtins/ai_vision.rs#model_passport::
 slot C5 fact=OFFLINE_SUITE class=structural surface=builtin module=src/llm.rs evidence=src/builtins/llm.rs#llm::
 slot C6 fact=SEMA_EXTERNAL class=structural surface=analyzer module=src/semantic_types.rs evidence=src/semantic.rs#semantic_types::
 slot C7 fact=REPRO_BITFORBIT class=structural surface=kernel-only module=src/compliance_pack.rs evidence=src/compliance_pack.rs#pub fn

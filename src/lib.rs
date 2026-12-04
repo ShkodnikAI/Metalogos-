@@ -661,6 +661,24 @@ fn enforce_compile_gates(declarations: &[ast::Declaration]) -> Result<(), String
         }
     }
 
+    // №1038 (ADR-0232 §2.4): the SAFETY_DOUBLES_REQUIRED invariant —
+    // classify-derived egress through the respond family / ws_send /
+    // ws_broadcast must be the safety_review wrap. The shared walker =
+    // the same rules check_program applies; the gate fires on the
+    // program compile path (and thus on BOTH backends and the run/serve
+    // startup gates).
+    {
+        let mut safety_errors: Vec<semantic::SpannedError> = Vec::new();
+        semantic::check_safety_doubles(declarations, &mut safety_errors);
+        if !safety_errors.is_empty() {
+            let lines: Vec<String> = safety_errors
+                .iter()
+                .map(semantic::format_blocking_line)
+                .collect();
+            return Err(lines.join("\n"));
+        }
+    }
+
     Ok(())
 }
 

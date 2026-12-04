@@ -1,3 +1,4 @@
+use super::ai_vision::{builtin_ai_vision_classify, builtin_safety_review};
 use super::http::{
     builtin_http_post_stream_close, builtin_http_post_stream_next, builtin_http_post_stream_open,
 };
@@ -1353,6 +1354,25 @@ pub const BUILTIN_REGISTRY: &[BuiltinSpec] = &[
     // Registry 528→530 (append-only).
     spec!("approval_issue", 3, "security"; builtin_approval_issue, "Struct<TypedApproval>{actor:internal,target_digest:internal,granted_at:internal,expires_at:internal,revoked:internal}", "stable"),
     spec!("approval_revoke", 1, "security"; builtin_approval_revoke, "Float", "stable"),
+    // ── Наряд №1038 (ADR-0232): the typed top-k classifier + the safety
+    // review wrap. APPENDED at the end — inserting mid-array would shift
+    // existing CallBuiltin indices (.mbc contract). Registry 558→560
+    // (append-only).
+    // ai_vision_classify: mock-first (the №334 donor posture), the real
+    // mode refuses loudly naming the weights artifact (№294 — the loud
+    // Err IS the exhaustion form; a Degraded arm would be unreachable
+    // and the №717 posture forbids fabricating one). The threshold reads
+    // THROUGH the passport key (№838) and is fail-closed on BOTH misses
+    // (no passport / no calibration — ADR-0232 §2.2). The List-of-Struct
+    // spelling names the type_name (the №740 query-rows form); the field
+    // facts (species_id/confidence/doubles) live in the handler docs.
+    spec!("ai_vision_classify", 1, 2, "vision"; builtin_ai_vision_classify, "List<Struct<Classification>>", "stable"),
+    // safety_review: the Pure typed constructor — the compile-observable
+    // carry the SAFETY_DOUBLES_REQUIRED invariant demands on
+    // classify-derived egress (semantic::check_safety_doubles);
+    // needs_review is ALWAYS true at construction (the №717 posture —
+    // a false marker would be the fictitious form).
+    spec!("safety_review", 3, "security"; builtin_safety_review, "Struct<Reviewable>{payload:internal,doubles:internal,needs_review:internal,note:internal}", "stable"),
 ];
 
 /// Total number of registered builtins.

@@ -233,15 +233,61 @@ mod tests {
         }
     }
 
+    // №376 lesson: env is process-global — the mock-mode tests take the
+    // shared lock, set the explicit opt-in, and RESTORE the ambient value
+    // (the №334 mock-contract posture; the default = no variable = the
+    // real-mode loudness contract).
+    static ENV_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    fn with_mock_mode<T>(f: impl FnOnce() -> T) -> T {
+        let _g = ENV_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        let ambient = std::env::var("METALOGOS_MOCK_LLM").ok();
+        std::env::set_var("METALOGOS_MOCK_LLM", "1");
+        let out = f();
+        match ambient {
+            Some(v) => std::env::set_var("METALOGOS_MOCK_LLM", v),
+            None => std::env::remove_var("METALOGOS_MOCK_LLM"),
+        }
+        out
+    }
+
     #[test]
     fn n1038_mock_topk_deterministic() {
-        let a = builtin_ai_vision_classify(&mock_args()).expect("the mock runs");
-        let b = builtin_ai_vision_classify(&mock_args()).expect("the mock runs");
-        assert_eq!(
-            format!("{a:?}"),
-            format!("{b:?}"),
-            "the mock is deterministic"
-        );
+        let (a, b) = with_mock_mode(|| {
+            (
+                builtin_ai_vision_classify(&mock_args()).expect("the mock runs"),
+                builtin_ai_vision_classify(&mock_args()).expect("the mock runs"),
+            )
+        });
+        // The HashMap field order is per-instance (Debug is NOT stable
+        // across instances) — compare the CONTENT canonically: the rows
+        // in order, each row's fields sorted by key.
+        let canon = |v: &Value| {
+            let mut parts = Vec::new();
+            for row in classifications(v) {
+                let f = |name: &str| match field(row, name) {
+                    Value::String(s) => s.clone(),
+                    Value::Float(f) => format!("{f}"),
+                    Value::List(items) => items
+                        .iter()
+                        .map(|i| match i {
+                            Value::String(s) => s.clone(),
+                            other => format!("{other:?}"),
+                        })
+                        .collect::<Vec<_>>()
+                        .join(","),
+                    other => format!("{other:?}"),
+                };
+                parts.push(format!(
+                    "{}|{}|{}",
+                    f("species_id"),
+                    f("confidence"),
+                    f("doubles")
+                ));
+            }
+            parts.join(";")
+        };
+        assert_eq!(canon(&a), canon(&b), "the mock is deterministic");
         let items = classifications(&a);
         assert_eq!(items.len(), 3, "the canned top-k");
         let first = field(&items[0], "species_id");
@@ -259,7 +305,7 @@ mod tests {
             .confidence_threshold()
             .expect("the canon passport is calibrated");
         assert!((threshold - 0.80).abs() < f64::EPSILON);
-        let result = builtin_ai_vision_classify(&mock_args()).expect("ok");
+        let result = with_mock_mode(|| builtin_ai_vision_classify(&mock_args()).expect("ok"));
         let items = classifications(&result);
         for row in items {
             let conf = match field(row, "confidence") {
@@ -280,12 +326,19 @@ mod tests {
 
     #[test]
     fn n1038_fail_closed_no_calibration() {
-        // A passport WITHOUT the threshold: pick any weights id outside
-        // the calibration map — the classify refuses loudly naming the
-        // posture (ADR-0232 §2.2), it never guesses a threshold.
+        // A passport WITHOUT the threshold: pick a VISION-UNDERSTANDING
+        // weights id outside the calibration map (the handler checks the
+        // №333 class BEFORE the passport gate — a non-vision uncalibrated
+        // passport would refuse with the class error instead). The
+        // threshold refusal precedes the mock gate — env-independent.
         let uncalibrated = crate::model_passport::all_passports()
             .iter()
-            .find(|p| p.confidence_threshold().is_none())
+            .find(|p| {
+                p.confidence_threshold().is_none()
+                    && crate::backends::find_by_weights_id(&p.identity)
+                        .map(|e| e.class == crate::backends::BackendClass::VisionUnderstanding)
+                        .unwrap_or(false)
+            })
             .map(|p| p.identity.clone());
         if let Some(id) = uncalibrated {
             let err = builtin_ai_vision_classify(&[
@@ -309,14 +362,19 @@ mod tests {
 
     #[test]
     fn n1038_real_mode_refuses_loudly_donor_parity() {
-        // The mock predicate is process-global; when it is OFF the
-        // classify refuses the real path (№294 posture). Respect the
-        // ambient mode: run the refusal pin only when the mock is off.
-        if crate::llm::mock_llm_requested() {
-            return;
+        // The mock predicate is process-global — take the env lock and
+        // REMOVE the opt-in for this test (restore afterwards; the №376
+        // lesson: parallel tests must not race the env).
+        let _g = ENV_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        let ambient = std::env::var("METALOGOS_MOCK_LLM").ok();
+        std::env::remove_var("METALOGOS_MOCK_LLM");
+        let out = builtin_ai_vision_classify(&mock_args()).expect_err("the real path");
+        match ambient {
+            Some(v) => std::env::set_var("METALOGOS_MOCK_LLM", v),
+            None => std::env::remove_var("METALOGOS_MOCK_LLM"),
         }
-        let err = builtin_ai_vision_classify(&mock_args()).expect_err("the real path");
-        assert!(err.contains("PARKED by hardware"), "{err}");
+        drop(_g);
+        assert!(out.contains("PARKED by hardware"), "{out}");
     }
 
     #[test]

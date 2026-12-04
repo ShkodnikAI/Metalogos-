@@ -1387,6 +1387,25 @@ and verified by `crosscheck`. The full decision history is in ADR-0102 and narya
 > (`SVG_NO_ESCAPE_BUILTINS`). Naryad #92 checked all 44 functions —
 > no gaps were found.
 
+#### When NOT to draw (Naryad #1044, issue #2165)
+
+A diagram is a cost, not a decoration: draw only when the visual carries
+information the prose cannot. The policy (donor-derived from the
+diagram-design «When *not* to use this skill» discipline), folded with the
+caveats already scattered across this section:
+
+- A **list** of items is a table or plain markers, not a `diagram_*` —
+  linear content stays linear (the same discipline as the flowchart
+  «strictly linear» caveat above).
+- A **before/after comparison** is a table — two columns beat two panels.
+- **One node** is a sentence, not a diagram.
+- A **quick sketch in chat** is plain text or ASCII — do not reach for
+  `svg_*` when the reader needs orientation, not a document.
+- **The test:** would the reader learn more from the visual than from one
+  well-written paragraph? If no — do not draw.
+- A **density warning** from `infographic_qa` is resolved by simplifying
+  (remove nodes/links), never by disabling the check.
+
 #### Palette
 
 | Function | Signature | Return | Description |

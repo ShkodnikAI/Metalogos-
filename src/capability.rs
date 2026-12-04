@@ -248,6 +248,10 @@ pub const BASELINE_STANDARD: &[&str] = &[
     // №1035 (ZG-4, ADR-0227 §4): the own-channel WebSocket frame — the
     // same posture as respond (the caller's own socket).
     "ws_send",
+    // №1037 (ZG-6, ADR-0229 §3): the durable enqueue — the internal state
+    // op (the db_insert posture; the PAYLOAD gate rides sink_kind
+    // "memory" — the persistence clearance is the enforcement site).
+    "job_enqueue",
 ];
 
 /// The disposition of a registered builtin, by the classification SSOT

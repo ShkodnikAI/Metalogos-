@@ -1,7 +1,7 @@
 # METALOGOS — Language Reference
 
 > **Version:** 0.40.0
-> **Synced with code:** 2026-12-03 (naryad №1036) · 550 builtins · 217 ADR files
+> **Synced with code:** 2026-12-03 (naryad №1036) · 555 builtins · 218 ADR files
 > **Single source of truth** for developers writing in Metalogos.
 > Contains the full list of built-in functions with signatures, types, descriptions, and examples,
 > as well as a reference for syntax, data types, and the CLI.
@@ -703,7 +703,7 @@ pattern Приветствие(кто: String) -> String { ... }
 
 ## 4. Built-in Functions (Builtins)
 
-> **Coverage note (v0.39):** This section documents **100%** of the 550 registered builtins (550 of 550): curated rows where present, handler `///`-doc rows otherwise; §6 is the generated full index over the registry.
+> **Coverage note (v0.39):** This section documents **100%** of the 555 registered builtins (555 of 555): curated rows where present, handler `///`-doc rows otherwise; §6 is the generated full index over the registry.
 > The §6 index at the bottom is generated from `src/builtins/registry.rs` (the authoritative list)
 > and pinned by `tests/reference_consistency.rs` — adding an undocumented builtin fails CI.
 >
@@ -2260,11 +2260,11 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 
 <!-- BEGIN GENERATED BUILTIN INDEX (scripts/gen_reference.py — do not edit inside) -->
 
-## 6. Builtin Index — 550 registered builtins — the three maturity tiers: stable 506 / experimental 23 / parked 21 (№809: the C3(a) levels)
+## 6. Builtin Index — 555 registered builtins — the three maturity tiers: stable 511 / experimental 23 / parked 21 (№809: the C3(a) levels)
 
 > Generated from `BUILTIN_REGISTRY` (`src/builtins/registry.rs`) by `scripts/gen_reference.py` — the SSOT per `AGENTS.md` §5. Arity follows ADR-0095 (`variadic` = any count). Descriptions are imported from the curated sections above when present, otherwise from the handler's doc comment; `TODO(doc)` marks a description nobody has written yet — `tests/reference_consistency.rs` keeps the NAMES at 100%, humans keep the prose honest. The sections read by MATURITY TIER (№809): the `stable` tier is the primary reference; `experimental` and `parked` are explicitly separated so a reader never mistakes a gated builtin for an always-available one.
 
-### Tier `stable` — the primary reference (506)
+### Tier `stable` — the primary reference (511)
 
 #### `action` — 6 builtin(s)
 
@@ -2493,6 +2493,16 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `read_file(...)` | 1 | `String -> String` | Reads a file. **Missing file** — a LOUD `[IO_ERROR]` refusal since v0.28.0 (№563: the №531 transition ended with the release; the №514 rule, gh#798: softness lives in the `_or` name — the explicit fallback is `read_file_or(path, default)`), everything else is loud (`*_or` — soft, the rest — loud). **A file that exists (or passed the sandbox) but cannot be opened/read** — a configuration/environment error, refused LOUDLY with `[IO_ERROR]` and the OS reason (№481): the old silent "" masked real defects. Sandbox violations (absolute path, `..`, symlink escape, broken symlink) are a loud `[SANDBOX_VIOLATION]` error (Naryad #254) | stable |
 | `read_file_or(...)` | 2 | `String, String -> String` | The explicit-silence twin of `read_file` (№507 — the `_or` symmetry with `env_or`, №481). **Missing file** — the caller's default (announced on the audit stderr: the path, never the value). Every other branch is byte-identical to `read_file`: sandbox violations and the №455 deny-list stay loud `[SANDBOX_VIOLATION]`, open/read failures stay loud `[IO_ERROR]` — the explicit silence never bypasses them | stable |
 | `write_file(...)` | 2 | `String, String -> String` | Writes a file (overwrite). Returns `"ok"` or `""` on an OS-level error; sandbox violations are a loud `[SANDBOX_VIOLATION]` error (Naryad #254) | stable |
+
+#### `jobs` — 5 builtin(s)
+
+| Builtin | Arity | Signature (curated) | Description | Tier |
+|---|---|---|---|---|
+| `job_ack(...)` | 2 | — | `job_ack(job_id, ok) -> Bool` — settle the claimed job: ok → done; !ok → the retry (the attempts vs the retries budget) → the DLQ when exhausted (the loud [JOB_DLQ] event). Returns true when the job was found and settled. | stable |
+| `job_enqueue(...)` | 2..3 | — | `job_enqueue(name, payload, opts?) -> Struct{job_id, duplicate}` — the durable enqueue. The opts Struct: `{idempotency: String?, retries: Float?, dlq: Bool?}`. The duplicate idempotency key reconciles to the EXISTING job (the loud [JOB_DUPLICATE] event) — unless the polygon mutation disabled the reconciliation (then it diverges: the fixture's red proof). | stable |
+| `job_list(...)` | 0..1 | — | `job_list(name?) -> List<Struct>` — the queue snapshot (the id, the status, the attempts per job; the payload is NOT included — the read-back lane is job_poll). | stable |
+| `job_poll(...)` | 1 | — | `job_poll(name) -> Struct{job_id, payload, attempts}\|Unit` — claim the OLDEST pending job: the status flips to running, the attempts increment. The empty queue reads Unit (the honest empty read, not an error). | stable |
+| `on_job(...)` | 2 | — | `on_job(name, handler) -> Unit` — record the handler binding (the handler is the PATTERN name the dispatch driver calls with the claimed payload). The re-registration replaces with the loud event. | stable |
 
 #### `json` — 9 builtin(s)
 
@@ -3220,6 +3230,11 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `ws_leave` | sink | internal | reversible | clears the room membership |
 | `ws_send` | sink | public | irreversible | writes the WebSocket frame to the connected peer — the own-channel egress, cannot be unsent (ADR-0227 §4) |
 | `ws_broadcast` | sink | network | irreversible | writes the WebSocket frame to every connection in the room — cross-peer delivery, cannot be unsent (ADR-0227 §4) |
+| `job_enqueue` | sink | public | irreversible | the durable enqueue — the payload persists beyond the process (sink_kind memory: the confidential labels and the UNTRUSTED integrity refuse; the №1032 rows judge the user dimension) |
+| `job_poll` | source | internal | reversible | claims the oldest pending job — the read-back carries the payload that was Public-gated at the enqueue |
+| `job_ack` | sink | internal | reversible | settles the claimed job — the !ok path returns it to pending until the DLQ budget exhausts |
+| `on_job` | sink | internal | reversible | records the handler binding — the loud replace event; the auto-dispatch attaches to this registry |
+| `job_list` | source | internal | pure | the queue snapshot — the ids/statuses/attempts, no payloads |
 | `respond_html` | sink | public | irreversible | writes the HTTP response as HTML — public channel (escaping contract) |
 | `respond_html_status` | sink | public | irreversible | №565: the explicit (status, body) HTML response — the same public-channel sink as respond_html (the explicit name is not a bypass) |
 | `respond_html_doc` | sink | public | irreversible | №565: the explicit (title, body) HTML document response — the same public-channel sink as respond_html (the explicit name is not a bypass) |

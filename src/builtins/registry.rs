@@ -1,3 +1,6 @@
+use super::jobs::{
+    builtin_job_ack, builtin_job_enqueue, builtin_job_list, builtin_job_poll, builtin_on_job,
+};
 use super::reflex::{
     builtin_reflex_bpe_decode, builtin_reflex_bpe_encode, builtin_reflex_bpe_load,
     builtin_reflex_bpe_save, builtin_reflex_bpe_train, builtin_reflex_detokenize,
@@ -287,6 +290,14 @@ pub const BUILTIN_REGISTRY: &[BuiltinSpec] = &[
     spec!("ws_leave", 0, 0, "web"; ws_leave_impl, "Unit", "stable"), // clear the room membership — Reversible
     spec!("ws_send", 1, "web"; ws_send_impl, "Bool", "stable"), // the own-channel frame — BASELINE_STANDARD
     spec!("ws_broadcast", 2, "web"; ws_broadcast_impl, "Bool", "stable"), // the room fan-out — PROFILE_PERMIT_SHARP
+    // №1037 (ZG-6, issue #2142, ADR-0229): the durable job queue — the
+    // idempotent enqueue (sink_kind "memory": the persistence gate), the
+    // claim/settle cycle, the handler binding, the DLQ.
+    spec!("job_enqueue", 2, 3, "jobs"; builtin_job_enqueue, "Struct<JobHandle>{job_id:internal,duplicate:internal}", "stable"),
+    spec!("job_poll", 1, "jobs"; builtin_job_poll, "Struct<JobClaim>{job_id:internal,payload:internal,attempts:internal}", "stable"),
+    spec!("job_ack", 2, "jobs"; builtin_job_ack, "Bool", "stable"),
+    spec!("on_job", 2, "jobs"; builtin_on_job, "Unit", "stable"),
+    spec!("job_list", 0, 1, "jobs"; builtin_job_list, "List<Struct<JobRow>>", "stable"),
     // №523: the spec followed the then-implementation (status, html) — and
     // broke the 1-arg office corpus form (issue #892: 500 on every HTML route).
     // #892 restores the full contract: 1 arg (office form) / 2 args (documented

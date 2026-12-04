@@ -525,6 +525,10 @@ pub mod llm_stream;
 // observability lane: the labeled values refuse [CLEARANCE], no implicit
 // redact (ADR-0136 D2 stays explicit-only).
 pub mod telemetry;
+// №1037 (ZG-6, issue #2142, ADR-0229): the durable job queue — the
+// idempotent enqueue, the claim/settle cycle, the DLQ. The payload gate
+// rides sink_kind "memory" (the persistence vocabulary).
+pub mod jobs;
 #[cfg(feature = "candle")]
 pub use reflex::{build_reflex_gen_model, build_reflex_seq_model};
 pub use reflex::{

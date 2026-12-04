@@ -231,6 +231,10 @@ infographic_qa|1|1
 inspect|1|1
 is_leap_year|1|1
 is_string_token|1|1
+job_ack|2|2
+job_enqueue|2|3
+job_list|0|1
+job_poll|1|1
 join|2|2
 json_body|0|*
 json_encode|1|1
@@ -323,6 +327,7 @@ now|0|*
 now_unix|0|*
 ocr_extract|1|3
 omni_ask|1|3
+on_job|2|2
 pad_left|3|3
 pad_right|3|3
 parse_json|1|2

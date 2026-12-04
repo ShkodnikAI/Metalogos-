@@ -88,4 +88,4 @@ serial_test = "4"
 
 # №1035 (ZG-4): the WS test client — the SAME version axum 0.8's ws wraps
 # internally (no extra compiled crate; the protocol behavior parity).
-tungstenite = "0.29"
+tungstenite = "0.30"

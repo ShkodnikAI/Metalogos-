@@ -26,6 +26,8 @@ The current specification revision — **2026-07-28** — split the protocol int
 
 Interop boundary: the v1 client speaks **legacy** (`initialize` → `notifications/initialized` → `tools/list`/`tools/call`) — it covers servers of revisions 2024-11-05…2025-11-25 and dual-era servers. Modern-only servers are not supported (per the spec compatibility matrix a legacy client is incompatible with a modern-only server — a deliberate break). Modern-era, MRTR, subscriptions, progress — Future.
 
+Revision matrix (№793 upgrade + №1021 audit admission, пакет M1-1 «Проба» 28.11.2026): the client declares `2025-11-25` and accepts the answer from the four known revisions — `2024-11-05`, `2025-03-26`, `2025-06-18` (added by №1021: the most widespread revision among the EXISTING servers; the three-item list cut the compatible ecosystem off), `2025-11-25`. The server answers the requested revision when supported, the latest known otherwise. The handshake JOURNALS the agreed revision on both sides (`mcp.handshake`, the action-ledger convention, best-effort). The admission is NOT a declared protocol downgrade: the operation compatibility on the lowered revision is held by the test matrix (tests/naryad_1021_mcp_revision.rs, metalogos-server/tests/naryad_1021_mcp_server.rs), and an unknown revision keeps the pristine loud refusal naming both versions (№793).
+
 ### D2. Implementation — hand-rolled JSON-RPC client, 0 new dependencies
 
 `std::process` + `serde_json` (both already in the tree), ~300–400 lines.

@@ -700,4 +700,17 @@ mod tests {
             _ => panic!("expected String"),
         }
     }
+
+    // ── Block: 4px grid (Наряд №1043) ──
+    #[test]
+    fn snap4_snaps_to_nearest_multiple_of_four() {
+        use crate::builtins::svg::diagrams::snap4;
+        assert_eq!(snap4(0.0), 0.0);
+        assert_eq!(snap4(4.0), 4.0);
+        assert_eq!(snap4(5.9), 4.0); // nearest
+        assert_eq!(snap4(6.0), 8.0); // .5 boundary rounds away from zero
+        assert_eq!(snap4(37.3), 36.0);
+        assert_eq!(snap4(-6.0), -8.0);
+        assert_eq!(snap4(-5.9), -4.0);
+    }
 }

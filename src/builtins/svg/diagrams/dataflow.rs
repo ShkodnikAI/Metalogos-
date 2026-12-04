@@ -14,7 +14,7 @@
 use super::super::primitives::icon_path_data;
 use super::super::shared::*;
 use super::flow_seq::{bfs_layers_with_cycles, topological_layers, FLOWCHART_MAX_NODES};
-use super::layout::box_edge_point;
+use super::layout::{box_edge_point, snap4};
 use super::tree_org::{DIAGRAM_CANVAS_H, DIAGRAM_CANVAS_W};
 use crate::builtins::string::escape_html_chars;
 use crate::interpreter::Value;
@@ -314,10 +314,10 @@ pub fn builtin_diagram_data_flow(args: &[Value]) -> Result<Value, String> {
         let box_y = cy - DATAFLOW_NODE_H / 2.0;
         parts.push(format!(
             r#"<rect x="{}" y="{}" width="{}" height="{}" fill="{}" stroke="{}" stroke-width="1.5" rx="4" ry="4" />"#,
-            fmt_num(box_x),
-            fmt_num(box_y),
-            fmt_num(DATAFLOW_NODE_W),
-            fmt_num(DATAFLOW_NODE_H),
+            fmt_num(snap4(box_x)),
+            fmt_num(snap4(box_y)),
+            fmt_num(snap4(DATAFLOW_NODE_W)),
+            fmt_num(snap4(DATAFLOW_NODE_H)),
             escape_attr(&paper),
             escape_attr(&accent)
         ));
@@ -458,10 +458,10 @@ pub fn builtin_diagram_high_level(args: &[Value]) -> Result<Value, String> {
         // "high-level architectural component".
         parts.push(format!(
             r#"<rect x="{}" y="{}" width="{}" height="{}" fill="{}" stroke="{}" stroke-width="2" rx="6" ry="6" />"#,
-            fmt_num(box_x),
-            fmt_num(box_y),
-            fmt_num(HIGHLEVEL_NODE_W),
-            fmt_num(HIGHLEVEL_NODE_H),
+            fmt_num(snap4(box_x)),
+            fmt_num(snap4(box_y)),
+            fmt_num(snap4(HIGHLEVEL_NODE_W)),
+            fmt_num(snap4(HIGHLEVEL_NODE_H)),
             escape_attr(&paper),
             escape_attr(&accent)
         ));
@@ -587,10 +587,10 @@ pub fn builtin_diagram_architecture(args: &[Value]) -> Result<Value, String> {
         let box_y = cy - HIGHLEVEL_NODE_H / 2.0;
         parts.push(format!(
             r#"<rect x="{}" y="{}" width="{}" height="{}" fill="{}" stroke="{}" stroke-width="2" rx="6" ry="6" />"#,
-            fmt_num(box_x),
-            fmt_num(box_y),
-            fmt_num(HIGHLEVEL_NODE_W),
-            fmt_num(HIGHLEVEL_NODE_H),
+            fmt_num(snap4(box_x)),
+            fmt_num(snap4(box_y)),
+            fmt_num(snap4(HIGHLEVEL_NODE_W)),
+            fmt_num(snap4(HIGHLEVEL_NODE_H)),
             escape_attr(&paper),
             escape_attr(&accent)
         ));

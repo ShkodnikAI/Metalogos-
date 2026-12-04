@@ -1376,7 +1376,10 @@ let text = json_get(ocr, "markdown", "")
 external SVG/chart/rendering library at all. All are dispatched through a
 common path (not a special case), with TW/VM parity for paths that both backends can execute (see ADR-0105; `match` and the block if/else value closed by Naryads #369/#370)
 and verified by `crosscheck`. The full decision history is in ADR-0102 and naryads
-#77-92.
+#77-92. All diagram_* node
+geometry sits on the 4px design grid (positions, widths, gaps — `snap4`;
+data-bearing lengths such as chart_* values and gantt bar widths are
+exempt — ADR-0102 addendum).
 
 > **Security:** every function is classified in `svg_security_lint`
 > (`src/semantic.rs`) — text arguments are either automatically

@@ -12,7 +12,7 @@
 //! - `box_edge_point` is in `super::layout` (shared with other groups)
 
 use super::super::shared::*;
-use super::layout::box_edge_point;
+use super::layout::{box_edge_point, snap4};
 use super::tree_org::{DIAGRAM_CANVAS_H, DIAGRAM_CANVAS_W};
 use crate::builtins::string::escape_html_chars;
 use crate::interpreter::Value;
@@ -478,10 +478,10 @@ pub fn builtin_diagram_flowchart(args: &[Value]) -> Result<Value, String> {
         let box_y = cy - FLOWCHART_NODE_H / 2.0;
         parts.push(format!(
             r#"<rect x="{}" y="{}" width="{}" height="{}" fill="{}" stroke="{}" stroke-width="1.5" rx="4" ry="4" />"#,
-            fmt_num(box_x),
-            fmt_num(box_y),
-            fmt_num(FLOWCHART_NODE_W),
-            fmt_num(FLOWCHART_NODE_H),
+            fmt_num(snap4(box_x)),
+            fmt_num(snap4(box_y)),
+            fmt_num(snap4(FLOWCHART_NODE_W)),
+            fmt_num(snap4(FLOWCHART_NODE_H)),
             escape_attr(&paper),
             escape_attr(&rule)
         ));
@@ -679,10 +679,10 @@ pub fn builtin_diagram_sequence(args: &[Value]) -> Result<Value, String> {
         let head_x = x - head_w / 2.0;
         parts.push(format!(
             r#"<rect x="{}" y="{}" width="{}" height="{}" fill="{}" stroke="{}" stroke-width="1.5" rx="4" ry="4" />"#,
-            fmt_num(head_x),
-            fmt_num(SEQ_TOP_PAD - SEQ_LIFELINE_HALF_H),
-            fmt_num(head_w),
-            fmt_num(2.0 * SEQ_LIFELINE_HALF_H),
+            fmt_num(snap4(head_x)),
+            fmt_num(snap4(SEQ_TOP_PAD - SEQ_LIFELINE_HALF_H)),
+            fmt_num(snap4(head_w)),
+            fmt_num(snap4(2.0 * SEQ_LIFELINE_HALF_H)),
             escape_attr(&paper),
             escape_attr(&rule)
         ));
@@ -919,9 +919,9 @@ pub fn builtin_diagram_swimlane(args: &[Value]) -> Result<Value, String> {
         if i % 2 == 1 {
             parts.push(format!(
                 r#"<rect x="0" y="{}" width="{}" height="{}" fill="{}" opacity="0.18" />"#,
-                fmt_num(y),
-                fmt_num(canvas_w),
-                fmt_num(lane_h),
+                fmt_num(snap4(y)),
+                fmt_num(snap4(canvas_w)),
+                fmt_num(snap4(lane_h)),
                 escape_attr(&rule)
             ));
         }

@@ -232,3 +232,16 @@ external resources — matches the source repo's `self_check.py` rule.
 - `diagram_flowchart` — requires Sugiyama layered layout algorithm
   (the only item needing graph theory, not just parametric geometry)
 - Animation/motion — explicitly out of scope for PDF-style reports
+
+## Addendum (Наряд №1043, 04.12.2026): the 4px design grid for diagram_*
+
+Donor discipline (cathrynlavery/diagram-design, README: "Every coordinate,
+width, and gap is divisible by 4 — it's what keeps the diagrams from
+feeling AI-generated"). All diagram_* node geometry (positions, widths,
+gaps, bands) snaps to the nearest multiple of 4 px via `snap4`
+(diagrams/layout.rs) — applied after the layout math, never instead of
+the anti-overlap engine (№87) or `box_edge_point`. chart_* are exempt
+(data-bearing lengths), as are data-bearing gantt bar widths (positions
+snap, widths do not) and fixed hairline accents (the 3px strips). Pure
+arithmetic — the §2 determinism contract is unaffected; the golden
+diagram structures were regenerated in one pass with a visual check.

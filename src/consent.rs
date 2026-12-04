@@ -83,6 +83,15 @@ fn now_secs() -> u64 {
 }
 
 /// Record a grant: (subject, scope, ttl_seconds). TTL 0 = no expiry.
+///
+/// №1022 (пакет M1-2, внешний аудит «Проба» 28.11.2026): грант
+/// ДОПОЛНИТЕЛЬНО виден в подписанной цепочке — action ledger получает
+/// строку `consent.grant` (конвенция ADR-0167 action-path, best-effort:
+/// сбой записи громкий на stderr и подсчитан, исход действия не ломает —
+/// ledger::record). Consent-ledger SQLite остаётся SSOT revoked-семантики
+/// (active-grant читается отсюда); в подписанную цепочку пишется ТОЛЬКО
+/// факт гранта (subject, scope, TTL) — содержимое персонального значения
+/// и note не попадают (запрет наряда).
 pub fn record_grant(subject: &str, scope: &str, ttl_seconds: u64) -> Result<(), String> {
     if scope.trim().is_empty() {
         return Err("consent ledger: scope must be a non-empty consent scope (§7.2)".to_string());
@@ -93,6 +102,19 @@ pub fn record_grant(subject: &str, scope: &str, ttl_seconds: u64) -> Result<(), 
     } else {
         None
     };
+    crate::ledger::record(
+        "consent.grant",
+        "runtime",
+        scope,
+        &format!(
+            "subject={} ttl_seconds={} expires={}",
+            subject,
+            ttl_seconds,
+            expires
+                .map(|e| e.to_string())
+                .unwrap_or_else(|| "never".into())
+        ),
+    );
     with_conn(|conn| {
         conn.execute(
             "INSERT INTO consent_ledger (kind, subject, scope, ttl_seconds, issued_at, expires_at, note) \
@@ -106,8 +128,17 @@ pub fn record_grant(subject: &str, scope: &str, ttl_seconds: u64) -> Result<(), 
 
 /// Record a revocation: `Some(scope)` revokes one scope, `None` revokes
 /// ALL scopes of the subject chain (the flat-cascade entry point).
+/// №1022 (пакет M1-2): отзыв тоже виден в подписанной цепочке —
+/// строка `consent.revoke` (факт: scope отзыва; subject не пишется —
+/// отзыв scope-wide по семантике consent_ledger).
 pub fn record_revoke(scope: Option<&str>) -> Result<(), String> {
     let now = now_secs() as i64;
+    crate::ledger::record(
+        "consent.revoke",
+        "runtime",
+        scope.unwrap_or("<all>"),
+        &format!("revoked_scope={} kind=scope-wide", scope.unwrap_or("<all>")),
+    );
     with_conn(|conn| {
         conn.execute(
             "INSERT INTO consent_ledger (kind, subject, scope, ttl_seconds, issued_at, expires_at, note) \

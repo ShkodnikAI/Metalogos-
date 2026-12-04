@@ -574,6 +574,12 @@ OVERRIDES = {
     # ── crypto ──
     "hash_password": ("Lift", "Public", "Pure", "one-way de-identification of a password — output is safe for storage (argon2)"),
     "verify_password": ("Pure", "Secret", "Pure", "local credential comparison — handles secrets, no egress"),
+    # №1040 (ZG-9, issue #2145, ADR-0231): the streaming POST — the
+    # egress rides the №874 gate + the SSRF pinning (the http_post
+    # posture); the limits are the signature.
+    "http_post_stream_open": ("Sink", "Network", "Irreversible", "opens the streaming POST — the request leaves the process (the №874 gate, the SSRF pinning, redirect-none); cannot be unsent"),
+    "http_post_stream_next": ("Source", "Internal", "Reversible", "reads the next chunk — the response payload is user-input taint; the byte budget is enforced per read"),
+    "http_post_stream_close": ("Sink", "Internal", "Reversible", "releases the stream slot — the summary of the read bytes/chunks"),
     # №1036 (ZG-5, issue #2141, ADR-0228): the telemetry surface — the
     # confidentiality-only observability lane (the curated roles; the
     # coverage machine judges the rosters against THESE verdicts).

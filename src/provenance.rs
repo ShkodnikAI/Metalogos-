@@ -353,6 +353,14 @@ pub const PROVENANCE_CARRIERS: &[CarrierSpec] = &[
         channel: Channel::Network,
         direction: Direction::Egress,
     },
+    // №1040 (ZG-9, ADR-0231 §3): the streaming POST open — the same
+    // network-egress boundary crossing (the №874 gate applies; the
+    // next/close are the local slot ops, not boundary crossings).
+    CarrierSpec {
+        name: "http_post_stream_open",
+        channel: Channel::Network,
+        direction: Direction::Egress,
+    },
     CarrierSpec {
         name: "respond",
         channel: Channel::Respond,
@@ -609,10 +617,11 @@ mod kernel_tests {
                 "write_file",
                 "http_get",
                 "http_post",
+                "http_post_stream_open",
                 "respond",
                 "print"
             ],
-            "the wave-77 registry transaction is explicit (ADR-0207 §4)"
+            "the registry transaction is explicit (ADR-0207 §4; the №1040 addition — ADR-0231 §3: the streaming POST open joins the http_post network-egress boundary, the same pinned direction)"
         );
         for s in PROVENANCE_CARRIERS {
             match s.name {

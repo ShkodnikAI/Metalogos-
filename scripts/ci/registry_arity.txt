@@ -210,6 +210,9 @@ http_download|2|3
 http_get|1|4
 http_post|2|6
 http_post_multipart|2|4
+http_post_stream_close|1|1
+http_post_stream_next|1|1
+http_post_stream_open|3|3
 human_create|2|2
 human_delete|1|1
 human_forget|2|2

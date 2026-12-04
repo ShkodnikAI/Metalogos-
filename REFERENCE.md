@@ -1,7 +1,7 @@
 # METALOGOS — Language Reference
 
 > **Version:** 0.40.0
-> **Synced with code:** 2026-12-03 (naryad №1036) · 555 builtins · 218 ADR files
+> **Synced with code:** 2026-12-03 (naryad №1036) · 558 builtins · 219 ADR files
 > **Single source of truth** for developers writing in Metalogos.
 > Contains the full list of built-in functions with signatures, types, descriptions, and examples,
 > as well as a reference for syntax, data types, and the CLI.
@@ -703,7 +703,7 @@ pattern Приветствие(кто: String) -> String { ... }
 
 ## 4. Built-in Functions (Builtins)
 
-> **Coverage note (v0.39):** This section documents **100%** of the 555 registered builtins (555 of 555): curated rows where present, handler `///`-doc rows otherwise; §6 is the generated full index over the registry.
+> **Coverage note (v0.39):** This section documents **100%** of the 558 registered builtins (558 of 558): curated rows where present, handler `///`-doc rows otherwise; §6 is the generated full index over the registry.
 > The §6 index at the bottom is generated from `src/builtins/registry.rs` (the authoritative list)
 > and pinned by `tests/reference_consistency.rs` — adding an undocumented builtin fails CI.
 >
@@ -2260,11 +2260,11 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 
 <!-- BEGIN GENERATED BUILTIN INDEX (scripts/gen_reference.py — do not edit inside) -->
 
-## 6. Builtin Index — 555 registered builtins — the three maturity tiers: stable 511 / experimental 23 / parked 21 (№809: the C3(a) levels)
+## 6. Builtin Index — 558 registered builtins — the three maturity tiers: stable 514 / experimental 23 / parked 21 (№809: the C3(a) levels)
 
 > Generated from `BUILTIN_REGISTRY` (`src/builtins/registry.rs`) by `scripts/gen_reference.py` — the SSOT per `AGENTS.md` §5. Arity follows ADR-0095 (`variadic` = any count). Descriptions are imported from the curated sections above when present, otherwise from the handler's doc comment; `TODO(doc)` marks a description nobody has written yet — `tests/reference_consistency.rs` keeps the NAMES at 100%, humans keep the prose honest. The sections read by MATURITY TIER (№809): the `stable` tier is the primary reference; `experimental` and `parked` are explicitly separated so a reader never mistakes a gated builtin for an always-available one.
 
-### Tier `stable` — the primary reference (511)
+### Tier `stable` — the primary reference (514)
 
 #### `action` — 6 builtin(s)
 
@@ -2961,7 +2961,7 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `tts_send(...)` | 4..5 | `String, String, String, String[, String] -> String` | Delivery convenience: synthesizes speech (delegates to the same exchange as `tts_generate` — `tts-1`, base-URL/key overrides behave identically) and sends the audio to a Telegram chat (`sendVoice`; optional 5th arg `"audio"` switches to `sendAudio`). Key: `METALOGOS_TTS_API_KEY` (falls back to `OPENAI_API_KEY`). For synthesis without delivery use `tts_generate` | stable |
 | `whisper_transcribe(...)` | 3..4 | `String, String, String[, String] -> String` | Downloads a voice message from Telegram by `file_id`, sends it for transcription to the Whisper API. `provider`: `"openai"` (default) or `"groq"`. `METALOGOS_STT_BASE_URL` overrides the transcription API base (mock servers / self-host proxies) — `/audio/transcriptions` is appended. Returns the recognized text. Arity 3..4 — the registry used to declare min 1 while the runtime always required 3 (Naryad #279 fact-check fix; a 1-arg call now fails `mlog check` on statics instead of exploding at runtime) | stable |
 
-#### `web` — 36 builtin(s)
+#### `web` — 39 builtin(s)
 
 | Builtin | Arity | Signature (curated) | Description | Tier |
 |---|---|---|---|---|
@@ -2977,6 +2977,9 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `http_get(...)` | 1..4 | `String -> String` | A GET request. 30s default timeout. Errors on status >= 400. №592 outcome taxonomy (branchable via `try{}`): `[HTTP_TIMEOUT]` the per-call deadline expired, `[HTTP_CONNECT]` the transport failed (DNS/refused/reset/mid-response break), `[HTTP_STATUS]` the server answered >= 400 | stable |
 | `http_post(...)` | 2..6 | `String, String -> String` | A POST request. Content-Type defaults to `application/json`. 30s timeout. Errors on status >= 400 | stable |
 | `http_post_multipart(...)` | 2..4 | `String, Struct, Struct -> String` | A multipart POST. `fields` are text fields (a Struct), `files` are file fields (a Struct, whose values are file paths). File paths must be inside the read sandbox (relative paths); absolute paths, `..` and sandbox escapes are a loud `[SANDBOX_VIOLATION]` error. 120s timeout | stable |
+| `http_post_stream_close(...)` | 1 | — | `http_post_stream_close(handle) -> Struct<StreamSummary>\|Unit` — release the slot: the summary when a stream was live (the bytes/chunks read), Unit when nothing was open. | stable |
+| `http_post_stream_next(...)` | 1 | — | `http_post_stream_next(handle) -> Struct{chunk, bytes}\|Unit` — the next chunk (up to 4KiB) against the remaining budget; the over-cap refuses loudly and drops the connection; the EOF reads Unit. | stable |
+| `http_post_stream_open(...)` | 3 | — | `http_post_stream_open(url, body, opts) -> Struct<StreamHandle>` — the mandatory-limits streaming POST open: the connection opens, the request goes out, the response reader parks in the process slot. | stable |
 | `json_body(...)` | variadic | `-> Struct {JsonBody}` | Parses JSON from the request body | stable |
 | `query_param(...)` | 1 | `String -> String` | Gets a query parameter from the URL. `curl "localhost:8080/search?q=hello" -> query_param("q") == "hello"`. An empty string if the parameter is absent. Percent-decoding: RFC 3986 bytes reassembled as UTF-8 (`%D0%B6` → `"ж"`), `+` → space (form-urlencoded convention), invalid escapes pass through literally, invalid UTF-8 is lossy — see the §4.13 note (Naryad #257) | stable |
 | `render(...)` | 2..3 | `String, String, Any, ... -> Html` | Renders a template, substituting `{{ var }}` variables (HTML-escaped), `{{{ var }}}` variables (RAW — №685: the raw parameter must be declared `Html` and the value built by an explicit Html producer, e.g. a nested `render`; anything else refuses at start with `RAW_INSERT_NOT_HTML` on both backends, and the raw positions CONDUCT the taint instead of lifting it) and `{{ var \| safe }}` variables (RAW — №695, ADR-0188 phase 2: the safe stage, the escape-exempt; the parameter must be declared `Html` — `SAFE_PIPE_NOT_HTML` on both backends otherwise — and the value must be the opaque `Html`; every unrecognized pipe form refuses loudly). The number of arguments after the template name must be even (key/value pairs) | stable |
@@ -3217,6 +3220,9 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `dict_keys` | pure | public | pure | — |
 | `dict_values` | pure | public | pure | — |
 | `respond` | sink | public | irreversible | writes the HTTP response — public channel, cannot be unsent |
+| `http_post_stream_open` | sink | network | irreversible | opens the streaming POST — the request leaves the process (the №874 gate, the SSRF pinning, redirect-none); cannot be unsent |
+| `http_post_stream_next` | source | internal | reversible | reads the next chunk — the response payload is user-input taint; the byte budget is enforced per read |
+| `http_post_stream_close` | sink | internal | reversible | releases the stream slot — the summary of the read bytes/chunks |
 | `log_info` | sink | public | irreversible | writes the info-level record to the process journal — a log line cannot be unsent; the labeled fields refuse [CLEARANCE] (ADR-0228 §2) |
 | `log_warn` | sink | public | irreversible | writes the warn-level record to the process journal — same lane contract as log_info |
 | `log_error` | sink | public | irreversible | writes the error-level record to the process journal — same lane contract as log_info |

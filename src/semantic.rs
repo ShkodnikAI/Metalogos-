@@ -2436,8 +2436,23 @@ fn infer_stmt(st: &Statement, env: &mut BTreeMap<String, Label>, output: &mut La
         // reassignment to a safe value lowers the label in straight-line
         // code, mirroring the TaintTracker untaint semantics; merge points
         // re-add the conservatism).
-        Statement::LetBinding { name, value, .. } => {
-            let l = expr_label(value, env);
+        Statement::LetBinding {
+            name,
+            value,
+            label_ann,
+            ..
+        } => {
+            let mut l = expr_label(value, env);
+            // №1027 (M1-6b): the annotation JOINS with the actual flow
+            // label — the stricter side wins (the label-machine join).
+            // The WEAKENING annotation refuses loudly in
+            // `check_let_annotation_labels` (the check walk); here the
+            // join stays conservative for every reachable path.
+            if let Some(ann) = label_ann {
+                if let Ok(declared) = parse_label_ann(&ann.raw) {
+                    l = l.join(&declared);
+                }
+            }
             env.insert(name.clone(), l);
         }
         Statement::Assign { name, value, .. } => {
@@ -3437,6 +3452,140 @@ fn validate_label_ann(ann: &LabelAnn, context: &str, errors: &mut Vec<SpannedErr
             ann.span.clone(),
         ));
     }
+}
+
+/// №1027 (M1-6b): the let-annotation checks — the walk mirrors the
+/// label inference (the SAME env discipline infer_stmt keeps: the
+/// pattern parameters seed the env, the let bindings join their
+/// annotations, the branches merge conservatively) and pins the two
+/// loud rules:
+///   (1) the annotation words validate (the №322 vocabulary — the
+///       unknown word is the loud error, not a silent skip);
+///   (2) an annotation may only STRENGTHEN the value's label: the
+///       declared label must be REACHABLE from the actual one —
+///       `join(actual, declared) == declared`. A weaker declaration
+///       (`String<public, trusted>` on an exec return) would be a
+///       silent downgrade — the ban the naryad states (annotations
+///       must not become a quiet way to shed untrusted; the sanctioned
+///       lowering stays the sanitizer path: redact/escape, №326/№274).
+/// The unannotated lets walk untouched (the corpus compatibility).
+fn check_let_annotation_labels(decl: &Declaration, errors: &mut Vec<SpannedError>) {
+    #[allow(clippy::wildcard_enum_match_arm)] // №532 tail: report-only
+                                              // catch-all — the walk continues without a decision on these arm
+                                              // shapes; every security decision lives in the LetBinding arm.
+    fn check_stmts(
+        stmts: &[Statement],
+        env: &mut BTreeMap<String, Label>,
+        errors: &mut Vec<SpannedError>,
+        container: &str,
+    ) {
+        for st in stmts {
+            match st {
+                Statement::LetBinding {
+                    name,
+                    value,
+                    label_ann,
+                    ..
+                } => {
+                    let actual = expr_label(value, env);
+                    let mut l = actual.clone();
+                    if let Some(ann) = label_ann {
+                        match parse_label_ann(&ann.raw) {
+                            Ok(declared) => {
+                                let joined = actual.join(&declared);
+                                if joined != declared {
+                                    errors.push(SpannedError::at(
+                                        format!(
+                                            "[LABEL_ANNOTATION] annotation '<{}>' on let '{}' in {} weakens the value's label: the actual label is '{}' but only '{}' is reachable — an annotation may only STRENGTHEN (the silent downgrade ban, №1027; the sanctioned lowering is the sanitizer path)",
+                                            ann.raw,
+                                            name,
+                                            container,
+                                            actual,
+                                            declared
+                                        ),
+                                        ann.span.clone(),
+                                    ));
+                                }
+                                l = joined;
+                            }
+                            Err(e) => {
+                                validate_label_ann(
+                                    ann,
+                                    &format!("let '{}' in {}", name, container),
+                                    errors,
+                                );
+                                let _ = e;
+                            }
+                        }
+                    }
+                    env.insert(name.clone(), l);
+                }
+                Statement::Assign { name, value, .. } => {
+                    let l = expr_label(value, env);
+                    env.insert(name.clone(), l);
+                }
+                Statement::Each {
+                    variable,
+                    iterable,
+                    body,
+                    ..
+                } => {
+                    let it = expr_label(iterable, env);
+                    env.insert(variable.clone(), it);
+                    check_stmts(body, env, errors, container);
+                }
+                Statement::While {
+                    condition, body, ..
+                } => {
+                    let _ = expr_label(condition, env);
+                    check_stmts(body, env, errors, container);
+                }
+                Statement::IfThen {
+                    condition, body, ..
+                } => {
+                    let _ = expr_label(condition, env);
+                    check_stmts(body, env, errors, container);
+                }
+                Statement::IfElseBlock {
+                    condition,
+                    then_body,
+                    else_ifs,
+                    else_body,
+                    ..
+                } => {
+                    let _ = expr_label(condition, env);
+                    check_stmts(then_body, env, errors, container);
+                    for (_, body) in else_ifs {
+                        check_stmts(body, env, errors, container);
+                    }
+                    if let Some(body) = else_body {
+                        check_stmts(body, env, errors, container);
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    // The flows are declarative pipelines (no let statements in the
+    // grammar) — the let annotations live in the pattern bodies only.
+    let Declaration::Pattern(p) = decl else {
+        return;
+    };
+    let container = format!("pattern '{}'", p.name);
+    // The params seed the env — the SAME labels the inference uses
+    // (the annotation on the parameter is the declared fact; parse it
+    // too, so a labeled param feeds the actual side correctly).
+    let mut env: BTreeMap<String, Label> = BTreeMap::new();
+    for prm in &p.params {
+        let mut l = Label::bottom();
+        if let Some(ann) = &prm.label {
+            if let Ok(parsed) = parse_label_ann(&ann.raw) {
+                l = l.join(&parsed);
+            }
+        }
+        env.insert(prm.name.clone(), l);
+    }
+    check_stmts(&p.body, &mut env, errors, &container);
 }
 
 /// Walk a declaration and validate every label annotation it carries.
@@ -10138,6 +10287,14 @@ pub fn check_program(declarations: &[Declaration]) -> AnalysisResult {
     // span, and unknown words fail here, not silently later.
     for decl in declarations {
         validate_decl_labels(decl, &mut result.errors);
+    }
+
+    // №1027 (M1-6b): the let-annotation checks — the words validate and
+    // the annotation may only STRENGTHEN the actual label (the
+    // weakening is the loud [LABEL_ANNOTATION] error; the corpus
+    // without annotations walks untouched).
+    for decl in declarations {
+        check_let_annotation_labels(decl, &mut result.errors);
     }
 
     // Наряд №324 (ADR-0154 §9): effect trail in pattern signatures.

@@ -8074,6 +8074,8 @@ mod tests {
                         },
                         mutable: false,
                         span: Span::unknown(),
+                        type_name: None,
+                        label_ann: None,
                     },
                     Statement::LetBinding {
                         name: "result".to_string(),
@@ -8087,6 +8089,8 @@ mod tests {
                         },
                         mutable: false,
                         span: Span::unknown(),
+                        type_name: None,
+                        label_ann: None,
                     },
                     Statement::LetBinding {
                         name: "resp".to_string(),
@@ -8106,6 +8110,8 @@ mod tests {
                         },
                         mutable: false,
                         span: Span::unknown(),
+                        type_name: None,
+                        label_ann: None,
                     },
                     Statement::Return {
                         value: Expr::Ident {
@@ -8472,6 +8478,8 @@ mod tests {
             },
             mutable: false,
             span: Span::unknown(),
+            type_name: None,
+            label_ann: None,
         }];
         let decls = vec![make_server_route(route_body)];
         let mut findings: Vec<AuditFinding> = Vec::new();
@@ -8502,6 +8510,8 @@ mod tests {
             },
             mutable: false,
             span: Span::unknown(),
+            type_name: None,
+            label_ann: None,
         }];
         let decls = vec![make_server_route(route_body)];
         let mut findings: Vec<AuditFinding> = Vec::new();
@@ -8532,6 +8542,8 @@ mod tests {
             },
             mutable: false,
             span: Span::unknown(),
+            type_name: None,
+            label_ann: None,
         }];
         let decls = vec![make_server_route(route_body)];
         let mut findings: Vec<AuditFinding> = Vec::new();
@@ -8559,6 +8571,8 @@ mod tests {
                 },
                 mutable: false,
                 span: Span::unknown(),
+                type_name: None,
+                label_ann: None,
             },
             Statement::LetBinding {
                 name: "r".to_string(),
@@ -8572,6 +8586,8 @@ mod tests {
                 },
                 mutable: false,
                 span: Span::unknown(),
+                type_name: None,
+                label_ann: None,
             },
         ];
         let decls = vec![make_server_route(route_body)];
@@ -8599,6 +8615,8 @@ mod tests {
             },
             mutable: false,
             span: Span::unknown(),
+            type_name: None,
+            label_ann: None,
         }];
         let decls = vec![make_server_route(route_body)];
         let mut findings: Vec<AuditFinding> = Vec::new();
@@ -8630,6 +8648,8 @@ mod tests {
             },
             mutable: false,
             span: Span::unknown(),
+            type_name: None,
+            label_ann: None,
         }];
         let decls = vec![make_server_route(route_body)];
         let mut findings: Vec<AuditFinding> = Vec::new();

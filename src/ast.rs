@@ -1792,6 +1792,14 @@ pub enum Statement {
         value: Expr,
         mutable: bool,
         span: Span,
+        // №1027 (M1-6b): the optional type+label annotation —
+        // `let x: String<public, untrusted> = ...`. Both are None for the
+        // unannotated let (the corpus default); the label words are
+        // validated in the semantic layer (the LabelAnn split, №322 task
+        // 2), and the annotation may only STRENGTHEN the actual label
+        // (the downgrade is a loud semantic error, №1027).
+        type_name: Option<String>,
+        label_ann: Option<LabelAnn>,
     },
     Assign {
         name: String,

@@ -411,7 +411,31 @@ pub fn rotate() -> Result<String, String> {
 
 /// Snapshot (ADR-0167 §3.2): append a snapshot record pinning the head.
 /// Returns the snapshot record's hash (an anchor for `mlog ledger archive`).
+///
+/// №1023 (пакет M1-3, внешний аудит «Проба» 28.11.2026): на ПУСТОМ
+/// журнале — громкий отказ с remediation. Прежнее поведение создавало
+/// цепочку, не проходящую СОБСТВЕННУЮ верификацию (верификатор честно
+/// отвечает «snapshot anchor at seq 0 is not a valid anchor — snapshots
+/// pin a non-empty head», src/ledger.rs:689): снапшот заякоривается
+/// на пустую голову. Порядок: `ledger_rotate()` → `ledger_snapshot()`
+/// (seq 0 занимает ротация, снапшот заякорен на непустую голову —
+/// контрастная проба аудита, verify ok). Genesis-семантика (первый
+/// снапшот = валидный genesis-якорь) НЕ вводится — только по слову
+/// владельца (запрет наряда), и потребовала бы зеркальной правки
+/// верификатора + ADR-0167.
 pub fn snapshot() -> Result<String, String> {
+    let head_empty = {
+        let guard = ledger_state()
+            .lock()
+            .map_err(|e| format!("action ledger lock: {}", e))?;
+        guard.head_seq.is_none()
+    };
+    if head_empty {
+        return Err(
+            "ledger_snapshot: the journal is EMPTY — the snapshot would anchor seq 0 and its own verifier refuses it (snapshots pin a non-empty head); call ledger_rotate() first, then ledger_snapshot() (№1023, the M1-3 audit)"
+                .to_string(),
+        );
+    }
     let rec = append_record(
         "snapshot",
         "runtime",

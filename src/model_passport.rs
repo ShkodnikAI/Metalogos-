@@ -352,7 +352,7 @@ fn is_valid_verification_date(s: &str) -> bool {
 
 /// The model passport (ADR-0202 §2): ONE typed object carrying every
 /// fact the compiler/audit lanes need about a model.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)] // №1038: Eq dropped — confidence_threshold is f64 (the calibration map; Eq never required: the struct is never a hash key)
 pub struct ModelPassport {
     /// The registry identifier (the weights id — the №333 gate's key).
     pub identity: String,
@@ -377,6 +377,14 @@ pub struct ModelPassport {
     pub revoked: bool,
     /// №842: the revocation note (the why, carried in the refusal).
     pub revocation_note: String,
+    /// №1038 (ADR-0232 §2.2): the safety calibration — the confidence
+    /// threshold below which the classifier MUST carry the doubles.
+    /// Deliberately OUTSIDE the record digest: the digest vouches the
+    /// artifact (the weights, the license, the origin), not the safety
+    /// policy — the tune does not trip the re-pin cascade. Set ONLY at
+    /// the table construction (the SAFETY_THRESHOLDS calibration map);
+    /// undeclared = the classify refuses (fail-closed).
+    confidence_threshold: Option<f64>,
     /// The record digest captured at construction (private — the
     /// integrity anchor; re-derivable via [`ModelPassport::record_digest`]).
     record_anchor: String,
@@ -438,6 +446,7 @@ impl ModelPassport {
         Ok(Self {
             revoked: false,
             revocation_note: String::new(),
+            confidence_threshold: None,
             record_anchor: record_digest_of(&fields),
             digest_anchor: fields.digest.clone(),
             identity: fields.identity,
@@ -509,6 +518,14 @@ impl ModelPassport {
         )
     }
 
+    /// №1038 (ADR-0232 §2.2): the safety calibration read (the
+    /// classify's fail-closed gate). `None` = the model is not
+    /// calibrated for classification — the classify refuses loudly
+    /// (the §2.4 posture), it never guesses a threshold.
+    pub fn confidence_threshold(&self) -> Option<f64> {
+        self.confidence_threshold
+    }
+
     /// The detempo-guard (№838 negative (б)): fail-closed integrity.
     /// Recomputes the record digest and compares it with the anchor
     /// captured at construction, and the current digest with its anchor.
@@ -547,6 +564,14 @@ impl ModelPassport {
 /// the passport error named, not a hidden unwrap.
 static PASSPORT_TABLE: OnceLock<Vec<ModelPassport>> = OnceLock::new();
 
+/// №1038 (ADR-0232 §2.2): the safety calibration map — the confidence
+/// threshold per model identity (the passport's own SSOT). The field is
+/// set at the table construction ONLY (no setter — the override would
+/// let a caller silence the doubles); the digest excludes it by design.
+/// The initial calibration: the vision canon `molmoact2` at 0.80 (the
+/// conservative round default; the tune is a one-row change here).
+static SAFETY_THRESHOLDS: &[(&str, f64)] = &[("molmoact2", 0.80)];
+
 /// All model passports (the 1:1 mirror of `BACKEND_REGISTRY`).
 pub fn all_passports() -> &'static [ModelPassport] {
     PASSPORT_TABLE.get_or_init(|| {
@@ -555,7 +580,17 @@ pub fn all_passports() -> &'static [ModelPassport] {
             .map(ModelPassport::from_entry)
             .collect::<Result<Vec<_>, _>>()
         {
-            Ok(table) => table,
+            Ok(table) => table
+                .into_iter()
+                .map(|mut p| {
+                    if let Some((_, t)) =
+                        SAFETY_THRESHOLDS.iter().find(|(id, _)| *id == p.identity)
+                    {
+                        p.confidence_threshold = Some(*t);
+                    }
+                    p
+                })
+                .collect(),
             Err(e) => panic!(
                 "model passports: a registry entry does not construct a valid passport — {e} (the №838 arity tests pin the 1:1)"
             ),

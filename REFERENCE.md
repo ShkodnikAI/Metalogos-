@@ -1,7 +1,7 @@
 # METALOGOS — Language Reference
 
 > **Version:** 0.40.0
-> **Synced with code:** 2026-12-03 (naryad №1036) · 558 builtins · 219 ADR files
+> **Synced with code:** 2026-12-03 (naryad №1036) · 560 builtins · 220 ADR files
 > **Single source of truth** for developers writing in Metalogos.
 > Contains the full list of built-in functions with signatures, types, descriptions, and examples,
 > as well as a reference for syntax, data types, and the CLI.
@@ -703,7 +703,7 @@ pattern Приветствие(кто: String) -> String { ... }
 
 ## 4. Built-in Functions (Builtins)
 
-> **Coverage note (v0.39):** This section documents **100%** of the 558 registered builtins (558 of 558): curated rows where present, handler `///`-doc rows otherwise; §6 is the generated full index over the registry.
+> **Coverage note (v0.39):** This section documents **100%** of the 560 registered builtins (560 of 560): curated rows where present, handler `///`-doc rows otherwise; §6 is the generated full index over the registry.
 > The §6 index at the bottom is generated from `src/builtins/registry.rs` (the authoritative list)
 > and pinned by `tests/reference_consistency.rs` — adding an undocumented builtin fails CI.
 >
@@ -2260,11 +2260,11 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 
 <!-- BEGIN GENERATED BUILTIN INDEX (scripts/gen_reference.py — do not edit inside) -->
 
-## 6. Builtin Index — 558 registered builtins — the three maturity tiers: stable 514 / experimental 23 / parked 21 (№809: the C3(a) levels)
+## 6. Builtin Index — 560 registered builtins — the three maturity tiers: stable 516 / experimental 23 / parked 21 (№809: the C3(a) levels)
 
 > Generated from `BUILTIN_REGISTRY` (`src/builtins/registry.rs`) by `scripts/gen_reference.py` — the SSOT per `AGENTS.md` §5. Arity follows ADR-0095 (`variadic` = any count). Descriptions are imported from the curated sections above when present, otherwise from the handler's doc comment; `TODO(doc)` marks a description nobody has written yet — `tests/reference_consistency.rs` keeps the NAMES at 100%, humans keep the prose honest. The sections read by MATURITY TIER (№809): the `stable` tier is the primary reference; `experimental` and `parked` are explicitly separated so a reader never mistakes a gated builtin for an always-available one.
 
-### Tier `stable` — the primary reference (514)
+### Tier `stable` — the primary reference (516)
 
 #### `action` — 6 builtin(s)
 
@@ -2715,7 +2715,7 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `backend_list(...)` | variadic | — | `backend_list()` — the static backend registry as `List[Struct { name, class, weights_id, pin, license, license_note }]`. | stable |
 | `backend_select(...)` | 2..3 | — | `backend_select(class, ladder, input?)` — the backend try-chain (Наряд №336, ADR-0165; the capability axis №973, ADR-0182 §3.2). Walks the ladder in priority order over the №333 registry SSOT; every rung attempt is an audit event (stderr line + the program-visible `attempts` list, №326 posture). | stable |
 
-#### `security` — 18 builtin(s)
+#### `security` — 19 builtin(s)
 
 | Builtin | Arity | Signature (curated) | Description | Tier |
 |---|---|---|---|---|
@@ -2737,6 +2737,7 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `likeness_challenge(...)` | 1..3 | — | `likeness_challenge(subject, scope?, ttl_seconds?)` — issue a one-time likeness challenge (ADR-0149 D1). | stable |
 | `likeness_verify(...)` | 1..3 | — | `likeness_verify(challenge, subject?, scope?)` — consume the challenge, record the consent-ledger grant, return the opaque token. | stable |
 | `quarantine_write(...)` | 1..2 | — | `quarantine_write(value, reason?)` — the quarantine sink: the ONLY legal egress for a poisoned value. Returns a machine id of the program-visible half of the event (deterministic, reset per program run on both backends — the golden-pair crosscheck requires it); the reason goes to the audit journal on stderr (№326 unconditional event), not into the return (№983). | stable |
+| `safety_review(...)` | 3 | — | `safety_review(payload, doubles, note)` — the typed review wrap (№1038, ADR-0232 §2.3): the compile-observable carry the invariant demands on classify-derived egress. `needs_review` is ALWAYS true at construction — the wrap exists to mark the low-confidence egress; a false marker would be the fictitious form (the №717 posture). Pure: deterministic compute on in-program values. | stable |
 
 #### `session` — 8 builtin(s)
 
@@ -2935,10 +2936,11 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `video_export(...)` | 2 | — | `video_export(handle, path)` — signed-by-construction `.mlgv` container: manifest + watermark embedded, unsigned export does not exist (runtime gate VIDEO_UNSIGNED_EXPORT, ADR-0151 D5; contract test pins it). | stable |
 | `video_understand(...)` | 1..3 | — | `video_understand(segment, prompt?, model?)` — the video-understanding backend call (№408). `segment` is the segment payload reference (String; a `VideoSegmentId` surface) OR a `VideoFrame` media handle (№939, ADR-0182 §3.3 step 3) OR a `VideoSegment` media handle (№945, ADR-0182 §7.3 — the consumer-path completion: the handle family's fourth member joins the backend-input line; the multi-form overload posture of №493 — the handle forms ADD capability, the String golden behavior is untouched — the №706 mock golden, the №697 real-path posture and the №939 VideoFrame goldens included). A handle materializes through the store's sanctioned read path (sealed entries decrypt only inside the sanctioned consumer — the PROCESSING posture, not byte egress); the handle's static label joins the result's label through the existing №323 inference (private segment in → private description out, both twins ride the same carrier). The §3.2 fail-closed selection (№945): a handle call names a media capability — the selected record must declare it (a VideoSegment-handle call on a record without the VideoSegment capability refuses loudly, never steps sideways). `prompt` is the comprehension question (e.g. "what happens in this clip"); `model` defaults to the registry canon `qwen2.5-vl-7b-instruct` (weights: qwen2.5-vl-7b-instruct, Qwen/Qwen2.5-VL-7B-Instruct). | stable |
 
-#### `vision` — 5 builtin(s)
+#### `vision` — 6 builtin(s)
 
 | Builtin | Arity | Signature (curated) | Description | Tier |
 |---|---|---|---|---|
+| `ai_vision_classify(...)` | 1..2 | — | `ai_vision_classify(image, model?)` — the typed top-k classification (№1038, ADR-0232 §2.1). Returns `List<Struct<Classification{species_id, confidence, doubles}>>`: rows at confidence < the passport threshold carry a NON-EMPTY `doubles` list (the alternative candidates); rows at or above carry the empty list. The threshold reads THROUGH the passport key (the №838 posture — one source of truth): no passport, or a passport without the calibration, refuses LOUDLY (fail-closed — the program cannot classify with an uncalibrated model). | stable |
 | `ocr_extract(...)` | 1..3 | — | `ocr_extract(image, lang?, model?)` — the OCR backend call (№407). `image` is the image payload reference (String) OR an `Image` media handle (№599, ADR-0182 §3.3 step 1 — the store-backed bridge, the vision_understand overload posture verbatim). `lang` is the recognition language hint (e.g. "eng"); `model` defaults to the registry canon `trocr-base-printed` (weights: trocr-base-printed, microsoft/trocr-base-printed). | stable |
 | `vision_list(...)` | variadic | — | Last-resort stub — real path is the intercepted `vision_list_dispatch`. | stable |
 | `vision_load(...)` | 1 | `(String) -> Vision` | **Loading an artifact from the program's database** (#242, R6.1): exactly the bytes and the manifest that were saved (provenance persistence neither regenerates nor supplements them). Inserted into the session's registry with a new, monotonic id. Loud refusals: no database, an unknown name (with a list of what is saved), a malformed manifest JSON in the database (silent degradation to unsigned is forbidden). An artifact with `manifest: None` loads as-is and is still refused by a signed `vision_export` (`VISION_UNSIGNED_EXPORT`) — and, since №320/ADR-0152, by `vision_export_raw` too (`MEDIA_SYNTHETIC_UNMARKED`: unmarked media is treated as synthetic) — #241's backstop survives persistence. | stable |
@@ -3668,6 +3670,8 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `capability_state` | source | internal | pure | the LIVE typed view over the grant ledger record (ADR-0203 §2.1, №844) — scope/class/ttl/quota/revoked/state read AT CALL TIME; a state read carries provenance (the №316 Source semantics), the view is read-only and consumes nothing (the single consume points stay grant_use and the carrier gates) |
 | `approval_issue` | sink | internal | reversible | records the human's approval decision as a typed mandate (№861, ADR-0205 §3 — the in-process consent store; the verify side is the approval gate composed inside authorize_call, the refusal BEFORE the action) |
 | `approval_revoke` | sink | internal | reversible | the human withdraws the consent — every live mandate over the target is marked revoked, permanent (№861, ADR-0205 §3: the consent is withdrawable by the human) |
+| `ai_vision_classify` | source | internal | pure | local vision classification backend call (№1038, ADR-0232): ingests the typed top-k Classification list into the flow; no upload, no egress; the confidence threshold reads THROUGH the passport key and is fail-closed on both misses (ADR-0232 §2.2); real mode requires SHA-pinned weights (PARKED №294) |
+| `safety_review` | pure | internal | pure | — |
 
 <!-- END GENERATED BUILTIN CLASSIFICATION -->
 

@@ -8564,6 +8564,371 @@ pub fn sink_clearance_violations(declarations: &[Declaration]) -> Vec<SinkViolat
 
 // ── DenyEvent: handler scope + exhaustive matching (Наряд №392) ─────
 
+// ── Наряд №1038 (ADR-0232 §2.4): the SAFETY_DOUBLES_REQUIRED invariant ──
+//
+// The AI-identifier safety invariant lives IN THE LANGUAGE: any egress
+// of a value derived from `ai_vision_classify` through the guarded
+// sinks must BE the `safety_review(payload, doubles, note)` wrap (or an
+// alias of one). Unwrapped egress refuses LOUDLY at compile — the
+// doubles and the "needs review" status cannot be silently dropped.
+//
+// The tracking is the conservative dataflow walk: a binding whose
+// initializer references a classify-derived value stays derived; a
+// `safety_review(...)` initializer (or a direct alias of one) stays
+// WRAPPED — egressing the wrap is the invariant's escape hatch; any
+// other transformation (a field/index projection, a concat, a call
+// result) de-wraps. Sink-call subtrees do not propagate derivedness
+// into their binding (the payload left the program; the sink check
+// fires on the args themselves). The scope = the respond family (the
+// family-head posture — every transport alias of the respond lane) and
+// the two WebSocket delivery lanes of №1035. `print` stays out — the
+// operator console is the review surface itself (ADR-0232 §2.4).
+
+/// The egress sinks the invariant guards (ADR-0232 §2.4). Pub for the
+/// property harness (the №1039 form: the sweep is generated FROM the
+/// policy set).
+pub const SAFETY_DOUBLES_SINKS: &[&str] = &[
+    "respond",
+    "respond_html",
+    "respond_html_status",
+    "respond_html_doc",
+    "html_response",
+    "ws_send",
+    "ws_broadcast",
+];
+
+/// The derived-variable map: name → whether the binding currently holds
+/// the `safety_review` WRAP (true = the wrapped carry, clean to egress).
+type DerivedMap = BTreeMap<String, bool>;
+
+#[allow(clippy::wildcard_enum_match_arm)] // №532 tail: the Declaration arms without a body (Flow and the report-only shapes) carry no statements to walk — no security decision reads them (docs/wildcard-tail-ledger.md)
+pub fn check_safety_doubles(declarations: &[Declaration], errors: &mut Vec<SpannedError>) {
+    for decl in declarations {
+        match decl {
+            Declaration::Pattern(p) => walk_safety_stmts(&p.body, &mut DerivedMap::new(), errors),
+            Declaration::Tool(t) => {
+                for m in &t.methods {
+                    walk_safety_stmts(&m.body, &mut DerivedMap::new(), errors);
+                }
+            }
+            Declaration::Test(t) => walk_safety_stmts(&t.body, &mut DerivedMap::new(), errors),
+            Declaration::Hook(h) => walk_safety_stmts(&h.body, &mut DerivedMap::new(), errors),
+            Declaration::OnDeny(d) => walk_safety_stmts(&d.body, &mut DerivedMap::new(), errors),
+            Declaration::MlogServer(srv) => {
+                for r in &srv.routes {
+                    walk_safety_stmts(&r.body, &mut DerivedMap::new(), errors);
+                }
+                // №1035: the ws handler bodies are the ws_send /
+                // ws_broadcast context — exactly where the invariant bites.
+                for body in [&srv.on_ws_open, &srv.on_ws_message, &srv.on_ws_close]
+                    .into_iter()
+                    .flatten()
+                {
+                    walk_safety_stmts(body, &mut DerivedMap::new(), errors);
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+fn walk_safety_stmts(
+    stmts: &[Statement],
+    derived: &mut DerivedMap,
+    errors: &mut Vec<SpannedError>,
+) {
+    for stmt in stmts {
+        walk_safety_stmt(stmt, derived, errors);
+    }
+}
+
+/// The binding propagation rule (ADR-0232 §2.4): the classify call
+/// itself (the source) makes the target derived-unwrapped; a
+/// `safety_review(...)` initializer makes it WRAPPED; anything
+/// referencing a derived value stays derived (a direct alias of a
+/// wrapped binding stays wrapped); a rebind to clean data clears.
+fn propagate_binding(name: &str, value: &Expr, derived: &mut DerivedMap) {
+    if expr_is_safety_review_call(value) {
+        derived.insert(name.to_string(), true);
+        return;
+    }
+    if expr_is_classify_call(value) {
+        derived.insert(name.to_string(), false);
+        return;
+    }
+    if expr_references_derived(value, derived) {
+        let wrapped = matches!(value, Expr::Ident { name: v, .. } if derived.get(v) == Some(&true));
+        derived.insert(name.to_string(), wrapped);
+        return;
+    }
+    derived.remove(name);
+}
+
+/// `true` when the expression IS the `ai_vision_classify(...)` call —
+/// the invariant's source form.
+fn expr_is_classify_call(expr: &Expr) -> bool {
+    matches!(expr, Expr::FnCall { name, .. } if name == "ai_vision_classify")
+}
+
+#[allow(clippy::wildcard_enum_match_arm)] // №532 tail: the Statement/Expr arms without nested calls (Break/Continue/literals) carry nothing to walk — no security decision reads them (docs/wildcard-tail-ledger.md)
+fn walk_safety_stmt(stmt: &Statement, derived: &mut DerivedMap, errors: &mut Vec<SpannedError>) {
+    match stmt {
+        Statement::LetBinding { name, value, .. } | Statement::Assign { name, value, .. } => {
+            propagate_binding(name, value, derived);
+            walk_safety_expr(value, derived, errors);
+        }
+        Statement::Each {
+            variable,
+            iterable,
+            body,
+            ..
+        }
+        | Statement::EachWithIndex {
+            item_var: variable,
+            iterable,
+            body,
+            ..
+        } => {
+            // Iterating a derived list yields derived items (the index
+            // variable of EachWithIndex is a numeric position — clean).
+            if expr_references_derived(iterable, derived) {
+                derived.insert(variable.clone(), false);
+            }
+            walk_safety_expr(iterable, derived, errors);
+            walk_safety_stmts(body, derived, errors);
+        }
+        Statement::While {
+            condition, body, ..
+        } => {
+            walk_safety_expr(condition, derived, errors);
+            walk_safety_stmts(body, derived, errors);
+        }
+        Statement::IfElseBlock {
+            condition,
+            then_body,
+            else_ifs,
+            else_body,
+            ..
+        } => {
+            walk_safety_expr(condition, derived, errors);
+            walk_safety_stmts(then_body, derived, errors);
+            for (c, b) in else_ifs {
+                walk_safety_expr(c, derived, errors);
+                walk_safety_stmts(b, derived, errors);
+            }
+            if let Some(b) = else_body {
+                walk_safety_stmts(b, derived, errors);
+            }
+        }
+        Statement::IfThen {
+            condition, body, ..
+        } => {
+            walk_safety_expr(condition, derived, errors);
+            walk_safety_stmts(body, derived, errors);
+        }
+        Statement::Match {
+            scrutinee,
+            arms,
+            else_body,
+            ..
+        } => {
+            walk_safety_expr(scrutinee, derived, errors);
+            for arm in arms {
+                walk_safety_stmts(arm.body(), derived, errors);
+            }
+            if let Some(b) = else_body {
+                walk_safety_stmts(b, derived, errors);
+            }
+        }
+        Statement::Return { value, .. } | Statement::ExprStmt { expr: value, .. } => {
+            walk_safety_expr(value, derived, errors)
+        }
+        _ => {}
+    }
+}
+
+#[allow(clippy::wildcard_enum_match_arm)]
+// №532 tail: the Statement/Expr arms without nested calls (Break/Continue/literals) carry nothing to walk — no security decision reads them (docs/wildcard-tail-ledger.md)
+/// The sink detection on the expression tree: every guarded sink call
+/// whose argument carries unwrapped classify-derived data refuses.
+fn walk_safety_expr(expr: &Expr, derived: &mut DerivedMap, errors: &mut Vec<SpannedError>) {
+    match expr {
+        Expr::FnCall { name, args, span } => {
+            if SAFETY_DOUBLES_SINKS.contains(&name.as_str()) {
+                for arg in args {
+                    // The wrap itself (or a wrapped alias) is the carry —
+                    // anything else referencing derived data refuses.
+                    let clean = expr_is_safety_review_call(arg)
+                        || matches!(arg, Expr::Ident { name: v, .. } if derived.get(v) == Some(&true));
+                    if !clean {
+                        if let Some(var) = expr_derived_root(arg, derived) {
+                            errors.push(SpannedError::at(
+                                format!(
+                                    "[SAFETY_DOUBLES_REQUIRED] '{}' derives from \
+                                     ai_vision_classify; egress via '{}' must carry the \
+                                     doubles and the review status — wrap it in \
+                                     safety_review(payload, doubles, note) (naryad №1038, \
+                                     ADR-0232 §2.4)",
+                                    var, name
+                                ),
+                                span.clone(),
+                            ));
+                            break; // one loud refusal per sink call
+                        }
+                    }
+                }
+            }
+            for arg in args {
+                walk_safety_expr(arg, derived, errors);
+            }
+        }
+        Expr::FieldAccess { object, .. } | Expr::IndexAccess { object, .. } => {
+            walk_safety_expr(object, derived, errors)
+        }
+        Expr::BinaryOp { left, right, .. } => {
+            walk_safety_expr(left, derived, errors);
+            walk_safety_expr(right, derived, errors);
+        }
+        Expr::IfElse {
+            condition,
+            then_branch,
+            else_branch,
+            ..
+        } => {
+            walk_safety_expr(condition, derived, errors);
+            walk_safety_expr(then_branch, derived, errors);
+            walk_safety_expr(else_branch, derived, errors);
+        }
+        Expr::BlockIfElse {
+            condition,
+            then_body,
+            else_ifs,
+            else_body,
+            ..
+        } => {
+            walk_safety_expr(condition, derived, errors);
+            walk_safety_stmts(then_body, derived, errors);
+            for (c, b) in else_ifs {
+                walk_safety_expr(c, derived, errors);
+                walk_safety_stmts(b, derived, errors);
+            }
+            if let Some(b) = else_body {
+                walk_safety_stmts(b, derived, errors);
+            }
+        }
+        Expr::MatchExpr {
+            scrutinee,
+            arms,
+            else_body,
+            ..
+        } => {
+            walk_safety_expr(scrutinee, derived, errors);
+            for arm in arms {
+                walk_safety_stmts(arm.body(), derived, errors);
+            }
+            if let Some(b) = else_body {
+                walk_safety_stmts(b, derived, errors);
+            }
+        }
+        Expr::Try { expr, .. } => walk_safety_expr(expr, derived, errors),
+        Expr::List { items, .. } => {
+            for i in items {
+                walk_safety_expr(i, derived, errors);
+            }
+        }
+        Expr::StructLit { fields, .. } => {
+            for v in fields.values() {
+                walk_safety_expr(v, derived, errors);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// `true` when the expression IS the `safety_review(...)` call — the
+/// invariant's carry form.
+fn expr_is_safety_review_call(expr: &Expr) -> bool {
+    matches!(expr, Expr::FnCall { name, .. } if name == "safety_review")
+}
+
+#[allow(clippy::wildcard_enum_match_arm)]
+// №532 tail: the Statement/Expr arms without nested calls (Break/Continue/literals) carry nothing to walk — no security decision reads them (docs/wildcard-tail-ledger.md)
+/// `true` when a derived reference appears anywhere in the value's tree
+/// EXCEPT under a sink call (the sink's return value does not carry its
+/// payload's data — the sink check fires on the args themselves).
+fn expr_references_derived(expr: &Expr, derived: &DerivedMap) -> bool {
+    match expr {
+        Expr::Ident { name, .. } => derived.contains_key(name),
+        Expr::FnCall { name, args, .. } => {
+            !SAFETY_DOUBLES_SINKS.contains(&name.as_str())
+                && args.iter().any(|a| expr_references_derived(a, derived))
+        }
+        Expr::QualifiedCall { args, .. } => {
+            args.iter().any(|a| expr_references_derived(a, derived))
+        }
+        Expr::FieldAccess { object, .. } | Expr::IndexAccess { object, .. } => {
+            expr_references_derived(object, derived)
+        }
+        Expr::BinaryOp { left, right, .. } => {
+            expr_references_derived(left, derived) || expr_references_derived(right, derived)
+        }
+        Expr::IfElse {
+            condition,
+            then_branch,
+            else_branch,
+            ..
+        } => {
+            expr_references_derived(condition, derived)
+                || expr_references_derived(then_branch, derived)
+                || expr_references_derived(else_branch, derived)
+        }
+        Expr::Try { expr, .. } => expr_references_derived(expr, derived),
+        Expr::List { items, .. } => items.iter().any(|i| expr_references_derived(i, derived)),
+        Expr::StructLit { fields, .. } => {
+            fields.values().any(|v| expr_references_derived(v, derived))
+        }
+        _ => false,
+    }
+}
+
+#[allow(clippy::wildcard_enum_match_arm)]
+// №532 tail: the Statement/Expr arms without nested calls (Break/Continue/literals) carry nothing to walk — no security decision reads them (docs/wildcard-tail-ledger.md)
+/// The first derived variable the expression reads (the refusal's
+/// evidence — the message names the variable, not the whole chain).
+fn expr_derived_root(expr: &Expr, derived: &DerivedMap) -> Option<String> {
+    match expr {
+        Expr::Ident { name, .. } => derived.get(name).map(|_| name.clone()),
+        Expr::FnCall { name, args, .. } => {
+            if SAFETY_DOUBLES_SINKS.contains(&name.as_str()) {
+                None
+            } else {
+                args.iter().find_map(|a| expr_derived_root(a, derived))
+            }
+        }
+        Expr::QualifiedCall { args, .. } => args.iter().find_map(|a| expr_derived_root(a, derived)),
+        Expr::FieldAccess { object, .. } | Expr::IndexAccess { object, .. } => {
+            expr_derived_root(object, derived)
+        }
+        Expr::BinaryOp { left, right, .. } => {
+            expr_derived_root(left, derived).or_else(|| expr_derived_root(right, derived))
+        }
+        Expr::IfElse {
+            condition,
+            then_branch,
+            else_branch,
+            ..
+        } => expr_derived_root(condition, derived)
+            .or_else(|| expr_derived_root(then_branch, derived))
+            .or_else(|| expr_derived_root(else_branch, derived)),
+        Expr::Try { expr, .. } => expr_derived_root(expr, derived),
+        Expr::List { items, .. } => items.iter().find_map(|i| expr_derived_root(i, derived)),
+        Expr::StructLit { fields, .. } => {
+            fields.values().find_map(|v| expr_derived_root(v, derived))
+        }
+        _ => None,
+    }
+}
+
 /// The deny-event analyzer pass (№392 §1-3):
 ///
 /// 1. Class validation — every `on_deny(...)` selector must be `*` or a
@@ -9624,6 +9989,12 @@ pub fn check_program(declarations: &[Declaration]) -> AnalysisResult {
     // of deny_event()/deny_reason(), exhaustive matching over the deny
     // reasons. Messages carry the [DENY_ prefix the run path blocks on.
     check_deny_events(declarations, &mut result.errors);
+
+    // №1038 (ADR-0232 §2.4): the SAFETY_DOUBLES_REQUIRED invariant —
+    // classify-derived egress through the respond family / ws_send /
+    // ws_broadcast must be the safety_review wrap. Fires on `mlog check`
+    // and blocks the run gates on BOTH backends (the shared pass).
+    check_safety_doubles(declarations, &mut result.errors);
 
     // №802 (gh#1549, волна 65, the C6 R-b 2 static check — the ADR-0198
     // queue): the try result and the `T|Unit` union are verified before

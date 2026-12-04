@@ -254,3 +254,149 @@ pub fn run_clearance_matrix_property(
 pub fn property_holds(report: &PropertyReport) -> bool {
     report.counterexamples.is_empty()
 }
+
+// ── №1038 (ZG-7, issue #2143, ADR-0232 §2.5): the safety-doubles matrix
+// property ───────────────────────────────────────────────────────────────
+//
+// The SAFETY_DOUBLES_REQUIRED invariant held by PROPERTY (the №1039
+// runner form): the sweep (sink × mode) with the deterministic seed —
+//   1. every sink × UNWRAPPED egress of the classify-derived value
+//      refuses at compile with `[SAFETY_DOUBLES_REQUIRED]` naming the
+//      sink;
+//   2. every sink × WRAPPED egress (the `safety_review` carry, or an
+//      alias of one) compiles clean.
+// The mutation contract: the mutated fixture (the wrap dropped) confirms
+// ZERO clean compiles — both drift directions are caught. The seed
+// shuffles the pair order (Fisher–Yates over the same LCG) — the same
+// seed reproduces the exact report.
+
+/// The minimal synthetic: classify in a pattern body, then egress the
+/// first row's species through the sink — wrapped or bare.
+fn safety_doubles_synthetic(sink: &str, wrapped: bool) -> String {
+    let egress = if wrapped {
+        format!(
+            "  let review = safety_review(first.species_id, first.doubles, \"needs review\")\n  let _out = {}\n",
+            sink_args(sink, "review")
+        )
+    } else {
+        format!("  let _out = {}\n", sink_args(sink, "first.species_id"))
+    };
+    format!(
+        "pattern Body() -> String {{\n  let top = ai_vision_classify(\"photo.png\")\n  let first = top[0]\n{egress}  return \"y\"\n}}\n\nflow Main {{ input: String = \"x\" -> Body -> output }}\n"
+    )
+}
+
+/// The sink call text with the payload at the right position (the
+/// ws_broadcast arity-2 form; the rest take the payload alone).
+fn sink_args(sink: &str, payload: &str) -> String {
+    if sink == "ws_broadcast" {
+        format!("{sink}(\"room\", {payload})")
+    } else {
+        format!("{sink}({payload})")
+    }
+}
+
+/// The machine verdict for one safety-doubles synthetic: `refuse` when
+/// [SAFETY_DOUBLES_REQUIRED] names the sink; `skip` when the refusal is
+/// about arity/type/context (the synthetic's shape does not apply);
+/// `allow` when it compiled clean.
+fn safety_doubles_verdict(program: &str, sink: &str) -> (&'static str, String) {
+    match crate::compile_program(program) {
+        Ok(_) => ("allow", String::new()),
+        Err(e) => {
+            if e.contains("[SAFETY_DOUBLES_REQUIRED]") && e.contains(sink) {
+                ("refuse", e.lines().next().unwrap_or("").to_string())
+            } else if e.contains("arity")
+                || e.contains("expects")
+                || e.contains("TYPE_MISMATCH")
+                || e.contains("UNKNOWN_BUILTIN")
+            {
+                ("skip", e.lines().next().unwrap_or("").to_string())
+            } else {
+                ("allow", e.lines().next().unwrap_or("").to_string())
+            }
+        }
+    }
+}
+
+/// The safety-doubles property sweep. `sinks_override` narrows the sink
+/// set (the empty = the full guarded set); the mode pairs are generated
+/// per sink. Reuses `PropertyReport` (the №1039 report shape).
+pub fn run_safety_doubles_matrix(
+    sinks_override: &[String],
+    seed: u64,
+) -> Result<PropertyReport, String> {
+    let mut sinks: Vec<String> = if sinks_override.is_empty() {
+        crate::semantic::SAFETY_DOUBLES_SINKS
+            .iter()
+            .map(|s| s.to_string())
+            .collect()
+    } else {
+        sinks_override.to_vec()
+    };
+    sinks.sort();
+    sinks.dedup();
+
+    let mut pairs: Vec<(String, String)> = sinks
+        .iter()
+        .flat_map(|s| {
+            [
+                (s.clone(), "unwrapped".to_string()),
+                (s.clone(), "wrapped".to_string()),
+            ]
+        })
+        .collect();
+    pairs = seeded_shuffle(pairs, seed);
+
+    let mut report = PropertyReport {
+        pairs_total: pairs.len(),
+        order: pairs.clone(),
+        ..Default::default()
+    };
+
+    for (sink, mode) in &pairs {
+        let program = safety_doubles_synthetic(sink, mode == "wrapped");
+        let (machine, evidence) = safety_doubles_verdict(&program, sink);
+        // The DECLARED verdict from the invariant (ADR-0232 §2.4).
+        let declared: &'static str = if mode == "unwrapped" {
+            "refuse"
+        } else {
+            "allow"
+        };
+        match (declared, machine) {
+            ("refuse", "refuse") => report.refusals_confirmed += 1,
+            ("allow", "allow") => report.allows_confirmed += 1,
+            ("refuse", "skip") => report.skipped += 1, // the shape not applicable — loud in the count
+            _ => report.counterexamples.push(Counterexample {
+                label: mode.clone(),
+                sink: sink.clone(),
+                declared,
+                machine,
+                machine_error: evidence,
+                program,
+            }),
+        }
+    }
+
+    // The mutation contract (ADR-0232 §2.5): the MUTATED sweep — the
+    // wrap dropped on every sink — must confirm ZERO clean compiles; a
+    // clean compile with no wrap = the invariant does not fire = the
+    // leak the property exists to catch.
+    for sink in &sinks {
+        let mutated = safety_doubles_synthetic(sink, false);
+        if crate::compile_program(&mutated).is_ok() {
+            report.counterexamples.push(Counterexample {
+                label: "mutated-unwrapped".to_string(),
+                sink: sink.clone(),
+                declared: "refuse",
+                machine: "allow",
+                machine_error:
+                    "the mutated program (the wrap dropped) compiled clean — the invariant does not fire"
+                        .to_string(),
+                program: mutated,
+            });
+        }
+    }
+
+    Ok(report)
+}

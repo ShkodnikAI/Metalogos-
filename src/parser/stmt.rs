@@ -112,12 +112,28 @@ pub(super) fn parse_single_statement(pair: Pair<Rule>) -> Result<Statement, Pars
         // Наряд №173b: let_binding can now contain match_expr (for `let x = match y { ... }`)
         // in addition to regular expression. Try expression first, then match_expr.
         let mutable = lb_children.iter().any(|c| c.as_rule() == Rule::MUT_KW);
+        // №1027 (M1-6b): the optional type+label annotation — the SAME
+        // shape the entity declarations carry (the entity parser sites
+        // use find_child_str/find_child with parse_label_ann; the label
+        // words are validated in the semantic layer, not here).
+        let (type_name, label_ann) = match find_child(&lb_children, Rule::let_ann) {
+            Some(ann_pair) => {
+                let ann_children = children_of(&ann_pair);
+                (
+                    find_child_str(&ann_children, Rule::type_name),
+                    find_child(&ann_children, Rule::label_ann).map(|p| parse_label_ann(&p)),
+                )
+            }
+            None => (None, None),
+        };
         if let Some(expr) = find_child(&lb_children, Rule::expression) {
             Ok(Statement::LetBinding {
                 name,
                 value: parse_expression(expr)?,
                 mutable,
                 span: Span::unknown(),
+                type_name,
+                label_ann,
             })
         } else if let Some(me_pair) = find_child(&lb_children, Rule::match_expr) {
             // №369: match as expression — a FIRST-CLASS value now. The full
@@ -145,6 +161,8 @@ pub(super) fn parse_single_statement(pair: Pair<Rule>) -> Result<Statement, Pars
                     },
                     mutable,
                     span: Span::unknown(),
+                    type_name: type_name.clone(),
+                    label_ann: label_ann.clone(),
                 }),
                 _ => unreachable!("parse_match_stmt returned non-Match"),
             }

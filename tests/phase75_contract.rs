@@ -87,6 +87,8 @@ fn make_counting_while_pattern() -> Declaration {
                 },
                 mutable: true,
                 span: metalogos::ast::Span::unknown(),
+                type_name: None,
+                label_ann: None,
             },
             Statement::While {
                 condition: Expr::BoolLit {

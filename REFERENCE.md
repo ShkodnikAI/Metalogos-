@@ -444,6 +444,8 @@ let x = 5.0
 x = 10.0   // ERROR: "cannot assign to immutable variable: x"
 ```
 
+**Type + label annotation (№1027):** a let binding may carry the SAME type+label annotation the entity declarations carry (№322): `let raw: String<public, untrusted> = exec_argv(...)` — the type name is optional-only-in-shape (the label words are the semantic payload; the entity-form parity keeps `let x: String = ...` legal). The annotation JOINS with the actual flow label — the stricter side wins — and may only STRENGTHEN: a declaration weaker than the actual label (`String<public, trusted>` on an exec return) is the loud `[LABEL_ANNOTATION]` compile error (annotations must not become a quiet way to shed untrusted; the sanctioned lowering stays the sanitizer path — `redact(…, "hash_only")` / `escape_html`, №326/№274). An unannotated let behaves exactly as before.
+
 **Scope of `let`:** `let` creates or overwrites a variable in the **current** environment. Inside blocks (`if`, `each`, `while`, `match`), `let` behaves as an overwrite — it modifies the variable from the outer environment rather than creating a local shadow copy. This means `let x = 999.0` inside an `if` will change `x` for all subsequent code, including code after the block.
 
 ```mlog

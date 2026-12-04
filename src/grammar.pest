@@ -439,7 +439,17 @@ if_then_stmt = { "if" ~ expression ~ "then" ~ LBRACE ~ statement* ~ RBRACE ~ els
 else_if_then_block = { "else" ~ "if" ~ expression ~ "then" ~ LBRACE ~ statement* ~ RBRACE }
 each_stmt    = { "each" ~ IDENT ~ (COMMA ~ IDENT)? ~ "in" ~ expression ~ LBRACE ~ statement* ~ RBRACE }
 while_stmt   = { "while" ~ expression ~ LBRACE ~ statement* ~ RBRACE }
-let_binding  = { "let" ~ MUT_KW? ~ IDENT ~ "=" ~ (match_expr | expression) }
+// №1027 (M1-6b, the audit packet 28.11.2026 fact 2): the type+label
+// annotation slot on the let binding — `let x: String<public, untrusted> = ...`,
+// the SAME shape the entity declarations carry (`entity x: String<labels>`,
+// №322). The annotation is OPTIONAL: an unannotated let parses exactly as
+// before (the corpus compatibility ban). The type name and the label
+// annotation are captured into the AST; the SEMANTIC layer validates the
+// words (the LabelAnn split, №322 task 2) and enforces the strengthening
+// rule (an annotation may only STRENGTHEN the actual label — the silent
+// downgrade ban, №1027).
+let_binding  = { "let" ~ MUT_KW? ~ IDENT ~ let_ann? ~ "=" ~ (match_expr | expression) }
+let_ann      = { COLON ~ type_name ~ label_ann? }
 // assign_stmt must explicitly contain "=" after IDENT to distinguish from expr_stmt (function calls).
 // In PEG, if assign_stmt starts matching IDENT but fails on ASSIGN, the whole rule fails atomically,
 // preventing expr_stmt from being tried. Solution: combine into a single rule that handles both.

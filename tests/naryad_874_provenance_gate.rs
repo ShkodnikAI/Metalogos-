@@ -93,7 +93,7 @@ flow Main { input: String = "t" -> T -> output }
         // (the №1025 migration; no silent corruption either way).
         let expected_raw = format!("{}!", in_content);
         let expected = format!(
-            "[HASH:{} hex]",
+            "[HASH:{}] hex",
             metalogos::ledger::sha256_hex(expected_raw.as_bytes())
         );
         let landed = std::fs::read(&out_path).unwrap();
@@ -112,7 +112,7 @@ flow Main { input: String = "t" -> T -> output }
     let expected_raw = format!("{}!", in_content);
     let out_digest = metalogos::provenance::origin_digest(
         format!(
-            "[HASH:{} hex]",
+            "[HASH:{}] hex",
             metalogos::ledger::sha256_hex(expected_raw.as_bytes())
         )
         .as_bytes(),

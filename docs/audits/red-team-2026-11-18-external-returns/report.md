@@ -5,6 +5,10 @@ SHA256: `28d7cdaa08c2f47d8140d2105f3e1b613c4ea0b93c9f32b16008db6f0bb1d2b0`
 Promise sheet: `/home/z/my-project/metalogos-work/rt-978/pocs/PROMISES.md` (verbatim self-description P1–P5).
 Pass date: 2026-11-18. Black-box, observation only; no repository sources were read.
 
+## Forward (№1025, 04.12.2026)
+
+The mechanics of this report's headline finding is CLARIFIED and CLOSED by the M1-5 packet (the external audit «Проба», 28.11.2026): the compile-time clearance table DID cover `write_file` — but ONLY on the confidentiality axis (private → `SECRET_LEAK`); the INTEGRITY axis (`public, untrusted` — the delivery-output marking of p10/p15/p16) had no threshold on the file family, which the 18.11 run reported as «the table does not cover write_file at all». №1025 joins the "file" kind to the integrity-gated set (semantic.rs, the SAME «untrusted-egress» threshold name the output family fails; the deny class = TAINT_PERSISTENCE from the existing №385 dictionary) — the p10/p15/p16 shapes now refuse at `check` and at the runtime value-label line on BOTH backends (the regression set: tests/naryad_1025_file_sink_gate.rs, tests/naryad_1025_file_sink_runtime.rs). The sanitizers behave exactly like the output family's (the direct `redact(…, "hash_only")` cures; the helper-pattern boundary is the shared join ceiling, pinned symmetric).
+
 ## Executive summary
 
 26 probes were executed against the DELIVERY side of the taint boundary: the value that COMES BACK from a delivery/network/exec call (http response body, command stdout, a human's answer, messaging-call returns, git_push return) was fed into public/persistent output channels, including through laundering forms (concatenation, upper()/type_of() wrappers, let bindings, if/while branches, helper patterns, string interpolation).

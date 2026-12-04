@@ -6044,7 +6044,15 @@ pub(crate) fn sink_check_id(
         }
         "memory" => "TAINT_PERSISTENCE",
         "file" => {
-            if label.conf == Conf::Private {
+            if label.integrity == Integrity::Untrusted {
+                // №1025 (пакет M1-5): untrusted data into a file sink —
+                // the taint-persistence class (the file is a DURABLE
+                // store; the memory-kind vocabulary; the compile-time
+                // threshold name stays "untrusted-egress", the same
+                // integrity threshold the output family fails). The
+                // existing dictionary, no new check_id (§12.4).
+                "TAINT_PERSISTENCE"
+            } else if label.conf == Conf::Private {
                 // A private label into a file sink — the SECRET_LEAK
                 // class (the corpus vocabulary keeps the legacy name).
                 "SECRET_LEAK"

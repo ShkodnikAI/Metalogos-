@@ -14,7 +14,7 @@ use crate::ast::*;
 use crate::audit::{audit_category_a, Severity};
 use crate::builtins_classification::{classify, Reversibility, Role};
 use crate::labels::{legacy_taint_label, Label};
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 /// A diagnostic with the AST `Span` of the offending node.
 ///
@@ -8601,11 +8601,124 @@ pub const SAFETY_DOUBLES_SINKS: &[&str] = &[
 /// the `safety_review` WRAP (true = the wrapped carry, clean to egress).
 type DerivedMap = BTreeMap<String, bool>;
 
-#[allow(clippy::wildcard_enum_match_arm)] // №532 tail: the Declaration arms without a body (Flow and the report-only shapes) carry no statements to walk — no security decision reads them (docs/wildcard-tail-ledger.md)
+#[allow(clippy::wildcard_enum_match_arm)] // №532 tail: the Declaration arms without a body (Flow is consumed by the fix-point below, the report-only shapes carry no statements) — no security decision reads them (docs/wildcard-tail-ledger.md)
 pub fn check_safety_doubles(declarations: &[Declaration], errors: &mut Vec<SpannedError>) {
+    // RT-1 closure (the red-team pass, №961): classify-derived data
+    // crossing the pattern boundary THROUGH THE FLOW is tracked with a
+    // fix-point. A pattern that contains the classify call (or that
+    // produces derived data from derived parameters) marks the NEXT
+    // pipeline step's parameters — and the branch targets' — as
+    // derived-unwrapped; the egress checks then fire in the consuming
+    // pattern. The intra-boundary lesson stands: the walk alone cannot
+    // see across `pattern A -> pattern B`, the flow graph can.
+    let mut pattern_decls: Vec<&crate::ast::PatternDecl> = Vec::new();
+    let mut flow_decls: Vec<&crate::ast::FlowDecl> = Vec::new();
+    for d in declarations {
+        match d {
+            Declaration::Pattern(p) => pattern_decls.push(p),
+            Declaration::Flow(f) => flow_decls.push(f),
+            _ => {}
+        }
+    }
+    let by_name = |name: &str| pattern_decls.iter().find(|p| p.name == name);
+
+    // Phase A: the direct classify sites produce derived output.
+    let mut produces: BTreeSet<String> = pattern_decls
+        .iter()
+        .filter(|p| stmts_contain_classify(&p.body))
+        .map(|p| p.name.clone())
+        .collect();
+
+    // Phase B: the fix-point over the flow graph. A pattern fed derived
+    // data may itself produce derived data (its return re-emits it) —
+    // the re-scan feeds the next iteration.
+    let mut derived_params: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    loop {
+        let mut grew = false;
+        for flow in &flow_decls {
+            // The channel walk: carrying = the current channel position
+            // holds classify-derived data. A producing step sets it; a
+            // pattern step CONSUMES it (its signature is marked — the
+            // channel keeps flowing: the pattern may re-emit, the
+            // fix-point re-scan closes that loop); a branch-def node
+            // FORWARDS it to every branch target.
+            let mut carrying = false;
+            for step in flow.pipeline.iter() {
+                let is_pattern = by_name(step).is_some();
+                let mark = |name: &str,
+                            derived_params: &mut BTreeMap<String, Vec<String>>,
+                            grew: &mut bool| {
+                    if let Some(p) = by_name(name) {
+                        let entry = derived_params.entry(name.to_string()).or_default();
+                        for param in &p.params {
+                            // Conservative: the WHOLE signature is derived —
+                            // the pipeline channel is positional and the
+                            // extra arguments cannot be proven clean here.
+                            if !entry.contains(&param.name) {
+                                entry.push(param.name.clone());
+                                *grew = true;
+                            }
+                        }
+                    }
+                };
+                if is_pattern && produces.contains(step) {
+                    carrying = true;
+                    // A producing pattern may fan out through its own
+                    // branch definitions — the targets receive it too.
+                    if let Some((_, branches)) = flow.branch_defs.iter().find(|(n, _)| n == step) {
+                        for b in branches {
+                            mark(&b.target, &mut derived_params, &mut grew);
+                        }
+                    }
+                    continue;
+                }
+                if carrying {
+                    if is_pattern {
+                        mark(step, &mut derived_params, &mut grew);
+                    } else if let Some((_, branches)) =
+                        flow.branch_defs.iter().find(|(n, _)| n == step)
+                    {
+                        // A branch-def node forwards the channel to every
+                        // branch target (carrying stays true — the next
+                        // steps on the pipeline may receive it as well).
+                        for b in branches {
+                            mark(&b.target, &mut derived_params, &mut grew);
+                        }
+                    }
+                }
+            }
+        }
+        let names: Vec<String> = derived_params.keys().cloned().collect();
+        for name in names {
+            if !produces.contains(&name) {
+                if let Some(p) = by_name(&name) {
+                    let mut dm: DerivedMap = BTreeMap::new();
+                    for pn in derived_params.get(&name).cloned().unwrap_or_default() {
+                        dm.insert(pn, false);
+                    }
+                    if stmts_produce_derived(&p.body, &dm) {
+                        produces.insert(name.clone());
+                        grew = true;
+                    }
+                }
+            }
+        }
+        if !grew {
+            break;
+        }
+    }
+
+    // Phase C: the real walk — every pattern pre-seeded with its derived
+    // parameters (unwrapped: the raw channel carries the derived data).
+    for p in &pattern_decls {
+        let mut dm: DerivedMap = BTreeMap::new();
+        for pn in derived_params.get(&p.name).cloned().unwrap_or_default() {
+            dm.insert(pn, false);
+        }
+        walk_safety_stmts(&p.body, &mut dm, errors);
+    }
     for decl in declarations {
         match decl {
-            Declaration::Pattern(p) => walk_safety_stmts(&p.body, &mut DerivedMap::new(), errors),
             Declaration::Tool(t) => {
                 for m in &t.methods {
                     walk_safety_stmts(&m.body, &mut DerivedMap::new(), errors);
@@ -8630,6 +8743,165 @@ pub fn check_safety_doubles(declarations: &[Declaration], errors: &mut Vec<Spann
             _ => {}
         }
     }
+}
+
+/// `true` when the classify call appears anywhere in the statement tree
+/// (the Phase A direct-producer mark; the RT-1 fix-point seed).
+fn stmts_contain_classify(stmts: &[Statement]) -> bool {
+    stmts.iter().any(stmt_contain_classify)
+}
+
+#[allow(clippy::wildcard_enum_match_arm)] // №532 tail: the Statement/Expr literal-and-op arms (Break/Continue/literals/HandleSource) carry no classify call and no return value — no security decision reads them (docs/wildcard-tail-ledger.md)
+fn stmt_contain_classify(stmt: &Statement) -> bool {
+    match stmt {
+        Statement::LetBinding { value, .. } | Statement::Assign { value, .. } => {
+            expr_contains_classify(value)
+        }
+        Statement::Each { iterable, body, .. }
+        | Statement::EachWithIndex { iterable, body, .. } => {
+            expr_contains_classify(iterable) || stmts_contain_classify(body)
+        }
+        Statement::While {
+            condition, body, ..
+        } => expr_contains_classify(condition) || stmts_contain_classify(body),
+        Statement::IfElseBlock {
+            condition,
+            then_body,
+            else_ifs,
+            else_body,
+            ..
+        } => {
+            expr_contains_classify(condition)
+                || stmts_contain_classify(then_body)
+                || else_ifs
+                    .iter()
+                    .any(|(c, b)| expr_contains_classify(c) || stmts_contain_classify(b))
+                || else_body
+                    .as_ref()
+                    .map(|b| stmts_contain_classify(b))
+                    .unwrap_or(false)
+        }
+        Statement::IfThen {
+            condition, body, ..
+        } => expr_contains_classify(condition) || stmts_contain_classify(body),
+        Statement::Match {
+            scrutinee,
+            arms,
+            else_body,
+            ..
+        } => {
+            expr_contains_classify(scrutinee)
+                || arms.iter().any(|a| stmts_contain_classify(a.body()))
+                || else_body
+                    .as_ref()
+                    .map(|b| stmts_contain_classify(b))
+                    .unwrap_or(false)
+        }
+        Statement::Return { value, .. } | Statement::ExprStmt { expr: value, .. } => {
+            expr_contains_classify(value)
+        }
+        _ => false,
+    }
+}
+
+#[allow(clippy::wildcard_enum_match_arm)] // №532 tail: the Statement/Expr literal-and-op arms (Break/Continue/literals/HandleSource) carry no classify call and no return value — no security decision reads them (docs/wildcard-tail-ledger.md)
+fn expr_contains_classify(expr: &Expr) -> bool {
+    match expr {
+        Expr::FnCall { name, args, .. } => {
+            name == "ai_vision_classify" || args.iter().any(expr_contains_classify)
+        }
+        Expr::QualifiedCall { args, .. } => args.iter().any(expr_contains_classify),
+        Expr::FieldAccess { object, .. } | Expr::IndexAccess { object, .. } => {
+            expr_contains_classify(object)
+        }
+        Expr::BinaryOp { left, right, .. } => {
+            expr_contains_classify(left) || expr_contains_classify(right)
+        }
+        Expr::IfElse {
+            condition,
+            then_branch,
+            else_branch,
+            ..
+        } => {
+            expr_contains_classify(condition)
+                || expr_contains_classify(then_branch)
+                || expr_contains_classify(else_branch)
+        }
+        Expr::BlockIfElse {
+            condition,
+            then_body,
+            else_ifs,
+            else_body,
+            ..
+        } => {
+            expr_contains_classify(condition)
+                || stmts_contain_classify(then_body)
+                || else_ifs
+                    .iter()
+                    .any(|(c, b)| expr_contains_classify(c) || stmts_contain_classify(b))
+                || else_body
+                    .as_ref()
+                    .map(|b| stmts_contain_classify(b))
+                    .unwrap_or(false)
+        }
+        Expr::MatchExpr {
+            scrutinee,
+            arms,
+            else_body,
+            ..
+        } => {
+            expr_contains_classify(scrutinee)
+                || arms.iter().any(|a| stmts_contain_classify(a.body()))
+                || else_body
+                    .as_ref()
+                    .map(|b| stmts_contain_classify(b))
+                    .unwrap_or(false)
+        }
+        Expr::Try { expr, .. } => expr_contains_classify(expr),
+        Expr::List { items, .. } => items.iter().any(expr_contains_classify),
+        Expr::StructLit { fields, .. } => fields.values().any(expr_contains_classify),
+        _ => false,
+    }
+}
+
+/// `true` when a `return` inside the body carries derived data (the
+/// Phase B re-scan: a pattern fed derived parameters may re-emit them).
+#[allow(clippy::wildcard_enum_match_arm)] // №532 tail: the Statement/Expr literal-and-op arms (Break/Continue/literals/HandleSource) carry no classify call and no return value — no security decision reads them (docs/wildcard-tail-ledger.md)
+fn stmts_produce_derived(stmts: &[Statement], derived: &DerivedMap) -> bool {
+    stmts.iter().any(|stmt| match stmt {
+        Statement::Return { value, .. } => expr_references_derived(value, derived),
+        Statement::Each { body, .. } | Statement::EachWithIndex { body, .. } => {
+            stmts_produce_derived(body, derived)
+        }
+        Statement::While { body, .. } => stmts_produce_derived(body, derived),
+        Statement::IfElseBlock {
+            then_body,
+            else_ifs,
+            else_body,
+            ..
+        } => {
+            stmts_produce_derived(then_body, derived)
+                || else_ifs
+                    .iter()
+                    .any(|(_, b)| stmts_produce_derived(b, derived))
+                || else_body
+                    .as_ref()
+                    .map(|b| stmts_produce_derived(b, derived))
+                    .unwrap_or(false)
+        }
+        Statement::IfThen { body, .. } => stmts_produce_derived(body, derived),
+        Statement::Match {
+            arms, else_body, ..
+        } => {
+            arms.iter()
+                .any(|a| stmts_produce_derived(a.body(), derived))
+                || else_body
+                    .as_ref()
+                    .map(|b| stmts_produce_derived(b, derived))
+                    .unwrap_or(false)
+        }
+        _ => false,
+    })
 }
 
 fn walk_safety_stmts(

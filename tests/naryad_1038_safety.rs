@@ -161,17 +161,123 @@ fn n1038_leak_suite_negative_and_positive_pins() {
         metalogos::compile_program(&pos).is_ok(),
         "ok_1038 compiles clean"
     );
+    // The ok example also RUNS in the leak suite (the .expected = "y",
+    // the ok_806 fence form: the classify branch is compile-only). The
+    // run calibration happened once, at landing (the debt-gate rule —
+    // audit 25.09 §8.2.1 — counts every #[ignore]; the one-shot dump
+    // tooling does not stay in the tree).
 }
 
-/// Calibration dump (dev tooling, #[ignore]): prints the ok example's
-/// run output for the .expected calibration.
+// ── The red-team pass (№961, docs/red-team-protocol.md §1) — the
+// findings pinned as tests ────────────────────────────────────────────
+
+/// RT-1 (the red-team pass, №961): cross-pattern smuggling — the
+/// classify result escapes pattern A through its return value; pattern
+/// B egresses it unwrapped. The FINDING at the first pass: the
+/// intra-function walk cannot see across the boundary AND the №1032
+/// label lane does not close Internal→respond. The FIX: the fix-point
+/// over the flow graph marks the consuming pattern's parameters as
+/// derived-unwrapped (ADR-0232 §2.4b) — the egress refuses.
 #[test]
-#[ignore = "calibration tooling"]
-fn n1038_ok_calibration_dump() {
-    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/leak");
-    let pos = std::fs::read_to_string(dir.join("ok_1038_vision_review_wrap.mlog")).unwrap();
-    match metalogos::run_program(&pos) {
-        Ok(out) => println!("RUN-OUT: <<<{}>>>", out.unwrap_or_default()),
-        Err(e) => println!("RUN-ERR: {e}"),
+fn n1038_redteam_cross_pattern_smuggling_refuses() {
+    let src = "\
+pattern A() -> String {
+  let top = ai_vision_classify(\"photo.png\")
+  let first = top[0]
+  return first.species_id
+}
+pattern B(x: String) -> String {
+  let _ = respond(\"200 OK\", x)
+  return \"y\"
+}
+flow Main { input: String = \"v\" -> A -> B -> output }
+";
+    match metalogos::compile_program(src) {
+        Err(e) => assert!(
+            e.contains("[SAFETY_DOUBLES_REQUIRED]") && e.contains("respond"),
+            "the cross-pattern egress refuses with the invariant: {e}"
+        ),
+        Ok(_) => panic!("RT-1 DRIFT: the cross-pattern unwrapped egress compiled clean"),
+    }
+}
+
+/// RT-1b: the transitive hop — A produces, B consumes AND re-emits
+/// (its return carries the derived parameter), C egresses. The
+/// fix-point must chase the chain (B is marked a producer on re-scan).
+#[test]
+fn n1038_redteam_transitive_flow_chain_refuses() {
+    let src = "\
+pattern A() -> String {
+  let top = ai_vision_classify(\"photo.png\")
+  let first = top[0]
+  return first.species_id
+}
+pattern B(x: String) -> String {
+  return x
+}
+pattern C(y: String) -> String {
+  let _ = respond(\"200 OK\", y)
+  return \"y\"
+}
+flow Main { input: String = \"v\" -> A -> B -> C -> output }
+";
+    match metalogos::compile_program(src) {
+        Err(e) => assert!(
+            e.contains("[SAFETY_DOUBLES_REQUIRED]") && e.contains("respond"),
+            "the transitive chain egress refuses: {e}"
+        ),
+        Ok(_) => panic!("RT-1b DRIFT: the transitive chain egress compiled clean"),
+    }
+}
+
+/// RT-1c: the BRANCH fan-out — a producing step feeding a branch target;
+/// the branch's receiving pattern is marked the same way.
+#[test]
+fn n1038_redteam_branch_fanout_refuses() {
+    let src = "\
+pattern A() -> String {
+  let top = ai_vision_classify(\"photo.png\")
+  let first = top[0]
+  return first.species_id
+}
+pattern D(x: String) -> String {
+  let _ = ws_broadcast(\"room\", x)
+  return \"y\"
+}
+flow Main {
+  input: String = \"v\" -> A -> fan -> output
+  fan { all(v.len > 0) -> D }
+}
+";
+    match metalogos::compile_program(src) {
+        Err(e) => assert!(
+            e.contains("[SAFETY_DOUBLES_REQUIRED]") && e.contains("ws_broadcast"),
+            "the branch-target egress refuses: {e}"
+        ),
+        Ok(_) => panic!("RT-1c DRIFT: the branch-target egress compiled clean"),
+    }
+}
+
+/// RT-2: each-iteration egress — the derived item variable egressed
+/// inside the each body must refuse (the loop does not launder the
+/// derivedness).
+#[test]
+fn n1038_redteam_each_iteration_egress_refuses() {
+    let src = "\
+pattern A() -> String {
+  let top = ai_vision_classify(\"photo.png\")
+  each row in top {
+    let _ = respond(\"200 OK\", row.species_id)
+  }
+  return \"y\"
+}
+flow Main { input: String = \"v\" -> A -> output }
+";
+    match metalogos::compile_program(src) {
+        Err(e) => assert!(
+            e.contains("[SAFETY_DOUBLES_REQUIRED]") && e.contains("respond"),
+            "the each-iteration egress refuses with the invariant: {e}"
+        ),
+        Ok(_) => panic!("RT-2 DRIFT: the each-iteration egress compiled clean"),
     }
 }

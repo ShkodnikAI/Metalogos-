@@ -806,8 +806,8 @@ pub const BUILTIN_REGISTRY: &[BuiltinSpec] = &[
     #[cfg(feature = "chart")]
     spec!("chart_heatmap", 2, "chart"; builtin_chart_heatmap, "String", "stable"), // data, style — Наряд №79 Block 2
     #[cfg(feature = "chart")]
-    #[cfg(feature = "chart")]
     spec!("chart_waterfall", 2, "chart"; builtin_chart_waterfall, "String", "stable"), // data, style — Наряд №1045
+    #[cfg(feature = "chart")]
     spec!("chart_boxplot", 2, "chart"; builtin_chart_boxplot, "String", "stable"), // data, style — Наряд №79 Block 3
     // Level 2.6: derived palette (Наряд №77 Block 1)
     #[cfg(feature = "svg")]

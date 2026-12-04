@@ -65,6 +65,7 @@ char_at|2|2
 chart_area|2|2
 chart_bar|2|2
 chart_boxplot|2|2
+chart_waterfall|2|2
 chart_donut|2|2
 chart_heatmap|2|2
 chart_line|2|2

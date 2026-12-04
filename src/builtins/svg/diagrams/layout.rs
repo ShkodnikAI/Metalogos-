@@ -48,6 +48,20 @@ pub(super) fn box_edge_point(cx: f64, cy: f64, tx: f64, ty: f64, w: f64, h: f64)
     let s = sx.min(sy);
     (cx + dx * s, cy + dy * s)
 }
+
+/// Snap a coordinate to the 4px design grid (nearest multiple of 4).
+///
+/// Наряд №1043 (issue #2164): donor discipline (diagram-design, README:
+/// "Every coordinate, width, and gap is divisible by 4"). Applied ONLY to
+/// diagram_* geometry, AFTER the layout math — the anti-overlap engine
+/// (№87) and `box_edge_point` stay untouched; the snap comes after, not
+/// instead. chart_* are exempt (their lengths encode data values — a
+/// 37.3px bar cannot be rounded without lying), and so are data-bearing
+/// gantt bar widths (position snaps, width does not). Pure arithmetic —
+/// determinism per ADR-0102 §2 is unaffected.
+pub(crate) fn snap4(v: f64) -> f64 {
+    (v / 4.0).round() * 4.0
+}
 // We reuse escape_html_chars which already handles all 5.
 fn parse_hex_color(hex: &str) -> Result<(f64, f64, f64), String> {
     let h = hex.trim_start_matches('#');

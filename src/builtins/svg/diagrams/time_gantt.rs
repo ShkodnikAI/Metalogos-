@@ -11,7 +11,7 @@
 //! - Constants: DATE_*, LABEL_*, DESC_*, GANTT_*, PROCESS_*, LOOP_*
 
 use super::super::shared::*;
-use super::layout::box_edge_point;
+use super::layout::{box_edge_point, snap4};
 use super::tree_org::{DIAGRAM_CANVAS_H, DIAGRAM_CANVAS_W};
 use crate::builtins::core::expect_list_arg;
 use crate::builtins::string::escape_html_chars;
@@ -535,10 +535,10 @@ pub fn builtin_diagram_gantt(args: &[Value]) -> Result<Value, String> {
         if i % 2 == 1 {
             parts.push(format!(
                 r#"<rect x="{}" y="{}" width="{}" height="{}" fill="{}" opacity="0.12" />"#,
-                fmt_num(GANTT_CHART_X),
-                fmt_num(row_y),
-                fmt_num(GANTT_CHART_W),
-                fmt_num(row_h),
+                fmt_num(snap4(GANTT_CHART_X)),
+                fmt_num(snap4(row_y)),
+                fmt_num(snap4(GANTT_CHART_W)),
+                fmt_num(snap4(row_h)),
                 escape_attr(&rule)
             ));
         }
@@ -553,8 +553,8 @@ pub fn builtin_diagram_gantt(args: &[Value]) -> Result<Value, String> {
         // Bar — accent fill, paper stroke (subtle outline)
         parts.push(format!(
             r#"<rect x="{}" y="{}" width="{}" height="{}" fill="{}" stroke="{}" stroke-width="1" rx="2" ry="2" />"#,
-            fmt_num(bar_x),
-            fmt_num(bar_y),
+            fmt_num(snap4(bar_x)),
+            fmt_num(snap4(bar_y)),
             fmt_num(bar_w),
             fmt_num(bar_h),
             escape_attr(&accent),
@@ -702,10 +702,10 @@ pub fn builtin_diagram_process(args: &[Value]) -> Result<Value, String> {
         // Box — paper fill, rule border, rounded
         parts.push(format!(
             r#"<rect x="{}" y="{}" width="{}" height="{}" fill="{}" stroke="{}" stroke-width="1.5" rx="6" ry="6" />"#,
-            fmt_num(box_x),
-            fmt_num(box_y),
-            fmt_num(PROCESS_BOX_W),
-            fmt_num(PROCESS_BOX_H),
+            fmt_num(snap4(box_x)),
+            fmt_num(snap4(box_y)),
+            fmt_num(snap4(PROCESS_BOX_W)),
+            fmt_num(snap4(PROCESS_BOX_H)),
             escape_attr(&paper),
             escape_attr(&rule)
         ));
@@ -898,10 +898,10 @@ pub fn builtin_diagram_loop(args: &[Value]) -> Result<Value, String> {
         // its border is accent rather than rule — visual emphasis)
         parts.push(format!(
             r#"<rect x="{}" y="{}" width="{}" height="{}" fill="{}" stroke="{}" stroke-width="1.5" rx="6" ry="6" />"#,
-            fmt_num(box_x),
-            fmt_num(box_y),
-            fmt_num(LOOP_BOX_W),
-            fmt_num(LOOP_BOX_H),
+            fmt_num(snap4(box_x)),
+            fmt_num(snap4(box_y)),
+            fmt_num(snap4(LOOP_BOX_W)),
+            fmt_num(snap4(LOOP_BOX_H)),
             escape_attr(&paper),
             escape_attr(&accent)
         ));

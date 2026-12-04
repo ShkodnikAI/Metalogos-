@@ -13,6 +13,7 @@
 //!   for canvas sizing; other groups have their own canvas constants)
 
 use super::super::shared::*;
+use super::layout::snap4;
 use crate::builtins::string::escape_html_chars;
 use crate::interpreter::Value;
 use std::collections::HashMap;
@@ -223,10 +224,10 @@ fn render_tree_node(
     // Node box — paper fill, rule border (so it reads as a container, not a button)
     parts.push(format!(
         r#"<rect x="{}" y="{}" width="{}" height="{}" fill="{}" stroke="{}" stroke-width="1.5" rx="4" ry="4" />"#,
-        fmt_num(box_x),
-        fmt_num(node.y),
-        fmt_num(TREE_NODE_W),
-        fmt_num(node_h),
+        fmt_num(snap4(box_x)),
+        fmt_num(snap4(node.y)),
+        fmt_num(snap4(TREE_NODE_W)),
+        fmt_num(snap4(node_h)),
         escape_attr(&paper),
         escape_attr(&rule)
     ));

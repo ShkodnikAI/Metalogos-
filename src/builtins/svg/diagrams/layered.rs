@@ -18,7 +18,7 @@
 use super::super::primitives::icon_path_data;
 use super::super::shared::*;
 use super::flow_seq::bfs_layers_with_cycles;
-use super::layout::box_edge_point;
+use super::layout::{box_edge_point, snap4};
 use super::tree_org::{DIAGRAM_CANVAS_H, DIAGRAM_CANVAS_W};
 use crate::builtins::core::expect_list_arg;
 use crate::builtins::string::escape_html_chars;
@@ -100,9 +100,9 @@ pub fn builtin_diagram_layers(args: &[Value]) -> Result<Value, String> {
         if is_odd {
             parts.push(format!(
                 r#"<rect x="0" y="{}" width="{}" height="{}" fill="{}" opacity="0.18" />"#,
-                fmt_num(y),
-                fmt_num(canvas_w),
-                fmt_num(layer_h),
+                fmt_num(snap4(y)),
+                fmt_num(snap4(canvas_w)),
+                fmt_num(snap4(layer_h)),
                 escape_attr(&rule)
             ));
         }
@@ -579,10 +579,10 @@ pub fn builtin_diagram_quadrant(args: &[Value]) -> Result<Value, String> {
     // the axes themselves carry the structural meaning.
     parts.push(format!(
         r#"<rect x="{}" y="{}" width="{}" height="{}" fill="{}" fill-opacity="0.05" />"#,
-        fmt_num(cx),
-        fmt_num(40.0),
-        fmt_num(QUADRANT_HALF_W),
-        fmt_num(QUADRANT_HALF_H),
+        fmt_num(snap4(cx)),
+        fmt_num(snap4(40.0)),
+        fmt_num(snap4(QUADRANT_HALF_W)),
+        fmt_num(snap4(QUADRANT_HALF_H)),
         escape_attr(&accent)
     ));
     // Horizontal axis (x-axis) — through vertical center
@@ -1508,20 +1508,20 @@ pub fn builtin_diagram_er(args: &[Value]) -> Result<Value, String> {
         // Box body (paper fill, rule stroke).
         parts.push(format!(
             r#"<rect x="{}" y="{}" width="{}" height="{}" fill="{}" stroke="{}" stroke-width="1.5" />"#,
-            fmt_num(x),
-            fmt_num(y),
-            fmt_num(w),
-            fmt_num(h),
+            fmt_num(snap4(x)),
+            fmt_num(snap4(y)),
+            fmt_num(snap4(w)),
+            fmt_num(snap4(h)),
             escape_attr(&paper),
             escape_attr(&rule)
         ));
         // Header bar (accent fill, paper text) — visually separates name from fields.
         parts.push(format!(
             r#"<rect x="{}" y="{}" width="{}" height="{}" fill="{}" />"#,
-            fmt_num(x),
-            fmt_num(y),
-            fmt_num(w),
-            fmt_num(ER_BOX_HEADER_H),
+            fmt_num(snap4(x)),
+            fmt_num(snap4(y)),
+            fmt_num(snap4(w)),
+            fmt_num(snap4(ER_BOX_HEADER_H)),
             escape_attr(&accent)
         ));
         parts.push(format!(
@@ -1841,10 +1841,10 @@ pub fn builtin_diagram_state(args: &[Value]) -> Result<Value, String> {
         let stroke_w = if is_initial { 2.5 } else { 1.5 };
         parts.push(format!(
             r#"<rect x="{}" y="{}" width="{}" height="{}" rx="{}" ry="{}" fill="{}" stroke="{}" stroke-width="{}" />"#,
-            fmt_num(box_x),
-            fmt_num(box_y),
-            fmt_num(STATE_NODE_W),
-            fmt_num(STATE_NODE_H),
+            fmt_num(snap4(box_x)),
+            fmt_num(snap4(box_y)),
+            fmt_num(snap4(STATE_NODE_W)),
+            fmt_num(snap4(STATE_NODE_H)),
             fmt_num(STATE_NODE_RX),
             fmt_num(STATE_NODE_RX),
             escape_attr(&paper),

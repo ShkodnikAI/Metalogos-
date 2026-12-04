@@ -6666,7 +6666,19 @@ pub(crate) fn clearance_failure(fn_name: &str, label: &Label) -> Option<&'static
                 // an untrusted URL must not drive git_push (the
                 // systematization of the point rules; the class stays
                 // UNTRUSTED_EGRESS_NETWORK, the leak-suite vocabulary).
-                && matches!(kind, "network" | "vcs" | "output" | "memory")
+                // №1025 (пакет M1-5, внешний аудит «Проба» 28.11.2026,
+                // уточнение механики прогона 18.11): "file" joins the
+                // integrity-gated kinds — the compile-time clearance
+                // table covered write_file ONLY on the confidentiality
+                // axis, so unsanitized delivery output (exec/http_get)
+                // landed in files with no refusal (the p10/p15/p16
+                // BYPASS probes). The file is a DURABLE store — the
+                // memory-kind vocabulary (TAINT_PERSISTENCE in
+                // audit.rs) with the SAME threshold name
+                // ("untrusted-egress") as the output family; the
+                // sanitizers (escape/redact) restore integrity the
+                // same way, the trusted-content writes stay legal.
+                && matches!(kind, "network" | "vcs" | "output" | "memory" | "file")
             {
                 Some("untrusted-egress")
             } else {

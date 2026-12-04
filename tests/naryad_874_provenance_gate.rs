@@ -66,7 +66,12 @@ fn the_full_trace_records_ingress_and_egress_on_both_lanes() {
 pattern T(_t: String) -> String {
   let c = read_file("target/n874_e2e/in.txt")
   let n = c + "!"
-  let w = write_file("target/n874_e2e/out.txt", n)
+  // №1025: the file sink gates the INTEGRITY axis — the pipeline
+  // sanitizes before the write (redact hash_only: the deterministic
+  // compiler-derived value; the byte-for-byte pin below compares the
+  // LANDED bytes to the exact sanitizer output — no silent corruption).
+  let safe = redact(n, "hash_only")
+  let w = write_file("target/n874_e2e/out.txt", safe)
   print("n874 gate marker")
   let r = respond("200", "n874 respond body")
   return w
@@ -82,13 +87,20 @@ flow Main { input: String = "t" -> T -> output }
             out.contains("ok"),
             "{lane}: the legit path passes under the fail-closed gate, got: {out}"
         );
-        // the written bytes match the derived content byte-for-byte
-        let expected = format!("{}!", in_content);
+        // the written bytes match the derived content byte-for-byte:
+        // the sanitizer output is deterministic — the exact
+        // redact(x, "hash_only") rendering of the derived content
+        // (the №1025 migration; no silent corruption either way).
+        let expected_raw = format!("{}!", in_content);
+        let expected = format!(
+            "[HASH:{}] hex",
+            metalogos::ledger::sha256_hex(expected_raw.as_bytes())
+        );
         let landed = std::fs::read(&out_path).unwrap();
         assert_eq!(
             landed,
             expected.as_bytes(),
-            "{lane}: the egress bytes are byte-for-byte (no degradation)"
+            "{lane}: the egress bytes are byte-for-byte (the exact sanitizer output, no degradation)"
         );
     }
 
@@ -97,7 +109,14 @@ flow Main { input: String = "t" -> T -> output }
     // lanes produced)
     let snap = metalogos::provenance::snapshot();
     let in_digest = metalogos::provenance::origin_digest(in_content.as_bytes());
-    let out_digest = metalogos::provenance::origin_digest(format!("{}!", in_content).as_bytes());
+    let expected_raw = format!("{}!", in_content);
+    let out_digest = metalogos::provenance::origin_digest(
+        format!(
+            "[HASH:{}] hex",
+            metalogos::ledger::sha256_hex(expected_raw.as_bytes())
+        )
+        .as_bytes(),
+    );
     assert!(
         snap.rows().iter().any(|r| r.carrier == "read_file"
             && r.origin_digest == in_digest

@@ -190,7 +190,11 @@ fn the_boundary_trace_leaves_ingress_and_egress_rows_on_both_lanes() {
 pattern T(_t: String) -> String {{
   let c = read_file("{in_rel}")
   let n = c + "!"
-  let w = write_file("{out_rel}", n)
+  // №1025: the file sink gates the INTEGRITY axis (the read_file
+  // output is untrusted — №325) — the pipeline sanitizes before the
+  // write, the same way the output family escapes before respond.
+  let safe = redact(n, "hash_only")
+  let w = write_file("{out_rel}", safe)
   print("n873 egress marker")
   let r = respond("200", "n873 respond body")
   return w

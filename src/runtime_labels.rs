@@ -346,12 +346,29 @@ pub fn redact_return_label(policy_arg: Option<&str>, arg_labels: &[Label]) -> La
             integrity: Integrity::Trusted,
             consent: Default::default(),
         },
-        _ => Label {
-            user: Default::default(),
-            conf: joined.conf.max(Conf::Private),
-            integrity: Integrity::Trusted,
-            consent: joined.consent,
-        },
+        _ => {
+            // №1025 (one rule, two lanes — №952): the hash_only policy
+            // KEEPS the input confidentiality and restores the integrity
+            // — the SAME shape the static lane applies (semantic.rs:
+            // `integrity: Trusted, ..input`). The pre-№1025 VM form
+            // raised the confidentiality floor to private, which the
+            // static lane did not — the two lanes disagreed exactly
+            // where the file-sink integrity gate (№1025) reads BOTH.
+            let is_hash_only = policy_arg
+                .and_then(crate::builtins::string::redact_policy)
+                .map(|p| p.name == "hash_only")
+                .unwrap_or(false);
+            Label {
+                user: Default::default(),
+                conf: if is_hash_only {
+                    joined.conf
+                } else {
+                    joined.conf.max(Conf::Private)
+                },
+                integrity: Integrity::Trusted,
+                consent: joined.consent,
+            }
+        }
     }
 }
 

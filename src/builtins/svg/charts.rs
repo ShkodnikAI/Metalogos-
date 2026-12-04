@@ -2088,3 +2088,388 @@ pub fn builtin_chart_boxplot(args: &[Value]) -> Result<Value, String> {
         body
     )))
 }
+
+// ── Level 3 (item 9): chart_waterfall ────────────────────────────────
+//
+// Наряд №1045 (issue #2166): chart_waterfall — waterfall chart (start/delta/total), по образцу chart_bar
+//
+// Data shape: `List<Struct{ label: String, value: Float, kind: String }>`
+// where `kind` ∈ { "start", "delta", "total" } — the ORDER of the list is
+// significant.
+//
+// Semantics (the running sum is plain code arithmetic — ADR-0102
+// determinism, no builtin calls in the accumulation):
+//   start — anchor bar: the running sum STARTS at its value (a start
+//           resets the accumulator, so mid-list starts begin a new
+//           waterfall segment); bar drawn from 0 to value, ink color.
+//   delta — increment: running += value; the bar spans the PREVIOUS
+//           running sum → the NEW one (positive goes up, negative goes
+//           down), accent color. A leading delta (no start before it)
+//           runs from 0 — allowed; only `total` requires prior data.
+//   total — intermediate/final total: bar from 0 to the running sum at
+//           that moment, muted color. A `total` before ANY prior
+//           start/delta is a LOUD error — there is no running sum under
+//           it yet (order is significant, never silently guessed).
+//
+// Negative deltas get their own shade: the accent token is converted
+// hex → HSL, its LIGHTNESS is multiplied by 0.6 (deterministically
+// darkened, hue/saturation preserved) and converted back via `hsl_to_hex`
+// — the same HSL helpers chart_heatmap uses, no new color math. A
+// non-hex accent is a loud error (chart_heatmap posture), never a silent
+// fallback that would make the shade non-derivable.
+//
+// Connectors: between consecutive bars, a horizontal rule-colored segment
+// at the running-sum level left by the previous bar (the classic
+// waterfall "step"). No connector INTO a `start` bar — a start resets
+// the running sum, so the previous level does not flow into it.
+//
+// Grid-4: four faint horizontal reference lines at 25/50/75/100% of the
+// Y range (rule color, stroke-opacity 0.3) with small muted scale labels
+// — the same treatment chart_radar uses for its concentric rings,
+// transposed to cartesian bars.
+//
+// Security: label text is escaped via escape_html_chars at runtime
+// (same invariant as chart_bar) — do NOT hand-escape here;
+// chart_waterfall is registered in SVG_AUTO_ESCAPE_BUILTINS in
+// semantic.rs, and scan_chart_labels covers the List<Struct{label, ...}>
+// shape by field name (no new scanner).
+//
+// Determinism: same inputs → identical output (golden-test invariant);
+// rendering iterates the ordered Vec of bars only — no HashMap iteration,
+// no wall clock, no rand.
+
+/// Lightness multiplier for the negative-delta shade (see module comment).
+/// 0.6 keeps the accent hue/saturation and darkens it enough to read as
+/// "loss" next to the positive accent while staying in the same family.
+const WATERFALL_NEGATIVE_LIGHTNESS: f64 = 0.6;
+
+/// Derive the deterministic negative-delta shade from the accent token:
+/// hex → HSL, lightness × `WATERFALL_NEGATIVE_LIGHTNESS`, back to #rrggbb
+/// via `hsl_to_hex` (same code path as chart_heatmap / color_palette).
+fn waterfall_negative_shade(accent: &str) -> Result<String, String> {
+    let (h, s, l) = hex_to_hsl(accent).ok_or_else(|| {
+        format!(
+            "chart_waterfall: accent token {:?} is not a valid #rrggbb hex color — cannot derive the negative-delta shade",
+            accent
+        )
+    })?;
+    Ok(hsl_to_hex(h, s, l * WATERFALL_NEGATIVE_LIGHTNESS))
+}
+
+/// `chart_waterfall(data, style?)` — waterfall chart as SVG from a List of
+/// {label, value, kind} Structs; optional DiagramStyle; deterministic
+/// output (golden-test invariant).
+pub(crate) fn builtin_chart_waterfall(args: &[Value]) -> Result<Value, String> {
+    let data = expect_list_arg("chart_waterfall", args, 0)?;
+    let style_value = args.get(1).cloned().unwrap_or(Value::Unit);
+    let style = extract_style(&style_value)?;
+
+    if data.is_empty() {
+        return Err("chart_waterfall: data list must not be empty".to_string());
+    }
+    if data.len() > 50 {
+        return Err(format!(
+            "chart_waterfall: too many bars ({}), maximum is 50",
+            data.len()
+        ));
+    }
+
+    // One normalized bar per item. Kept local to the function (same
+    // pattern as chart_boxplot's BoxData): nothing else needs this shape.
+    //   y_from/y_to — the bar span in VALUE space (drawn via min/max)
+    //   label_value — the number printed above/below the bar (chart_bar
+    //                 pattern: start/total print the level, delta prints
+    //                 the increment)
+    //   level       — the running sum AFTER this bar (connector y source)
+    //   continues   — false only for `start` (no connector flows into a
+    //                 reset point)
+    struct WaterfallBar {
+        label: String,
+        y_from: f64,
+        y_to: f64,
+        label_value: f64,
+        level: f64,
+        color: String,
+        continues: bool,
+    }
+
+    let ink = style_token(&style, "ink")?;
+    let accent = style_token(&style, "accent")?;
+    let muted = style_token(&style, "muted")?;
+    let rule = style_token(&style, "rule")?;
+    let paper = style_token(&style, "paper")?;
+    let negative_accent = waterfall_negative_shade(&accent)?;
+
+    #[derive(Clone, Copy)]
+    enum WaterfallKind {
+        Start,
+        Delta,
+        Total,
+    }
+
+    let mut bars: Vec<WaterfallBar> = Vec::with_capacity(data.len());
+    // Running sum + whether any bar has established it. Plain f64 adds —
+    // the accumulation MUST be code arithmetic (ADR-0102 determinism).
+    let mut running: f64 = 0.0;
+    let mut has_running = false;
+
+    for (i, item) in data.iter().enumerate() {
+        let fields = match item {
+            Value::Struct { fields, .. } => fields,
+            other => {
+                return Err(format!(
+                    "chart_waterfall: data[{}] must be Struct {{label, value, kind}}, got {}",
+                    i,
+                    other.type_name()
+                ));
+            }
+        };
+        let label = struct_string_field("chart_waterfall item", fields, "label")?;
+        let value = struct_float_field("chart_waterfall item", fields, "value")?;
+        if !value.is_finite() {
+            return Err(format!(
+                "chart_waterfall: data[{}] value must be finite (got {})",
+                i, value
+            ));
+        }
+        let kind = match fields.get("kind") {
+            Some(Value::String(k)) => match k.as_str() {
+                "start" => WaterfallKind::Start,
+                "delta" => WaterfallKind::Delta,
+                "total" => WaterfallKind::Total,
+                other => {
+                    return Err(format!(
+                        "chart_waterfall: data[{}] 'kind' must be one of \"start\" | \"delta\" | \"total\", got \"{}\"",
+                        i, other
+                    ));
+                }
+            },
+            Some(other) => {
+                return Err(format!(
+                    "chart_waterfall: data[{}] field 'kind' must be String, got {}",
+                    i,
+                    other.type_name()
+                ));
+            }
+            None => {
+                return Err(format!(
+                    "chart_waterfall: data[{}] missing required field 'kind'",
+                    i
+                ));
+            }
+        };
+
+        let (y_from, y_to, label_value, color) = match kind {
+            WaterfallKind::Start => {
+                // Anchor bar: the running sum STARTS at its value.
+                running = value;
+                has_running = true;
+                (0.0, value, value, ink.clone())
+            }
+            WaterfallKind::Delta => {
+                // Increment: previous running sum → new running sum.
+                let from = running;
+                running = from + value;
+                has_running = true;
+                let color = if value < 0.0 {
+                    negative_accent.clone()
+                } else {
+                    accent.clone()
+                };
+                (from, running, value, color)
+            }
+            WaterfallKind::Total => {
+                // Intermediate/final total: 0 → the running sum. Order is
+                // significant: a total with NO prior bar has nothing to
+                // total — loud error, never a guess.
+                if !has_running {
+                    return Err(format!(
+                        "chart_waterfall: data[{}] '{}' has kind 'total' but no running sum exists yet — a total must follow a start or delta (order is significant)",
+                        i, label
+                    ));
+                }
+                (0.0, running, running, muted.clone())
+            }
+        };
+
+        bars.push(WaterfallBar {
+            label,
+            y_from,
+            y_to,
+            label_value,
+            level: running,
+            color,
+            continues: !matches!(kind, WaterfallKind::Start),
+        });
+    }
+
+    // Geometry: same canvas preset as chart_bar (visual parity across the
+    // chart family), gap and bar-width formula identical to chart_bar.
+    let canvas_w = CHART_CANVAS_W;
+    let canvas_h = CHART_CANVAS_H;
+    let chart_x = CHART_X;
+    let chart_y_top = CHART_Y_TOP;
+    let chart_w = CHART_W;
+    let chart_h = CHART_H;
+    let chart_y_bottom = CHART_Y_BOTTOM;
+    let gap = 20.0_f64;
+    let bar_w = (chart_w / bars.len() as f64) - gap;
+    if bar_w < 10.0 {
+        return Err(format!(
+            "chart_waterfall: too many bars ({}) for canvas width — bar width would be {}",
+            bars.len(),
+            bar_w
+        ));
+    }
+
+    // Y scale across ALL bar spans, with 0 always included (start/total
+    // bars anchor at 0; the baseline is meaningful in a waterfall).
+    let mut global_min = 0.0_f64;
+    let mut global_max = 0.0_f64;
+    for b in &bars {
+        let lo = b.y_from.min(b.y_to);
+        let hi = b.y_from.max(b.y_to);
+        if lo < global_min {
+            global_min = lo;
+        }
+        if hi > global_max {
+            global_max = hi;
+        }
+    }
+    let span = global_max - global_min;
+    if span.abs() < f64::EPSILON {
+        return Err(format!(
+            "chart_waterfall: all bars are zero-height (running sum never leaves {}) — cannot scale Y axis",
+            global_max
+        ));
+    }
+    // Y inverted: higher value → smaller SVG y (same convention as
+    // chart_boxplot's scale_y).
+    let scale_y = |v: f64| -> f64 { chart_y_bottom - (v - global_min) / span * chart_h };
+
+    let mut parts: Vec<String> = Vec::new();
+
+    // Background
+    parts.push(format!(
+        r#"<rect x="0" y="0" width="{}" height="{}" fill="{}" />"#,
+        fmt_num(canvas_w),
+        fmt_num(canvas_h),
+        escape_attr(&paper)
+    ));
+
+    // Grid-4: four reference lines at 25/50/75/100% of the Y range with
+    // muted scale labels (chart_radar's ring treatment, cartesian form).
+    for frac in &[0.25_f64, 0.50, 0.75, 1.00] {
+        let y = chart_y_bottom - chart_h * frac;
+        parts.push(format!(
+            r#"<line x1="{}" y1="{}" x2="{}" y2="{}" stroke="{}" stroke-width="1" stroke-opacity="0.3" />"#,
+            fmt_num(chart_x),
+            fmt_num(y),
+            fmt_num(chart_x + chart_w),
+            fmt_num(y),
+            escape_attr(&rule)
+        ));
+        let val_label = global_min + span * frac;
+        parts.push(format!(
+            r#"<text x="{}" y="{}" font-size="9" fill="{}" text-anchor="end">{}</text>"#,
+            fmt_num(chart_x - 4.0),
+            fmt_num(y + 3.0),
+            escape_attr(&muted),
+            escape_html_chars(&fmt_num(val_label))
+        ));
+    }
+
+    // Axes (same as chart_bar)
+    parts.push(format!(
+        r#"<line x1="{}" y1="{}" x2="{}" y2="{}" stroke="{}" stroke-width="1" />"#,
+        fmt_num(chart_x),
+        fmt_num(chart_y_top),
+        fmt_num(chart_x),
+        fmt_num(chart_y_bottom),
+        escape_attr(&rule)
+    ));
+    parts.push(format!(
+        r#"<line x1="{}" y1="{}" x2="{}" y2="{}" stroke="{}" stroke-width="1" />"#,
+        fmt_num(chart_x),
+        fmt_num(chart_y_bottom),
+        fmt_num(chart_x + chart_w),
+        fmt_num(chart_y_bottom),
+        escape_attr(&rule)
+    ));
+
+    // Bars + labels (chart_bar pattern: value label near the bar's outer
+    // edge, x-axis label below the chart).
+    for (i, b) in bars.iter().enumerate() {
+        let x_left = chart_x + (i as f64) * (bar_w + gap) + gap / 2.0;
+        let x_center = x_left + bar_w / 2.0;
+        let y_top = scale_y(b.y_from.max(b.y_to));
+        let y_bottom_bar = scale_y(b.y_from.min(b.y_to));
+
+        // Bar
+        parts.push(format!(
+            r#"<rect x="{}" y="{}" width="{}" height="{}" fill="{}" />"#,
+            fmt_num(x_left),
+            fmt_num(y_top),
+            fmt_num(bar_w),
+            fmt_num(y_bottom_bar - y_top),
+            escape_attr(&b.color)
+        ));
+
+        // Value label: above the bar for up/flat bars, below for down
+        // bars (a down bar's outer edge is its bottom; a label above its
+        // top edge would collide with the incoming step connector).
+        let value_label_y = if b.y_to < b.y_from {
+            y_bottom_bar + 14.0
+        } else {
+            y_top - 5.0
+        };
+        parts.push(format!(
+            r#"<text x="{}" y="{}" font-size="11" fill="{}" text-anchor="middle">{}</text>"#,
+            fmt_num(x_center),
+            fmt_num(value_label_y),
+            escape_attr(&muted),
+            escape_html_chars(&format!("{}", b.label_value))
+        ));
+
+        // X-axis label (ink color)
+        parts.push(format!(
+            r#"<text x="{}" y="{}" font-size="12" fill="{}" text-anchor="middle">{}</text>"#,
+            fmt_num(x_center),
+            fmt_num(chart_y_bottom + 18.0),
+            escape_attr(&ink),
+            escape_html_chars(&b.label)
+        ));
+    }
+
+    // Connectors: a horizontal segment at the running-sum level left by
+    // bar i-1, from its right edge to bar i's left edge. Skipped when bar
+    // i is a `start` — a start resets the running sum, the previous level
+    // does not flow into it.
+    for i in 1..bars.len() {
+        if !bars[i].continues {
+            continue;
+        }
+        let prev_x_left = chart_x + ((i - 1) as f64) * (bar_w + gap) + gap / 2.0;
+        let x_left = chart_x + (i as f64) * (bar_w + gap) + gap / 2.0;
+        let y_level = scale_y(bars[i - 1].level);
+        parts.push(format!(
+            r#"<line x1="{}" y1="{}" x2="{}" y2="{}" stroke="{}" stroke-width="1" />"#,
+            fmt_num(prev_x_left + bar_w),
+            fmt_num(y_level),
+            fmt_num(x_left),
+            fmt_num(y_level),
+            escape_attr(&rule)
+        ));
+    }
+
+    // Wrap in <svg> canvas
+    let body = parts.join("\n");
+    Ok(Value::String(format!(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" width="{}" height="{}" viewBox="0 0 {} {}">{}</svg>"#,
+        fmt_num(canvas_w),
+        fmt_num(canvas_h),
+        fmt_num(canvas_w),
+        fmt_num(canvas_h),
+        body
+    )))
+}

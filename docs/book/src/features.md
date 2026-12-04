@@ -81,7 +81,7 @@ release binary — see [ADR-0104](docs/adr/0104-feature-gating-measured-impact.m
 
 ### Native SVG/Graphics Subsystem
 
-44 builtins, hand-rolled in pure Rust — zero external SVG/charting/
+45 builtins, hand-rolled in pure Rust — zero external SVG/charting/
 rendering dependencies. Every text-carrying function is covered by a
 dedicated static security lint (`SVG_AUTO_ESCAPE_BUILTINS` /
 `SVG_NO_ESCAPE_BUILTINS`), the same "unsafe by construction" discipline

@@ -618,6 +618,28 @@ jobs:
           fi
           echo "README front door: no generated naryad numbers."
 
+  # №1049 (АУД-1, gh#2190 — the external audit F-1): main's binary named
+  # itself two releases older — the bump commit lives on the release
+  # branch (the patch-cut form №976) and the release branch NEVER merges
+  # back to main (В111, gh#2184 п. 3.2). The gate: main's
+  # [workspace.package] version must be >= the last v* tag; a FAIL exits 2
+  # with the remediation (the release-checklist №1049 step — the DIRECT
+  # bump commit in main right after the tag/publication). The inverted
+  # case (main 0.40.0 under a v0.40.2 tag) is the self-test on a
+  # throwaway repo — the gate can go red, else the gate is dead.
+  release-version-gate:
+    name: Release version gate (blocking)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+      - name: main version >= last release tag (№1049, the audit F-1)
+        run: python3 scripts/ci/release_version_gate.py
+      - name: inverted-case self-test (the №976 throwaway-repo form)
+        run: python3 scripts/ci/release_version_gate.py --selftest
+
   naryad-number-check:
     name: Naryad numbering (blocking)
     runs-on: ubuntu-latest

@@ -82,6 +82,18 @@ satisfied.
    the `release: published` build (the №497 path).
 10. **The post-release sync** — the CHANGELOG links, the REALITY line
     STAGED→PUBLISHED (the №646 form).
+11. **The version bump in main** (№1049, АУД-1 — the external audit F-1):
+    immediately after the tag (or right after the publication) — a DIRECT
+    bump commit to main: `Cargo.toml` `[workspace.package] version` → the
+    next patch, `Cargo.lock` (the three `metalogos*` members),
+    `python3 scripts/ci/badge_sync.py` (the badge + the blocking-count
+    render), `python3 scripts/gen_metrics.py` (the Version line). The
+    rule: **main's version is always ≥ the last `v*` tag** — the
+    `release-version-gate` job (blocking) reds otherwise and the
+    `--selftest` inverted case (main 0.40.0 under a v0.40.2 tag) is the
+    canary. The release branch NEVER merges back to main (В111,
+    gh#2184 п. 3.2) — the bump does not ride it; the №1029 transfer form
+    carries the CHANGELOG prose, never the version.
 
 ### The release-notes template (the minor trains — the amendment §5.2)
 

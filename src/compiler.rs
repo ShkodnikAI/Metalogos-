@@ -1383,6 +1383,10 @@ impl Compiler {
                     code.push(Instruction::FlowPipeline(Box::new(FlowPipelineData {
                         pipeline: f.pipeline.clone(),
                         branch_defs,
+                        // №1050 (АУД-2): the declared-terminator fact — the
+                        // static lane validated the annotation (the №967
+                        // checkable claim); the runtime conf gate defers.
+                        declared_output: f.output_ann.is_some(),
                     })));
                 }
                 Declaration::Import(_) => {

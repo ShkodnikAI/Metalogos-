@@ -22,6 +22,15 @@ use metalogos::serve::ws::{ws_send_impl, WsAccess, WsError};
 use metalogos_server::server::{run_test_server_with_backend_state_in_dir, ServeBackend};
 use metalogos_server::ws::WsHub;
 use std::sync::Arc;
+
+// The WS handler context (WS_EVENT_CTX) is a process-global static
+// (ADR-0227 §3): the parallel tests of this binary race each other's
+// handler windows — the CI race of 05.12: the outside-context refusal
+// observed a LIVE context from the golden server's handler (Ok(true)
+// instead of WS_NO_CONTEXT) and the "x" send crossed into the golden
+// socket as a foreign frame. Every test that boots a server or touches
+// the ws lane takes this lane lock — serial, race-free, honest.
+static WS_LANE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 use tokio::sync::mpsc;
 
 const CHAT_SOURCE: &str = r#"
@@ -110,8 +119,9 @@ fn n1035_hub_broadcast_all_or_nothing_on_full_queue() {
     // After the drain the broadcast goes through to BOTH.
     assert_eq!(rx_a.blocking_recv().unwrap().as_str(), "fill");
 }
-#[test]
-fn n1035_ws_send_without_window_refuses_loudly() {
+#[tokio::test]
+async fn n1035_ws_send_without_window_refuses_loudly() {
+    let _lane = WS_LANE.lock().await;
     // No WsEventWindow bound — the call is outside any WS handler
     // context: the typed WS_NO_CONTEXT refusal, never a no-op.
     let err = ws_send_impl(&[Value::String("x".to_string())]).unwrap_err();
@@ -138,6 +148,7 @@ fn n1035_static_n49_ws_untrusted_exec_refuses() {
 // ── The golden chat-echo LIVE, both backends ─────────────────────────────
 
 async fn golden_echo_on(backend: ServeBackend) {
+    let _lane = WS_LANE.lock().await;
     let dir = tempdir().expect("tempdir").keep();
     let (port, handle, _state) =
         run_test_server_with_backend_state_in_dir(CHAT_SOURCE, backend, dir)

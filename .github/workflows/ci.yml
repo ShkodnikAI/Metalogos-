@@ -640,6 +640,28 @@ jobs:
       - name: inverted-case self-test (the №976 throwaway-repo form)
         run: python3 scripts/ci/release_version_gate.py --selftest
 
+  # №1054 (АУД-6, gh#2195 — the external audit F-6): a substantially-AI
+  # commit identifies the model in the SUBJECT ([model:<id>], the ≥50%
+  # operational rule in docs/AI_USAGE.md). The gate scans the PR range;
+  # the self-test's inverted case (a naked naryad subject on a throwaway
+  # repo must fail) is the canary — the gate can go red, else dead.
+  ai-model-subject-gate:
+    name: AI model subject gate (blocking)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: naryad-form subjects carry [model:...] (№1054, the audit F-6)
+        run: |
+          if [ -z "${{ github.event.pull_request.base.ref }}" ]; then
+            echo "Not a pull_request event — the gate runs on PRs only."
+            exit 0
+          fi
+          python3 scripts/ci/ai_model_subject_gate.py origin/${{ github.event.pull_request.base.ref }}..HEAD
+      - name: self-test (the №976 throwaway-repo form)
+        run: python3 scripts/ci/ai_model_subject_gate.py --self-test
+
   # №1052 (АУД-4, gh#2193 — the external audit F-4/F-5): the documented
   # boundary must equal the ACTUAL boundary — the boundary_consistency
   # test reads the threat-model rows, the boundary fixtures and the

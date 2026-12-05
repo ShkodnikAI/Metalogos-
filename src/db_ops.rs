@@ -348,6 +348,19 @@ pub fn db_execute(db: &mut impl DbAccess, args: &[Value]) -> Result<Value, Strin
         }
         None => return Err("db_execute() requires at least 1 argument (SQL string)".to_string()),
     };
+    // №553: the loud non-List refusal — ONE contract on both backends
+    // (the audit example: a placeholder SQL with a non-List second
+    // argument must never degrade into a silent no-params execute).
+    let params: Vec<rusqlite::types::Value> = bind_params(NAME_DB_EXECUTE, args, 1)?;
+    // №409: the lazy open fires on the VM lane; a no-op through the TW
+    // adapter.
+    db.ensure_db_open();
+    // №758: the loud reason is read BEFORE the &mut connection borrow.
+    let loud = db.db_open_error();
+    let conn = db
+        .db_conn()
+        .as_ref()
+        .ok_or_else(|| db_not_open_error(loud, "db_execute"))?;
     // №1051 (АУД-3, gh#2192 — the external audit F-3, 04.12): the runtime
     // grant axis. DROP/DELETE/TRUNCATE/ALTER on the BARE db_execute path
     // executed verbatim once the static gate was off (the audit probe:
@@ -358,7 +371,11 @@ pub fn db_execute(db: &mut impl DbAccess, args: &[Value]) -> Result<Value, Strin
     // db_execute_with_grant (№390, ADR-0155). The runtime twin of the
     // static [IRREVERSIBLE_NO_GRANT] («one rule, two lanes»); the №397
     // note «the bare runtime path trusts the static gate» is superseded
-    // by the audit.
+    // by the audit. The gate sits AFTER the connection resolution — the
+    // exact per-axis error texts keep their order (the arg/params/
+    // connection texts are the №553/№758 pins; the CI round-1 lesson:
+    // the lib test pins the connection text for a destructive call on a
+    // closed db, and nothing executed there to protect).
     let destructive = crate::grants::extract_destructive_ops(&sql);
     if !destructive.is_empty() {
         let ops: Vec<String> = destructive
@@ -375,19 +392,6 @@ pub fn db_execute(db: &mut impl DbAccess, args: &[Value]) -> Result<Value, Strin
         eprintln!("[IRREVERSIBLE_NO_GRANT][audit-event] {}", message);
         return Err(message);
     }
-    // №553: the loud non-List refusal — ONE contract on both backends
-    // (the audit example: a placeholder SQL with a non-List second
-    // argument must never degrade into a silent no-params execute).
-    let params: Vec<rusqlite::types::Value> = bind_params(NAME_DB_EXECUTE, args, 1)?;
-    // №409: the lazy open fires on the VM lane; a no-op through the TW
-    // adapter.
-    db.ensure_db_open();
-    // №758: the loud reason is read BEFORE the &mut connection borrow.
-    let loud = db.db_open_error();
-    let conn = db
-        .db_conn()
-        .as_ref()
-        .ok_or_else(|| db_not_open_error(loud, "db_execute"))?;
     let affected = conn
         .execute(&sql, rusqlite::params_from_iter(params.iter()))
         .map_err(|e| sql_err("db_execute() SQL error", e))?;

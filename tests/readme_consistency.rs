@@ -886,3 +886,27 @@ fn reference_md_builtin_coverage_does_not_regression() {
         );
     }
 }
+
+// ── №1053 (АУД-5, gh#2194 — the external audit F-9): the cited maturity
+// figure must be behavioral. The README «Honest status.» paragraph is the
+// first cite-worthy place; it carries the №959 honesty split next to the
+// aggregate (docs/metrics.md §TERMINAL_STOP by CLASS). MUTATION CONTRACT:
+// a bare «13/13» line anywhere in the README → red (the F-9 shape — the
+// quotable number quoted naked); removing the split while keeping the
+// aggregate → red the same way. The split must ride the SAME line as the
+// citation it honestifies.
+#[test]
+fn readme_maturity_figure_carries_the_behavioral_split() {
+    let readme = read_readme();
+    let naked: Vec<&str> = readme
+        .lines()
+        .filter(|l| l.contains("13/13") && !l.contains("behavioural 1/13"))
+        .collect();
+    assert!(
+        naked.is_empty(),
+        "README cites 13/13 without the №959 honesty split beside it (the audit F-9 \
+         shape): {:?} — the split «structural 13/13 · behavioural 1/13 · user-surface \
+         7/13» must ride the same line as the citation it honestifies",
+        naked
+    );
+}

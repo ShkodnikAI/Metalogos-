@@ -92,15 +92,15 @@ flow Main { input: String = "t" -> Dyn -> output }
 #[test]
 fn probe_b_dynamic_destructive_refuses_on_both_backends() {
     seed_static_off();
-    let tw_err = run_tw(PROBE_B_DYNAMIC)
-        .expect_err("TW/probe-b: the dynamic DROP executed at runtime");
+    let tw_err =
+        run_tw(PROBE_B_DYNAMIC).expect_err("TW/probe-b: the dynamic DROP executed at runtime");
     assert!(
         tw_err.contains("[IRREVERSIBLE_NO_GRANT_RUNTIME]"),
         "TW/probe-b: got: {}",
         tw_err
     );
-    let vm_err = run_vm(PROBE_B_DYNAMIC)
-        .expect_err("VM/probe-b: the dynamic DROP executed at runtime");
+    let vm_err =
+        run_vm(PROBE_B_DYNAMIC).expect_err("VM/probe-b: the dynamic DROP executed at runtime");
     assert!(
         vm_err.contains("[IRREVERSIBLE_NO_GRANT_RUNTIME]"),
         "VM/probe-b: got: {}",

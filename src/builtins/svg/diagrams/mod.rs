@@ -19,6 +19,8 @@
 //!   `diagram_er`, `diagram_state`. ~1853 lines.
 //! - `dataflow` — `diagram_data_flow`, `diagram_high_level`,
 //!   `diagram_architecture` (+ extract_graph, layout_layered_nodes). ~651 lines.
+//! - `treemap` — `diagram_treemap` (Наряд №1046, issue #2167):
+//!   squarified treemap of value shares. ~300 lines.
 //! - `tests` — `#[cfg(test)] mod tests` (no line limit per ADR-0080). ~701 lines.
 
 #[cfg(test)]
@@ -30,6 +32,7 @@ mod layered;
 mod layout;
 mod time_gantt;
 mod tree_org;
+mod treemap;
 
 pub use dataflow::*;
 pub use flow_seq::*;
@@ -37,3 +40,4 @@ pub use layered::*;
 pub(crate) use layout::*;
 pub use time_gantt::*;
 pub use tree_org::*;
+pub use treemap::*;

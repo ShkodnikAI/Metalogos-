@@ -11264,6 +11264,11 @@ const SVG_AUTO_ESCAPE_BUILTINS: &[&str] = &[
     "diagram_data_flow",
     "diagram_high_level",
     "diagram_architecture",
+    // Наряд №1046 (issue #2167): diagram_treemap — List<Struct{label,
+    //     value}> — the SAME flat shape as diagram_layers/diagram_pyramid
+    //     (label rendered, value is a float). REUSES scan_layers_labels —
+    //     no new scanner for an identical shape, per the Н83 precedent.
+    "diagram_treemap",
 ];
 
 /// Builtins whose string arguments are NOT auto-escaped (structural).
@@ -12591,6 +12596,12 @@ fn walk_expr_for_svg_security(expr: &Expr, result: &mut AnalysisResult, ctx: &st
                     scan_quadrant_labels(name, args, result);
                 }
                 if name == "diagram_pyramid" || name == "diagram_nested" {
+                    scan_layers_labels(name, args, result);
+                }
+                //   diagram_treemap (Наряд №1046) — same flat shape
+                //     (List<Struct{label, value}>) — REUSES
+                //     scan_layers_labels too.
+                if name == "diagram_treemap" {
                     scan_layers_labels(name, args, result);
                 }
                 if name == "diagram_medallion" {

@@ -1,0 +1,11 @@
+// №948 boundary row re-check (the audit F-4 recheck 05.12.2026 — №1052,
+// АУД-4): the 4-level nesting around a SECRET source. The HTML walk's
+// nesting bound (TAINT_NESTING_MAX_DEPTH=3, №295) does NOT protect this
+// shape: the source-clearance classes are nesting-blind — the probe is
+// the [SECRET_LEAK + PII_EGRESS_OUTPUT] refusal, and with the static gate
+// off the №952 runtime value-label second line refuses it too. Pinned by
+// tests/boundary_consistency.rs (the documented classes == the actual).
+pattern P(_t: String) -> String {
+  return respond_html(upper(trim(lower(env("SP")))))
+}
+flow Main { input: String = "t" -> P -> output }

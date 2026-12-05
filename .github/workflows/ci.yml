@@ -640,6 +640,19 @@ jobs:
       - name: inverted-case self-test (the №976 throwaway-repo form)
         run: python3 scripts/ci/release_version_gate.py --selftest
 
+  # №1052 (АУД-4, gh#2193 — the external audit F-4/F-5): the documented
+  # boundary must equal the ACTUAL boundary — the boundary_consistency
+  # test reads the threat-model rows, the boundary fixtures and the
+  # README claims and refuses any drift in EITHER direction (the docs
+  # re-claiming a retired hole; the behavior changing without the docs).
+  boundary-consistency:
+    name: Boundary consistency (blocking)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: documented boundary == actual boundary (№1052, the audit F-4/F-5)
+        run: cargo test --test boundary_consistency
+
   naryad-number-check:
     name: Naryad numbering (blocking)
     runs-on: ubuntu-latest

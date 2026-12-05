@@ -70,6 +70,7 @@ chart_heatmap|2|2
 chart_line|2|2
 chart_radar|2|2
 chart_scatter|2|2
+chart_waterfall|2|2
 check_reminders|0|*
 chomp|1|1
 chunk|2|2

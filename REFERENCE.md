@@ -1,7 +1,7 @@
 # METALOGOS — Language Reference
 
 > **Version:** 0.40.0
-> **Synced with code:** 2026-12-03 (naryad №1036) · 560 builtins · 220 ADR files
+> **Synced with code:** 2026-12-03 (naryad №1036) · 561 builtins · 220 ADR files
 > **Single source of truth** for developers writing in Metalogos.
 > Contains the full list of built-in functions with signatures, types, descriptions, and examples,
 > as well as a reference for syntax, data types, and the CLI.
@@ -705,7 +705,7 @@ pattern Приветствие(кто: String) -> String { ... }
 
 ## 4. Built-in Functions (Builtins)
 
-> **Coverage note (v0.39):** This section documents **100%** of the 560 registered builtins (560 of 560): curated rows where present, handler `///`-doc rows otherwise; §6 is the generated full index over the registry.
+> **Coverage note (v0.39):** This section documents **100%** of the 561 registered builtins (561 of 561): curated rows where present, handler `///`-doc rows otherwise; §6 is the generated full index over the registry.
 > The §6 index at the bottom is generated from `src/builtins/registry.rs` (the authoritative list)
 > and pinned by `tests/reference_consistency.rs` — adding an undocumented builtin fails CI.
 >
@@ -1372,7 +1372,7 @@ let text = json_get(ocr, "markdown", "")
 
 ### 4.19. SVG graphics and diagrams (naryads #77-92, ADR-0102)
 
-44 built-in functions, hand-written in pure Rust — with no
+45 built-in functions, hand-written in pure Rust — with no
 external SVG/chart/rendering library at all. All are dispatched through a
 common path (not a special case), with TW/VM parity for paths that both backends can execute (see ADR-0105; `match` and the block if/else value closed by Naryads #369/#370)
 and verified by `crosscheck`. The full decision history is in ADR-0102 and naryads
@@ -1443,6 +1443,7 @@ caveats already scattered across this section:
 | `chart_scatter(data, style)` | `List<Struct{x, y, label?}>` | Independent scaling on both axes — a **different data shape** than the others |
 | `chart_heatmap(data, style)` | `List<List<Float>>` | An HSL color interpolation by value; no text — deliberately outside the security lint |
 | `chart_radar(data, style)` | `Struct{axes: List<String>, series: List<Struct{name, values}>}` | Multi-series, polar coordinates, a fixed palette for up to 5 series |
+| `chart_waterfall(data, style)` | `List<Struct{label, value, kind}>` | A waterfall of the running sum; `kind` ∈ {start, delta, total}, the order is significant: `start` anchors/resets the sum (ink), `delta` steps up/down from it (accent; negative deltas take its darkened shade — accent HSL lightness × 0.6), `total` draws 0 → the current running sum (muted; a `total` before any data under it is an error). Running-sum connectors between bars; grid-4 (four reference lines at 25/50/75/100% with muted scale labels) |
 | `chart_boxplot(data, style)` | `List<Struct{label, values: List<Float>}>` | Real quartiles (linear interpolation / the R-7 method), 1.5x IQR whiskers, outliers |
 
 #### Diagrams — hierarchies and flows
@@ -2284,11 +2285,11 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 
 <!-- BEGIN GENERATED BUILTIN INDEX (scripts/gen_reference.py — do not edit inside) -->
 
-## 6. Builtin Index — 560 registered builtins — the three maturity tiers: stable 516 / experimental 23 / parked 21 (№809: the C3(a) levels)
+## 6. Builtin Index — 561 registered builtins — the three maturity tiers: stable 517 / experimental 23 / parked 21 (№809: the C3(a) levels)
 
 > Generated from `BUILTIN_REGISTRY` (`src/builtins/registry.rs`) by `scripts/gen_reference.py` — the SSOT per `AGENTS.md` §5. Arity follows ADR-0095 (`variadic` = any count). Descriptions are imported from the curated sections above when present, otherwise from the handler's doc comment; `TODO(doc)` marks a description nobody has written yet — `tests/reference_consistency.rs` keeps the NAMES at 100%, humans keep the prose honest. The sections read by MATURITY TIER (№809): the `stable` tier is the primary reference; `experimental` and `parked` are explicitly separated so a reader never mistakes a gated builtin for an always-available one.
 
-### Tier `stable` — the primary reference (516)
+### Tier `stable` — the primary reference (517)
 
 #### `action` — 6 builtin(s)
 
@@ -2357,7 +2358,7 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `ical_generate(...)` | 1 | `String -> String` | Builds a `VEVENT`+`VCALENDAR` from JSON | stable |
 | `ical_parse(...)` | 1 | `String -> String` | Parses iCalendar text (RFC 5545) | stable |
 
-#### `chart` — 8 builtin(s)
+#### `chart` — 9 builtin(s)
 
 | Builtin | Arity | Signature (curated) | Description | Tier |
 |---|---|---|---|---|
@@ -2369,6 +2370,7 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `chart_line(...)` | 2 | — | chart_line: line chart with one `<path>` through all points. | stable |
 | `chart_radar(...)` | 2 | — | chart_radar: multi-series radar chart in polar coordinates. | stable |
 | `chart_scatter(...)` | 2 | — | chart_scatter: scatter plot with two independent numeric axes. | stable |
+| `chart_waterfall(...)` | 2 | — | `chart_waterfall(data, style?)` — waterfall chart as SVG from a List of {label, value, kind} Structs; optional DiagramStyle; deterministic output (golden-test invariant). | stable |
 
 #### `contacts` — 10 builtin(s)
 
@@ -3558,6 +3560,7 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `chart_area` | pure | public | pure | — |
 | `chart_radar` | pure | public | pure | — |
 | `chart_heatmap` | pure | public | pure | — |
+| `chart_waterfall` | pure | public | pure | — |
 | `chart_boxplot` | pure | public | pure | — |
 | `color_palette` | pure | public | pure | — |
 | `svg_generate` | pure | public | pure | — |

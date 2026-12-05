@@ -11161,6 +11161,8 @@ pub fn check_program(declarations: &[Declaration]) -> AnalysisResult {
 /// but optional and at a different struct position. The walker has a
 /// special case (scan_chart_labels) that scans the list-of-structs
 /// pattern by field NAME, so it works uniformly across all five shapes.
+/// chart_waterfall uses `List<Struct{label, value, kind}>` — same `label`
+/// key in a list-of-structs, so scan_chart_labels covers it without changes.
 /// chart_boxplot uses `List<Struct{label, values}>` — same `label` key
 /// in a list-of-structs, so scan_chart_labels covers it without changes.
 /// chart_radar uses a DIFFERENT top-level shape (Struct{axes, series},
@@ -11176,6 +11178,7 @@ const SVG_AUTO_ESCAPE_BUILTINS: &[&str] = &[
     "chart_scatter",
     "chart_area",
     "chart_radar",
+    "chart_waterfall",
     "chart_boxplot",
     // Наряд №81 Block 6: diagrams accept user text (label/title/description).
     //   diagram_tree / diagram_org_chart — recursive Struct{label, children}.
@@ -12506,6 +12509,7 @@ fn walk_expr_for_svg_security(expr: &Expr, result: &mut AnalysisResult, ctx: &st
                     || name == "chart_area"
                     || name == "chart_scatter"
                     || name == "chart_boxplot"
+                    || name == "chart_waterfall"
                 {
                     scan_chart_labels(name, args, result);
                 }

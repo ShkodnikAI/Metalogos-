@@ -174,7 +174,7 @@ fn readme_blocking_count_matches_ci_and_version_matches_cargo() {
         .find(|l| l.contains("img.shields.io/badge/v"))
         .expect("the README version badge line exists");
     assert!(
-        badge_line.contains(&format!("/v{}.svg", ver)),
+        badge_line.contains(&format!("badge/v{}", ver)),
         "README badge {} must carry the Cargo version {}",
         badge_line.trim(),
         ver

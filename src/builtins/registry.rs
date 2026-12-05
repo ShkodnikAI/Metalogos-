@@ -873,6 +873,8 @@ pub const BUILTIN_REGISTRY: &[BuiltinSpec] = &[
     spec!("diagram_architecture", 2, "diagram"; builtin_diagram_architecture, "String", "stable"), // data, style — high_level + svg_icon per node
     #[cfg(feature = "diagram")]
     spec!("diagram_treemap", 2, "diagram"; builtin_diagram_treemap, "String", "stable"), // data, style — squarified treemap of value shares
+    #[cfg(feature = "diagram")]
+    spec!("diagram_kanban", 2, "diagram"; builtin_diagram_kanban, "String", "stable"), // data, style — kanban board: columns with card stacks + WIP counters
     // ── Наряд №86: Mini template engine ──
     //   template_render(template, data) -> Html
     //   Parses Mustache/Handlebars-like subset: {{ var }} (auto-escaped),

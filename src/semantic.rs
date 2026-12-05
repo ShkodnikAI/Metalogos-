@@ -11269,6 +11269,12 @@ const SVG_AUTO_ESCAPE_BUILTINS: &[&str] = &[
     //     (label rendered, value is a float). REUSES scan_layers_labels —
     //     no new scanner for an identical shape, per the Н83 precedent.
     "diagram_treemap",
+    // Наряд №1047 (issue #2168): diagram_kanban — the FOURTH nesting
+    //     form: Struct{columns: List<Struct{label, cards: List<Struct{
+    //     label, meta?}}>}>. Column labels, card labels and card meta
+    //     are all rendered. New scanner scan_kanban_labels walks all
+    //     three string surfaces (modeled on scan_er_labels).
+    "diagram_kanban",
 ];
 
 /// Builtins whose string arguments are NOT auto-escaped (structural).
@@ -12278,6 +12284,72 @@ fn scan_er_labels(fn_name: &str, args: &[Expr], result: &mut AnalysisResult) {
     }
 }
 
+/// scan_kanban_labels — Наряд №1047 (issue #2168): the FOURTH nesting
+/// form. Walks Struct{columns: List<Struct{label, cards: List<Struct{
+/// label, meta?}}>}> and checks every rendered string literal: the
+/// column label (the header), the card label and the card meta (the
+/// gray mono subtitle). All three are escaped at runtime
+/// (escape_html_chars); the AST lint surfaces the intent as a WARNING
+/// (defense-in-depth, same discipline as every SVG text surface).
+fn scan_kanban_labels(fn_name: &str, args: &[Expr], result: &mut AnalysisResult) {
+    if let Some(Expr::StructLit { fields, .. }) = args.first() {
+        if let Some(Expr::List {
+            items: column_items,
+            ..
+        }) = fields.get("columns")
+        {
+            for (i, col) in column_items.iter().enumerate() {
+                if let Expr::StructLit {
+                    fields: col_fields, ..
+                } = col
+                {
+                    if let Some(label_expr) = col_fields.get("label") {
+                        if let Expr::StringLit { value: s, .. } = label_expr {
+                            if let Some(reason) = detect_xss_payload(s) {
+                                result.warnings.push(SpannedError::at_expr(
+                                    label_expr,
+                                    format!(
+                                        "security: {} data.columns[{}].label string literal {} — runtime will escape, but review intent",
+                                        fn_name, i, reason
+                                    ),
+                                ));
+                            }
+                        }
+                    }
+                    if let Some(Expr::List {
+                        items: card_items, ..
+                    }) = col_fields.get("cards")
+                    {
+                        for (j, card) in card_items.iter().enumerate() {
+                            if let Expr::StructLit {
+                                fields: card_fields,
+                                ..
+                            } = card
+                            {
+                                for key in ["label", "meta"] {
+                                    if let Some(text_expr) = card_fields.get(key) {
+                                        if let Expr::StringLit { value: s, .. } = text_expr {
+                                            if let Some(reason) = detect_xss_payload(s) {
+                                                result.warnings.push(SpannedError::at_expr(
+                                                    text_expr,
+                                                    format!(
+                                                        "security: {} data.columns[{}].cards[{}].{} string literal {} — runtime will escape, but review intent",
+                                                        fn_name, i, j, key, reason
+                                                    ),
+                                                ));
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 /// Наряд №84 Block 7 — scanner for `diagram_state` data shape.
 ///
 /// State has TWO independent text sources plus a top-level optional:
@@ -12603,6 +12675,11 @@ fn walk_expr_for_svg_security(expr: &Expr, result: &mut AnalysisResult, ctx: &st
                 //     scan_layers_labels too.
                 if name == "diagram_treemap" {
                     scan_layers_labels(name, args, result);
+                }
+                //   diagram_kanban (Наряд №1047) — the nested board:
+                //     columns[].label + columns[].cards[].label/meta.
+                if name == "diagram_kanban" {
+                    scan_kanban_labels(name, args, result);
                 }
                 if name == "diagram_medallion" {
                     scan_medallion_labels(name, args, result);

@@ -19,6 +19,8 @@
 //!   `diagram_er`, `diagram_state`. ~1853 lines.
 //! - `dataflow` — `diagram_data_flow`, `diagram_high_level`,
 //!   `diagram_architecture` (+ extract_graph, layout_layered_nodes). ~651 lines.
+//! - `kanban` — `diagram_kanban` (Наряд №1047, issue #2168): the
+//!   kanban board — equal columns, card stacks, WIP counters. ~280 lines.
 //! - `treemap` — `diagram_treemap` (Наряд №1046, issue #2167):
 //!   squarified treemap of value shares. ~300 lines.
 //! - `tests` — `#[cfg(test)] mod tests` (no line limit per ADR-0080). ~701 lines.
@@ -28,6 +30,7 @@ mod tests;
 
 mod dataflow;
 mod flow_seq;
+mod kanban;
 mod layered;
 mod layout;
 mod time_gantt;
@@ -36,6 +39,7 @@ mod treemap;
 
 pub use dataflow::*;
 pub use flow_seq::*;
+pub use kanban::*;
 pub use layered::*;
 pub(crate) use layout::*;
 pub use time_gantt::*;

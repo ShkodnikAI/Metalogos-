@@ -2552,7 +2552,7 @@ dependencies = [
 
 [[package]]
 name = "metalogos"
-version = "0.40.0"
+version = "0.40.3"
 dependencies = [
  "aes-gcm",
  "argon2",
@@ -2610,7 +2610,7 @@ dependencies = [
 
 [[package]]
 name = "metalogos-reflex"
-version = "0.40.0"
+version = "0.40.3"
 dependencies = [
  "candle-core",
  "candle-nn",
@@ -2622,7 +2622,7 @@ dependencies = [
 
 [[package]]
 name = "metalogos-server"
-version = "0.40.0"
+version = "0.40.3"
 dependencies = [
  "axum",
  "bytes",
@@ -2696,7 +2696,7 @@ dependencies = [
 
 [[package]]
 name = "mlog-lsp"
-version = "0.40.0"
+version = "0.40.3"
 dependencies = [
  "dashmap 6.2.1",
  "metalogos",
@@ -2708,7 +2708,7 @@ dependencies = [
 
 [[package]]
 name = "mlogpkg"
-version = "0.40.0"
+version = "0.40.3"
 dependencies = [
  "clap",
  "hex",

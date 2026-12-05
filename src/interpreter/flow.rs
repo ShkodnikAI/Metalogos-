@@ -339,15 +339,46 @@ impl Interpreter {
         // TW's per-edge RETURN chain is the №965 boundary — the static
         // check is the gate the README promise names («rejected before
         // the program runs»).
-        let out_label = Self::value_variant_label(&current);
-        if out_label.conf == crate::labels::Conf::Private {
-            crate::runtime_labels::runtime_sink_check(
-                "print",
-                0,
-                &out_label,
-                0,
-                self.egress_advisory,
-            )?;
+        // №1050 (АУД-2, gh#2191 — the external audit F-2, 04.12): the conf
+        // HALF of the SOURCE edge label reaches the terminator too. №1033
+        // pinned the variant floor alone — a plain env-sourced String
+        // printed verbatim once the static lane was off (the audit probe,
+        // rc=0). The effective conf joins the source's edge label (№952:
+        // label_of_expr of the flow source — the SAME edge fact the static
+        // terminator twin computes) with the variant floor's conf and
+        // answers to the SAME clearance_failure — «one rule, two lanes».
+        // SOURCE-EDGE on purpose (not the step-chained state): the
+        // runtime-private joins of step returns (the kv-sidecar recall
+        // returns) are the memory feature's display contract the goldens
+        // pin (w9_memory_typed) — the static edge stays the shared
+        // semantics both lanes mirror. CONF-ONLY on purpose: the integrity
+        // half of the unannotated edge stays the static lane's claim (the
+        // check-time HTML_INJECTION/TAINT classes) — the chained-integrity
+        // over-approximation would diverge the backends (the CI crosscheck
+        // lesson of the first push). DECLARED edges skip the gate: `->
+        // output<...>` is the №967 checkable claim the static lane
+        // validated (the parser.mlog shape — the self-host parser reads a
+        // file and legally declares the display; the static twin's
+        // `(Some(ann), _)` branch) — the runtime honors the declaration.
+        if flow.output_ann.is_none() {
+            let out_conf = Self::value_variant_label(&current)
+                .join(&self.flow_current_label)
+                .conf;
+            let out_label = crate::labels::Label {
+                user: Default::default(),
+                conf: out_conf,
+                integrity: crate::labels::Integrity::Trusted,
+                consent: Default::default(),
+            };
+            if out_label.conf != crate::labels::Conf::Public {
+                crate::runtime_labels::runtime_sink_check(
+                    "print",
+                    0,
+                    &out_label,
+                    0,
+                    self.egress_advisory,
+                )?;
+            }
         }
         Ok(format!("{}", current))
     }

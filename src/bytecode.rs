@@ -392,6 +392,14 @@ pub struct MakeStructData {
 pub struct FlowPipelineData {
     pub pipeline: Vec<String>,
     pub branch_defs: Vec<(String, Vec<BranchDef>)>,
+    /// №1050 (АУД-2, gh#2191): the terminator carries a DECLARED label
+    /// annotation (`-> output<...>`) — the checkable №967 claim the static
+    /// lane validated; the runtime conf gate defers to the declaration
+    /// (the static twin's `(Some(ann), _)` branch — parser.mlog shape).
+    /// `default` keeps the old-.mbc deserialize alive (false = fail-closed:
+    /// the gate runs).
+    #[serde(default)]
+    pub declared_output: bool,
 }
 
 /// Payload of the legacy `Instruction::FlowExec`.

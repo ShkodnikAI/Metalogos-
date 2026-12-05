@@ -629,6 +629,17 @@ jobs:
   # throwaway repo — the gate can go red, else the gate is dead.
   release-version-gate:
     name: Release version gate (blocking)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+      - name: main version >= last release tag (№1049, the audit F-1)
+        run: python3 scripts/ci/release_version_gate.py
+      - name: inverted-case self-test (the №976 throwaway-repo form)
+        run: python3 scripts/ci/release_version_gate.py --selftest
+
   # №1054 (АУД-6, gh#2195 — the external audit F-6): a substantially-AI
   # commit identifies the model in the SUBJECT ([model:<id>], the ≥50%
   # operational rule in docs/AI_USAGE.md). The gate scans the PR range;
@@ -641,11 +652,6 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-          fetch-tags: true
-      - name: main version >= last release tag (№1049, the audit F-1)
-        run: python3 scripts/ci/release_version_gate.py
-      - name: inverted-case self-test (the №976 throwaway-repo form)
-        run: python3 scripts/ci/release_version_gate.py --selftest
       - name: naryad-form subjects carry [model:...] (№1054, the audit F-6)
         run: |
           if [ -z "${{ github.event.pull_request.base.ref }}" ]; then

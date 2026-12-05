@@ -237,6 +237,116 @@ fn extract_canvas_dimensions(svg: &str) -> (f64, f64) {
     (600.0, 400.0)
 }
 
+/// Parse all <rect> elements: returns (x, y, w, h) tuples.
+/// Наряд №1041 (issue #2162): geometry QA — box overlap detection.
+fn extract_svg_rects(svg: &str) -> Vec<(f64, f64, f64, f64)> {
+    let mut rects = Vec::new();
+    let mut pos = 0;
+    while let Some(idx) = svg[pos..].find("<rect") {
+        let start = pos + idx;
+        let end = match svg[start..].find("/>") {
+            Some(e) => start + e,
+            None => break,
+        };
+        let tag = &svg[start..end];
+        let attr = |name: &str| -> Option<f64> {
+            let needle = format!("{}=\"", name);
+            tag.split(&needle)
+                .nth(1)
+                .and_then(|s| s.split('"').next())
+                .and_then(|v| v.parse::<f64>().ok())
+        };
+        if let (Some(x), Some(y), Some(w), Some(h)) =
+            (attr("x"), attr("y"), attr("width"), attr("height"))
+        {
+            rects.push((x, y, w, h));
+        }
+        pos = end;
+    }
+    rects
+}
+
+/// Parse line segments from <line x1 y1 x2 y2> and <path d="M.. L..">.
+fn extract_svg_segments(svg: &str) -> Vec<(f64, f64, f64, f64)> {
+    let mut segs = Vec::new();
+    let mut pos = 0;
+    while let Some(idx) = svg[pos..].find("<line") {
+        let start = pos + idx;
+        let end = match svg[start..].find("/>") {
+            Some(e) => start + e,
+            None => break,
+        };
+        let tag = &svg[start..end];
+        let attr = |name: &str| -> Option<f64> {
+            let needle = format!("{}=\"", name);
+            tag.split(&needle)
+                .nth(1)
+                .and_then(|s| s.split('"').next())
+                .and_then(|v| v.parse::<f64>().ok())
+        };
+        if let (Some(x1), Some(y1), Some(x2), Some(y2)) =
+            (attr("x1"), attr("y1"), attr("x2"), attr("y2"))
+        {
+            segs.push((x1, y1, x2, y2));
+        }
+        pos = end;
+    }
+    // path M/L segments (absolute coords only — the diagram emit idiom)
+    for cap in svg.split("<path").skip(1) {
+        let d = match cap.split("d=\"").nth(1) {
+            Some(d) => match d.split('"').next() {
+                Some(d) => d,
+                None => continue,
+            },
+            None => continue,
+        };
+        let nums: Vec<f64> = d
+            .split(|c: char| !(c.is_ascii_digit() || c == '.' || c == '-' || c == ','))
+            .filter(|t| !t.is_empty())
+            .filter_map(|t| t.replace(',', " ").parse::<f64>().ok())
+            .collect();
+        // M x y L x y L x y... → consecutive pairs
+        let mut i = 0;
+        let mut cur: Option<(f64, f64)> = None;
+        while i + 1 < nums.len() {
+            let pt = (nums[i], nums[i + 1]);
+            if let Some(prev) = cur {
+                segs.push((prev.0, prev.1, pt.0, pt.1));
+            }
+            cur = Some(pt);
+            i += 2;
+        }
+    }
+    segs
+}
+
+fn rects_overlap(a: (f64, f64, f64, f64), b: (f64, f64, f64, f64)) -> bool {
+    let (ax, ay, aw, ah) = a;
+    let (bx, by, bw, bh) = b;
+    // strict interior overlap: shared area > 0 (edge touching is fine)
+    (ax + aw) > bx && (bx + bw) > ax && (ay + ah) > by && (by + bh) > ay
+}
+
+fn point_in_rect_interior(px: f64, py: f64, r: (f64, f64, f64, f64)) -> bool {
+    let (rx, ry, rw, rh) = r;
+    px > rx && px < rx + rw && py > ry && py < ry + rh
+}
+
+fn seg_intersects_rect_interior(s: (f64, f64, f64, f64), r: (f64, f64, f64, f64)) -> bool {
+    let (x1, y1, x2, y2) = s;
+    // sample the segment densely (diagram coordinates are small ints; 64 is plenty)
+    const N: usize = 64;
+    for k in 1..N {
+        let t = k as f64 / N as f64;
+        let px = x1 + (x2 - x1) * t;
+        let py = y1 + (y2 - y1) * t;
+        if point_in_rect_interior(px, py, r) {
+            return true;
+        }
+    }
+    false
+}
+
 /// `infographic_qa(svg_string) -> Struct`
 ///
 /// Automatic quality analysis of an SVG diagram output.
@@ -244,7 +354,7 @@ fn extract_canvas_dimensions(svg: &str) -> (f64, f64) {
 /// Returns a Struct with:
 ///   - `passed`: Bool — true if no warnings (advisory, not blocking)
 ///   - `warnings`: List<String> — list of quality warnings found
-///   - `checks_run`: Float — number of checks performed (always 3)
+///   - `checks_run`: Float — number of checks performed (always 5)
 ///
 /// **Security:** This function reads an SVG string but produces no new
 /// markup — it only analyzes existing output. No injection surface
@@ -376,9 +486,85 @@ pub(crate) fn builtin_infographic_qa(args: &[Value]) -> Result<Value, String> {
         }
     }
 
+    // ── Check 4: Box overlap (Наряд №1041) ──
+    // Node rectangles must not overlap (including a box sticking out of its
+    // zone). Strict interior overlap only: edge/corner touching is legal
+    // adjacency. Canvas-scale rects (>70% of the canvas area) are the
+    // paper background — exempt.
+    {
+        let (cw, ch) = extract_canvas_dimensions(&svg);
+        let canvas_area = cw * ch;
+        let node_rects: Vec<(f64, f64, f64, f64)> = extract_svg_rects(&svg)
+            .into_iter()
+            .filter(|r| r.2 * r.3 <= canvas_area * 0.7)
+            .collect();
+        let mut reported = 0usize;
+        for i in 0..node_rects.len() {
+            for j in (i + 1)..node_rects.len() {
+                if rects_overlap(node_rects[i], node_rects[j]) {
+                    warnings.push(format!(
+                        "overlap: rects {} and {} intersect ({}∩{}) — nodes must not overlap",
+                        i,
+                        j,
+                        format_args!(
+                            "x={} y={} {}x{}",
+                            node_rects[i].0, node_rects[i].1, node_rects[i].2, node_rects[i].3
+                        ),
+                        format_args!(
+                            "x={} y={} {}x{}",
+                            node_rects[j].0, node_rects[j].1, node_rects[j].2, node_rects[j].3
+                        ),
+                    ));
+                    reported += 1;
+                    if reported >= 5 {
+                        break;
+                    }
+                }
+            }
+            if reported >= 5 {
+                break;
+            }
+        }
+    }
+
+    // ── Check 5: Arrow through an unattached box (Наряд №1041) ──
+    // A connector segment passing through the INTERIOR of a box that it
+    // does not attach to (neither endpoint inside/on that box) is a defect:
+    // the arrow visually pierces an unrelated node. Only SMALL rects count
+    // as boxes here (≤25% of the canvas): quadrant/wardley zones are ~25%
+    // and connectors legally cross zones.
+    {
+        let (cw, ch) = extract_canvas_dimensions(&svg);
+        let canvas_area = cw * ch;
+        let node_rects: Vec<(f64, f64, f64, f64)> = extract_svg_rects(&svg)
+            .into_iter()
+            .filter(|r| r.2 * r.3 <= canvas_area * 0.25)
+            .collect();
+        let segs = extract_svg_segments(&svg);
+        let mut reported = 0usize;
+        for s in &segs {
+            for r in &node_rects {
+                let attaches =
+                    point_in_rect_interior(s.0, s.1, *r) || point_in_rect_interior(s.2, s.3, *r);
+                if !attaches && seg_intersects_rect_interior(*s, *r) {
+                    warnings.push(format!(
+                        "arrow-through-box: segment ({},{})→({},{}) passes through a box it does not attach to",
+                        s.0, s.1, s.2, s.3
+                    ));
+                    reported += 1;
+                    if reported >= 5 {
+                        break;
+                    }
+                }
+            }
+            if reported >= 5 {
+                break;
+            }
+        }
+    }
     // ── Build result Struct ──
     let passed = warnings.is_empty();
-    let checks_run = 3.0;
+    let checks_run = 5.0;
 
     let warning_values: Vec<Value> = warnings.into_iter().map(Value::String).collect();
 

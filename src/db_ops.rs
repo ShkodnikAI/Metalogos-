@@ -348,6 +348,33 @@ pub fn db_execute(db: &mut impl DbAccess, args: &[Value]) -> Result<Value, Strin
         }
         None => return Err("db_execute() requires at least 1 argument (SQL string)".to_string()),
     };
+    // №1051 (АУД-3, gh#2192 — the external audit F-3, 04.12): the runtime
+    // grant axis. DROP/DELETE/TRUNCATE/ALTER on the BARE db_execute path
+    // executed verbatim once the static gate was off (the audit probe:
+    // DROP TABLE executed, rc=0). The destructive-ops scanner
+    // (grants::extract_destructive_ops — the same scanner the granted
+    // path meters with) runs here fail-closed: the bare path has NO
+    // active grant by construction — the legal destructive route is
+    // db_execute_with_grant (№390, ADR-0155). The runtime twin of the
+    // static [IRREVERSIBLE_NO_GRANT] («one rule, two lanes»); the №397
+    // note «the bare runtime path trusts the static gate» is superseded
+    // by the audit.
+    let destructive = crate::grants::extract_destructive_ops(&sql);
+    if !destructive.is_empty() {
+        let ops: Vec<String> = destructive
+            .iter()
+            .map(|(op, table)| format!("{} {}", op, table))
+            .collect();
+        let message = crate::interpreter::values::coded_error(
+            crate::interpreter::values::CODE_IRREVERSIBLE_NO_GRANT_RUNTIME,
+            format!(
+                "db_execute: destructive SQL refused at runtime ({}) — the grant route is db_execute_with_grant (№390, ADR-0155); deny reason class: IRREVERSIBLE_NO_GRANT",
+                ops.join(", ")
+            ),
+        );
+        eprintln!("[IRREVERSIBLE_NO_GRANT][audit-event] {}", message);
+        return Err(message);
+    }
     // №553: the loud non-List refusal — ONE contract on both backends
     // (the audit example: a placeholder SQL with a non-List second
     // argument must never degrade into a silent no-params execute).

@@ -632,6 +632,7 @@ stamp is honestly `RUNTIME_ERROR`:
 | `SQL_ERROR` | a `rusqlite` failure raised by a `db_*` builtin (bad SQL, missing table) | fix-the-query path, do not blind-retry |
 | `SANDBOX_VIOLATION` | io/exec sandbox refusal (absolute path, traversal, symlink escape) | hard-fail — a program defect, retrying is meaningless |
 | `SINK_CLEARANCE_RUNTIME` | the VM runtime twin of the static sink gate refused a call argument | hard-fail / route to an `on_deny` handler |
+| `IRREVERSIBLE_NO_GRANT_RUNTIME` | the bare `db_execute` path refused destructive SQL (DROP/DELETE/TRUNCATE/ALTER) at runtime — no active grant (№1051, the audit F-3); the legal destructive route is `db_execute_with_grant` (№390, ADR-0155) | route through `db_execute_with_grant` / hard-fail |
 | `MEDIA_SEALED_EGRESS` | sealed private media refused materialization (`media_save`) | request consent / pick a public asset |
 | `AUDIO_CONSENT_REQUIRED` | speak/listen refused — no active consent grant for the audio direction (`audio.speak`/`audio.listen`, №428) | grant consent via `consent_grant`, then retry |
 | `SESSION_UNKNOWN` | a session-surface call named an id that is not live (unknown or already ended — №348/№430) | re-login; never reuse session handles across flows |

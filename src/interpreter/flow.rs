@@ -339,8 +339,16 @@ impl Interpreter {
         // TW's per-edge RETURN chain is the №965 boundary — the static
         // check is the gate the README promise names («rejected before
         // the program runs»).
-        let out_label = Self::value_variant_label(&current);
-        if out_label.conf == crate::labels::Conf::Private {
+        // №1050 (АУД-2, gh#2191 — the external audit F-2, 04.12): the conf
+        // HALF of the edge label reaches the terminator too. №1033 pinned
+        // the variant floor alone — a plain env-sourced String printed
+        // verbatim once the static lane was off (the audit probe, rc=0).
+        // The effective output label joins the chained edge label (№952:
+        // the source's label) with the variant floor and answers to the
+        // SAME clearance_failure the static terminator twin runs
+        // (semantic.rs edge walk) — «one rule, two lanes».
+        let out_label = Self::value_variant_label(&current).join(&self.flow_current_label);
+        if out_label.conf != crate::labels::Conf::Public {
             crate::runtime_labels::runtime_sink_check(
                 "print",
                 0,

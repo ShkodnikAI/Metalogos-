@@ -2228,6 +2228,23 @@ impl Vm {
                         &self.flow_value_label,
                         0,
                     )?;
+                    // №1050 (АУД-2, gh#2191 — the external audit F-2):
+                    // the conf half of the edge — the chained label joins
+                    // the value's variant floor and answers to the SAME
+                    // clearance_failure the static terminator twin runs
+                    // (the user half above is №1033; this is the
+                    // confidentiality second line: env → `-> output`
+                    // printed verbatim with the static gate off).
+                    let flow_out_label = self
+                        .flow_value_label
+                        .join(&Self::variant_floor(&current));
+                    crate::runtime_labels::runtime_sink_check(
+                        crate::semantic::FLOW_OUTPUT_SINK,
+                        0,
+                        &flow_out_label,
+                        0,
+                        self.egress_advisory,
+                    )?;
                     self.flow_value_label = crate::labels::Label::bottom();
 
                     // The pipeline result is the flow output
@@ -2275,6 +2292,19 @@ impl Vm {
                     for step_name in pipeline {
                         current = self.run_flow_step(step_name, current, branch_defs)?;
                     }
+                    // №1050 (АУД-2, gh#2191): the conf half on the legacy
+                    // path too — the edge label here is the variant floor
+                    // only (the load has no lockstep label push), and the
+                    // check runs fail-closed on what is known (the chained
+                    // env label on this shape is the static lane's fact in
+                    // the default configuration).
+                    crate::runtime_labels::runtime_sink_check(
+                        crate::semantic::FLOW_OUTPUT_SINK,
+                        0,
+                        &self.flow_value_label,
+                        0,
+                        self.egress_advisory,
+                    )?;
                     self.flow_value_label = crate::labels::Label::bottom();
 
                     // The pipeline result is the flow output

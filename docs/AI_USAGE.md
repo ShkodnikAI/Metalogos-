@@ -55,6 +55,26 @@ For work carried out after this disclosure is published, commits that
 substantially consist of AI-generated code will identify the model used in
 the commit message.
 
+The operational rule (№1054, АУД-6 — the external audit F-6; "substantially"
+is defined here, not left to taste):
+
+- **The threshold.** A change is *substantially AI* when the AI executor
+  authored ≥ 50% of its substantive lines (non-blank, non-punctuation
+  content lines of the diff — code, docs, fixtures alike). In this
+  repository's process the executor writes the whole naryad change, so in
+  practice every naryad commit is substantially AI.
+- **The format.** The commit subject carries the model tag
+  `[model:<id>]` — the identifier the executor names for itself, e.g.
+  `Naryad №1054 (…) [model:glm-5.3-flash]`. The tag rides the SUBJECT, not
+  the body, so `git log --format=%s` surfaces it.
+- **The enforcement.** The `ai-model-subject-gate` blocking CI job
+  (`scripts/ci/ai_model_subject_gate.py`) refuses any naryad-form commit
+  subject in the PR range without the tag; the `--self-test` inverted case
+  (a naked naryad subject on a throwaway repo must fail) is the canary —
+  the gate can go red, else the gate is dead (the №976 form).
+- **The start of the rule.** The first substantially-AI commit after this
+  naryad's landing carries the tag; this naryad's own commit does already.
+
 ## Licensing
 
 The project owner takes responsibility for ensuring that AI-assisted output

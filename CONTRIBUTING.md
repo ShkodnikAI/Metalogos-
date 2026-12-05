@@ -182,6 +182,13 @@ git add .
 git commit -m "feat(parser): add support for generic type constraints"
 ```
 
+If the change is *substantially AI-authored* (≥ 50% of the substantive
+lines by the AI executor — the operational rule in
+[`docs/AI_USAGE.md`](docs/AI_USAGE.md), №1054), the subject carries the
+model tag: `git commit -m "feat(parser): … [model:<id>]"`. The
+`ai-model-subject-gate` blocking job refuses naryad-form subjects without
+the tag.
+
 ### 6. Push and Create Pull Request
 
 ```bash

@@ -2202,14 +2202,21 @@ impl Vm {
                     let FlowPipelineData {
                         pipeline,
                         branch_defs,
+                        declared_output,
                     } = &**fp;
                     let source_val = stack
                         .pop()
                         .ok_or_else(|| underflow_err("FlowPipeline (source)"))?;
                     // №1033 (а): the source's label rides the value in
                     // lockstep (compile_expr pushed both) — it becomes the
-                    // FIRST flow edge fact.
-                    self.flow_value_label = self.pop_label();
+                    // FIRST flow edge fact. The SOURCE edge is captured
+                    // here (№1050: the terminator conf gate mirrors the
+                    // static twin's EDGE — the source's label — not the
+                    // step-chained chain, whose runtime-private joins (the
+                    // kv-sidecar recall returns) are the memory feature's
+                    // display contract the goldens pin: w9_memory_typed).
+                    let source_edge = self.pop_label();
+                    self.flow_value_label = source_edge.clone();
 
                     // Execute pipeline steps
                     let mut current = source_val;
@@ -2235,16 +2242,39 @@ impl Vm {
                     // (the user half above is №1033; this is the
                     // confidentiality second line: env → `-> output`
                     // printed verbatim with the static gate off).
-                    let flow_out_label = self
-                        .flow_value_label
-                        .join(&Self::variant_floor(&current));
-                    crate::runtime_labels::runtime_sink_check(
-                        crate::semantic::FLOW_OUTPUT_SINK,
-                        0,
-                        &flow_out_label,
-                        0,
-                        self.egress_advisory,
-                    )?;
+                    // CONF-ONLY on purpose: the chained VM label also
+                    // carries the pipeline's INTEGRITY floors (the html/
+                    // xml render builtins mark their output untrusted and
+                    // the goldens legitimately print it) — the integrity
+                    // half of the unannotated edge stays the static lane's
+                    // claim (the check-time HTML_INJECTION/TAINT classes);
+                    // the runtime second line owns the confidentiality
+                    // half the audit probed. DECLARED edges skip the gate:
+                    // `-> output<...>` is the №967 checkable claim the
+                    // static lane validated (the parser.mlog shape — the
+                    // self-host parser reads a file and legally declares
+                    // the display; the static twin's `(Some(ann), _)`
+                    // branch) — the runtime honors the declaration.
+                    if !*declared_output {
+                        // №1050: the SOURCE edge conf (the static twin's
+                        // edge semantics) joined with the value's variant
+                        // floor — NOT the step-chained label (see the
+                        // capture comment above).
+                        let flow_out_conf = source_edge.join(&Self::variant_floor(&current)).conf;
+                        let flow_out_label = crate::labels::Label {
+                            user: Default::default(),
+                            conf: flow_out_conf,
+                            integrity: crate::labels::Integrity::Trusted,
+                            consent: Default::default(),
+                        };
+                        crate::runtime_labels::runtime_sink_check(
+                            crate::semantic::FLOW_OUTPUT_SINK,
+                            0,
+                            &flow_out_label,
+                            0,
+                            self.egress_advisory,
+                        )?;
+                    }
                     self.flow_value_label = crate::labels::Label::bottom();
 
                     // The pipeline result is the flow output

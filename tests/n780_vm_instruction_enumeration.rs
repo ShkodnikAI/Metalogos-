@@ -174,6 +174,7 @@ fn n780_fluid_family_is_inner_classified() {
     let fp = Instruction::FlowPipeline(Box::new(metalogos::bytecode::FlowPipelineData {
         pipeline: vec![],
         branch_defs: vec![],
+        declared_output: false,
     }));
     assert_eq!(class(&fp), "inner");
 }

@@ -447,6 +447,11 @@ fn n152_db_execute_literal_passes_check() {
 /// runtime gate). The parameterized form is no exception: destructiveness
 /// does not depend on the parameters. The granted path
 /// (db_execute_with_grant) is the legal route (examples/w2_grant_linear.mlog).
+/// №1051 (АУД-3, gh#2192 — the external audit F-3) supersedes the «no
+/// second runtime gate» clause: the bare path now refuses destructive SQL
+/// at runtime too ([IRREVERSIBLE_NO_GRANT_RUNTIME] — the bare path has no
+/// active grant by construction). The compile-time refusal this test
+/// pins is unchanged.
 #[test]
 fn n397_destructive_literal_needs_a_grant() {
     let source = r#"

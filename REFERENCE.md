@@ -1491,7 +1491,7 @@ caveats already scattered across this section:
 | Function | Signature | Return | Description |
 |---------|-----------|---------|----------|
 | `template_render(template, data)` | `String, Struct -> Html` | Html | A separate engine (not an extension of `render()`): `{{ var }}` (escaped), `{{{ var }}}` (unescaped), `{{#if}}/{{else}}`, `{{#each}}`. The filter pipe refuses loudly in template STRINGS (№695: the safe stage lives in template declarations, where the Html typing can hold). Template content is trusted author code, not scanned by the lint |
-| `infographic_qa(svg)` | `String -> Struct{passed, warnings, checks_run}` | Struct | An advisory check: contrast (WCAG, a threshold of 4.5), saturation discipline (more than 2 colors with S>60% triggers a warning), element density. `passed: false` is advice, not a block |
+| `infographic_qa(svg)` | `String -> Struct{passed, warnings, checks_run}` | Struct | An advisory check: contrast (WCAG, a threshold of 4.5), saturation discipline (more than 2 colors with S>60% triggers a warning), element density, box-overlap, arrow-through-box. `passed: false` is advice, not a block |
 | `html_render(html, width, height)` | `String, Float×2 -> String` | String | A screenshot via a headless browser (`METALOGOS_BROWSER_BIN`, no default path). The only function in this family that spawns an external process — via `exec_restricted` (argv, not a shell). Network isolation is not guaranteed at the OS level — the input must be self-contained HTML |
 
 `std/infographic.mlog` — top-level patterns composing what's
@@ -2459,7 +2459,7 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `diagram_timeline(...)` | 2 | — | `diagram_timeline(data, style?)` — horizontal event timeline as SVG: dated events placed on one axis; overlaps detected where possible. | stable |
 | `diagram_tree(...)` | 2 | — | `diagram_tree(data, style) -> String` | stable |
 | `diagram_venn(...)` | 2 | — | `diagram_venn(data, style) -> String` | stable |
-| `infographic_qa(...)` | 1 | `String -> Struct{passed, warnings, checks_run}` | An advisory check: contrast (WCAG, a threshold of 4.5), saturation discipline (more than 2 colors with S>60% triggers a warning), element density. `passed: false` is advice, not a block | stable |
+| `infographic_qa(...)` | 1 | `String -> Struct{passed, warnings, checks_run}` | An advisory check: contrast (WCAG, a threshold of 4.5), saturation discipline (more than 2 colors with S>60% triggers a warning), element density, box-overlap, arrow-through-box. `passed: false` is advice, not a block | stable |
 
 #### `email` — 7 builtin(s)
 

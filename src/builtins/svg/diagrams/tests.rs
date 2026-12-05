@@ -713,4 +713,96 @@ mod tests {
         assert_eq!(snap4(-6.0), -8.0);
         assert_eq!(snap4(-5.9), -4.0);
     }
+
+    // ── Block: infographic_qa geometry checks (Наряд №1041) ──
+    #[test]
+    fn infographic_qa_detects_box_overlap() {
+        let svg = r##"<svg width="400" height="300"><rect x="10" y="10" width="100" height="50" fill="#4f5d75"/><rect x="60" y="30" width="100" height="50" fill="#eb6c36"/></svg>"##;
+        let out = builtin_infographic_qa(&[s(svg)]).unwrap();
+        match out {
+            Value::Struct { fields, .. } => {
+                let passed = match fields.get("passed") {
+                    Some(Value::Bool(b)) => *b,
+                    _ => panic!("passed"),
+                };
+                assert!(!passed, "overlap must fail the advisory pass");
+                let warnings = match fields.get("warnings") {
+                    Some(Value::List(w)) => w
+                        .iter()
+                        .filter_map(|v| match v {
+                            Value::String(s) => Some(s.clone()),
+                            _ => None,
+                        })
+                        .collect::<Vec<_>>(),
+                    _ => panic!("warnings"),
+                };
+                assert!(
+                    warnings.iter().any(|w| w.contains("overlap")),
+                    "warnings: {:?}",
+                    warnings
+                );
+            }
+            _ => panic!("expected Struct"),
+        }
+    }
+
+    #[test]
+    fn infographic_qa_detects_arrow_through_box() {
+        // diagonal line from (50,260) to (350,40) pierces the box at (170,230)
+        let svg = r##"<svg width="400" height="300"><rect x="20" y="20" width="60" height="40" fill="#4f5d75"/><rect x="320" y="20" width="60" height="40" fill="#4f5d75"/><rect x="170" y="230" width="80" height="60" fill="#eb6c36"/><line x1="20" y1="260" x2="380" y2="260" stroke="#000"/></svg>"##;
+        let out = builtin_infographic_qa(&[s(svg)]).unwrap();
+        match out {
+            Value::Struct { fields, .. } => {
+                let warnings = match fields.get("warnings") {
+                    Some(Value::List(w)) => w
+                        .iter()
+                        .filter_map(|v| match v {
+                            Value::String(s) => Some(s.clone()),
+                            _ => None,
+                        })
+                        .collect::<Vec<_>>(),
+                    _ => panic!("warnings"),
+                };
+                assert!(
+                    warnings.iter().any(|w| w.contains("arrow-through-box")),
+                    "warnings: {:?}",
+                    warnings
+                );
+            }
+            _ => panic!("expected Struct"),
+        }
+    }
+
+    #[test]
+    fn infographic_qa_clean_geometry_passes() {
+        // two disjoint boxes + an edge-attached connector: no geometry warnings
+        let svg = r##"<svg width="400" height="300"><rect x="20" y="40" width="80" height="40" fill="#4f5d75"/><rect x="300" y="40" width="80" height="40" fill="#4f5d75"/><line x1="100" y1="60" x2="300" y2="60" stroke="#000"/></svg>"##;
+        let out = builtin_infographic_qa(&[s(svg)]).unwrap();
+        match out {
+            Value::Struct { fields, .. } => {
+                let warnings = match fields.get("warnings") {
+                    Some(Value::List(w)) => w
+                        .iter()
+                        .filter_map(|v| match v {
+                            Value::String(s) => Some(s.clone()),
+                            _ => None,
+                        })
+                        .collect::<Vec<_>>(),
+                    _ => panic!("warnings"),
+                };
+                assert!(
+                    !warnings
+                        .iter()
+                        .any(|w| w.contains("overlap") || w.contains("arrow-through-box")),
+                    "false positives: {:?}",
+                    warnings
+                );
+                match fields.get("checks_run") {
+                    Some(Value::Float(n)) => assert_eq!(*n, 5.0),
+                    _ => panic!("checks_run"),
+                }
+            }
+            _ => panic!("expected Struct"),
+        }
+    }
 }

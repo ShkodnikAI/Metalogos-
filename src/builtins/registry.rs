@@ -889,8 +889,8 @@ pub const BUILTIN_REGISTRY: &[BuiltinSpec] = &[
     //   with data: URIs; external resources NOT blocked at OS level).
     spec!("html_render", 3, "web"; builtin_html_render, "stable"), // ── Наряд №89: Infographic quality assurance ──
     //   infographic_qa(svg_string) -> Struct { passed, warnings, checks_run }
-    //   Three mechanical checks: contrast (WCAG), saturation discipline,
-    //   element density. Advisory — passed:false means "review", not "broken".
+    //   Five mechanical checks: contrast (WCAG), saturation discipline,
+    //   element density, box-overlap, arrow-through-box. Advisory — passed:false means "review", not "broken".
     #[cfg(feature = "diagram")]
     spec!("infographic_qa", 1, "diagram"; builtin_infographic_qa, "stable"),
     // ── Наряд №179b: Reflex training/prediction builtins ──

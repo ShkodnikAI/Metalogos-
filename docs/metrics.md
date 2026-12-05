@@ -12,10 +12,10 @@ construction.
 | ------ | ------------------------------------- |
 | Version | 0.40.3 |
 | Leak Suite | 70 negatives / 28 positives (examples/leak/ — the BLOCKING gate) |
-| Built-in Functions | 561 functions across 49 modules |
-| Typed Signatures | 409/561 (72.90%) — precise 263/561 (46.88%) |
-| Typed Signatures (stable tier — the PRIMARY definition, №809/ADR-0199) | 398/517 (76.98%) — the full-registry figure beside: 409/561 (72.90%) |
-| SVG/Graphics | 45 builtins, hand-rolled in pure Rust |
+| Built-in Functions | 562 functions across 49 modules |
+| Typed Signatures | 410/562 (72.95%) — precise 264/562 (46.97%) |
+| Typed Signatures (stable tier — the PRIMARY definition, №809/ADR-0199) | 399/518 (77.02%) — the full-registry figure beside: 410/562 (72.95%) |
+| SVG/Graphics | 46 builtins, hand-rolled in pure Rust |
 | Grammar | 377 rules |
 | Architecture Decisions | 220 ADRs |
 | Example Programs | 265 .mlog programs |

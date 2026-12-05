@@ -19,6 +19,19 @@ mod tests {
     fn f(n: f64) -> Value {
         Value::Float(n)
     }
+
+    fn style5() -> Value {
+        let mut m = HashMap::new();
+        m.insert("paper".to_string(), s("#ffffff"));
+        m.insert("ink".to_string(), s("#2d3142"));
+        m.insert("accent".to_string(), s("#eb6c36"));
+        m.insert("muted".to_string(), s("#4f5d75"));
+        m.insert("rule".to_string(), s("#cccccc"));
+        Value::Struct {
+            type_name: "DiagramStyle".to_string(),
+            fields: m,
+        }
+    }
     #[test]
     fn svg_rect_basic() {
         let out = builtin_svg_rect(&[f(10.0), f(10.0), f(100.0), f(50.0), s("#eb6c36"), s("none")])
@@ -804,5 +817,200 @@ mod tests {
             }
             _ => panic!("expected Struct"),
         }
+    }
+
+    // ── Наряд №1046 (issue #2167): diagram_treemap — squarified treemap ──
+    //
+    // Golden pins (deterministic output), the area-share property in the
+    // snap4 tolerance, the negatives from the spec's "сделано" criteria and
+    // the escape invariant shared by every text-bearing diagram.
+
+    #[test]
+    fn diagram_treemap_golden_pins_and_determinism() {
+        let data = Value::List(vec![
+            Value::Struct {
+                type_name: "Item".to_string(),
+                fields: {
+                    let mut m = HashMap::new();
+                    m.insert("label".to_string(), s("backend"));
+                    m.insert("value".to_string(), f(60.0));
+                    m
+                },
+            },
+            Value::Struct {
+                type_name: "Item".to_string(),
+                fields: {
+                    let mut m = HashMap::new();
+                    m.insert("label".to_string(), s("frontend"));
+                    m.insert("value".to_string(), f(30.0));
+                    m
+                },
+            },
+            Value::Struct {
+                type_name: "Item".to_string(),
+                fields: {
+                    let mut m = HashMap::new();
+                    m.insert("label".to_string(), s("docs"));
+                    m.insert("value".to_string(), f(10.0));
+                    m
+                },
+            },
+        ]);
+        let style = style5();
+        let out = builtin_diagram_treemap(&[data.clone(), style.clone()]).unwrap();
+        let xml = match out {
+            Value::String(x) => x,
+            _ => panic!("expected String"),
+        };
+        // Deterministic: the same input renders byte-identically.
+        let again = match builtin_diagram_treemap(&[data, style]).unwrap() {
+            Value::String(x) => x,
+            _ => panic!("expected String"),
+        };
+        assert_eq!(
+            xml, again,
+            "treemap must be deterministic for a fixed input"
+        );
+        // Three cells on the paper background.
+        assert_eq!(xml.matches("<rect").count(), 4, "paper + 3 cells");
+        // The largest value takes the leftmost column (squarify lays the
+        // first row along the shorter side of a 504×304 region — that's
+        // a horizontal strip; pin the strip, not the column).
+        assert!(
+            xml.contains(r#"x="48""#),
+            "first row starts at the region origin"
+        );
+        // Percent share pin: 60 of 100 total = 60.0%.
+        assert!(
+            xml.contains("60.0%"),
+            "the largest share is labeled with its percent"
+        );
+        // Colors are DiagramStyle shades, not free neon.
+        assert!(xml.contains("fill-opacity=\"0.85\""));
+    }
+
+    #[test]
+    fn diagram_treemap_area_share_property_in_snap_tolerance() {
+        // value shares 55/25/12/8 on the 504×304 region: every cell's
+        // area share must match its value share within 2% absolute —
+        // snap4 (№1043) moves each edge by at most 2px, and the property
+        // spec pins that this stays inside the tolerance.
+        let vals = [55.0_f64, 25.0, 12.0, 8.0];
+        let total = 100.0;
+        let mut rects: Vec<[f64; 4]> = Vec::new();
+        squarify(&vals, 48.0, 48.0, 504.0, 304.0, &mut rects);
+        assert_eq!(rects.len(), 4);
+        let region = 504.0 * 304.0;
+        for (i, r) in rects.iter().enumerate() {
+            let area = r[2] * r[3];
+            let expected = vals[i] / total;
+            let actual = area / region;
+            assert!(
+                (expected - actual).abs() < 0.02,
+                "cell {} area share {} vs value share {}",
+                i,
+                actual,
+                expected
+            );
+        }
+        // Worst-ratio sanity: a square-ish candidate beats a stretched one.
+        // On an 8×4 region holding values 4+4: a row of just the first value
+        // makes a perfect 4×4 square (ratio 1); dragging the second value
+        // into the same row stretches both cells to 8×2 (ratio 4). The
+        // greedy must prefer the square — and squarify does.
+        assert!(
+            treemap_worst_ratio(&[4.0], 8.0, 32.0, 4.0)
+                < treemap_worst_ratio(&[4.0, 4.0], 8.0, 32.0, 4.0)
+        );
+    }
+
+    #[test]
+    fn diagram_treemap_rejects_nonpositive_value() {
+        let mk = |v: Value| Value::Struct {
+            type_name: "Item".to_string(),
+            fields: {
+                let mut m = HashMap::new();
+                m.insert("label".to_string(), s("x"));
+                m.insert("value".to_string(), v);
+                m
+            },
+        };
+        for v in [0.0_f64, -3.5] {
+            let r = builtin_diagram_treemap(&[Value::List(vec![mk(f(v))]), style5()]);
+            assert!(r.is_err(), "value {} must refuse", v);
+        }
+        // A missing value is a required-field error (the arity of the
+        // share contract: label + value, no defaults).
+        let no_value = Value::Struct {
+            type_name: "Item".to_string(),
+            fields: {
+                let mut m = HashMap::new();
+                m.insert("label".to_string(), s("x"));
+                m
+            },
+        };
+        assert!(builtin_diagram_treemap(&[Value::List(vec![no_value]), style5()]).is_err());
+    }
+
+    #[test]
+    fn diagram_treemap_rejects_empty_data() {
+        let r = builtin_diagram_treemap(&[Value::List(vec![]), style5()]);
+        assert!(r.is_err());
+        assert!(r.unwrap_err().contains("empty data"));
+    }
+
+    #[test]
+    fn diagram_treemap_escapes_label() {
+        let data = Value::List(vec![Value::Struct {
+            type_name: "Item".to_string(),
+            fields: {
+                let mut m = HashMap::new();
+                m.insert("label".to_string(), s("<script>alert(1)</script>"));
+                m.insert("value".to_string(), f(5.0));
+                m
+            },
+        }]);
+        let xml = match builtin_diagram_treemap(&[data, style5()]).unwrap() {
+            Value::String(x) => x,
+            _ => panic!("expected String"),
+        };
+        assert!(!xml.contains("<script>"));
+        assert!(xml.contains("&lt;script&gt;"));
+    }
+
+    #[test]
+    fn diagram_treemap_hides_label_in_small_rect() {
+        // One dominant cell + 30 slivers: the slivers fall under the
+        // pinned 64×28 threshold, so the output carries exactly ONE
+        // label (the dominant cell) — the REFERENCE hide rule.
+        let mut items = vec![Value::Struct {
+            type_name: "Item".to_string(),
+            fields: {
+                let mut m = HashMap::new();
+                m.insert("label".to_string(), s("dominant"));
+                m.insert("value".to_string(), f(970.0));
+                m
+            },
+        }];
+        for i in 0..30 {
+            items.push(Value::Struct {
+                type_name: "Item".to_string(),
+                fields: {
+                    let mut m = HashMap::new();
+                    m.insert("label".to_string(), s(&format!("sliver-{}", i)));
+                    m.insert("value".to_string(), f(1.0));
+                    m
+                },
+            });
+        }
+        let xml = match builtin_diagram_treemap(&[Value::List(items), style5()]).unwrap() {
+            Value::String(x) => x,
+            _ => panic!("expected String"),
+        };
+        assert_eq!(
+            xml.matches("<text").count(),
+            1,
+            "only the dominant cell keeps its label"
+        );
     }
 }

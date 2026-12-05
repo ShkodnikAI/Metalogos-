@@ -871,6 +871,8 @@ pub const BUILTIN_REGISTRY: &[BuiltinSpec] = &[
     spec!("diagram_high_level", 2, "diagram"; builtin_diagram_high_level, "String", "stable"), // data, style — large bolder blocks, no cycles
     #[cfg(feature = "diagram")]
     spec!("diagram_architecture", 2, "diagram"; builtin_diagram_architecture, "String", "stable"), // data, style — high_level + svg_icon per node
+    #[cfg(feature = "diagram")]
+    spec!("diagram_treemap", 2, "diagram"; builtin_diagram_treemap, "String", "stable"), // data, style — squarified treemap of value shares
     // ── Наряд №86: Mini template engine ──
     //   template_render(template, data) -> Html
     //   Parses Mustache/Handlebars-like subset: {{ var }} (auto-escaped),

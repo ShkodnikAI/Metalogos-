@@ -1,7 +1,7 @@
 # METALOGOS — Language Reference
 
 > **Version:** 0.40.3
-> **Synced with code:** 2026-12-03 (naryad №1036) · 561 builtins · 220 ADR files
+> **Synced with code:** 2026-12-05 (naryad №1046) · 562 builtins · 220 ADR files
 > **Single source of truth** for developers writing in Metalogos.
 > Contains the full list of built-in functions with signatures, types, descriptions, and examples,
 > as well as a reference for syntax, data types, and the CLI.
@@ -706,7 +706,7 @@ pattern Приветствие(кто: String) -> String { ... }
 
 ## 4. Built-in Functions (Builtins)
 
-> **Coverage note (v0.39):** This section documents **100%** of the 561 registered builtins (561 of 561): curated rows where present, handler `///`-doc rows otherwise; §6 is the generated full index over the registry.
+> **Coverage note (v0.39):** This section documents **100%** of the 562 registered builtins (562 of 562): curated rows where present, handler `///`-doc rows otherwise; §6 is the generated full index over the registry.
 > The §6 index at the bottom is generated from `src/builtins/registry.rs` (the authoritative list)
 > and pinned by `tests/reference_consistency.rs` — adding an undocumented builtin fails CI.
 >
@@ -1473,6 +1473,7 @@ caveats already scattered across this section:
 | `diagram_venn(data, style)` | `Struct{circles: List<Struct{label, value?}>, overlap_label?}` | Strictly 2 or 3 circles, a fixed symmetric geometry — a general N-circle Venn diagram is out of scope |
 | `diagram_quadrant(data, style)` | `Struct{x_axis_label, y_axis_label, items: List<Struct{label,x,y}>}` | `x`,`y` in [-1.0, 1.0] |
 | `diagram_pyramid(data, style)` | `List<Struct{label, value?}>` | The first element is the top, narrow layer (not the base) |
+| `diagram_treemap(data, style)` | `List<Struct{label, value}>` | Squarified (Bruls); deterministic for a fixed input; label + percent hide below the 64×28 px rect threshold (Н1046); value is a required positive Float — `value ≤ 0`, `sum ≤ 0` and the empty list are refusals |
 | `diagram_nested(data, style)` | `List<Struct{label, value?}>` | Concentric rings, the first element is the outermost |
 | `diagram_medallion(data, style)` | `List<Struct{icon?, label, value?}>` | `icon` is a name from `svg_icon`, validation reused |
 
@@ -2286,11 +2287,11 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 
 <!-- BEGIN GENERATED BUILTIN INDEX (scripts/gen_reference.py — do not edit inside) -->
 
-## 6. Builtin Index — 561 registered builtins — the three maturity tiers: stable 517 / experimental 23 / parked 21 (№809: the C3(a) levels)
+## 6. Builtin Index — 562 registered builtins — the three maturity tiers: stable 518 / experimental 23 / parked 21 (№809: the C3(a) levels)
 
 > Generated from `BUILTIN_REGISTRY` (`src/builtins/registry.rs`) by `scripts/gen_reference.py` — the SSOT per `AGENTS.md` §5. Arity follows ADR-0095 (`variadic` = any count). Descriptions are imported from the curated sections above when present, otherwise from the handler's doc comment; `TODO(doc)` marks a description nobody has written yet — `tests/reference_consistency.rs` keeps the NAMES at 100%, humans keep the prose honest. The sections read by MATURITY TIER (№809): the `stable` tier is the primary reference; `experimental` and `parked` are explicitly separated so a reader never mistakes a gated builtin for an always-available one.
 
-### Tier `stable` — the primary reference (517)
+### Tier `stable` — the primary reference (518)
 
 #### `action` — 6 builtin(s)
 
@@ -2436,7 +2437,7 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `pg_txn(...)` | 1 | — | `pg_txn(sqls: List<String>) -> List<String>` — the transaction unit: BEGIN … per-statement execute … COMMIT; a mid-way failure rolls back and names the failing statement index. The destructive scan runs per element (the list lane is not compile-screened — the runtime scan is THE gate here; a grant lane for txns is not taken in №1034). | stable |
 | `query(...)` | 1..2 | `String, List -> List` | An SQL query. SELECT returns List[Row{...}], everything else returns a string with the number of affected rows | stable |
 
-#### `diagram` — 21 builtin(s)
+#### `diagram` — 22 builtin(s)
 
 | Builtin | Arity | Signature (curated) | Description | Tier |
 |---|---|---|---|---|
@@ -2459,6 +2460,7 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `diagram_swimlane(...)` | 2 | — | `diagram_swimlane(data, style) -> String` | stable |
 | `diagram_timeline(...)` | 2 | — | `diagram_timeline(data, style?)` — horizontal event timeline as SVG: dated events placed on one axis; overlaps detected where possible. | stable |
 | `diagram_tree(...)` | 2 | — | `diagram_tree(data, style) -> String` | stable |
+| `diagram_treemap(...)` | 2 | — | `diagram_treemap(data, style)` — squarified treemap of value shares. data = List<Struct{label, value}>; value is a required positive Float. The output is deterministic for a fixed input: stable sort descending by value, squarify, snap4 after the proportions, colors lerped muted→accent by value share. | stable |
 | `diagram_venn(...)` | 2 | — | `diagram_venn(data, style) -> String` | stable |
 | `infographic_qa(...)` | 1 | `String -> Struct{passed, warnings, checks_run}` | An advisory check: contrast (WCAG, a threshold of 4.5), saturation discipline (more than 2 colors with S>60% triggers a warning), element density, box-overlap, arrow-through-box. `passed: false` is advice, not a block | stable |
 
@@ -3586,6 +3588,7 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `diagram_data_flow` | pure | public | pure | — |
 | `diagram_high_level` | pure | public | pure | — |
 | `diagram_architecture` | pure | public | pure | — |
+| `diagram_treemap` | pure | public | pure | — |
 | `template_render` | lift | public | pure | auto-escaped template rendering — output is public-safe |
 | `html_render` | lift | public | pure | sanitizing HTML render — output is public-safe |
 | `infographic_qa` | pure | public | pure | — |

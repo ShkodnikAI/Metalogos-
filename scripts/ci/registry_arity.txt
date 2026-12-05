@@ -135,6 +135,7 @@ diagram_style|1|1
 diagram_swimlane|2|2
 diagram_timeline|2|2
 diagram_tree|2|2
+diagram_treemap|2|2
 diagram_venn|2|2
 dict_get|3|3
 dict_has|2|2

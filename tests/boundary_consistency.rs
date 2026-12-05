@@ -20,7 +20,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 fn repo_root() -> PathBuf {
-    Path::new(&std::env::var("CARGO_MANIFEST_DIR").unwrap_or_else(|_| ".".to_string())).to_path_buf()
+    Path::new(&std::env::var("CARGO_MANIFEST_DIR").unwrap_or_else(|_| ".".to_string()))
+        .to_path_buf()
 }
 
 fn read(rel: &str) -> String {
@@ -100,9 +101,12 @@ fn b15_runtime_second_line_refuses_with_static_off() {
     // ON (the CI round race of 05.12: the flag raced b16's check to a
     // false-green []).
     std::env::set_var("SP", "TOPSECRET123");
-    for (backend, res) in [("TW", run_tw(&fixture).err()), ("VM", run_vm(&fixture).err())] {
-        let err = res
-            .unwrap_or_else(|| panic!("{}: the audit F-4 leak executed at runtime", backend));
+    for (backend, res) in [
+        ("TW", run_tw(&fixture).err()),
+        ("VM", run_vm(&fixture).err()),
+    ] {
+        let err =
+            res.unwrap_or_else(|| panic!("{}: the audit F-4 leak executed at runtime", backend));
         assert!(
             err.contains("[SINK_CLEARANCE_RUNTIME]"),
             "{}: expected the runtime value-label refusal, got: {}",

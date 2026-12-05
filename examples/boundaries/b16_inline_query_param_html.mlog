@@ -1,0 +1,9 @@
+// №948 boundary row re-check (the audit F-5 recheck 05.12.2026 — №1052,
+// АУД-4): the INLINE query_param at the respond_html sink — the "variable-
+// only tracking" claim is RETIRED if this probe refuses. Pinned by
+// tests/boundary_consistency.rs.
+pattern Q(_t: String) -> String {
+  let _ = respond_html(query_param("url"))
+  return "ok"
+}
+flow Main { input: String = "t" -> Q -> output }

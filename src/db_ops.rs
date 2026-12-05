@@ -361,6 +361,37 @@ pub fn db_execute(db: &mut impl DbAccess, args: &[Value]) -> Result<Value, Strin
         .db_conn()
         .as_ref()
         .ok_or_else(|| db_not_open_error(loud, "db_execute"))?;
+    // №1051 (АУД-3, gh#2192 — the external audit F-3, 04.12): the runtime
+    // grant axis. DROP/DELETE/TRUNCATE/ALTER on the BARE db_execute path
+    // executed verbatim once the static gate was off (the audit probe:
+    // DROP TABLE executed, rc=0). The destructive-ops scanner
+    // (grants::extract_destructive_ops — the same scanner the granted
+    // path meters with) runs here fail-closed: the bare path has NO
+    // active grant by construction — the legal destructive route is
+    // db_execute_with_grant (№390, ADR-0155). The runtime twin of the
+    // static [IRREVERSIBLE_NO_GRANT] («one rule, two lanes»); the №397
+    // note «the bare runtime path trusts the static gate» is superseded
+    // by the audit. The gate sits AFTER the connection resolution — the
+    // exact per-axis error texts keep their order (the arg/params/
+    // connection texts are the №553/№758 pins; the CI round-1 lesson:
+    // the lib test pins the connection text for a destructive call on a
+    // closed db, and nothing executed there to protect).
+    let destructive = crate::grants::extract_destructive_ops(&sql);
+    if !destructive.is_empty() {
+        let ops: Vec<String> = destructive
+            .iter()
+            .map(|(op, table)| format!("{} {}", op, table))
+            .collect();
+        let message = crate::interpreter::values::coded_error(
+            crate::interpreter::values::CODE_IRREVERSIBLE_NO_GRANT_RUNTIME,
+            format!(
+                "db_execute: destructive SQL refused at runtime ({}) — the grant route is db_execute_with_grant (№390, ADR-0155); deny reason class: IRREVERSIBLE_NO_GRANT",
+                ops.join(", ")
+            ),
+        );
+        eprintln!("[IRREVERSIBLE_NO_GRANT][audit-event] {}", message);
+        return Err(message);
+    }
     let affected = conn
         .execute(&sql, rusqlite::params_from_iter(params.iter()))
         .map_err(|e| sql_err("db_execute() SQL error", e))?;

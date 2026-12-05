@@ -293,6 +293,14 @@ fn ledger_records_grant_revoke_and_exports() {
 #[test]
 fn ledger_export_builtin_writes_sandboxed_file() {
     fresh_dir("target/n335-ledger");
+    // The ledger is process-global (the №1022 SSOT): the export's JSON-shape
+    // assertion needs SEED ROWS THIS TEST recorded itself — parallel test
+    // execution must never be able to falsify them (the sibling test's
+    // monotonic posture; the CI round-2 race of 05.12: an empty-ledger
+    // export carried no "kind" keys when the parallel tests had not yet
+    // seeded the shared ledger — the infra-ride class №693/№994).
+    metalogos::consent::record_grant("n335-export-seed", "gdpr", 3600)
+        .expect("seed grant recorded");
     let src = r#"
 pattern P(_x: String) -> String {
   return consent_ledger_export("target/n335-ledger/out.json")

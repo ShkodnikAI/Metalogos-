@@ -548,6 +548,11 @@ pub const CODE_SINK_CLEARANCE_RUNTIME: &str = "SINK_CLEARANCE_RUNTIME";
 /// the [CLEARANCE] verdict the runtime twin issues when the policy
 /// matrix refuses a flow (the static twin issues the SAME class).
 pub const CODE_USER_CLEARANCE_RUNTIME: &str = "USER_CLEARANCE_RUNTIME";
+/// №1051 (АУД-3, gh#2192 — the external audit F-3): the destructive-SQL
+/// runtime refusal on the bare db_execute path — the runtime twin of the
+/// static [IRREVERSIBLE_NO_GRANT]; the grant route is db_execute_with_grant
+/// (№390, ADR-0155).
+pub const CODE_IRREVERSIBLE_NO_GRANT_RUNTIME: &str = "IRREVERSIBLE_NO_GRANT_RUNTIME";
 /// Sealed-at-rest media refused materialization (№325/ADR-0162 §2.5 backstop).
 pub const CODE_MEDIA_SEALED_EGRESS: &str = "MEDIA_SEALED_EGRESS";
 /// №784 (audit-23.10 A5): the not-implemented seam — a registered
@@ -788,6 +793,10 @@ const ORIGIN_STAMPED_CODES: &[&str] = &[
     CODE_SINK_CLEARANCE_RUNTIME,
     // №1032 (ZG-1): the user-clearance matrix runtime refusal.
     CODE_USER_CLEARANCE_RUNTIME,
+    // №1051 (АУД-3): the destructive-SQL runtime refusal (the bare
+    // db_execute path) — branchable: the caller can catch it and route
+    // through db_execute_with_grant (№390, ADR-0155).
+    CODE_IRREVERSIBLE_NO_GRANT_RUNTIME,
     CODE_MEDIA_SEALED_EGRESS,
     CODE_BACKEND_DEGRADED,
     // №413: the cron mechanics + the MCP contour. The MCP taxonomy ALREADY

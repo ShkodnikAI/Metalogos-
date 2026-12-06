@@ -11,7 +11,7 @@
 //! - `extract_graph`, `layout_layered_nodes` helpers
 //! - Constants: DATAFLOW_*, HIGHLEVEL_*, ARCH_*
 
-use super::super::primitives::icon_path_data;
+use super::super::primitives::icon_glyph;
 use super::super::shared::*;
 use super::flow_seq::{bfs_layers_with_cycles, topological_layers, FLOWCHART_MAX_NODES};
 use super::layout::{box_edge_point, snap4};
@@ -144,10 +144,12 @@ fn extract_graph(
             let icon_name = struct_opt_string_field(f, "icon");
             // Validate icon name eagerly so we fail before doing layout work.
             if let Some(ref name) = icon_name {
-                if icon_path_data(name).is_none() {
+                if icon_glyph(name).is_none() {
                     return Err(format!(
-                        "{}: unknown icon name '{}'. Available: server, laptop, phone, database, cloud, arrow-right, check, warning, user, document",
-                        fn_name, name
+                        "{}: unknown icon name '{}'. Available: {}",
+                        fn_name,
+                        name,
+                        crate::builtins::svg::icon_paths::icon_names_message()
                     ));
                 }
             }
@@ -600,22 +602,31 @@ pub fn builtin_diagram_architecture(args: &[Value]) -> Result<Value, String> {
             let icon_y = cy - ARCH_ICON_SIZE / 2.0;
             // Delegate to icon_path_data with proper error propagation
             // (same pattern as builtin_svg_icon line 2879 + diagram_medallion).
-            let path_data = icon_path_data(icon_name).ok_or_else(|| {
+            let glyph = icon_glyph(icon_name).ok_or_else(|| {
                 format!(
-                    "diagram_architecture: unknown icon name '{}'. Available: server, laptop, phone, database, cloud, arrow-right, check, warning, user, document",
-                    icon_name
+                    "diagram_architecture: unknown icon name '{}'. Available: {}",
+                    icon_name,
+                    crate::builtins::svg::icon_paths::icon_names_message()
                 )
             })?;
             let scale = ARCH_ICON_SIZE / 24.0;
+            let path_attrs = if glyph.filled {
+                format!(r#"fill="{}" stroke="none""#, escape_attr(&ink))
+            } else {
+                format!(
+                    r#"stroke="{}" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round""#,
+                    escape_attr(&ink)
+                )
+            };
             parts.push(format!(
-                r#"<svg x="{}" y="{}" width="{}" height="{}" viewBox="0 0 24 24"><g transform="scale({})"><path d="{}" stroke="{}" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></g></svg>"#,
+                r#"<svg x="{}" y="{}" width="{}" height="{}" viewBox="0 0 24 24"><g transform="scale({})"><path d="{}" {} /></g></svg>"#,
                 fmt_num(icon_x),
                 fmt_num(icon_y),
                 fmt_num(ARCH_ICON_SIZE),
                 fmt_num(ARCH_ICON_SIZE),
                 fmt_num(scale),
-                path_data,
-                escape_attr(&ink)
+                glyph.d,
+                path_attrs
             ));
             cx + ARCH_ICON_SIZE / 2.0
         } else {

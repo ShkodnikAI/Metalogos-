@@ -230,6 +230,86 @@ fn svg_icon_unknown_name_errors() {
     assert!(err.contains("unknown icon"));
 }
 
+// ── №1042 (issue #2163): the iconoteka 10 → 60 names ────────────────
+
+#[test]
+fn n1042_new_tabler_icon_renders_stroked() {
+    // "api" — a new Tabler outline name: the stroked path contract.
+    let xml = eval_expr("svg_icon(\"api\", 0.0, 0.0, 24.0, \"currentColor\")");
+    assert!(
+        xml.contains("stroke=\"currentColor\""),
+        "stroked rendering: {}",
+        xml
+    );
+    assert!(
+        xml.contains("fill=\"none\""),
+        "no fill for outline glyphs: {}",
+        xml
+    );
+    assert!(xml.contains("<path"));
+}
+
+#[test]
+fn n1042_brand_icon_renders_filled() {
+    // "docker" — a Simple Icons silhouette: fill=color, stroke=none.
+    let xml = eval_expr("svg_icon(\"docker\", 0.0, 0.0, 24.0, \"#1d63ed\")");
+    assert!(
+        xml.contains("fill=\"#1d63ed\""),
+        "filled rendering: {}",
+        xml
+    );
+    assert!(
+        xml.contains("stroke=\"none\""),
+        "no stroke for filled glyphs: {}",
+        xml
+    );
+    let xml2 = eval_expr("svg_icon(\"kubernetes\", 0.0, 0.0, 24.0, \"#326ce5\")");
+    assert!(xml2.contains("fill=\"#326ce5\""), "kubernetes renders too");
+}
+
+#[test]
+fn n1042_legacy_icon_unchanged() {
+    // The legacy "server" path is carried verbatim through the
+    // generated registry — the golden stroked shape is byte-stable.
+    let xml = eval_expr("svg_icon(\"server\", 10.0, 10.0, 24.0, \"currentColor\")");
+    assert!(
+        xml.contains("M3 4m0 3"),
+        "the legacy path data survives: {}",
+        xml
+    );
+}
+
+#[test]
+fn n1042_unknown_name_lists_the_vocabulary() {
+    // The refusal now carries the FULL generated vocabulary, not the
+    // hardcoded starter ten.
+    let err = eval_err("pattern __t(input: String) -> String { return svg_icon(\"nonexistent\", 0.0, 0.0, 24.0, \"black\") }\nflow Main { input: String = \"x\" -> __t -> output }");
+    assert!(err.contains("unknown icon"));
+    assert!(
+        err.contains("docker") && err.contains("kubernetes"),
+        "the vocabulary is the new one: {}",
+        err
+    );
+}
+
+#[test]
+fn n1042_architecture_accepts_brand_icon() {
+    // diagram_architecture reuses the same vocabulary — a node with
+    // icon: "docker" renders the filled silhouette (the end-to-end
+    // integration the issue names).
+    let style = "diagram_style({paper: \"#fff\", ink: \"#000\", accent: \"#f00\", muted: \"#888\", rule: \"#ccc\"})";
+    let call = format!(
+        "diagram_architecture({{nodes: [{{id: \"a\", label: \"Ship\", icon: \"docker\"}}], edges: []}}, {})",
+        style
+    );
+    let xml = eval_expr(&call);
+    assert!(
+        xml.contains("fill=\"#000\""),
+        "the brand icon renders filled: {}",
+        xml
+    );
+}
+
 #[test]
 fn svg_callout_dashed_line_italic_text() {
     let xml = eval_expr("svg_callout(\"note\", 10.0, 10.0, 100.0, 50.0, \"neutral\")");

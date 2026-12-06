@@ -426,21 +426,10 @@ pub fn builtin_svg_sketchy_filter(args: &[Value]) -> Result<Value, String> {
 // Returns a complete <svg> fragment that can be placed via <use> or
 // embedded directly in a <g transform="translate(x,y) scale(s)">.
 
-/// Map icon name to its path data. Returns None for unknown names.
-pub(crate) fn icon_path_data(name: &str) -> Option<&'static str> {
-    match name {
-        "server" => Some("M3 4m0 3 0 8a1 1 0 0 0 1 1h16a1 1 0 0 0 1 -1v-8a1 1 0 0 0 -1 -1h-16a1 1 0 0 0 -1 1zm0 -3.5m0 1a1 1 0 0 1 1 -1h16a1 1 0 0 1 1 1v0a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1zm7 4.5l0 .01m-7 4l0 .01m7 0l0 .01"),
-        "laptop" => Some("M3 19h18M5 6m0 1a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v8a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1zm3 12h8"),
-        "phone" => Some("M5 4m0 2a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2zm6 1l2 0"),
-        "database" => Some("M4 6m0 3a8 3 0 1 0 16 0a8 3 0 1 0 -16 0M4 6v6a8 3 0 0 0 16 0v-6M4 12v6a8 3 0 0 0 16 0v-6"),
-        "cloud" => Some("M7 18a4 4 0 0 1 0 -8a6 6 0 0 1 11.5 1.5a3.5 3.5 0 0 1 -.5 6.5z"),
-        "arrow-right" => Some("M5 12l14 0m-4 -4l4 4l-4 4"),
-        "check" => Some("M5 12l5 5l9 -10"),
-        "warning" => Some("M12 9v4m0 4l0 .01M10.285 3.875l-7.285 12.625a1 1 0 0 0 .86 1.5h14.29a1 1 0 0 0 .86 -1.5l-7.285 -12.625a1 1 0 0 0 -1.72 0z"),
-        "user" => Some("M12 7m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M5.5 21a6.5 6.5 0 0 1 13 0"),
-        "document" => Some("M14 3v4a1 1 0 0 0 1 1h4M5 3m0 2a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2zm5 8h4m-4 4h4"),
-        _ => None,
-    }
+/// Map icon name to its glyph. None for unknown names. Delegates to
+/// the generated registry (icon_paths.rs — №1042, scripts/build-icons.py).
+pub(crate) fn icon_glyph(name: &str) -> Option<crate::builtins::svg::icon_paths::IconGlyph> {
+    crate::builtins::svg::icon_paths::icon_glyph(name)
 }
 
 /// `svg_icon(name: String, x, y, size, color) -> String`
@@ -454,24 +443,35 @@ pub fn builtin_svg_icon(args: &[Value]) -> Result<Value, String> {
     if size <= 0.0 {
         return Err(format!("svg_icon: size must be positive (got {})", size));
     }
-    let path_data = icon_path_data(&name).ok_or_else(|| {
+    let glyph = icon_glyph(&name).ok_or_else(|| {
         format!(
-            "svg_icon: unknown icon name '{}'. Available: server, laptop, phone, database, cloud, arrow-right, check, warning, user, document",
-            name
+            "svg_icon: unknown icon name '{}'. Available: {}",
+            name,
+            crate::builtins::svg::icon_paths::icon_names_message()
         )
     })?;
     // Wrap in nested svg with x/y positioning. Outer svg is positioned,
-    // inner svg (with viewBox 0 0 24 24) does the scaling.
+    // inner svg (with viewBox 0 0 24 24) does the scaling. A stroked
+    // glyph (Tabler outline) draws stroke=color fill=none; a filled
+    // silhouette (Simple Icons) draws fill=color stroke=none.
     let scale = size / 24.0;
+    let path_attrs = if glyph.filled {
+        format!(r#"fill="{}" stroke="none""#, escape_attr(&color))
+    } else {
+        format!(
+            r#"stroke="{}" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round""#,
+            escape_attr(&color)
+        )
+    };
     Ok(Value::String(format!(
-        r#"<svg x="{}" y="{}" width="{}" height="{}" viewBox="0 0 24 24"><g transform="scale({})"><path d="{}" stroke="{}" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></g></svg>"#,
+        r#"<svg x="{}" y="{}" width="{}" height="{}" viewBox="0 0 24 24"><g transform="scale({})"><path d="{}" {} /></g></svg>"#,
         fmt_num(x),
         fmt_num(y),
         fmt_num(size),
         fmt_num(size),
         fmt_num(scale),
-        path_data,
-        escape_attr(&color)
+        glyph.d,
+        path_attrs
     )))
 }
 

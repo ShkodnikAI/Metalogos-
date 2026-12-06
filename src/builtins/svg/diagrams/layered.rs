@@ -15,7 +15,7 @@
 //! - Structs: ErEntity, ErRelation, StateTransition
 //! - Constants: VENN_*, QUADRANT_*, PYRAMID_*, NESTED_*, MEDALLION_*, ER_*, STATE_*
 
-use super::super::primitives::icon_path_data;
+use super::super::primitives::icon_glyph;
 use super::super::shared::*;
 use super::flow_seq::bfs_layers_with_cycles;
 use super::layout::{box_edge_point, snap4};
@@ -986,7 +986,7 @@ pub fn builtin_diagram_nested(args: &[Value]) -> Result<Value, String> {
 //
 // Row of round "medallion" badges. Each medallion optionally contains
 // an icon (reusing the existing svg_icon builtin's path table — see
-// icon_path_data) or the first letter of the label as a fallback.
+// icon_glyph) or the first letter of the label as a fallback.
 //
 // Data shape:
 //   List<Struct { icon: String?, label: String, value: Float? }>
@@ -994,7 +994,7 @@ pub fn builtin_diagram_nested(args: &[Value]) -> Result<Value, String> {
 // `icon` is optional. When present, it MUST be one of the 10 known
 // svg_icon names (server, laptop, phone, database, cloud, arrow-right,
 // check, warning, user, document). Unknown names produce the SAME ERROR
-// TEXT that svg_icon itself produces — we deliberately reuse icon_path_data
+// TEXT that svg_icon itself produces — we deliberately reuse icon_glyph
 // for validation rather than duplicating the name list here (per the
 // spec: "не дублировать список имён иконок").
 //
@@ -1026,7 +1026,7 @@ const MEDALLION_ICON_SIZE: f64 = 28.0; // icon fits inside the 60px circle
 ///   - data is empty
 ///   - data.len() > 6
 ///   - icon is present but not one of the 10 known names (error text
-///     comes from icon_path_data's validation, identical to svg_icon)
+///     comes from icon_glyph's validation, identical to svg_icon)
 pub fn builtin_diagram_medallion(args: &[Value]) -> Result<Value, String> {
     let data = expect_list_arg("diagram_medallion", args, 0)?;
     let style_value = args.get(1).cloned().unwrap_or(Value::Unit);
@@ -1061,17 +1061,18 @@ pub fn builtin_diagram_medallion(args: &[Value]) -> Result<Value, String> {
         let icon = struct_opt_string_field(f, "icon");
         let label = struct_string_field("diagram_medallion item", f, "label")?;
         let value = struct_opt_float_field(f, "value");
-        // Validate icon name by reusing icon_path_data — this is the
+        // Validate icon name by reusing icon_glyph — this is the
         // spec-mandated "don't duplicate the icon name list" pattern.
         // If icon is Some(name) and name is unknown, we return the same
         // shape of error that builtin_svg_icon would, but with the
         // diagram_medallion: prefix so callers can attribute the failure
         // to the builtin they actually called.
         if let Some(ref name) = icon {
-            if icon_path_data(name).is_none() {
+            if icon_glyph(name).is_none() {
                 return Err(format!(
-                    "diagram_medallion: unknown icon name '{}'. Available: server, laptop, phone, database, cloud, arrow-right, check, warning, user, document",
-                    name
+                    "diagram_medallion: unknown icon name '{}'. Available: {}",
+                    name,
+                    crate::builtins::svg::icon_paths::icon_names_message()
                 ));
             }
         }
@@ -1115,16 +1116,17 @@ pub fn builtin_diagram_medallion(args: &[Value]) -> Result<Value, String> {
         ));
         // Content: icon (if specified) OR first letter of label (fallback).
         if let Some(ref icon_name) = m.icon {
-            // Reuse icon_path_data with proper error propagation — same
+            // Reuse icon_glyph with proper error propagation — same
             // pattern as builtin_svg_icon (line 2879). The early validation
             // in the parse loop above already rejects unknown names, so this
             // branch is effectively unreachable for valid inputs; but we
             // still propagate via `?` rather than `unwrap()` because the
             // project denies clippy::unwrap_used unconditionally.
-            let path_data = icon_path_data(icon_name).ok_or_else(|| {
+            let glyph = icon_glyph(icon_name).ok_or_else(|| {
                 format!(
-                    "diagram_medallion: unknown icon name '{}'. Available: server, laptop, phone, database, cloud, arrow-right, check, warning, user, document",
-                    icon_name
+                    "diagram_medallion: unknown icon name '{}'. Available: {}",
+                    icon_name,
+                    crate::builtins::svg::icon_paths::icon_names_message()
                 )
             })?;
             let scale = MEDALLION_ICON_SIZE / 24.0;
@@ -1135,15 +1137,23 @@ pub fn builtin_diagram_medallion(args: &[Value]) -> Result<Value, String> {
             // We do NOT call builtin_svg_icon directly because it returns
             // a Value::String (extra unwrap) and we already have the path
             // data from the validation step above.
+            let path_attrs = if glyph.filled {
+                format!(r#"fill="{}" stroke="none""#, escape_attr(&ink))
+            } else {
+                format!(
+                    r#"stroke="{}" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round""#,
+                    escape_attr(&ink)
+                )
+            };
             parts.push(format!(
-                r#"<svg x="{}" y="{}" width="{}" height="{}" viewBox="0 0 24 24"><g transform="scale({})"><path d="{}" stroke="{}" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></g></svg>"#,
+                r#"<svg x="{}" y="{}" width="{}" height="{}" viewBox="0 0 24 24"><g transform="scale({})"><path d="{}" {} /></g></svg>"#,
                 fmt_num(icon_x),
                 fmt_num(icon_y),
                 fmt_num(MEDALLION_ICON_SIZE),
                 fmt_num(MEDALLION_ICON_SIZE),
                 fmt_num(scale),
-                path_data,
-                escape_attr(&ink)
+                glyph.d,
+                path_attrs
             ));
         } else {
             // Fallback: first character of the label, large bold text.

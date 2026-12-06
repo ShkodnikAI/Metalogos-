@@ -12,6 +12,9 @@ mod charts;
 mod diagrams;
 #[cfg(feature = "svg")]
 mod primitives;
+// №1042: the GENERATED icon registry (vendor/icons/ is the SSOT).
+#[cfg(feature = "svg")]
+pub(crate) mod icon_paths;
 
 #[cfg(feature = "chart")]
 pub use charts::*;

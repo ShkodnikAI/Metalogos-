@@ -617,6 +617,12 @@ OVERRIDES = {
     "json_validate": ("Pure", "Public", "Pure", "deterministic validation of an in-program value"),
     # ── memory / kv / session persistence ──
     "kv_set": ("Sink", "Internal", "Reversible", "persists to the program KV store (redact-before-persist per ADR-0136 applies)"),
+    # №1061 (MX-001, issue #2211): the Markdown memory provider — the same
+    # internal-state lanes the KV family rides, over named md sections.
+    "md_context_read": ("Source", "Internal", "Pure", "reads a named section of the context markdown — state input"),
+    "md_context_write": ("Sink", "Internal", "Reversible", "atomically upserts a markdown section (tmp+fsync+rename; undoable by file edit; redact-before-persist per ADR-0136 applies)"),
+    "md_journal_append": ("Sink", "Internal", "Reversible", "appends to the journal markdown (append-only, fsync; undoable by file edit; redact-before-persist per ADR-0136 applies)"),
+    "md_flush": ("Sink", "Internal", "Pure", "fsync barrier over the touched markdown paths — durability only, no new state"),
     "kv_get": ("Source", "Internal", "Pure", "reads the program KV store — state input"),
     "kv_delete": ("Sink", "Internal", "Irreversible", "destroys a persisted KV entry — no undo"),
     "kv_exists": ("Source", "Internal", "Pure", "reads KV store state"),

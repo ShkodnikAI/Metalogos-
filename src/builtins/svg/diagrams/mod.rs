@@ -21,6 +21,9 @@
 //!   `diagram_architecture` (+ extract_graph, layout_layered_nodes). ~651 lines.
 //! - `kanban` — `diagram_kanban` (Наряд №1047, issue #2168): the
 //!   kanban board — equal columns, card stacks, WIP counters. ~280 lines.
+//! - `wardley` — `diagram_wardley` (Наряд №1048, issue #2169): the
+//!   strategic map — 4 evolution stages, visibility axis (y flipped),
+//!   box_edge_point links. ~330 lines.
 //! - `treemap` — `diagram_treemap` (Наряд №1046, issue #2167):
 //!   squarified treemap of value shares. ~300 lines.
 //! - `tests` — `#[cfg(test)] mod tests` (no line limit per ADR-0080). ~701 lines.
@@ -36,6 +39,7 @@ mod layout;
 mod time_gantt;
 mod tree_org;
 mod treemap;
+mod wardley;
 
 pub use dataflow::*;
 pub use flow_seq::*;
@@ -45,3 +49,4 @@ pub(crate) use layout::*;
 pub use time_gantt::*;
 pub use tree_org::*;
 pub use treemap::*;
+pub use wardley::*;

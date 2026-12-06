@@ -11275,6 +11275,14 @@ const SVG_AUTO_ESCAPE_BUILTINS: &[&str] = &[
     //     are all rendered. New scanner scan_kanban_labels walks all
     //     three string surfaces (modeled on scan_er_labels).
     "diagram_kanban",
+    // Наряд №1048 (issue #2169): diagram_wardley — components[].label
+    //     is the SAME flat shape as diagram_layers (checked inline);
+    //     stages[] is a direct List<String> of the rendered zone
+    //     captions. links[].from/to are references into the component
+    //     labels, NOT rendered text — the runtime refuses unknown
+    //     endpoints by name, so that surface is closed there.
+    //     New scanner scan_wardley_labels covers both rendered surfaces.
+    "diagram_wardley",
 ];
 
 /// Builtins whose string arguments are NOT auto-escaped (structural).
@@ -12350,6 +12358,64 @@ fn scan_kanban_labels(fn_name: &str, args: &[Expr], result: &mut AnalysisResult)
     }
 }
 
+/// scan_wardley_labels — Наряд №1048 (issue #2169): the strategic map.
+/// Two rendered surfaces: components[].label (the SAME flat
+/// List<Struct{label, x, y}> shape as diagram_layers — checked with
+/// the layers logic inline) and stages[] (a direct List<String> of the
+/// zone captions — the scan_sequence_actors form). links[].from/to are
+/// references into the component labels, not rendered text — the
+/// runtime refuses unknown endpoints by name, so the surface is closed
+/// there; the AST lint stays on the rendered strings only.
+fn scan_wardley_labels(fn_name: &str, args: &[Expr], result: &mut AnalysisResult) {
+    if let Some(Expr::StructLit { fields, .. }) = args.first() {
+        if let Some(Expr::List {
+            items: component_items,
+            ..
+        }) = fields.get("components")
+        {
+            for (i, item) in component_items.iter().enumerate() {
+                if let Expr::StructLit {
+                    fields: comp_fields,
+                    ..
+                } = item
+                {
+                    if let Some(label_expr) = comp_fields.get("label") {
+                        if let Expr::StringLit { value: s, .. } = label_expr {
+                            if let Some(reason) = detect_xss_payload(s) {
+                                result.warnings.push(SpannedError::at_expr(
+                                    label_expr,
+                                    format!(
+                                        "security: {} data.components[{}].label string literal {} — runtime will escape, but review intent",
+                                        fn_name, i, reason
+                                    ),
+                                ));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if let Some(Expr::List {
+            items: stage_items, ..
+        }) = fields.get("stages")
+        {
+            for (i, stage) in stage_items.iter().enumerate() {
+                if let Expr::StringLit { value: s, .. } = stage {
+                    if let Some(reason) = detect_xss_payload(s) {
+                        result.warnings.push(SpannedError::at_expr(
+                            stage,
+                            format!(
+                                "security: {} data.stages[{}] string literal {} — runtime will escape, but review intent",
+                                fn_name, i, reason
+                            ),
+                        ));
+                    }
+                }
+            }
+        }
+    }
+}
+
 /// Наряд №84 Block 7 — scanner for `diagram_state` data shape.
 ///
 /// State has TWO independent text sources plus a top-level optional:
@@ -12680,6 +12746,11 @@ fn walk_expr_for_svg_security(expr: &Expr, result: &mut AnalysisResult, ctx: &st
                 //     columns[].label + columns[].cards[].label/meta.
                 if name == "diagram_kanban" {
                     scan_kanban_labels(name, args, result);
+                }
+                //   diagram_wardley (Наряд №1048) — the strategic map:
+                //     components[].label + stages[].
+                if name == "diagram_wardley" {
+                    scan_wardley_labels(name, args, result);
                 }
                 if name == "diagram_medallion" {
                     scan_medallion_labels(name, args, result);

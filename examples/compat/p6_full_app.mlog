@@ -87,10 +87,13 @@ pattern GetUser(id: String) -> String {
   return "User found"
 }
 
-// CRUD: Delete user (Level 4: role check)
+// CRUD: Delete user (Level 4: role check). №1055 (issue #2203): the
+// read lane no longer executes destructive SQL — DELETE goes through
+// the grant route (the №1051 discipline; the scope covers the table).
 pattern DeleteUser(id: String, actor: Session) -> String {
   require actor.role == "admin"
-  let result = query("DELETE FROM users WHERE id = $1", [id])
+  let grant = grant_issue("db:delete:users", 60, "n", 1)
+  let result = db_execute_with_grant(grant, "DELETE FROM users WHERE id = $1", [id])
   return "User deleted"
 }
 

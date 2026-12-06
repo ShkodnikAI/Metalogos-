@@ -269,6 +269,31 @@ pub fn query_tw(db: &Mutex<Option<rusqlite::Connection>>, args: &[Value]) -> Res
         "query() error: no database connection. Declare db { url: \"sqlite::memory:\" } first."
             .to_string()
     })?;
+    // №1055 (red-team, issue #2203): the read lane is NOT exempt from
+    // the №1051 discipline — destructive SQL refuses loudly in ANY
+    // unclosed form. The SAME scanner the granted path meters with
+    // (grants::extract_destructive_ops) runs here fail-closed on BOTH
+    // query lanes; the honest CRUD mutations (INSERT/UPDATE, the
+    // ADR-0194 contract) are NOT in the dictionary and stay legal.
+    // The static twin is the semantic.rs irreversible-content arm
+    // (query joined the db_execute/pg list). The gate sits AFTER the
+    // connection resolution — the error order keeps its pins.
+    let destructive = crate::grants::extract_destructive_ops(&sql);
+    if !destructive.is_empty() {
+        let ops: Vec<String> = destructive
+            .iter()
+            .map(|(op, table)| format!("{} {}", op, table))
+            .collect();
+        let message = crate::interpreter::values::coded_error(
+            crate::interpreter::values::CODE_IRREVERSIBLE_NO_GRANT_RUNTIME,
+            format!(
+                "query: destructive SQL refused at runtime ({}) — the read lane executes SELECT/PRAGMA and CRUD mutations only; the destructive route is db_execute_with_grant (№390, ADR-0155); deny reason class: IRREVERSIBLE_NO_GRANT",
+                ops.join(", ")
+            ),
+        );
+        eprintln!("[IRREVERSIBLE_NO_GRANT][audit-event] {}", message);
+        return Err(message);
+    }
 
     let sql_upper = sql.trim().to_uppercase();
     if sql_upper.starts_with("SELECT") || sql_upper.starts_with("PRAGMA") {
@@ -854,6 +879,27 @@ pub fn query_vm(vm: &mut impl DbAccess, args: &[Value]) -> Result<Value, String>
         .db_conn()
         .as_ref()
         .ok_or_else(|| db_not_open_error(loud, "query"))?;
+    // №1055 (red-team, issue #2203): the runtime destructive-SQL gate
+    // on the VM query lane — the byte-for-byte twin of the TW gate
+    // above (the №474 ONE contract); the same scanner, the same
+    // fail-closed posture, the same error text (modulo nothing — the
+    // messages are identical so grep-level tooling matches both).
+    let destructive = crate::grants::extract_destructive_ops(&sql);
+    if !destructive.is_empty() {
+        let ops: Vec<String> = destructive
+            .iter()
+            .map(|(op, table)| format!("{} {}", op, table))
+            .collect();
+        let message = crate::interpreter::values::coded_error(
+            crate::interpreter::values::CODE_IRREVERSIBLE_NO_GRANT_RUNTIME,
+            format!(
+                "query: destructive SQL refused at runtime ({}) — the read lane executes SELECT/PRAGMA and CRUD mutations only; the destructive route is db_execute_with_grant (№390, ADR-0155); deny reason class: IRREVERSIBLE_NO_GRANT",
+                ops.join(", ")
+            ),
+        );
+        eprintln!("[IRREVERSIBLE_NO_GRANT][audit-event] {}", message);
+        return Err(message);
+    }
     // ADR-0194 packages A(c)+B(i), №734: the mutation detect MIRRORS the
     // TW byte-for-byte (`trim().to_uppercase()`; NOT SELECT/PRAGMA) —
     // the №474 ONE contract: mutations return the affected-row count as
@@ -1046,8 +1092,20 @@ mod tests {
             }
             other => panic!("expected List, got {}", other.type_name()),
         }
-        let cnt = query_tw(&db, &[s("DELETE FROM t WHERE a = 'y'")]).unwrap();
+        // №1055 (red-team, issue #2203): DELETE left the read lane — the
+        // destructive dictionary refuses it (the ADR-0194 mutation
+        // contract narrows to the honest CRUD: INSERT/UPDATE). The
+        // affected-count shape stays pinned by the INSERT arm above and
+        // the UPDATE probe below; the DELETE refusal is the same class
+        // db_execute refuses at runtime.
+        let cnt = query_tw(&db, &[s("UPDATE t SET b = 9.0 WHERE a = 'y'")]).unwrap();
         val_eq!(cnt, s("1"));
+        let refused = query_tw(&db, &[s("DELETE FROM t WHERE a = 'y'")]).unwrap_err();
+        assert!(
+            refused.contains("[IRREVERSIBLE_NO_GRANT_RUNTIME]"),
+            "the read lane must refuse the destructive form, got: {}",
+            refused
+        );
     }
 
     #[test]

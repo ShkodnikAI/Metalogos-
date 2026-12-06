@@ -288,6 +288,10 @@ matches_any|2|2
 max|2|2
 mcp_call|4|4
 mcp_list_tools|2|2
+md_context_read|2|2
+md_context_write|3|3
+md_flush|0|*
+md_journal_append|2|2
 media_bind_origin|2|2
 media_manifest|1|1
 media_manifest_read|1|1

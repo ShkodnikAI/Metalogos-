@@ -20,7 +20,6 @@
 use super::super::shared::*;
 use super::layout::snap4;
 use super::tree_org::{DIAGRAM_CANVAS_H, DIAGRAM_CANVAS_W};
-use crate::builtins::core::expect_list_arg;
 use crate::builtins::string::escape_html_chars;
 use crate::interpreter::Value;
 

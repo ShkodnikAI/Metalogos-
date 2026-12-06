@@ -182,6 +182,22 @@ impl Drop for WsEventWindow {
     }
 }
 
+/// The test-only residue drain for the WS event window (the №1035 CI
+/// race of 06.12, the spawn_blocking variant). The handler window lives
+/// inside a `spawn_blocking` closure (metalogos-server/src/ws.rs): the
+/// server task's `handle.abort()` does NOT cancel a blocking closure —
+/// a detached one can bind the context AFTER its test released the lane
+/// lock, and the next test's no-context refusal then observes a stale
+/// bind (`WS_DEGRADED` instead of `WS_NO_CONTEXT`). Every test that
+/// boots a server takes the WS_LANE test lock; while the lane is held
+/// the window state is serial, so draining here is race-free. The name
+/// and the doc say "test": production code never calls it.
+#[doc(hidden)]
+pub fn ws_test_clear_event_ctx_residue() {
+    *WS_EVENT_CTX.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    *WS_EVENT_MESSAGE.lock().unwrap_or_else(|e| e.into_inner()) = None;
+}
+
 fn ctx() -> Result<(std::sync::Arc<dyn WsAccess>, String), String> {
     WS_EVENT_CTX
         .lock()

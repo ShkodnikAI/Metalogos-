@@ -122,6 +122,12 @@ fn n1035_hub_broadcast_all_or_nothing_on_full_queue() {
 #[tokio::test]
 async fn n1035_ws_send_without_window_refuses_loudly() {
     let _lane = WS_LANE.lock().await;
+    // The residue drain (the №1035 race of 06.12): a detached
+    // spawn_blocking handler closure of a PREVIOUS server test can bind
+    // the context AFTER that test released the lane (abort does not
+    // cancel blocking closures). With the lane held the window state is
+    // serial — drain it, then the no-context contract is honest.
+    metalogos::serve::ws::ws_test_clear_event_ctx_residue();
     // No WsEventWindow bound — the call is outside any WS handler
     // context: the typed WS_NO_CONTEXT refusal, never a no-op.
     let err = ws_send_impl(&[Value::String("x".to_string())]).unwrap_err();
@@ -182,6 +188,12 @@ async fn golden_echo_on(backend: ServeBackend) {
 
     // The clean close → on_ws_close runs (ws_leave) — the hub bookkeeping.
     ws.close(None).ok();
+    // Give the detached on_ws_close spawn_blocking closure time to
+    // finish INSIDE the lane scope: handle.abort() does NOT cancel a
+    // blocking closure — one binding the window after the lane release
+    // races the next test's no-context assertion (the №1035 race of
+    // 06.12). The sleep is bounded and only in tests.
+    tokio::time::sleep(std::time::Duration::from_millis(150)).await;
     handle.abort();
 }
 
@@ -197,6 +209,12 @@ async fn n1035_golden_chat_echo_vm() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn n1035_frame_limit_closes_connection() {
+    // The lane discipline (the №1035 contract in the header comment):
+    // every test that boots a server or touches the ws lane takes this
+    // lock — this test's server binds handler windows, so it must be
+    // serial with the no-context assertions of the other tests.
+    let _lane = WS_LANE.lock().await;
+    metalogos::serve::ws::ws_test_clear_event_ctx_residue();
     let dir = tempdir().expect("tempdir").keep();
     let (port, handle, _state) =
         run_test_server_with_backend_state_in_dir(CHAT_SOURCE, ServeBackend::Interpreter, dir)

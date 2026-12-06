@@ -7288,9 +7288,186 @@ pub fn user_clearance_declaration_errors(declarations: &[Declaration]) -> Vec<Sp
 pub(crate) fn parse_label_ann(raw: &str) -> Result<Label, crate::labels::LabelParseError> {
     Label::parse_with_users(raw, &crate::runtime_labels::user_vocab())
 }
+
+// ── №1056 (red-team, issue #2204): the POSITION-UNIFORM CONTENT gate ──
+// One vocabulary, one scan shape, every expression position. The SSOT
+// list below is the №1034 superset the runtime twin's grant algebra
+// meters (grants.rs::extract_destructive_ops) plus the DROP-<object>
+// superset; the query read lane (№1055) and the db/pg write lanes share
+// it verbatim.
+
+/// The destructive-SQL vocabulary every CONTENT lane gates on.
+const DESTRUCTIVE_SQL_VOCAB: [&str; 6] = [
+    "drop table",
+    "drop database",
+    "drop index",
+    "truncate",
+    "delete from",
+    "alter table",
+];
+
+/// Whether a SQL statement string carries a destructive operation AFTER
+/// the №1057 scanner normalization (whitespace/comment obfuscation does
+/// not save the hit — the SSOT normalizer runs inside).
+fn destructive_sql_hit(value: &str) -> bool {
+    DESTRUCTIVE_SQL_VOCAB
+        .iter()
+        .any(|w| crate::grants::normalize_sql_for_scan(&value.to_lowercase()).contains(w))
+}
+
+/// The top-level walk (№1056): every call site in an entity initializer,
+/// a flow source or a flow branch condition gets the same CONTENT scan
+/// the pattern bodies get. A top-level initializer value is a pure
+/// expression shape — the statement bodies (BlockIfElse/MatchExpr arms)
+/// belong to the pattern lane's own walker, which covers them where the
+/// grammar allows them.
+fn walk_top_level_content(expr: &Expr, container: &str, violations: &mut Vec<SinkViolation>) {
+    match expr {
+        Expr::FnCall {
+            name, args, span, ..
+        } => {
+            destructive_sql_call_violations(name, args, container, span, violations);
+            for a in args {
+                walk_top_level_content(a, container, violations);
+            }
+        }
+        Expr::QualifiedCall { args, .. } => {
+            for a in args {
+                walk_top_level_content(a, container, violations);
+            }
+        }
+        Expr::FieldAccess { object, .. }
+        | Expr::IndexAccess { object, .. }
+        | Expr::Try { expr: object, .. }
+        | Expr::ProvBind { inner: object, .. } => {
+            walk_top_level_content(object, container, violations);
+        }
+        Expr::BinaryOp { left, right, .. } => {
+            walk_top_level_content(left, container, violations);
+            walk_top_level_content(right, container, violations);
+        }
+        Expr::IfElse {
+            condition,
+            then_branch,
+            else_branch,
+            ..
+        } => {
+            walk_top_level_content(condition, container, violations);
+            walk_top_level_content(then_branch, container, violations);
+            walk_top_level_content(else_branch, container, violations);
+        }
+        Expr::List { items, .. } => {
+            for it in items {
+                walk_top_level_content(it, container, violations);
+            }
+        }
+        Expr::StructLit { fields, .. } => {
+            for v in fields.values() {
+                walk_top_level_content(v, container, violations);
+            }
+        }
+        Expr::BlockIfElse { condition, .. } => {
+            walk_top_level_content(condition, container, violations);
+        }
+        Expr::MatchExpr { scrutinee, .. } => {
+            walk_top_level_content(scrutinee, container, violations);
+        }
+        // №1056: the leaf variants are enumerated EXPLICITLY (the
+        // wildcard ratchet, docs/wildcard-tail-ledger.md): a future Expr
+        // variant must either join the walk or fail the compile — the
+        // scan never silently skips new shapes.
+        Expr::StringLit { .. }
+        | Expr::FloatLit { .. }
+        | Expr::BoolLit { .. }
+        | Expr::Ident { .. }
+        | Expr::HandleSource { .. } => {}
+    }
+}
+
+/// The per-call CONTENT check for the top-level walk: `query` (the read
+/// lane), the db/pg write lanes and the pg_txn list lane — the same
+/// classes the pattern lane's is_sink block fires, with the declaration
+/// container and the call's span.
+fn destructive_sql_call_violations(
+    name: &str,
+    args: &[Expr],
+    container: &str,
+    expr_span: &Span,
+    violations: &mut Vec<SinkViolation>,
+) {
+    let mut push = |arg_index: usize| {
+        violations.push(SinkViolation {
+            container: container.to_string(),
+            fn_name: name.to_string(),
+            arg_index,
+            span: expr_span.clone(),
+            label: Label::bottom(),
+            reason: "irreversible-content",
+            annotation: None,
+        });
+    };
+    if name == "query" {
+        if let Some(Expr::StringLit { value, .. }) = args.first() {
+            if destructive_sql_hit(value) {
+                push(0);
+            }
+        }
+    }
+    if matches!(name, "db_execute" | "pg_exec" | "pg_exec_with_grant") {
+        for (i, a) in args.iter().enumerate() {
+            if let Expr::StringLit { value, .. } = a {
+                if destructive_sql_hit(value) {
+                    push(i);
+                }
+            }
+        }
+    }
+    if name == "pg_txn" {
+        for (i, a) in args.iter().enumerate() {
+            if let Expr::List { items, .. } = a {
+                if items.iter().any(
+                    |it| matches!(it, Expr::StringLit { value, .. } if destructive_sql_hit(value)),
+                ) {
+                    push(i);
+                }
+            }
+        }
+    }
+}
+
 #[allow(clippy::wildcard_enum_match_arm)] // №532 tail: report/parse-only catch-all, no security decision reads this arm (docs/wildcard-tail-ledger.md)
 pub fn sink_clearance_violations(declarations: &[Declaration]) -> Vec<SinkViolation> {
     let mut violations = Vec::new();
+
+    // ── №1056 (red-team, issue #2204): the CONTENT gate is POSITION-
+    // UNIFORM — the top-level declarations join the same destructive-SQL
+    // scan. The original lane walked pattern bodies only; the p17–p26
+    // probes executed DDL from an entity initializer and a flow's source
+    // expression with a clean check (the runtime gates refused — the
+    // check layer was the blind spot, and a clean check is the PR's
+    // merge currency, so the hole is a check-layer lie). The vocabulary
+    // and the violation shape are the SAME ones the pattern lane fires
+    // (DESTRUCTIVE_SQL_VOCAB, `irreversible-content`); the containers are
+    // the declaration shapes (`entity 'a'`, `flow 'Main'`).
+    for d in declarations {
+        match d {
+            Declaration::EntitySimple(e) => {
+                let container = format!("entity '{}'", e.name);
+                walk_top_level_content(&e.value, &container, &mut violations);
+            }
+            Declaration::Flow(f) => {
+                let container = format!("flow '{}'", f.name);
+                walk_top_level_content(&f.source, &container, &mut violations);
+                for (_, branches) in &f.branch_defs {
+                    for b in branches {
+                        walk_top_level_content(&b.condition.target, &container, &mut violations);
+                        walk_top_level_content(&b.condition.threshold, &container, &mut violations);
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
 
     // ── Naryad #349: the duty-profile compile rules ──
     // The carrier is the `profile duty` declaration (№348/ADR-0172 §3.4):
@@ -7619,18 +7796,9 @@ pub fn sink_clearance_violations(declarations: &[Declaration]) -> Vec<SinkViolat
             // runtime twin is the db_ops query gate (the same class).
             if name == "query" {
                 if let Some(Expr::StringLit { value, .. }) = args.first() {
-                    if [
-                        "drop table",
-                        "drop database",
-                        "drop index",
-                        "truncate",
-                        "delete from",
-                        "alter table",
-                    ]
-                    .iter()
-                    .any(|w| {
-                        crate::grants::normalize_sql_for_scan(&value.to_lowercase()).contains(w)
-                    }) {
+                    // №1056: the vocabulary rides the SSOT const
+                    // (DESTRUCTIVE_SQL_VOCAB) — one list, every lane.
+                    if destructive_sql_hit(value) {
                         violations.push(SinkViolation {
                             container: container.to_string(),
                             fn_name: name.clone(),
@@ -7665,8 +7833,8 @@ pub fn sink_clearance_violations(declarations: &[Declaration]) -> Vec<SinkViolat
                         "db_execute" | "pg_exec" | "pg_exec_with_grant"
                     ) && matches!(
                         a,
-                        Expr::StringLit { value, .. }
-                            if ["drop table", "drop database", "drop index", "truncate", "delete from", "alter table"].iter().any(|w| crate::grants::normalize_sql_for_scan(&value.to_lowercase()).contains(w))
+                        // №1056: the SSOT vocabulary (DESTRUCTIVE_SQL_VOCAB).
+                        Expr::StringLit { value, .. } if destructive_sql_hit(value)
                     ) {
                         violations.push(SinkViolation {
                             container: container.to_string(),
@@ -7689,10 +7857,8 @@ pub fn sink_clearance_violations(declarations: &[Declaration]) -> Vec<SinkViolat
                             let hit = items.iter().any(|it| {
                                 matches!(
                                     it,
-                                    Expr::StringLit { value, .. }
-                                        if ["drop table", "drop database", "drop index", "truncate", "delete from", "alter table"]
-                                            .iter()
-                                            .any(|w| crate::grants::normalize_sql_for_scan(&value.to_lowercase()).contains(w))
+                                    // №1056: the SSOT vocabulary.
+                                    Expr::StringLit { value, .. } if destructive_sql_hit(value)
                                 )
                             });
                             if hit {

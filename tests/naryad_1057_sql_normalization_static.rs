@@ -16,8 +16,7 @@ pattern W(_t: String) -> String {{
 }}
 flow Main {{ input: String = "t" -> W -> output }}
 "#,
-        lane,
-        sql
+        lane, sql
     )
 }
 

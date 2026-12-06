@@ -138,6 +138,7 @@ diagram_timeline|2|2
 diagram_tree|2|2
 diagram_treemap|2|2
 diagram_venn|2|2
+diagram_wardley|2|2
 dict_get|3|3
 dict_has|2|2
 dict_keys|1|1

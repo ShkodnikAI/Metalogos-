@@ -1216,4 +1216,310 @@ mod tests {
         assert!(r.is_err());
         assert!(r.unwrap_err().contains("missing required field 'cards'"));
     }
+
+    // ── №1048 (issue #2169): diagram_wardley — the Wardley strategic map ──
+
+    fn wardley_stages() -> Value {
+        Value::List(vec![
+            s("Genesis"),
+            s("Custom"),
+            s("Product"),
+            s("Commodity"),
+        ])
+    }
+    fn wardley_component(label: &str, x: f64, y: f64) -> Value {
+        Value::Struct {
+            type_name: "Struct".to_string(),
+            fields: [
+                ("label".to_string(), s(label)),
+                ("x".to_string(), f(x)),
+                ("y".to_string(), f(y)),
+            ]
+            .into_iter()
+            .collect(),
+        }
+    }
+    fn wardley_link(from: &str, to: &str) -> Value {
+        Value::Struct {
+            type_name: "Struct".to_string(),
+            fields: [("from".to_string(), s(from)), ("to".to_string(), s(to))]
+                .into_iter()
+                .collect(),
+        }
+    }
+    fn wardley_data_with_stages(stages: Vec<&str>) -> Value {
+        Value::Struct {
+            type_name: "Struct".to_string(),
+            fields: [
+                ("components".to_string(), Value::List(vec![])),
+                ("links".to_string(), Value::List(vec![])),
+                (
+                    "stages".to_string(),
+                    Value::List(stages.into_iter().map(s).collect()),
+                ),
+            ]
+            .into_iter()
+            .collect(),
+        }
+    }
+    fn wardley_data_with_xy(label: &str, x: f64, y: f64) -> Value {
+        Value::Struct {
+            type_name: "Struct".to_string(),
+            fields: [
+                (
+                    "components".to_string(),
+                    Value::List(vec![wardley_component(label, x, y)]),
+                ),
+                ("links".to_string(), Value::List(vec![])),
+                ("stages".to_string(), wardley_stages()),
+            ]
+            .into_iter()
+            .collect(),
+        }
+    }
+    fn wardley_fixture() -> Value {
+        Value::Struct {
+            type_name: "Struct".to_string(),
+            fields: [
+                (
+                    "components".to_string(),
+                    Value::List(vec![
+                        wardley_component("Payment", 0.3, 1.0),
+                        wardley_component("Bank", 0.8, 0.4),
+                    ]),
+                ),
+                (
+                    "links".to_string(),
+                    Value::List(vec![wardley_link("Payment", "Bank")]),
+                ),
+                ("stages".to_string(), wardley_stages()),
+            ]
+            .into_iter()
+            .collect(),
+        }
+    }
+    /// The x/y of the text element carrying the exact label — the flip
+    /// assertions need the rendered coordinates, not the source values.
+    fn extract_label_x(xml: &str, needle: &str) -> f64 {
+        let idx = xml.find(needle).expect("label present");
+        let head = &xml[..idx];
+        let seg = head.rsplit("<text").next().unwrap();
+        parse_attr(seg, "x")
+    }
+    fn extract_label_y(xml: &str, needle: &str) -> f64 {
+        let idx = xml.find(needle).expect("label present");
+        let head = &xml[..idx];
+        let seg = head.rsplit("<text").next().unwrap();
+        parse_attr(seg, "y")
+    }
+    fn parse_attr(seg: &str, name: &str) -> f64 {
+        let pat = format!(r#"{}=""#, name);
+        let start = seg.find(&pat).expect("attr present") + pat.len();
+        let rest = &seg[start..];
+        let end = rest.find('"').expect("attr closed");
+        rest[..end].parse().expect("numeric attr")
+    }
+
+    #[test]
+    fn diagram_wardley_golden_pins_and_determinism() {
+        let data = wardley_fixture();
+        let a = builtin_diagram_wardley(&[data.clone(), style5()]).unwrap();
+        let b = builtin_diagram_wardley(&[data, style5()]).unwrap();
+        let (xml_a, xml_b) = match (&a, &b) {
+            (Value::String(x), Value::String(y)) => (x.clone(), y.clone()),
+            _ => panic!("expected String"),
+        };
+        assert_eq!(
+            xml_a, xml_b,
+            "the same input must render byte-identically (ADR-0102)"
+        );
+        let xml = xml_a;
+        // The canvas preset + four stage bands + both components.
+        assert!(
+            xml.contains(r#"width="600" height="400""#),
+            "the preset canvas"
+        );
+        assert_eq!(
+            xml.matches(r#"fill-opacity="0.08""#).count(),
+            4,
+            "four stage bands"
+        );
+        for name in ["Genesis", "Custom", "Product", "Commodity"] {
+            assert!(
+                xml.contains(&format!(">{}</text>", name)),
+                "stage caption {}",
+                name
+            );
+        }
+        for label in ["Payment", "Bank"] {
+            assert!(
+                xml.contains(&format!(">{}</text>", label)),
+                "component {}",
+                label
+            );
+        }
+        // The visibility flip: Payment (y=1.0, most visible) sits ABOVE
+        // Bank (y=0.4) — a smaller canvas y.
+        let pay_y = extract_label_y(&xml, ">Payment</text>");
+        let bank_y = extract_label_y(&xml, ">Bank</text>");
+        assert!(
+            pay_y < bank_y,
+            "y = 1.0 must be above y = 0.4 (the flip): {} vs {}",
+            pay_y,
+            bank_y
+        );
+        // The evolution axis: Payment (x=0.3) is LEFT of Bank (x=0.8).
+        let pay_x = extract_label_x(&xml, ">Payment</text>");
+        let bank_x = extract_label_x(&xml, ">Bank</text>");
+        assert!(pay_x < bank_x, "x = 0.3 must be left of x = 0.8");
+    }
+
+    #[test]
+    fn diagram_wardley_cycle_renders_and_edges_trimmed() {
+        // A→B→A: the cycle is VALID (no topological demand). Both edges
+        // render as connector lines trimmed to the node boxes.
+        let data = Value::Struct {
+            type_name: "Struct".to_string(),
+            fields: [
+                (
+                    "components".to_string(),
+                    Value::List(vec![
+                        wardley_component("A", 0.1, 0.9),
+                        wardley_component("B", 0.9, 0.1),
+                    ]),
+                ),
+                (
+                    "links".to_string(),
+                    Value::List(vec![wardley_link("A", "B"), wardley_link("B", "A")]),
+                ),
+                ("stages".to_string(), wardley_stages()),
+            ]
+            .into_iter()
+            .collect(),
+        };
+        let out = builtin_diagram_wardley(&[data, style5()]).unwrap();
+        let xml = match out {
+            Value::String(x) => x,
+            _ => panic!("expected String"),
+        };
+        assert!(xml.contains(">A</text>") && xml.contains(">B</text>"));
+        assert!(xml.matches("<line").count() >= 2, "both cycle edges render");
+    }
+
+    #[test]
+    fn diagram_wardley_x_out_of_range_refuses_naming_the_component() {
+        let data = wardley_data_with_xy("Payment", 1.4, 0.5);
+        let err = builtin_diagram_wardley(&[data, style5()]).unwrap_err();
+        assert!(
+            err.contains("Payment"),
+            "the refusal names the component: {}",
+            err
+        );
+        assert!(err.contains(".x"), "the refusal names the field: {}", err);
+        assert!(
+            err.contains("[0.0, 1.0]"),
+            "the refusal states the domain: {}",
+            err
+        );
+    }
+
+    #[test]
+    fn diagram_wardley_y_out_of_range_refuses() {
+        let data = wardley_data_with_xy("Payment", 0.5, -0.1);
+        let err = builtin_diagram_wardley(&[data, style5()]).unwrap_err();
+        assert!(
+            err.contains("Payment") && err.contains(".y"),
+            "got: {}",
+            err
+        );
+    }
+
+    #[test]
+    fn diagram_wardley_stages_count_refuses() {
+        let data = wardley_data_with_stages(vec!["S1", "S2", "S3"]);
+        let err = builtin_diagram_wardley(&[data, style5()]).unwrap_err();
+        assert!(err.contains("exactly 4"), "got: {}", err);
+        let data = wardley_data_with_stages(vec!["S1", "S2", "S3", "S4", "S5"]);
+        let err = builtin_diagram_wardley(&[data, style5()]).unwrap_err();
+        assert!(err.contains("exactly 4"), "got: {}", err);
+    }
+
+    #[test]
+    fn diagram_wardley_unknown_endpoint_refuses_naming_it() {
+        let data = Value::Struct {
+            type_name: "Struct".to_string(),
+            fields: [
+                (
+                    "components".to_string(),
+                    Value::List(vec![wardley_component("A", 0.5, 0.5)]),
+                ),
+                (
+                    "links".to_string(),
+                    Value::List(vec![wardley_link("A", "Ghost")]),
+                ),
+                ("stages".to_string(), wardley_stages()),
+            ]
+            .into_iter()
+            .collect(),
+        };
+        let err = builtin_diagram_wardley(&[data, style5()]).unwrap_err();
+        assert!(
+            err.contains("unknown component") && err.contains("Ghost"),
+            "the refusal names the missing endpoint: {}",
+            err
+        );
+    }
+
+    #[test]
+    fn diagram_wardley_escape_invariant_label_and_stage() {
+        // <script> in a component label and in a stage caption must
+        // arrive escaped (the SVG_AUTO_ESCAPE_BUILTINS runtime contract).
+        let data = Value::Struct {
+            type_name: "Struct".to_string(),
+            fields: [
+                (
+                    "components".to_string(),
+                    Value::List(vec![wardley_component(
+                        "<script>alert(1)</script>",
+                        0.5,
+                        0.5,
+                    )]),
+                ),
+                ("links".to_string(), Value::List(vec![])),
+                (
+                    "stages".to_string(),
+                    Value::List(vec![s("<script>a</script>"), s("S2"), s("S3"), s("S4")]),
+                ),
+            ]
+            .into_iter()
+            .collect(),
+        };
+        let out = builtin_diagram_wardley(&[data, style5()]).unwrap();
+        let xml = match out {
+            Value::String(x) => x,
+            _ => panic!("expected String"),
+        };
+        assert!(!xml.contains("<script>"), "no raw script tag: {}", xml);
+        assert!(xml.contains("&lt;script&gt;"), "labels and stages escape");
+    }
+
+    #[test]
+    fn diagram_wardley_empty_components_is_valid() {
+        let data = Value::Struct {
+            type_name: "Struct".to_string(),
+            fields: [
+                ("components".to_string(), Value::List(vec![])),
+                ("links".to_string(), Value::List(vec![])),
+                ("stages".to_string(), wardley_stages()),
+            ]
+            .into_iter()
+            .collect(),
+        };
+        let out = builtin_diagram_wardley(&[data, style5()]).unwrap();
+        let xml = match out {
+            Value::String(x) => x,
+            _ => panic!("expected String"),
+        };
+        assert_eq!(xml.matches(r#"fill-opacity="0.08""#).count(), 4);
+    }
 }

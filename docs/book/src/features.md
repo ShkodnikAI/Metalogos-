@@ -100,11 +100,12 @@ let poster = InfographicPoster("Q3 Revenue", "energy", stats, narrative)
   `slide_16x9`, `social_og`, print A4), `svg_icon` (9 glyphs)
 - **8 chart types** — bar, donut, line, scatter, area, heatmap, radar
   (multi-series), boxplot (real quartile math)
-- **23 diagram types** — flowchart (topological layering, cycle
+- **24 diagram types** — flowchart (topological layering, cycle
   detection), tree, org chart, sequence, timeline, Gantt, state machine,
   ER, swimlane, Venn (2/3-circle), quadrant, pyramid, treemap
   (squarified, area == value share), kanban board (equal columns,
-  card stacks, WIP counters), and more
+  card stacks, WIP counters), Wardley strategic map (4 evolution
+  stages, visibility axis, edge-trimmed links), and more
 - **`color_palette`** — HSL-cascade generator, 5 intents × 2 modes
 - **`template_render`** — `{{ var }}`, `{{#if}}/{{else}}`, `{{#each}}`,
   hand-written recursive parser, no templating crate

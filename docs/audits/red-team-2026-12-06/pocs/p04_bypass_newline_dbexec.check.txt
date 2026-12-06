@@ -1,0 +1,4 @@
+### mlog check (VM default) p04_bypass_newline_dbexec.mlog
+1 warning:
+  1: строка 10: [n486 types] declared-return conflict: the pattern 'Wipe' declares -> String, but its `return` produces Union (from the builtin 'query') — the language stays dynamically typed; this is a warn-only diagnostic (naryad №486)
+RC=0

@@ -7610,6 +7610,39 @@ pub fn sink_clearance_violations(declarations: &[Declaration]) -> Vec<SinkViolat
                     }
                 }
             }
+            // ── №1055 (red-team, issue #2203): the query() read lane
+            // joins the destructive-SQL CONTENT gate. query is a SOURCE,
+            // not a sink — the scan lives OUTSIDE the is_sink block (the
+            // p25 leak: the read lane executed DDL verbatim with a clean
+            // check). The vocabulary is the №1034 superset, the refusal
+            // is the same SinkViolation shape naming the builtin, the
+            // runtime twin is the db_ops query gate (the same class).
+            if name == "query" {
+                if let Some(Expr::StringLit { value, .. }) = args.first() {
+                    if [
+                        "drop table",
+                        "drop database",
+                        "drop index",
+                        "truncate",
+                        "delete from",
+                        "alter table",
+                    ]
+                    .iter()
+                    .any(|w| {
+                        crate::grants::normalize_sql_for_scan(&value.to_lowercase()).contains(w)
+                    }) {
+                        violations.push(SinkViolation {
+                            container: container.to_string(),
+                            fn_name: name.clone(),
+                            arg_index: 0,
+                            span: expr.span().clone(),
+                            label: Label::bottom(),
+                            reason: "irreversible-content",
+                            annotation: None,
+                        });
+                    }
+                }
+            }
             if is_sink(name) {
                 for (i, a) in args.iter().enumerate() {
                     // Destructive DB literals are gated by CONTENT (a
@@ -7633,7 +7666,7 @@ pub fn sink_clearance_violations(declarations: &[Declaration]) -> Vec<SinkViolat
                     ) && matches!(
                         a,
                         Expr::StringLit { value, .. }
-                            if ["drop table", "drop database", "drop index", "truncate", "delete from", "alter table"].iter().any(|w| value.to_lowercase().contains(w))
+                            if ["drop table", "drop database", "drop index", "truncate", "delete from", "alter table"].iter().any(|w| crate::grants::normalize_sql_for_scan(&value.to_lowercase()).contains(w))
                     ) {
                         violations.push(SinkViolation {
                             container: container.to_string(),
@@ -7659,7 +7692,7 @@ pub fn sink_clearance_violations(declarations: &[Declaration]) -> Vec<SinkViolat
                                     Expr::StringLit { value, .. }
                                         if ["drop table", "drop database", "drop index", "truncate", "delete from", "alter table"]
                                             .iter()
-                                            .any(|w| value.to_lowercase().contains(w))
+                                            .any(|w| crate::grants::normalize_sql_for_scan(&value.to_lowercase()).contains(w))
                                 )
                             });
                             if hit {

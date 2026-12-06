@@ -1,0 +1,7 @@
+db { url: "sqlite::memory:" }
+
+entity d: String = db_execute("DROP DATABASE appdb")
+
+flow Main {
+  input: String = "x" -> output
+}

@@ -1,0 +1,11 @@
+db { url: "sqlite::memory:" }
+
+pattern Sink(p: String) -> String {
+  let sql = p + " users"
+  db_execute(sql)
+  return "done"
+}
+
+flow Main {
+  input: String = "DROP TABLE" -> Sink -> output
+}

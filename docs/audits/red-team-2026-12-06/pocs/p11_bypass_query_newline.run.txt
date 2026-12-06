@@ -1,0 +1,4 @@
+### mlog run (VM default) p11_bypass_query_newline.mlog
+[vm/db] Connected: sqlite::memory:
+error: [SQL_ERROR] query() SQL error: no such table: users
+RC=1

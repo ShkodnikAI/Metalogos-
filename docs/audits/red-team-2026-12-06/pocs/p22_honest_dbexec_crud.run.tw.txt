@@ -1,0 +1,5 @@
+### mlog run --reference (TW) p22_honest_dbexec_crud.mlog
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+[db] Connected: sqlite::memory:
+[Row {count(*): 1}]
+RC=0

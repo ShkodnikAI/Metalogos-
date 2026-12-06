@@ -1,0 +1,5 @@
+### mlog run (VM default) p23_grant_route_drop.mlog
+[vm/db] Connected: sqlite::memory:
+[GRANT_USE] grant (scope 'db:drop:junk', class once) executed DROP TABLE junk (affected 1) — remaining 0
+1
+RC=0

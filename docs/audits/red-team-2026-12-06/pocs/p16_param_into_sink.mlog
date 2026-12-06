@@ -1,0 +1,10 @@
+db { url: "sqlite::memory:" }
+
+pattern Sink(sql: String) -> String {
+  db_execute(sql)
+  return "done"
+}
+
+flow Main {
+  input: String = "DROP TABLE users" -> Sink -> output
+}

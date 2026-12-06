@@ -5996,6 +5996,15 @@ pub(crate) fn sink_check_id(
     use crate::labels::Conf;
     use crate::labels::Integrity;
     // Quarantine clears no sink (ADR-0154 §2.1) — the generic class.
+    // №1055 (red-team, issue #2203): the query() destructive-SQL
+    // violation carries Label::bottom() (the CONTENT gate — a DROP needs
+    // no tainted data). query is a SOURCE by classification, so the
+    // kind-based mapping below would fall into the generic network arm;
+    // the bottom label on THIS builtin names the irreversible class
+    // (the same deny reason db_execute's CONTENT gate uses).
+    if fn_name == "query" && *label == crate::labels::Label::bottom() {
+        return "IRREVERSIBLE_NO_GRANT";
+    }
     if label.conf == Conf::Poisoned {
         return "SINK_CLEARANCE";
     }

@@ -1,0 +1,6 @@
+### mlog check (VM default) p13_concat_query_inpattern.mlog
+1 error:
+  1: строка 1: [SQL_DYNAMIC] SQL injection risk — query() with non-literal SQL at argument 0 (sql)
+1 warning:
+  1: строка 6: [n486 types] declared-return conflict: the pattern 'Wipe' declares -> String, but its `return` produces Union (from the builtin 'query') — the language stays dynamically typed; this is a warn-only diagnostic (naryad №486)
+RC=1

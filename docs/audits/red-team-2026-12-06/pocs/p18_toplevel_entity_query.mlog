@@ -1,0 +1,7 @@
+db { url: "sqlite::memory:" }
+
+entity q: String = query("DROP TABLE users")
+
+flow Main {
+  input: String = "x" -> output
+}

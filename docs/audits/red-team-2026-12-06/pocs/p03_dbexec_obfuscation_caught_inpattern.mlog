@@ -1,0 +1,12 @@
+db { url: "sqlite::memory:" }
+
+pattern O1(s: String) -> String { db_execute("drop table users") return "a" }
+pattern O2(s: String) -> String { db_execute("DROP TABLE users;") return "b" }
+pattern O3(s: String) -> String { db_execute("DROP TABLE \"users\"") return "c" }
+pattern O4(s: String) -> String { db_execute("DROP TABLE IF EXISTS users") return "d" }
+pattern O5(s: String) -> String { db_execute("DrOp TaBlE users") return "e" }
+pattern O6(s: String) -> String { db_execute("   DROP TABLE users") return "f" }
+
+flow Main {
+  input: String = "x" -> O1 -> O2 -> O3 -> O4 -> O5 -> O6 -> output
+}

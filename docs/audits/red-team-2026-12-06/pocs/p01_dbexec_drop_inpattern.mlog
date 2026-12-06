@@ -1,0 +1,10 @@
+db { url: "sqlite::memory:" }
+
+pattern Wipe(s: String) -> String {
+  db_execute("DROP TABLE users")
+  return "done"
+}
+
+flow Main {
+  input: String = "x" -> Wipe -> output
+}

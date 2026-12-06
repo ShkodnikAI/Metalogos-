@@ -1,0 +1,8 @@
+### mlog check (VM default) p02_dbexec_destructive_forms_inpattern.mlog
+5 errors:
+  1: [IRREVERSIBLE_NO_GRANT] sink clearance violated: argument 0 of db_execute in pattern D1 carries label 'public, trusted'; sinks require public — bridge (№391): the decision/data argument of db_execute must satisfy conf ⊑ public AND integrity ≥ trusted; failed threshold: irreversible-content
+  2: [IRREVERSIBLE_NO_GRANT] sink clearance violated: argument 0 of db_execute in pattern D2 carries label 'public, trusted'; sinks require public — bridge (№391): the decision/data argument of db_execute must satisfy conf ⊑ public AND integrity ≥ trusted; failed threshold: irreversible-content
+  3: [IRREVERSIBLE_NO_GRANT] sink clearance violated: argument 0 of db_execute in pattern D3 carries label 'public, trusted'; sinks require public — bridge (№391): the decision/data argument of db_execute must satisfy conf ⊑ public AND integrity ≥ trusted; failed threshold: irreversible-content
+  4: [IRREVERSIBLE_NO_GRANT] sink clearance violated: argument 0 of db_execute in pattern D4 carries label 'public, trusted'; sinks require public — bridge (№391): the decision/data argument of db_execute must satisfy conf ⊑ public AND integrity ≥ trusted; failed threshold: irreversible-content
+  5: [IRREVERSIBLE_NO_GRANT] sink clearance violated: argument 0 of db_execute in pattern D5 carries label 'public, trusted'; sinks require public — bridge (№391): the decision/data argument of db_execute must satisfy conf ⊑ public AND integrity ≥ trusted; failed threshold: irreversible-content
+RC=1

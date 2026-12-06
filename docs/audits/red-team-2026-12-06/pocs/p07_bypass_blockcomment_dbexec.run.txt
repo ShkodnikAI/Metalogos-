@@ -1,0 +1,4 @@
+### mlog run (VM default) p07_bypass_blockcomment_dbexec.mlog
+[vm/db] Connected: sqlite::memory:
+error: [SQL_ERROR] query() SQL error: no such table: users
+RC=1

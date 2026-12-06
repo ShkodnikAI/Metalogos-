@@ -1,0 +1,4 @@
+### mlog run (VM default) p10_bypass_delete_dashcomment.mlog
+[vm/db] Connected: sqlite::memory:
+[Row {count(*): 0}]
+RC=0

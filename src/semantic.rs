@@ -12128,8 +12128,8 @@ fn scan_quadrant_labels(fn_name: &str, args: &[Expr], result: &mut AnalysisResul
 ///   List<Struct{icon: String?, label: String, value?: Float}>
 ///
 /// `label` is rendered below each medallion — primary scan target.
-/// `icon` is a CONTROLLED ENUM (validated at runtime against the 10
-/// known svg_icon names) — NOT user free-form text, explicitly NOT
+/// `icon` is a CONTROLLED ENUM (validated at runtime against the generated
+/// svg_icon vocabulary — №1042) — NOT user free-form text, explicitly NOT
 /// scanned per the spec ("icon не сканировать как текст — это controlled
 /// enum-подобное значение"). If a user passes `<script>` as an icon name,
 /// the runtime rejects it with an "unknown icon name" error before any
@@ -12158,8 +12158,9 @@ fn scan_medallion_labels(fn_name: &str, args: &[Expr], result: &mut AnalysisResu
                     }
                 }
                 // NOTE: `icon` is intentionally NOT scanned here. It is a
-                // controlled enum (one of 10 known svg_icon names), validated
-                // at runtime via icon_path_data() before any SVG output.
+                // controlled enum (one of the generated svg_icon vocabulary
+                // names, №1042), validated at runtime via icon_glyph() before
+                // any SVG output.
                 // Scanning it as text would produce false positives for
                 // legitimate icon names that happen to contain angle brackets
                 // (none currently do, but the principle holds).

@@ -396,6 +396,11 @@ pub use server::{telegram_retry_delay_ms, TgRetryCause, TELEGRAM_RETRY_CAP_MS};
 // контрактная поверхность — два билтина в реестре.
 pub(crate) mod mcp;
 use mcp::*;
+// №1061 (MX-001, issue #2211): the Markdown memory provider — the named
+// sections of CONTEXT.md, the append-only MEMORY.md journal, the atomic
+// tmp+fsync+rename write and the md_flush barrier before compaction.
+pub(crate) mod md_memory;
+use md_memory::*;
 pub(crate) mod memory;
 pub(crate) mod memory_typed;
 pub use memory::init_kv_persist;

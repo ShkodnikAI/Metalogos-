@@ -1,7 +1,7 @@
 # METALOGOS — Language Reference
 
 > **Version:** 0.41.1
-> **Synced with code:** 2026-12-06 (naryad №1048) · 564 builtins · 220 ADR files
+> **Synced with code:** 2026-12-06 (naryad №1061) · 568 builtins · 220 ADR files
 > **Single source of truth** for developers writing in Metalogos.
 > Contains the full list of built-in functions with signatures, types, descriptions, and examples,
 > as well as a reference for syntax, data types, and the CLI.
@@ -706,7 +706,7 @@ pattern Приветствие(кто: String) -> String { ... }
 
 ## 4. Built-in Functions (Builtins)
 
-> **Coverage note (v0.39):** This section documents **100%** of the 564 registered builtins (564 of 564): curated rows where present, handler `///`-doc rows otherwise; §6 is the generated full index over the registry.
+> **Coverage note (v0.39):** This section documents **100%** of the 568 registered builtins (568 of 568): curated rows where present, handler `///`-doc rows otherwise; §6 is the generated full index over the registry.
 > The §6 index at the bottom is generated from `src/builtins/registry.rs` (the authoritative list)
 > and pinned by `tests/reference_consistency.rs` — adding an undocumented builtin fails CI.
 >
@@ -1087,6 +1087,43 @@ A graph structure with path search and subgraph extraction.
 | `subgraph_json(root_id, depth)` | `String, Float -> String` | String (JSON) | The full subgraph as JSON (nodes + edges). Ready for visualization |
 | `trace_start(label)` | `String -> String` | String (id) | Starts a trace segment with a label. Returns a trace_id |
 | `trace_end(trace_id)` | `String -> Dict` | Dict | Ends a trace segment. Returns `TraceResult { id, label, duration_ms }` |
+
+### 4.9.4. The Markdown memory provider (№1061, MX-001)
+
+The named-section markdown files as memory: `CONTEXT.md` holds NAMED
+SECTIONS (an `## <name>` h2 header; the body runs to the next `## ` or
+EOF) and `MEMORY.md` is the APPEND-ONLY journal (entries land at the end,
+the order is the call order — existing bytes are never rewritten). The
+Stapel orchestrator adapter (`orchestrator/src/memory/markdown.ts`)
+becomes the mlog builtin surface. Every write is ATOMIC: tmp file + write
++ fsync + rename, the parent directory synced best-effort; `md_flush`
+syncs EVERY path the provider touched in this process — the durability
+barrier to call before any downstream compaction/consumption step (the
+fsync is complete before the call returns). The layout a write produces
+is canonical (the preamble text, then one `## name\n\n<body>\n\n` block
+per section); the BODIES of untouched sections are preserved
+byte-for-byte. A section name is one line — empty names, embedded
+newlines and `#` refuse loudly. Absence (a missing section or file) reads
+back the empty string — the `kv_get` form, never an error. Tier:
+`experimental` (the registry/section format is an owner-acceptance
+question, №1061).
+
+| Function | Signature | Return | Description |
+|---------|-----------|---------|----------|
+| `md_context_read(path, section)` | `String, String -> String` | String | The section body of the CONTEXT.md file; "" when the section or the file is absent |
+| `md_context_write(path, section, content)` | `String, String, String -> String` | String | Atomically upserts one section; neighboring sections' bodies survive byte-for-byte; returns the content written |
+| `md_journal_append(path, entry)` | `String, String -> String` | String | Appends one entry (+newline) to the journal, fsync; returns the entry written |
+| `md_flush()` | `-> String` | String | Syncs every touched markdown path; returns the `flushed N path(s)` report |
+
+**Limits:** the section bodies are plain text (no nested markdown parsing
+— a `## ` line inside a body SPLITS the section, by the format); no
+locking across processes (single-writer discipline belongs to the
+orchestrator); `md_flush` covers only the paths written through the
+provider in this process. The paths follow the WHOLE file layer's rule
+(the №455/№475 gates run inside): sandbox-RELATIVE (cwd-joined) only —
+an absolute path or a `..` traversal refuses loudly, and the sensitive
+deny-list (`.env*`, `*.db*`, `*.pem`, ...) applies. Example:
+`examples/md_context_roundtrip.mlog`.
 
 ### 4.10. Session memory
 
@@ -2289,7 +2326,7 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 
 <!-- BEGIN GENERATED BUILTIN INDEX (scripts/gen_reference.py — do not edit inside) -->
 
-## 6. Builtin Index — 564 registered builtins — the three maturity tiers: stable 520 / experimental 23 / parked 21 (№809: the C3(a) levels)
+## 6. Builtin Index — 568 registered builtins — the three maturity tiers: stable 520 / experimental 27 / parked 21 (№809: the C3(a) levels)
 
 > Generated from `BUILTIN_REGISTRY` (`src/builtins/registry.rs`) by `scripts/gen_reference.py` — the SSOT per `AGENTS.md` §5. Arity follows ADR-0095 (`variadic` = any count). Descriptions are imported from the curated sections above when present, otherwise from the handler's doc comment; `TODO(doc)` marks a description nobody has written yet — `tests/reference_consistency.rs` keeps the NAMES at 100%, humans keep the prose honest. The sections read by MATURITY TIER (№809): the `stable` tier is the primary reference; `experimental` and `parked` are explicitly separated so a reader never mistakes a gated builtin for an always-available one.
 
@@ -3041,7 +3078,7 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `xml_parse(...)` | 1 | — | `xml_parse(xml) -> Struct<XmlNode>{tag, attrs, text, children}` — the general tree. The depth cap (256) and the node cap (10 000) both fail LOUD: the recursive build must not blow the stack on an adversarial chain. | stable |
 
 
-### Tier `experimental` — the opt-in tier (present, maturing, may change) (23)
+### Tier `experimental` — the opt-in tier (present, maturing, may change) (27)
 
 #### `db` — 1 builtin(s)
 
@@ -3073,6 +3110,15 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `forecast_state(...)` | 1 | — | `forecast_state(handle) -> Struct` | experimental |
 | `series_make(...)` | 1..2 | — | `series_make(source, frequency?) -> Series` | experimental |
 | `series_pull(...)` | 2 | — | `series_pull(grant, source) -> Series` | experimental |
+
+#### `memory` — 4 builtin(s)
+
+| Builtin | Arity | Signature (curated) | Description | Tier |
+|---|---|---|---|---|
+| `md_context_read(...)` | 2 | `String, String -> String` | The section body of the CONTEXT.md file; "" when the section or the file is absent | experimental |
+| `md_context_write(...)` | 3 | `String, String, String -> String` | Atomically upserts one section; neighboring sections' bodies survive byte-for-byte; returns the content written | experimental |
+| `md_flush(...)` | variadic | `-> String` | Syncs every touched markdown path; returns the `flushed N path(s)` report | experimental |
+| `md_journal_append(...)` | 2 | `String, String -> String` | Appends one entry (+newline) to the journal, fsync; returns the entry written | experimental |
 
 #### `reflex` — 2 builtin(s)
 
@@ -3350,6 +3396,10 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `mem_get` | source | internal | pure | reads long-term memory store |
 | `mem_delete` | sink | internal | irreversible | destroys a memory entry — no undo |
 | `memorize` | sink | internal | reversible | alias of kv_set — persists to the memory store |
+| `md_context_read` | source | internal | pure | reads a named section of the context markdown — state input |
+| `md_context_write` | sink | internal | reversible | atomically upserts a markdown section (tmp+fsync+rename; undoable by file edit; redact-before-persist per ADR-0136 applies) |
+| `md_journal_append` | sink | internal | reversible | appends to the journal markdown (append-only, fsync; undoable by file edit; redact-before-persist per ADR-0136 applies) |
+| `md_flush` | sink | internal | pure | fsync barrier over the touched markdown paths — durability only, no new state |
 | `recall_top_k` | source | internal | pure | reads the backend-local memory store (top-k search; Bug #530 — registered so the VM compiles the name both backends intercept) |
 | `embed` | pure | public | pure | — |
 | `vec_store` | sink | internal | reversible | persists embeddings into the vector store (ADR-0134) |

@@ -432,6 +432,14 @@ pub const BUILTIN_REGISTRY: &[BuiltinSpec] = &[
     spec!("mem_get", 1, "memory"; builtin_mem_get, "String", "stable"),
     spec!("mem_delete", 1, "memory"; builtin_mem_delete, "String", "stable"),
     spec!("memorize", 2, 3, "memory"; builtin_kv_set, "Unit", "stable"), // №539: the kv_set handler — Unit
+    // №1061 (MX-001, issue #2211): the Markdown memory provider — the
+    // Stapel adapter becomes the mlog surface. The writes are atomic
+    // (tmp + fsync + rename); md_flush syncs every touched path (the
+    // fsync-before-compaction barrier).
+    spec!("md_context_read", 2, "memory"; builtin_md_context_read, "String", "experimental"),
+    spec!("md_context_write", 3, "memory"; builtin_md_context_write, "String", "experimental"),
+    spec!("md_journal_append", 2, "memory"; builtin_md_journal_append, "String", "experimental"),
+    spec!("md_flush", 0, "memory"; builtin_md_flush, "String", "experimental"),
     // Наряд №442: recall — the front door of memory, a REAL handler
     // (zero stub-spec on the name). The registry-level handler serves
     // the TYPED lane (the only state a bare fn can reach): consent-

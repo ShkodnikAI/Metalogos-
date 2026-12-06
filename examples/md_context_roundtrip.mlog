@@ -1,0 +1,16 @@
+// №1061 (MX-001): the Markdown memory provider — the CONTEXT.md section
+// round-trip. Absence reads back empty (the kv_get form); the write is
+// atomic (tmp + fsync + rename) and neighboring sections survive; the
+// demo file lands in the working directory. The absence pin reads the
+// "ghost" section — the one NO run of this demo writes — so the output
+// is deterministic across repeated runs and both backends (the
+// crosscheck contract).
+pattern ContextCheck(_t: String) -> String {
+  let absent = md_context_read("CONTEXT.md", "ghost")
+  let _w = md_context_write("CONTEXT.md", "project", "stapel context body")
+  let present = md_context_read("CONTEXT.md", "project")
+  let _f = md_flush()
+  return "[" + absent + "][" + present + "]"
+}
+
+flow Main { input: String = "x" -> ContextCheck -> output }

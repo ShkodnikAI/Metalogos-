@@ -7628,8 +7628,9 @@ pub fn sink_clearance_violations(declarations: &[Declaration]) -> Vec<SinkViolat
                         "alter table",
                     ]
                     .iter()
-                    .any(|w| value.to_lowercase().contains(w))
-                    {
+                    .any(|w| {
+                        crate::grants::normalize_sql_for_scan(&value.to_lowercase()).contains(w)
+                    }) {
                         violations.push(SinkViolation {
                             container: container.to_string(),
                             fn_name: name.clone(),
@@ -7665,7 +7666,7 @@ pub fn sink_clearance_violations(declarations: &[Declaration]) -> Vec<SinkViolat
                     ) && matches!(
                         a,
                         Expr::StringLit { value, .. }
-                            if ["drop table", "drop database", "drop index", "truncate", "delete from", "alter table"].iter().any(|w| value.to_lowercase().contains(w))
+                            if ["drop table", "drop database", "drop index", "truncate", "delete from", "alter table"].iter().any(|w| crate::grants::normalize_sql_for_scan(&value.to_lowercase()).contains(w))
                     ) {
                         violations.push(SinkViolation {
                             container: container.to_string(),
@@ -7691,7 +7692,7 @@ pub fn sink_clearance_violations(declarations: &[Declaration]) -> Vec<SinkViolat
                                     Expr::StringLit { value, .. }
                                         if ["drop table", "drop database", "drop index", "truncate", "delete from", "alter table"]
                                             .iter()
-                                            .any(|w| value.to_lowercase().contains(w))
+                                            .any(|w| crate::grants::normalize_sql_for_scan(&value.to_lowercase()).contains(w))
                                 )
                             });
                             if hit {

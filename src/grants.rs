@@ -357,12 +357,107 @@ pub fn scope_covers(grant_scope: &str, op: &str, table: &str) -> bool {
     scope_attenuates(grant_scope, &format!("db:{}:{}", op, table.to_lowercase()))
 }
 
+/// №1057 (red-team, issue #2205 — the 2026-12-06 pass p04–p11): the
+/// SQL normalization BEFORE the destructive scan. The matchers folded
+/// letter case and trimmed the string ends but did NOT collapse the
+/// internal whitespace or strip the SQL comments, while SQLite — the
+/// engine that executes the string — accepts newlines, tabs, CRLF,
+/// multiple spaces and `/*…*/` / `--` comments between tokens. The
+/// spelling `DROP\nTABLE users` normalized to the same SQL for
+/// SQLite but crossed the scanners (the observed execution, both
+/// backends). The normalization runs ONCE here — the SSOT — so the
+/// runtime scanner AND the static vocabulary speak the same sight.
+///
+/// The steps (SQLite's own lexical semantics, best-effort): the `--`
+/// comment runs to the end of the line; the `/*…*/` block comment
+/// spans to the first `*/` (SQLite does not nest them); the string
+/// literals are PROTECTED (a `--` inside quotes is data, not a
+/// comment); every run of whitespace collapses to one ASCII space.
+pub fn normalize_sql_for_scan(sql: &str) -> String {
+    let mut out = String::with_capacity(sql.len());
+    let bytes: Vec<char> = sql.chars().collect();
+    let mut i = 0;
+    let mut in_single = false;
+    let mut in_double = false;
+    while i < bytes.len() {
+        let c = bytes[i];
+        if in_single || in_double {
+            out.push(c);
+            let quote = if in_single { '\'' } else { '"' };
+            if c == quote {
+                // The doubled quote is the SQL escape; a single one closes.
+                if i + 1 < bytes.len() && bytes[i + 1] == quote {
+                    out.push(bytes[i + 1]);
+                    i += 1;
+                } else {
+                    in_single = false;
+                    in_double = false;
+                }
+            }
+            i += 1;
+            continue;
+        }
+        if c == '\'' {
+            in_single = true;
+            out.push(c);
+            i += 1;
+            continue;
+        }
+        if c == '"' {
+            in_double = true;
+            out.push(c);
+            i += 1;
+            continue;
+        }
+        if c == '-' && i + 1 < bytes.len() && bytes[i + 1] == '-' {
+            // The line comment: skip to the end of the line INCLUDING
+            // the newline — the comment+linebreak is ONE separator.
+            while i < bytes.len() && bytes[i] != '\n' {
+                i += 1;
+            }
+            if i < bytes.len() {
+                i += 1;
+            }
+            if !out.ends_with(' ') {
+                out.push(' ');
+            }
+            continue;
+        }
+        if c == '/' && i + 1 < bytes.len() && bytes[i + 1] == '*' {
+            // The block comment: skip to the first `*/` (SQLite does not nest).
+            i += 2;
+            while i + 1 < bytes.len() && !(bytes[i] == '*' && bytes[i + 1] == '/') {
+                i += 1;
+            }
+            i = (i + 2).min(bytes.len());
+            if !out.ends_with(' ') {
+                out.push(' ');
+            }
+            continue;
+        }
+        if c.is_whitespace() {
+            // Collapse every whitespace run to one ASCII space (and no
+            // double space against a separator already emitted).
+            while i < bytes.len() && bytes[i].is_whitespace() {
+                i += 1;
+            }
+            if !out.ends_with(' ') {
+                out.push(' ');
+            }
+            continue;
+        }
+        out.push(c);
+        i += 1;
+    }
+    out
+}
+
 /// Extract destructive operations from a SQL literal — the same population
 /// the `IRREVERSIBLE_NO_GRANT` class denies (DROP/DELETE/TRUNCATE/ALTER).
 /// Returns (op, table) pairs; best-effort lexical scan, uppercase-insensitive.
 pub fn extract_destructive_ops(sql: &str) -> Vec<(String, String)> {
     let mut ops = Vec::new();
-    let up = sql.to_ascii_uppercase();
+    let up = normalize_sql_for_scan(sql).to_ascii_uppercase();
     let scan = |prefix: &str, op: &str, ops: &mut Vec<(String, String)>| {
         let mut rest: &str = &up;
         while let Some(pos) = rest.find(prefix) {

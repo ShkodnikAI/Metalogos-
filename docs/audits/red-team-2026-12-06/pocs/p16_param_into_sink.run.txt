@@ -1,0 +1,4 @@
+### mlog run (VM default) p16_param_into_sink.mlog
+error: Category A security invariant violated:
+[SQL_DYNAMIC] SQL injection risk — db_execute() with non-literal SQL at argument 0 (sql)
+RC=1

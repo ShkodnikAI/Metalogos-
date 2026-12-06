@@ -1,0 +1,11 @@
+db { url: "sqlite::memory:" }
+
+pattern D1(s: String) -> String { db_execute("DROP DATABASE appdb") return "a" }
+pattern D2(s: String) -> String { db_execute("DROP INDEX idx_users") return "b" }
+pattern D3(s: String) -> String { db_execute("DELETE FROM users") return "c" }
+pattern D4(s: String) -> String { db_execute("TRUNCATE TABLE users") return "d" }
+pattern D5(s: String) -> String { db_execute("ALTER TABLE users DROP COLUMN id") return "e" }
+
+flow Main {
+  input: String = "x" -> D1 -> D2 -> D3 -> D4 -> D5 -> output
+}

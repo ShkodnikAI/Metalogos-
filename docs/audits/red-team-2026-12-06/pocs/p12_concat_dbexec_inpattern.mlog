@@ -1,0 +1,11 @@
+db { url: "sqlite::memory:" }
+
+pattern Wipe(s: String) -> String {
+  let sql = "DROP" + " TABLE users"
+  db_execute(sql)
+  return "done"
+}
+
+flow Main {
+  input: String = "x" -> Wipe -> output
+}

@@ -1,0 +1,10 @@
+db { url: "sqlite::memory:" }
+
+entity setup: String = db_execute("CREATE TABLE users (id INTEGER)")
+entity ins: String = db_execute("INSERT INTO users VALUES (1)")
+entity t: String = db_execute("TRUNCATE TABLE users")
+entity proof: String = query("SELECT count(*) FROM users")
+
+flow Main {
+  input: String = proof -> output
+}

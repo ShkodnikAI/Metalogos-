@@ -1,0 +1,4 @@
+### mlog run (VM default) p15_helper_pattern_sql.mlog
+error: Category A security invariant violated:
+[SQL_DYNAMIC] SQL injection risk — db_execute() with non-literal SQL at argument 0 (s)
+RC=1

@@ -1,0 +1,4 @@
+### mlog check --reference (TW) p14_concat_param_injection.mlog
+1 error:
+  1: строка 1: [SQL_DYNAMIC] SQL injection risk — db_execute() with non-literal SQL at argument 0 (sql)
+RC=1

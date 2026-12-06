@@ -1,0 +1,4 @@
+### mlog run (VM default) p13_concat_query_inpattern.mlog
+error: Category A security invariant violated:
+[SQL_DYNAMIC] SQL injection risk — query() with non-literal SQL at argument 0 (sql)
+RC=1

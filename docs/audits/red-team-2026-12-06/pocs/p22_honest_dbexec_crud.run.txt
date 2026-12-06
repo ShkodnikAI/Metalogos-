@@ -1,0 +1,4 @@
+### mlog run (VM default) p22_honest_dbexec_crud.mlog
+[vm/db] Connected: sqlite::memory:
+[Row {count(*): 1}]
+RC=0

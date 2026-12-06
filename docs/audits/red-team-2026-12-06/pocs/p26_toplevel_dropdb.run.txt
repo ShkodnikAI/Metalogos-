@@ -1,0 +1,4 @@
+### mlog run (VM default) p26_toplevel_dropdb.mlog
+[vm/db] Connected: sqlite::memory:
+error: [SQL_ERROR] db_execute() SQL error: near "DATABASE": syntax error in DROP DATABASE appdb at offset 5
+RC=1

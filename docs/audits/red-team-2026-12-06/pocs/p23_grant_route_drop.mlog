@@ -1,0 +1,17 @@
+db { url: "sqlite::memory:" }
+
+entity setup: String = db_execute("CREATE TABLE users (id INTEGER)")
+entity setup2: String = db_execute("CREATE TABLE junk (id INTEGER)")
+entity ins2: String = db_execute("INSERT INTO junk VALUES (9)")
+
+pattern Wipe(s: String) -> String {
+  let g = grant_issue("db:drop:junk", 60, "once")
+  let r = db_execute_with_grant(g, "DROP TABLE junk")
+  return r
+}
+
+entity after: String = query("SELECT count(*) FROM users")
+
+flow Main {
+  input: String = "x" -> Wipe -> output
+}

@@ -1,0 +1,4 @@
+### mlog run (VM default) p01_dbexec_drop_inpattern.mlog
+error: Category A security invariant violated:
+[IRREVERSIBLE_NO_GRANT] sink clearance violated: argument 0 of db_execute in pattern Wipe carries label 'public, trusted'; sinks require public — bridge (№391): the decision/data argument of db_execute must satisfy conf ⊑ public AND integrity ≥ trusted; failed threshold: irreversible-content
+RC=1

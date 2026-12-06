@@ -10,7 +10,7 @@ construction.
 <!-- BEGIN GENERATED METRICS (scripts/gen_metrics.py — do not edit inside) -->
 | Metric | Value (generated — do not hand-edit) |
 | ------ | ------------------------------------- |
-| Version | 0.40.3 |
+| Version | 0.41.0 |
 | Leak Suite | 70 negatives / 28 positives (examples/leak/ — the BLOCKING gate) |
 | Built-in Functions | 564 functions across 49 modules |
 | Typed Signatures | 412/564 (73.04%) — precise 266/564 (47.16%) |

@@ -1013,4 +1013,207 @@ mod tests {
             "only the dominant cell keeps its label"
         );
     }
+
+    // ── Наряд №1047 (issue #2168): diagram_kanban — the kanban board ──
+
+    fn kanban_data() -> Value {
+        let card = |label: &str, meta: Option<&str>| {
+            let mut m = HashMap::new();
+            m.insert("label".to_string(), s(label));
+            if let Some(t) = meta {
+                m.insert("meta".to_string(), s(t));
+            }
+            Value::Struct {
+                type_name: "Card".to_string(),
+                fields: m,
+            }
+        };
+        let column = |label: &str, cards: Vec<Value>| {
+            let mut m = HashMap::new();
+            m.insert("label".to_string(), s(label));
+            m.insert("cards".to_string(), Value::List(cards));
+            Value::Struct {
+                type_name: "Column".to_string(),
+                fields: m,
+            }
+        };
+        Value::Struct {
+            type_name: "Board".to_string(),
+            fields: {
+                let mut m = HashMap::new();
+                m.insert(
+                    "columns".to_string(),
+                    Value::List(vec![
+                        column(
+                            "todo",
+                            vec![card("n-1057 spec", Some("P2")), card("n-1058 icons", None)],
+                        ),
+                        column("doing", vec![card("n-1046 treemap", Some("in review"))]),
+                        column("done", vec![]),
+                    ]),
+                );
+                m
+            },
+        }
+    }
+
+    #[test]
+    fn diagram_kanban_golden_pins_and_determinism() {
+        let out = builtin_diagram_kanban(&[kanban_data(), style5()]).unwrap();
+        let xml = match out {
+            Value::String(x) => x,
+            _ => panic!("expected String"),
+        };
+        let again = match builtin_diagram_kanban(&[kanban_data(), style5()]).unwrap() {
+            Value::String(x) => x,
+            _ => panic!("expected String"),
+        };
+        assert_eq!(xml, again, "kanban must be deterministic for a fixed input");
+        // Three equal column frames + three cards.
+        assert_eq!(
+            xml.matches("<rect").count(),
+            1 + 3 + 3,
+            "paper + 3 columns + 3 cards"
+        );
+        // WIP counters are code arithmetic: (2), (1), (0).
+        assert!(xml.contains("todo (2)"));
+        assert!(xml.contains("doing (1)"));
+        assert!(
+            xml.contains("done (0)"),
+            "the empty column stays valid with WIP 0"
+        );
+        // meta renders as the gray mono subtitle.
+        assert!(xml.contains("font-family=\"monospace\""));
+        assert!(xml.contains("in review"));
+        // Column widths snap to the 4px grid (№1043).
+        for cap in xml.split(" width=\"").skip(1) {
+            if let Some(w) = cap.split('"').next() {
+                if let Ok(v) = w.parse::<f64>() {
+                    assert_eq!(v % 4.0, 0.0, "width {} violates the 4px grid", v);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn diagram_kanban_escapes_labels_and_meta() {
+        let board = Value::Struct {
+            type_name: "Board".to_string(),
+            fields: {
+                let mut m = HashMap::new();
+                m.insert(
+                    "columns".to_string(),
+                    Value::List(vec![Value::Struct {
+                        type_name: "Column".to_string(),
+                        fields: {
+                            let mut cm = HashMap::new();
+                            cm.insert("label".to_string(), s("<b>col</b>"));
+                            cm.insert(
+                                "cards".to_string(),
+                                Value::List(vec![Value::Struct {
+                                    type_name: "Card".to_string(),
+                                    fields: {
+                                        let mut km = HashMap::new();
+                                        km.insert("label".to_string(), s("<script>x</script>"));
+                                        km.insert("meta".to_string(), s("<img>"));
+                                        km
+                                    },
+                                }]),
+                            );
+                            cm
+                        },
+                    }]),
+                );
+                m
+            },
+        };
+        let xml = match builtin_diagram_kanban(&[board, style5()]).unwrap() {
+            Value::String(x) => x,
+            _ => panic!("expected String"),
+        };
+        assert!(!xml.contains("<script>"));
+        assert!(!xml.contains("<img>"));
+        assert!(!xml.contains("<b>"));
+        assert!(xml.contains("&lt;script&gt;"));
+    }
+
+    #[test]
+    fn diagram_kanban_rejects_empty_columns() {
+        let board = Value::Struct {
+            type_name: "Board".to_string(),
+            fields: {
+                let mut m = HashMap::new();
+                m.insert("columns".to_string(), Value::List(vec![]));
+                m
+            },
+        };
+        let r = builtin_diagram_kanban(&[board, style5()]);
+        assert!(r.is_err());
+        assert!(r.unwrap_err().contains("empty columns"));
+    }
+
+    #[test]
+    fn diagram_kanban_rejects_overflowing_stack() {
+        // 20 cards × 52px + header ≈ 1088px — the preset canvas holds
+        // 312px of drawing region; the honest refusal replaces silent
+        // clipping (the growing-canvas form is a separate naryad).
+        let card = || Value::Struct {
+            type_name: "Card".to_string(),
+            fields: {
+                let mut m = HashMap::new();
+                m.insert("label".to_string(), s("c"));
+                m
+            },
+        };
+        let board = Value::Struct {
+            type_name: "Board".to_string(),
+            fields: {
+                let mut m = HashMap::new();
+                m.insert(
+                    "columns".to_string(),
+                    Value::List(vec![Value::Struct {
+                        type_name: "Column".to_string(),
+                        fields: {
+                            let mut cm = HashMap::new();
+                            cm.insert("label".to_string(), s("flooded"));
+                            cm.insert(
+                                "cards".to_string(),
+                                Value::List((0..20).map(|_| card()).collect()),
+                            );
+                            cm
+                        },
+                    }]),
+                );
+                m
+            },
+        };
+        let r = builtin_diagram_kanban(&[board, style5()]);
+        assert!(r.is_err());
+        assert!(r.unwrap_err().contains("the tallest column needs"));
+    }
+
+    #[test]
+    fn diagram_kanban_rejects_missing_cards_field() {
+        let board = Value::Struct {
+            type_name: "Board".to_string(),
+            fields: {
+                let mut m = HashMap::new();
+                m.insert(
+                    "columns".to_string(),
+                    Value::List(vec![Value::Struct {
+                        type_name: "Column".to_string(),
+                        fields: {
+                            let mut cm = HashMap::new();
+                            cm.insert("label".to_string(), s("no-cards"));
+                            cm
+                        },
+                    }]),
+                );
+                m
+            },
+        };
+        let r = builtin_diagram_kanban(&[board, style5()]);
+        assert!(r.is_err());
+        assert!(r.unwrap_err().contains("missing required field 'cards'"));
+    }
 }

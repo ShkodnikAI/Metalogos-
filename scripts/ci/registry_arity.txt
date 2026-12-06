@@ -121,6 +121,7 @@ diagram_er|2|2
 diagram_flowchart|2|2
 diagram_gantt|2|2
 diagram_high_level|2|2
+diagram_kanban|2|2
 diagram_layers|2|2
 diagram_loop|2|2
 diagram_medallion|2|2

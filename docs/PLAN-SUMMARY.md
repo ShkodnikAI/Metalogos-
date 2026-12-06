@@ -1137,8 +1137,8 @@ owner's ADR gate.
 <!-- BEGIN GENERATED NUMBERS (scripts/gen_metrics.py — do not edit inside) -->
 | Machine fact (generated — do not hand-edit) | Value |
 | --- | --- |
-| Typed-signature floor — the 0.28-gate line (ADR-0179) | 7295 bp (410/562) — 410/562 = 72.95% (precise 264/562 = 46.97%) |
-| BUILTIN_REGISTRY rows | 562 |
+| Typed-signature floor — the 0.28-gate line (ADR-0179) | 7300 bp (411/563) — 411/563 = 73.00% (precise 265/563 = 47.06%) |
+| BUILTIN_REGISTRY rows | 563 |
 | LICENSED_FLOOR — the 8D-1 machine fact (№841) | 10000 bp (19/19) |
 | PASSPORT_FRESH — the 8D-1 machine fact (№841) | 10000 bp (19/19) |
 | GRANT_COVERAGE — the 8B-1 machine fact (№846) | 10000 bp (57/57) |

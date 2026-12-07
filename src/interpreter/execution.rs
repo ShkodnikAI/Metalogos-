@@ -8,6 +8,12 @@ impl Interpreter {
     // №532 tail: report/parse-only catch-all, no security decision reads this arm (docs/wildcard-tail-ledger.md)
     /// Run a complete .mlog program.
     pub fn run(&mut self, declarations: Vec<Declaration>) -> Result<Option<String>, String> {
+        // №1058: the deterministic jobs state per program entry — the
+        // rung resets to the KV default, the jobs-schema snapshot and the
+        // clock clear (the declaration walk below re-asserts both from
+        // THIS program's declarations; the rung never leaks across
+        // programs).
+        crate::builtins::jobs::reset_jobs_state();
         // №607: one program run = one budgeted context (the contour budget
         // applies per request/tick/program run — the charges of `embed` et
         // al. accumulate within the run and reset at the next boundary).
@@ -295,6 +301,10 @@ impl Interpreter {
                     output = Some(self.run_flow(&f)?);
                 }
                 Declaration::MlogServer(srv) => {
+                    // №1058: the explicit rung snapshot BEFORE the move —
+                    // the closed-dict value was validated at parse;
+                    // None → the KV default.
+                    crate::builtins::jobs::set_rung_from_backend(srv.jobs_backend.as_deref());
                     self.server_config = Some(srv);
                 }
                 Declaration::Template(t) => {

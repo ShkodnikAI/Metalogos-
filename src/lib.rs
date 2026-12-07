@@ -199,6 +199,11 @@ pub fn run_program_with_dir(
     // №1032: the vocabulary snapshot before the run gates read annotations.
     crate::runtime_labels::install_user_policy(&declarations);
 
+    // №1058: the jobs rung install from the parsed declarations — one
+    // install shape for both executor lanes (the interpreter walk below
+    // re-asserts; the reset keeps the rung program-local).
+    crate::builtins::jobs::install_jobs_state(&declarations);
+
     enforce_run_gates(&declarations, &base_dir, source)?;
 
     let mut interp = interpreter::Interpreter::new();
@@ -711,6 +716,9 @@ pub fn run_program_on_vm(source: &str) -> Result<Option<String>, String> {
     // (the red-team p03–p07 pass caught the VM lane reading an EMPTY
     // vocabulary — check-clean programs refused at run).
     crate::runtime_labels::install_user_policy(&declarations);
+    // №1058: the jobs rung install — the VM lane never walks the TW
+    // declaration store, so this is the VM-side contract.
+    crate::builtins::jobs::install_jobs_state(&declarations);
     enforce_run_gates(&declarations, std::path::Path::new("."), source)?;
     install_vm_llm_config(&declarations);
     let program = compile_program(source)?;
@@ -727,6 +735,8 @@ pub fn eval_program_on_vm(source: &str) -> Result<Vec<interpreter::types::EvalRe
     let declarations = parser::parse(source).map_err(|e| format!("parse error: {}", e))?;
     // №1032: the vocabulary snapshot (every program entry installs first).
     crate::runtime_labels::install_user_policy(&declarations);
+    // №1058: the jobs rung install (the VM eval lane — the same contract).
+    crate::builtins::jobs::install_jobs_state(&declarations);
     // №800: the run-path gate set — the default eval lane is a USER path
     // (the same posture `run` keeps); the `--reference` oracle lane keeps
     // the TW eval's historical ungated form.
@@ -783,6 +793,9 @@ impl VmRepl {
         // №819: the VM REPL honors a chunk's `llm {}` the same way the
         // run/eval lanes do (see install_vm_llm_config).
         install_vm_llm_config(&declarations);
+        // №1058: the jobs rung install per chunk — the same program-entry
+        // determinism the run lanes keep (the chunk's own declarations).
+        crate::builtins::jobs::install_jobs_state(&declarations);
         let chunk_base = vm::ChunkBase {
             global_count: self.base.global_names.len(),
             pattern_count: self.vm.pattern_table_len(),

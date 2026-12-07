@@ -591,6 +591,14 @@ pub const CODE_SESSION_UNKNOWN: &str = "SESSION_UNKNOWN";
 /// violations — an unknown wake source or an unknown interrupt priority
 /// (the ADR-0172 §4.1/§4.2 ladders). The subsystem = the session surface.
 pub const CODE_SESSION_CONTRACT: &str = "SESSION_CONTRACT";
+/// №1058 (ZG-10, issue #2206, ADR-0234): the at-least-once settle refusal —
+/// `job_ack(job_id, ok, lease)` by a GONE lease (the claim was reaped or
+/// re-claimed) refuses LOUD (the owner decision D-2(a): the double
+/// execution is VISIBLE, never silent). Program-facing (the builtin route
+/// on both backends), so it IS in `ORIGIN_STAMPED_CODES`: `try{}` classifies
+/// the failure — the worker can branch «re-poll the queue» inside the same
+/// try (the ratified owner decision names the `_or`/try ergonomics).
+pub const CODE_JOB_ACK_STALE: &str = "JOB_ACK_STALE";
 /// The MCP server process failed to spawn (existing origin marker
 /// `src/builtins/mcp.rs`, now whitelisted for `try`; naryad №413).
 pub const CODE_MCP_SPAWN_FAILED: &str = "MCP_SPAWN_FAILED";
@@ -812,6 +820,10 @@ const ORIGIN_STAMPED_CODES: &[&str] = &[
     // vocabulary contract violations (wake sources, interrupt priorities).
     CODE_SESSION_UNKNOWN,
     CODE_SESSION_CONTRACT,
+    // №1058 (ZG-10): the gone-lease settle refusal (the owner decision
+    // D-2(a)) — branchable: the worker catches [JOB_ACK_STALE] and
+    // re-polls the queue inside the same try.
+    CODE_JOB_ACK_STALE,
     CODE_MCP_SPAWN_FAILED,
     CODE_MCP_TIMEOUT,
     CODE_MCP_IO_ERROR,

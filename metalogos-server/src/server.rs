@@ -653,6 +653,12 @@ pub(crate) fn spawn_scheduler(state: std::sync::Arc<ServerState>) {
     // v0.8.2 — Background reminder scheduler (checks every 5 seconds)
     // v0.8.3 — Extended: also checks cron jobs from OpenHuman-inspired cron_add
     let scheduler_state = state;
+    // №1058 (ZG-10, issue #2206, ADR-0234): the boot lease sweep — ONE
+    // call on the boot thread (the №522 one-constructor rule: both serve
+    // boots ride this), BEFORE the serve loop starts: the expired claims
+    // return to pending with the loud per-job [JOB_LEASE_EXPIRED] event
+    // (the at-least-once reclaim; the default 5-minute window).
+    metalogos::builtins::jobs::boot_lease_sweep();
     tokio::spawn(async move {
         loop {
             tokio::time::sleep(std::time::Duration::from_secs(5)).await;
@@ -997,6 +1003,17 @@ pub async fn run_server(source: &str) -> Result<(), Box<dyn std::error::Error + 
     eprintln!(
         "[server] rate limit: {} req/min per client (mlogserver rate_limit field, default {})",
         state.rate_limit_per_minute, DEFAULT_RATE_LIMIT_PER_MINUTE
+    );
+    // №1058 (ZG-10, issue #2206, ADR-0234): the EXPLICIT jobs rung print —
+    // the selector is a declaration fact; the boot states it like the
+    // rate limit does (the closed dict kv|pg, the default kv).
+    eprintln!(
+        "[server] jobs rung: {} (mlogserver jobs_backend field, default kv)",
+        if metalogos::builtins::jobs::rung_is_pg() {
+            "pg"
+        } else {
+            "kv"
+        }
     );
     if state.trusted_proxies.is_configured() {
         eprintln!(

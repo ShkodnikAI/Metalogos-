@@ -112,6 +112,32 @@ pub(super) fn parse_mlogserver_decl(pair: Pair<Rule>) -> Result<Declaration, Par
         .and_then(|c| find_child_str(&children_of(c), Rule::STRING_LITERAL))
         .map(|s| s.trim_matches('"').to_string());
 
+    // №1058 (ZG-10, issue #2206, ADR-0234): the EXPLICIT jobs storage rung
+    // selector — the closed dict "kv" | "pg". Anything else is the loud
+    // JOBS_BACKEND_ARG parse refusal naming the allowed values (the task-1
+    // contract: the rung changes ONLY by declaration, never by probe).
+    let jobs_backend: Option<String> = match body_children
+        .iter()
+        .find(|c| c.as_rule() == Rule::mlogserver_jobs_backend)
+    {
+        Some(child) => {
+            let raw = find_child_str(&children_of(child), Rule::STRING_LITERAL)
+                .unwrap_or_default()
+                .trim_matches('"')
+                .to_string();
+            if raw != "kv" && raw != "pg" {
+                return Err(pair_error(
+                    child,
+                    &format!(
+                        "[JOBS_BACKEND_ARG] mlogserver: the jobs_backend value `{raw}` is outside the closed dict — the allowed values are \"kv\" | \"pg\" (the deterministic default is \"kv\"; ADR-0234 §selector)"
+                    ),
+                ));
+            }
+            Some(raw)
+        }
+        None => None,
+    };
+
     let parse_ws_body = |rule: Rule| -> Result<Option<Vec<Statement>>, ParseError> {
         match body_children.iter().find(|c| c.as_rule() == rule) {
             Some(child) => Ok(Some(
@@ -146,6 +172,7 @@ pub(super) fn parse_mlogserver_decl(pair: Pair<Rule>) -> Result<Declaration, Par
             ("redact_mode", &[Rule::mlogserver_redact_mode]),
             // №1035: each WS handler and the path are single-occurrence.
             ("ws_path", &[Rule::mlogserver_ws_path]),
+            ("jobs_backend", &[Rule::mlogserver_jobs_backend]),
             ("on_ws_open", &[Rule::mlogserver_on_ws_open]),
             ("on_ws_message", &[Rule::mlogserver_on_ws_message]),
             ("on_ws_close", &[Rule::mlogserver_on_ws_close]),
@@ -160,6 +187,7 @@ pub(super) fn parse_mlogserver_decl(pair: Pair<Rule>) -> Result<Declaration, Par
         rate_limit,
         redact_mode,
         ws_path,
+        jobs_backend,
         on_ws_open,
         on_ws_message,
         on_ws_close,

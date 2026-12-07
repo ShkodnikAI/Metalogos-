@@ -6709,6 +6709,28 @@ pub const READBACK_PAIRS: &[ReadbackPair] = &[
         key_arg: 0,
         domain: "mtree",
     },
+    // №1058 (ZG-10, issue #2206, ADR-0234 §2.3, the owner decision D-2(a)):
+    // the settle loop — the claim handles (the job_id lookup key + the
+    // lease echo) return to the queue that issued them. Nothing persists
+    // from the args (the lease must match the held claim or the loud
+    // [JOB_ACK_STALE] refuses) and job_ack returns a Bool receipt — no
+    // data channel through the args. The pg rung's db_private claim rows
+    // feed the sanctioned driver cycle; the payload egress stays gated at
+    // job_enqueue (sink_kind "memory") and at every real egress sink (the
+    // read-back rows refuse there — the n51 shape on the jobs lane).
+    // Poisoned clears nothing anywhere (the №729 site guard).
+    ReadbackPair {
+        source: "job_poll",
+        sink: "job_ack",
+        key_arg: 0,
+        domain: "jobs",
+    },
+    ReadbackPair {
+        source: "job_poll",
+        sink: "job_ack",
+        key_arg: 2,
+        domain: "jobs",
+    },
 ];
 
 /// Clearance check for one sink argument. Returns the reason the
@@ -7005,6 +7027,13 @@ impl UserMatrix {
 pub(crate) struct PgSchemaCtx {
     pub columns: BTreeMap<String, String>,
     pub declared: std::collections::BTreeSet<String>,
+    /// №1058 (ZG-10, issue #2206, ADR-0234): the jobs rung is pg — the
+    /// EXPLICIT `mlogserver { jobs_backend: "pg" }` declaration. The
+    /// jobs read-back rows (job_poll/job_list/job_reap) join the db_private
+    /// row posture (the №1034 whole-value fail-closed form) ONLY on this
+    /// rung; the KV rung keeps the historical bottom-through (the naryad
+    /// is NOT breaking).
+    pub jobs_pg: bool,
 }
 
 thread_local! {
@@ -7029,6 +7058,9 @@ pub(crate) fn pg_schema_ctx_of(declarations: &[Declaration]) -> PgSchemaCtx {
             Declaration::Test(t) => pg_walk_stmts(&t.body, &mut ctx),
             Declaration::Flow(f) => pg_walk_expr(&f.source, &mut ctx),
             Declaration::MlogServer(srv) => {
+                // №1058: the explicit jobs rung fact for the read-back row
+                // posture (the closed-dict value was validated at parse).
+                ctx.jobs_pg = srv.jobs_backend.as_deref() == Some("pg");
                 for r in &srv.routes {
                     pg_walk_stmts(&r.body, &mut ctx);
                 }
@@ -7061,12 +7093,25 @@ pub(crate) fn install_pg_schemas(declarations: &[Declaration]) {
 /// installed (a program without pg_connect) → bottom-through: the calls
 /// label as unknown calls did before (no behavior change off the lane).
 pub(crate) fn pg_row_flow_label(fn_name: &str) -> Option<crate::labels::Label> {
-    if !matches!(fn_name, "pg_query" | "pg_query_one") {
+    // №1058 (ZG-10, ADR-0234): the jobs READ-BACK rows (the pg rung only)
+    // join the same row posture — the claim/list/sweep results come from
+    // the declared shared table, so the whole-value fail-closed label
+    // applies (the n51 shape on the jobs lane). The job_enqueue handle is
+    // NOT a row read (a write receipt) — the KV and the pg rungs type it
+    // alike, keeping the one-battery contract honest.
+    let row_lane = matches!(fn_name, "pg_query" | "pg_query_one");
+    let jobs_read_lane = matches!(fn_name, "job_poll" | "job_list" | "job_reap");
+    if !row_lane && !jobs_read_lane {
         return None;
     }
     PG_SCHEMA_CTX.with(|c| {
         let ctx = c.borrow();
         let ctx = ctx.as_ref()?;
+        // The jobs read lane gates on the EXPLICIT pg rung declaration —
+        // a program without it (the KV rung) labels as before.
+        if jobs_read_lane && !ctx.jobs_pg {
+            return None;
+        }
         let mut user = std::collections::BTreeSet::new();
         for w in ctx.columns.values() {
             if ctx.declared.contains(w) {

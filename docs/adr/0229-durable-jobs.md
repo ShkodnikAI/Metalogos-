@@ -29,7 +29,7 @@ THE HANDLER CONTEXT: the dispatch contract is the program's explicit driver cycl
 ## 3. The storage (the dual rung)
 
 - **The KV rung** — the process KV under `jobs:<name>` (the cron shape; the kv_set twin writes the map + the SQLite when open) — the DETERMINISTIC default (the tests, the offline runs).
-- **The pg rung** — when a LIVE pg connection is open (№1034's pg_connect), the jobs table rides Postgres: `INSERT … ON CONFLICT (idem_key) DO NOTHING` is the DB-level reconciliation. The rung ships as the probe + the loud not-migrated refusal until the owner's DDL decision (ADR-0229 §5) — the KV rung stays the default; the honest boundary, not a hidden half-implementation.
+- **The pg rung** — when a LIVE pg connection is open (№1034's pg_connect), the jobs table rides Postgres: `INSERT … ON CONFLICT (idem_key) DO NOTHING` is the DB-level reconciliation. **SUPERSEDED (№1058, ADR-0234): the probe + the not-migrated refusal is retired — the pg rung ships with the EXPLICIT `jobs_backend` selector, the declared-schema DDL contract and the lease semantics; the implicit `pg_live()` switch this paragraph described is gone (the rung changes only by declaration).**
 
 ## 4. The metrics
 
@@ -38,7 +38,7 @@ The enqueue/poll/ack/retry/dlq/duplicate events ride the №1036 counters (`jobs
 ## 5. The honest boundaries
 
 1. **The background scheduler** — the server-runtime auto-dispatch loop is the owner's separate decision; the driver cycle (poll/ack) is fully usable now (the tests drive it end-to-end).
-2. **The pg rung's DDL** — the jobs table migration rides the owner's DDL decision; until it lands the pg rung refuses LOUDLY (the not-migrated form) and the KV rung serves.
+2. **The pg rung's DDL** — the jobs table migration rides the owner's DDL decision; until it lands the pg rung refuses LOUDLY (the not-migrated form) and the KV rung serves. **SUPERSEDED (№1058, ADR-0234): the owner decision landed (D-1(a) — the declared-schema DDL contract, D-2(a) — the loud gone-lease refusal); the pg rung ships with the explicit selector, the lease reclaim and the at-least-once ack.**
 3. **The backoff timing** — the retries budget is the ATTEMPT counter (the deterministic tests); the wall-clock backoff delays ride the server scheduler when the auto-dispatch lands.
 4. **The delivery semantics** — at-least-once within the process lifetime (the KV rung); the cross-process durability rides the pg rung after the DDL.
 

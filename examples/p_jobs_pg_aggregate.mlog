@@ -1,0 +1,42 @@
+// №1058 (ZG-10, issue #2206, ADR-0234): the pg rung golden example — the
+// durable queue on the EXPLICIT Postgres storage rung. The declared
+// schema IS the DDL contract (the owner decision D-1(a): the language
+// creates the table additively, never accepts manual edits); the rung is
+// the closed mlogserver selector (never the implicit pg_live() probe);
+// the claim is the FOR UPDATE SKIP LOCKED transaction unit (two parallel
+// workers never get one task); the ack echoes the lease token — a reaped
+// claim refuses the loud [JOB_ACK_STALE] (the D-2(a) at-least-once eye).
+// The offline rung: METALOGOS_MOCK_PG=1 (№898); the live road: the
+// allowlisted DSN env (PG_DSN / METALOGOS_PG_DSN, №1034). The payload
+// gate is rung-invariant: the persistence lane (sink_kind "memory")
+// refuses the confidential labels and the UNTRUSTED integrity.
+// The ADR-0060 declaration shape: the db lane replays the declared DDL
+// additively (the jobs table itself lives on the pg rung's connection).
+db { url: "sqlite::memory:" }
+mlogserver { port: 8080  jobs_backend: "pg" }
+
+schema jobs {
+  table job {
+    id: String, name: String, idempotency_key: String, state: String,
+    attempts: Int, max_attempts: Int, available_at: Int,
+    claimed_at: Int nullable, lease: String, payload: Text, dlq_name: String nullable
+  }
+}
+
+// The k-anon aggregate rebuild on the pg rung — the opt-out re-enqueues
+// the rebuild idempotently (the DB-level ON CONFLICT reconcile returns
+// the EXISTING job id with the loud [JOB_DUPLICATE] event).
+pattern Rebuild(input: String) -> String {
+  let _ = pg_connect("PG_DSN")
+  let h = job_enqueue("kanon", {kind: "k_anon_rebuild", cohort: "c7"}, {idempotency: "rebuild-c7", retries: 3.0})
+  let dup = job_enqueue("kanon", {kind: "k_anon_rebuild", cohort: "c7"}, {idempotency: "rebuild-c7", retries: 3.0})
+  let claim = job_poll("kanon")
+  let ok = if type_of(claim) == "Unit" then true else job_ack(claim.job_id, true, claim.lease)
+  on_job("kanon", "RebuildWorker")
+  // The job-id read-back lives in the TESTS (the rung's read-back rows
+  // carry the db_private compile posture — ADR-0234 §labels); the
+  // duplicate/ack flags are the stateless assertions.
+  return str(dup.duplicate) + "|" + str(ok)
+}
+
+flow Main { input: String = "" -> Rebuild -> output }

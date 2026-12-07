@@ -297,7 +297,7 @@ flow Main { input: String = "" -> Body -> output }"#;
         + r#"
 pattern Body(input: String) -> String {
   let _ = pg_connect("PG_DSN")
-  let h = job_enqueue("pgreap", {k: "v"}, {})
+  let h = job_enqueue("pgreap", {k: "v"})
   let c = job_poll("pgreap")
   let reaped = job_reap("pgreap", 0)
   let late = try job_ack(c.job_id, true, c.lease)
@@ -327,7 +327,7 @@ flow Main { input: String = "" -> Body -> output }"#;
         + r#"
 pattern Body(input: String) -> String {
   let _ = pg_connect("PG_DSN")
-  let h = job_enqueue("pglegacy", {k: "v"}, {})
+  let h = job_enqueue("pglegacy", {k: "v"})
   let c = job_poll("pglegacy")
   let reaped = job_reap("pglegacy", 0)
   return str(job_ack(c.job_id, true))
@@ -530,7 +530,7 @@ flow Main { input: String = "" -> Body -> output }"#;
     // default — the explicit-selector determinism).
     let kv_stale = r#"
 pattern Body(input: String) -> String {
-  let h = job_enqueue("kvreap", {k: "v"}, {})
+  let h = job_enqueue("kvreap", {k: "v"})
   let c = job_poll("kvreap")
   let reaped = job_reap("kvreap", 0)
   let late = try job_ack(c.job_id, true, c.lease)
@@ -544,7 +544,7 @@ flow Main { input: String = "" -> Body -> output }"#;
     );
     let kv_legacy = r#"
 pattern Body(input: String) -> String {
-  let h = job_enqueue("kvlegacy", {k: "v"}, {})
+  let h = job_enqueue("kvlegacy", {k: "v"})
   let c = job_poll("kvlegacy")
   let reaped = job_reap("kvlegacy", 0)
   return str(job_ack(c.job_id, true))
@@ -616,7 +616,7 @@ schema jobs {
 }
 pattern Body(input: String) -> String {
   let _ = pg_connect("PG_DSN")
-  let h = job_enqueue("pjlive", {k: "v"}, {})
+  let h = job_enqueue("pjlive", {k: "v"})
   let c = job_poll("pjlive")
   let ok = if type_of(c) == "Unit" then true else job_ack(c.job_id, true, c.lease)
   return if ok then "live-ok" else "live-failed"

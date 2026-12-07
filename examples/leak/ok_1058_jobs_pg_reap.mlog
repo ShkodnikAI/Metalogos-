@@ -19,7 +19,7 @@ schema jobs {
 
 pattern LeaseCycle(input: String) -> String {
   let _ = pg_connect("PG_DSN")
-  let _ = job_enqueue("reapq", {k: "v"}, {})
+  let _ = job_enqueue("reapq", {k: "v"})
   let c = job_poll("reapq")
   let _ = job_reap("reapq", 0)
   let late = try job_ack(c.job_id, true, c.lease)

@@ -40,6 +40,8 @@ One battery drives both rungs: the offline pg rung (the EXPLICIT `METALOGOS_MOCK
 
 The pg read-back rows (`job_poll`/`job_list`/`job_reap`) carry the db_private whole-value compile posture through the `pg_row_flow_label` twin (№1034) — gated on the EXPLICIT pg rung declaration; the KV rung keeps the historical bottom-through (no program breaks). The payload VALUE survives the full round trip unchanged — what the enqueue gate admitted (persistence lane, sink_kind "memory", the №1032 rows) comes back, never weakened; the compile-time posture only STRENGTHENS the direction (db_private), which is fail-closed, not laundering. The job_enqueue handle stays a write receipt (not a row read) — typed alike on both rungs.
 
+The settle loop rides the №729 read-back pair table: `job_poll → job_ack` (key_arg 0 — the job_id lookup key; key_arg 2 — the lease echo; the `jobs` domain). The claim handles return to the queue that issued them, nothing persists from the args (the lease must match the held claim or the loud `[JOB_ACK_STALE]` refuses), and job_ack returns a Bool receipt — no data channel through the args. Poisoned clears nothing anywhere (the №729 site guard); a foreign (non-pair-provenance) id keeps the generic sink gate — the exemption never widens past the pair's own provenance.
+
 ## 3. The polygon (the reconcile seam)
 
 The real mode holds ONE job under the duplicate key on both rungs (the KV lookup; the pg `ON CONFLICT`). The mutated mode diverges deterministically on the KV rung and the mock store (a SECOND job); on the LIVE pg rung it dies on the unique index — the red proof is stronger: the constraint makes the broken reconcile LOUD. The reference outcomes were fixed before the run (the polygon discipline).

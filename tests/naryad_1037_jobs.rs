@@ -457,7 +457,7 @@ flow Main { input: String = "" -> p -> output }"#;
         .err()
         .unwrap_or_else(|| panic!("the pg claim row at the output sink must refuse at compile"));
     assert!(
-        egress_err.contains("SINK_CLEARANCE") || egress_err.contains("private-egress"),
+        egress_err.contains("PII_EGRESS_NETWORK") || egress_err.contains("private-egress"),
         "the db_private row posture, got: {}",
         egress_err.lines().next().unwrap_or("")
     );

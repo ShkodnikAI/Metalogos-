@@ -6709,6 +6709,28 @@ pub const READBACK_PAIRS: &[ReadbackPair] = &[
         key_arg: 0,
         domain: "mtree",
     },
+    // №1058 (ZG-10, issue #2206, ADR-0234 §2.3, the owner decision D-2(a)):
+    // the settle loop — the claim handles (the job_id lookup key + the
+    // lease echo) return to the queue that issued them. Nothing persists
+    // from the args (the lease must match the held claim or the loud
+    // [JOB_ACK_STALE] refuses) and job_ack returns a Bool receipt — no
+    // data channel through the args. The pg rung's db_private claim rows
+    // feed the sanctioned driver cycle; the payload egress stays gated at
+    // job_enqueue (sink_kind "memory") and at every real egress sink (the
+    // read-back rows refuse there — the n51 shape on the jobs lane).
+    // Poisoned clears nothing anywhere (the №729 site guard).
+    ReadbackPair {
+        source: "job_poll",
+        sink: "job_ack",
+        key_arg: 0,
+        domain: "jobs",
+    },
+    ReadbackPair {
+        source: "job_poll",
+        sink: "job_ack",
+        key_arg: 2,
+        domain: "jobs",
+    },
 ];
 
 /// Clearance check for one sink argument. Returns the reason the

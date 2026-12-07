@@ -933,8 +933,10 @@ fn job_name_arg(args: &[Value], op: &str) -> Result<String, String> {
 /// when exhausted (the loud [JOB_DLQ] event). The optional lease token
 /// (the poll's echo) makes the settle at-least-once-VISIBLE: a gone lease
 /// (reaped or re-claimed) refuses the loud `[JOB_ACK_STALE]` — the owner
-/// decision D-2(a) — and the refusal is `try`-branchable. Returns true
-/// when the job was found and settled.
+/// decision D-2(a) — and the refusal is `try`-branchable. The
+/// claim-handle args ride the №729 read-back pair with `job_poll` (the
+/// sanctioned settle loop); a foreign id keeps the generic sink gate.
+/// Returns true when the job was found and settled.
 pub(crate) fn builtin_job_ack(args: &[Value]) -> Result<Value, String> {
     if args.is_empty() || args.len() > 3 {
         return Err(coded_error(

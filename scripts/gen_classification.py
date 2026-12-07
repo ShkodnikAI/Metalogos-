@@ -603,6 +603,9 @@ OVERRIDES = {
     "job_ack": ("Sink", "Internal", "Reversible", "settles the claimed job — the !ok path returns it to pending until the DLQ budget exhausts"),
     "on_job": ("Sink", "Internal", "Reversible", "records the handler binding — the loud replace event; the auto-dispatch attaches to this registry"),
     "job_list": ("Source", "Internal", "Pure", "the queue snapshot — the ids/statuses/attempts, no payloads"),
+    # №1058 (ZG-10, issue #2206, ADR-0234): the lease sweep — the same
+    # read-back posture as job_poll (the ids feed the [JOB_ACK_STALE] proof).
+    "job_reap": ("Source", "Internal", "Reversible", "the lease sweep — the expired claims return to pending ([JOB_LEASE_EXPIRED] per job); the returned ids feed the [JOB_ACK_STALE] proof"),
     "encrypt": ("Lift", "Public", "Pure", "ciphertext is safe for untrusted channels — sensitivity lifted (AES-GCM)"),
     "decrypt": ("Pure", "Secret", "Pure", "produces Secret plaintext from ciphertext (label-raising transform)"),
     "generate_key": ("Source", "Secret", "Pure", "materializes a fresh Secret from CSPRNG entropy"),

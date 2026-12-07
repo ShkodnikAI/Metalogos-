@@ -133,6 +133,17 @@
 | The registry remembers NO per-name value labels: unlike the kv sidecar (№982 records the stored label and `kv_get` reads it back), a metric read ALWAYS carries the reserved `internal` word — the conservative constant, whatever was written into the name | [ADR-0233](adr/0233-metric-read-seam.md) §2, §4.3 | A per-name label sidecar is a separate naryad if a dashboard lane needs the finer verdicts |
 | The runtime `internal` twin is VM-enforced: the TW builtin dispatch passes value-variant floors only (the №952 architecture), so the TW runtime second line cannot see the word — the compile gate is lane-uniform and the VM (the single executor, ADR-0197) refuses at runtime | [ADR-0233](adr/0233-metric-read-seam.md) §4.1 | A TW label-lane rewiring is the №952 owner-level question, not a №1059 scope |
 
+## The Jobs pg Rung (№1058, ZG-10)
+
+| Limitation | Primary source | Status / condition for removal |
+|---|---|---|
+| At-least-once, not exactly-once: the handler MUST be idempotent — the lease returns a task whose worker died after a side effect; the token-carrying `job_ack` refuses the gone-lease settle (`[JOB_ACK_STALE]`), but the token-less ack keeps the legacy best-effort receipt (the ratified D-2 boundary: the refusal fires only for a provably gone lease) | [ADR-0234](adr/0234-jobs-pg-rung-lease.md) §4 | Documented delivery contract; an exactly-once lane is a separate owner decision |
+| The sweep is not a daemon: the reclaim happens at the boot sweep and at the explicit `job_reap` calls — between them an expired claim waits; a periodic sweeping loop would brush the ADR-0229 §5 background auto-dispatch boundary | [ADR-0234](adr/0234-jobs-pg-rung-lease.md) §4 | The periodic loop rides the auto-dispatch owner decision |
+| The retry timing is rung-specific: the KV lane retries immediately (`available_at = 0`), the pg lane spaces retries with the deterministic doubling backoff — the ATTEMPT BUDGET is the same contract on both rungs | [ADR-0234](adr/0234-jobs-pg-rung-lease.md) §2.4 | Documented; a unified wall-clock policy would change the KV rung's observable behavior (the naryad is NOT breaking) |
+| The DDL is additive-only: the language creates the declared `jobs.job` table (`CREATE SCHEMA/TABLE IF NOT EXISTS` + the idempotency index) and never ALTERs/DROPs it — column drop/rename is unsupported; a manual drift is refused by the column-contract validation | [ADR-0234](adr/0234-jobs-pg-rung-lease.md) §2.2 (the owner decision D-1(a)) | By design (the ADR-0060 schema-as-code posture) |
+| The pg read-back rows (job_poll/job_list/job_reap) carry the db_private compile posture on the pg rung ONLY: the runtime carries no value labels (№952), so the whole-value fail-closed label is the compile-time twin — identical programs type the claim rows stricter on pg than on KV | [ADR-0234](adr/0234-jobs-pg-rung-lease.md) §2.5 | Documented lane posture (the pg_query precedent) |
+| The offline pg-mock rung proves the state machine, not the SQL: the unique index lives only on the live road (the mutated polygon mode diverges on the mock store, dies on the constraint live); the live road rides the CI service container (`METALOGOS_PG_TEST_DSN`) | [ADR-0234](adr/0234-jobs-pg-rung-lease.md) §3 | The №898 mock-road convention (the live road belongs to CI) |
+
 ## Generative Contour (experimental) — ADR-0178
 
 | Limitation | Primary source | Status / condition for removal |

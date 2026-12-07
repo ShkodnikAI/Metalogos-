@@ -2,6 +2,10 @@
 // Наряд №1037 (ZG-6, gh#2142, P1, [std][jobs]): the durable job queue —
 // the idempotent enqueue, the claim/settle cycle, the DLQ, the handler
 // binding, the persistence gate on the payload (sink_kind "memory").
+// №1058 (ZG-10): the fixture reads the golden example fixture
+// (examples/p_jobs_pg_aggregate.mlog) — the fs_gate ratchet's scoped
+// allow covers the fixture read by design (the №475 test-harness form).
+#![allow(clippy::disallowed_methods)]
 //
 // THE POLYGON (the wave: «мутация идемпотентности валит»): the fixture
 // runs the reconcile-seam scenarios — the REAL mode (the idempotency
@@ -274,7 +278,8 @@ flow Main { input: String = "" -> Body -> output }"#;
         Some("false|true"),
         "the example: the fresh enqueue + the token ack settle"
     );
-    let example_recon = metalogos::run_program(&example_src).expect("the example runs (reconciled)");
+    let example_recon =
+        metalogos::run_program(&example_src).expect("the example runs (reconciled)");
     assert_eq!(
         example_recon.as_deref(),
         Some("true|true"),
@@ -448,9 +453,9 @@ pattern p(d: String) -> String {
   return "x"
 }
 flow Main { input: String = "" -> p -> output }"#;
-    let egress_err = metalogos::compile_program(&pg_egress).err().unwrap_or_else(|| {
-        panic!("the pg claim row at the output sink must refuse at compile")
-    });
+    let egress_err = metalogos::compile_program(&pg_egress)
+        .err()
+        .unwrap_or_else(|| panic!("the pg claim row at the output sink must refuse at compile"));
     assert!(
         egress_err.contains("SINK_CLEARANCE") || egress_err.contains("private-egress"),
         "the db_private row posture, got: {}",

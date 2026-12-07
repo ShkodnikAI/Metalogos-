@@ -1,56 +1,101 @@
-// ── №1037 (ZG-6, issue #2142, ADR-0229): the durable job queue ──────────
+// ── №1037 (ZG-6, issue #2142, ADR-0229) + №1058 (ZG-10, issue #2206,
+// ADR-0234): the durable job queue — the DUAL STORAGE RUNG with the
+// lease-based reclaim and the at-least-once ack. ─────────────────────
 //
-// job_enqueue(name, payload, opts?) / job_poll(name) / job_ack(job_id, ok) /
-// on_job(name, handler) / job_list(name?) — the reliable background
-// operations surface (the k-anon aggregate rebuild story: the opt-out must
-// re-enqueue the aggregate rebuild even when the process dies mid-run).
+// job_enqueue(name, payload, opts?) / job_poll(name) / job_ack(job_id, ok,
+// lease?) / on_job(name, handler) / job_list(name?) / job_reap(name,
+// stale_after_ms?) — the reliable background operations surface (the
+// k-anon aggregate rebuild story: the opt-out must re-enqueue the
+// aggregate rebuild even when the process dies mid-run).
 //
-// THE STORAGE (the dual rung, the №1034/№898 pattern):
+// THE EXPLICIT RUNG (№1058, the owner decision of 07.12): the storage
+// rung is the CLOSED `mlogserver { jobs_backend: "kv" | "pg" }` selector.
+// The default is the deterministic KV rung; the ADR-0229 §3 implicit
+// pg_live() probe is RETIRED — the rung changes ONLY by declaration
+// (install_jobs_state at every program entry; the parse-time
+// JOBS_BACKEND_ARG refusal keeps the dict closed). With `jobs_backend:
+// "pg"` and no live connection the ops refuse the loud [PG_NOT_CONNECTED]
+// — the №1034 semantics, no new DSN code.
+//
+// THE STORAGE:
 //   * the KV rung — the process KV store under `jobs:<name>` (the cron
 //     shape, cron.rs: the JSON array) — the DETERMINISTIC default; the
-//     tests and the offline runs ride it;
-//   * the pg rung — when a LIVE pg connection is open (№1034's
-//     pg_connect), the jobs table rides Postgres: the INSERT … ON CONFLICT
-//     (idem_key) DO NOTHING is the DB-level idempotency reconciliation.
+//     tests and the offline runs ride it; the mutation now goes through
+//     the memory::kv_update RMW primitive — parse-mutate-serialize inside
+//     ONE store-lock hold, so two threads racing on the same queue never
+//     double-claim (the №1058 two-thread contract);
+//   * the pg rung — the DECLARED `schema jobs { table job { … } }` table
+//     rides Postgres (the owner decision D-1(a): the declaration IS the
+//     DDL contract; the rung creates it additively — CREATE SCHEMA/TABLE
+//     IF NOT EXISTS + the idempotency unique index, never ALTER/DROP).
+//     The claim is the single-transaction `SELECT … FOR UPDATE SKIP
+//     LOCKED` → `UPDATE` unit (two parallel workers never get one task);
+//     the duplicate enqueue reconciles at the DB level (`INSERT … ON
+//     CONFLICT (name, idempotency_key) DO NOTHING RETURNING id`).
+//
+// THE OFFLINE PG MOCK: under the EXPLICIT METALOGOS_MOCK_PG=1 (№898) the
+// pg rung executes the SAME state machine over an in-process store
+// (`PG_MOCK_JOBS`) — the one-battery-two-rungs contract runs without a
+// socket; the live road (METALOGOS_PG_TEST_DSN) proves the SQL.
+//
+// THE LEASE (№1058): the claim stamps `claimed_at` + a monotonic `lease`
+// token. The sweeping pass (job_reap(name, stale_after_ms?) and the boot
+// sweep) returns the expired claims to pending with the loud per-job
+// `[JOB_LEASE_EXPIRED][audit-event]`. The settle by a GONE lease refuses
+// LOUD: `[JOB_ACK_STALE]` — the owner decision D-2(a): the at-least-once
+// is VISIBLE, never silent; the token-carrying ack is the branchable
+// `try`-path (ORIGIN_STAMPED_CODES), the token-less ack keeps the
+// legacy best-effort receipt (the KV behavior does not change — the
+// naryad is NOT breaking by the wave contract).
 //
 // THE IDEMPOTENCY RECONCILIATION: a duplicate enqueue under the SAME
 // idempotency key returns the EXISTING job id and fires the loud
 // `[JOB_DUPLICATE][audit-event]` — the reconciliation is OBSERVABLE, never
-// a silent drop. THE POLYGON SEAM (`set_reconcile`): the mutated mode (the
-// reconciliation disabled) diverges deterministically — the duplicate
-// enqueues a SECOND job — so the fixture proves that a broken
-// reconciliation cannot hide: the real mode holds one job, the mutated
-// mode produces two (the wave's «мутация идемпотентности валит»).
+// a silent drop. THE POLYGON SEAM (`set_reconcile`): the mutated mode
+// (the reconciliation disabled) diverges deterministically on the KV
+// rung (a SECOND job) — on the pg rung the mutated mode dies on the
+// unique index (the constraint-backed reconcile refuses loudly — a
+// stronger red proof: a broken reconciliation cannot hide on either
+// rung).
 //
 // THE PAYLOAD GATE: the durable store is a PERSISTENCE lane — job_enqueue
 // carries sink_kind "memory" (the taint-persistence vocabulary): the
 // confidential labels refuse `[CLEARANCE]`, the UNTRUSTED integrity
 // refuses (the payload persists beyond the process). The №1032 rows judge
-// the user dimension. No implicit redact.
+// the user dimension. No implicit redact. On the pg rung the READ-BACK
+// rows (job_poll/job_list/job_reap) carry the db_private row posture via
+// the pg_row_flow_label compile twin (№1034) — the fail-closed whole-
+// value label; the payload VALUE survives the round trip unchanged (what
+// the gate admitted comes back, never weakened).
 //
 // THE DLQ: the attempts exceed the retries budget → the status `dlq` +
 // the loud `[JOB_DLQ][audit-event]` — the dead letter is NAMED, never
-// silently dropped. THE METRICS: the enqueue/poll/ack/dlq ride the №1036
-// counters (the process journal).
+// silently dropped (the DLQ NAME rides opts.dlq as a String; the legacy
+// Bool form stays legal). THE METRICS: the enqueue/poll/ack/dlq ride the
+// №1036 counters (the process journal) + the new `jobs_reaped`.
 //
 // THE HANDLER: on_job(name, handler) records the binding (the loud audit
 // event; the re-registration replaces with the event). The DISPATCH
-// contract is the program's explicit driver cycle — job_poll(name) claims
-// the oldest pending job (the payload read-back is the Public-gated value
-// the enqueue stored), the program calls the handler pattern with the
-// payload, job_ack(job_id, ok) settles: ok → done, !ok → the retry with
-// the recorded backoff budget → the DLQ when exhausted. The background
+// contract is the program's explicit driver cycle — the background
 // auto-dispatch (the server-runtime loop) is the owner's separate
-// decision (ADR-0229 §5) — the registration surface exists so the
-// auto-dispatch can attach without a grammar change.
+// decision (ADR-0229 §5).
 
-use crate::builtins::pg;
+use crate::ast::SchemaDecl;
+use crate::builtins::memory;
+use crate::builtins::pg::{self, SlotLane};
 use crate::builtins::telemetry;
 use crate::interpreter::values::{coded_error, Value};
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicU8, Ordering};
 use std::sync::Mutex;
 
 pub const CODE_JOB_ARG: &str = "JOB_ARG";
+/// №1058: the jobs-schema contract refusal — the pg rung reads the
+/// DECLARED `schema jobs { table job { … } }` (the owner decision D-1(a));
+/// a missing/malformed declaration refuses with the named remedy. NOT in
+/// ORIGIN_STAMPED_CODES: the remedy is a declaration edit, not a runtime
+/// branch.
+pub const CODE_JOBS_SCHEMA: &str = "JOBS_SCHEMA";
 
 static JOB_SEQ: AtomicU64 = AtomicU64::new(0);
 /// THE POLYGON SEAM: the idempotency reconciliation switch. `true` (the
@@ -61,10 +106,323 @@ static RECONCILE: AtomicBool = AtomicBool::new(true);
 static HANDLERS: Mutex<BTreeMapLike> = Mutex::new(BTreeMapLike::new());
 type BTreeMapLike = std::collections::BTreeMap<String, String>;
 
+/// №1058: the EXPLICIT storage rung (0 = Kv, 1 = Pg). The closed-dict
+/// value is validated at parse; this global is only the install mirror.
+static RUNG: AtomicU8 = AtomicU8::new(0);
+/// №1058: the DECLARED jobs schema (the DDL source of the pg rung, the
+/// owner decision D-1(a)). Reset at every program entry; the `schema
+/// jobs` declaration walk re-asserts it.
+static JOBS_SCHEMA: Mutex<Option<SchemaDecl>> = Mutex::new(None);
+/// №1058: the injected-clock seam (the deterministic available_at /
+/// claimed_at tests). `None` = the wall clock.
+static CLOCK_MS: Mutex<Option<u64>> = Mutex::new(None);
+/// №1058: the offline pg-mock store — the SAME `Job` state machine over
+/// an in-process map (the one-battery-two-rungs contract, no socket).
+static PG_MOCK_JOBS: Mutex<BTreeMap<String, Vec<Job>>> = Mutex::new(BTreeMap::new());
+/// №1058: the additive DDL ran once for this process (CREATE … IF NOT
+/// EXISTS is idempotent; the flag just skips the repeat round-trips).
+static PG_DDL_ENSURED: AtomicBool = AtomicBool::new(false);
+
 /// The test seam: flip the idempotency reconciliation. The production
 /// code never calls this — the polygon fixture does (the mutated mode).
 pub fn set_reconcile(on: bool) {
     RECONCILE.store(on, Ordering::SeqCst);
+}
+
+/// The test seam: freeze the clock (the deterministic available_at /
+/// claimed_at tests). The production code never calls this.
+#[doc(hidden)]
+pub fn set_jobs_clock(frozen_ms: Option<u64>) {
+    *CLOCK_MS.lock().unwrap_or_else(|e| e.into_inner()) = frozen_ms;
+}
+
+fn now_ms() -> u64 {
+    if let Ok(g) = CLOCK_MS.lock() {
+        if let Some(frozen) = *g {
+            return frozen;
+        }
+    }
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
+}
+
+/// №1058: the monotonic lease token (the claim echo — the ack-by-token
+/// contract of the owner decision D-2). Shares the JOB_SEQ ladder (a
+/// single monotonic counter; uniqueness is all the token needs).
+fn next_lease_token() -> String {
+    let n = JOB_SEQ.fetch_add(1, Ordering::SeqCst);
+    format!("lease-{n}")
+}
+
+/// №1058: the deterministic retry backoff — 1 s doubled per attempt
+/// (capped by the shift ceiling; no wall-clock jitter — the tests pin
+/// the exact values). The PG rung writes it into `available_at`; the KV
+/// rung retries immediately (the process-local lane — the naryad is NOT
+/// breaking), the ATTEMPT BUDGET is the same contract on both rungs.
+fn backoff_ms(attempts: u64) -> u64 {
+    let shift = attempts.saturating_sub(1).min(30);
+    1000u64.saturating_mul(1u64 << shift)
+}
+
+// ── the rung install (№1058) ────────────────────────────────────────────
+
+/// The program-entry reset: the KV default + no jobs-schema snapshot.
+/// Every lane (TW run, VM run, REPL chunk) re-asserts from its own
+/// declarations — the rung NEVER leaks across programs. The CLOCK is
+/// deliberately NOT reset here: it is the test seam set OUTSIDE the run
+/// (the injected-clock contract — the battery freezes it across several
+/// program runs and unfreezes explicitly).
+pub(crate) fn reset_jobs_state() {
+    RUNG.store(0, Ordering::SeqCst);
+    *JOBS_SCHEMA.lock().unwrap_or_else(|e| e.into_inner()) = None;
+}
+
+/// The declaration-walk hook: the explicit `jobs_backend` snapshot (the
+/// closed-dict value was validated at parse; `None` → the KV default).
+pub(crate) fn set_rung_from_backend(backend: Option<&str>) {
+    RUNG.store(if backend == Some("pg") { 1 } else { 0 }, Ordering::SeqCst);
+}
+
+/// The declaration-walk hook: the `schema jobs` snapshot (the pg rung's
+/// DDL source — the owner decision D-1(a)). Other schemas are ignored.
+pub(crate) fn note_jobs_schema(schema: &SchemaDecl) {
+    if schema.name == "jobs" {
+        *JOBS_SCHEMA.lock().unwrap_or_else(|e| e.into_inner()) = Some(schema.clone());
+    }
+}
+
+/// №1058: the one-call install from the PARSED declarations — both
+/// executor lanes (TW and VM) ride this at every program entry; the VM
+/// lanes never walk the TW declaration store, so the install is the
+/// single cross-lane contract.
+pub fn install_jobs_state(declarations: &[crate::ast::Declaration]) {
+    reset_jobs_state();
+    for d in declarations {
+        match d {
+            crate::ast::Declaration::MlogServer(srv) => {
+                set_rung_from_backend(srv.jobs_backend.as_deref());
+            }
+            crate::ast::Declaration::Schema(schema) => note_jobs_schema(schema),
+            _ => {}
+        }
+    }
+}
+
+/// The boot print seam (the server states the rung like the rate limit).
+pub fn rung_is_pg() -> bool {
+    RUNG.load(Ordering::SeqCst) == 1
+}
+
+fn rung() -> u8 {
+    RUNG.load(Ordering::SeqCst)
+}
+
+// ── the jobs-schema contract (the pg rung's DDL source) ────────────────
+
+const JOBS_TABLE: &str = "job";
+/// The required column → declared-type contract of the jobs table (the
+/// ADR-0234 §schema list). Extra declared columns are allowed (the
+/// additive ADR-0060 posture; the rung addresses only its own).
+const JOBS_REQUIRED: [(&str, &str); 10] = [
+    ("id", "String"),
+    ("name", "String"),
+    ("idempotency_key", "String"),
+    ("state", "String"),
+    ("attempts", "Int"),
+    ("max_attempts", "Int"),
+    ("available_at", "Int"),
+    ("claimed_at", "Int"),
+    ("lease", "String"),
+    ("payload", "Text"),
+];
+
+struct JobsSpec {
+    qualified: String,
+    create_sql: String,
+    index_sql: String,
+}
+
+/// Validate the DECLARED jobs schema and render the additive DDL from it
+/// (the declaration IS the contract — the language creates the table
+/// itself, never accepts manual edits). The column names are grammar
+/// IDENT tokens (no quote/space injection surface by construction).
+fn jobs_schema_spec() -> Result<JobsSpec, String> {
+    let guard = JOBS_SCHEMA.lock().unwrap_or_else(|e| e.into_inner());
+    let Some(schema) = guard.as_ref() else {
+        return Err(coded_error(
+            CODE_JOBS_SCHEMA,
+            "the jobs pg rung requires the DECLARED jobs schema — add `schema jobs { table job { … } }` per ADR-0060 (the owner decision D-1(a): the declaration IS the DDL contract; the required columns: id, name, idempotency_key, state, attempts, max_attempts, available_at, claimed_at, lease, payload)",
+        ));
+    };
+    let table = schema
+        .tables
+        .iter()
+        .find(|t| t.name == JOBS_TABLE)
+        .ok_or_else(|| {
+            coded_error(
+                CODE_JOBS_SCHEMA,
+                format!(
+                    "the schema `jobs` must declare the table `{JOBS_TABLE}` (ADR-0234 §schema)"
+                ),
+            )
+        })?;
+    for (col, ty) in JOBS_REQUIRED {
+        let c = table
+            .columns
+            .iter()
+            .find(|c| c.name == col)
+            .ok_or_else(|| {
+                coded_error(
+                    CODE_JOBS_SCHEMA,
+                    format!("the jobs table `{JOBS_TABLE}` misses the required column `{col}: {ty}` (ADR-0234 §schema)"),
+                )
+            })?;
+        if c.col_type != ty {
+            return Err(coded_error(
+                CODE_JOBS_SCHEMA,
+                format!(
+                    "the jobs column `{col}` must be `{ty}`, got `{}` (ADR-0234 §schema)",
+                    c.col_type
+                ),
+            ));
+        }
+    }
+    let qualified = format!("jobs.{JOBS_TABLE}");
+    Ok(JobsSpec {
+        create_sql: crate::ast::schema_table_ddl_pg(&qualified, table),
+        index_sql: format!(
+            "CREATE UNIQUE INDEX IF NOT EXISTS jobs_job_idem_idx ON {qualified} (name, idempotency_key)"
+        ),
+        qualified,
+    })
+}
+
+// ── the shared state machines (the KV and the pg-mock storages) ────────
+
+/// The lease-expiry machine: the expired `running` claims return to
+/// pending (the sweeping pass — the at-least-once reclaim). Returns the
+/// reaped ids.
+fn reap_machine(jobs: &mut [Job], cutoff: u64) -> Vec<String> {
+    let mut ids = Vec::new();
+    for j in jobs.iter_mut() {
+        let expired = j.status == "running" && j.claimed_at.map(|c| c <= cutoff).unwrap_or(false);
+        if expired {
+            j.status = "pending".to_string();
+            j.claimed_at = None;
+            j.lease = None;
+            ids.push(j.id.clone());
+        }
+    }
+    ids
+}
+
+/// The claim machine: the oldest available pending job (the insertion
+/// order on the KV lane; `available_at ASC, id ASC` on the pg lane) →
+/// running + attempts+1 + the lease stamp. `None` = the honest empty
+/// read.
+fn claim_machine(
+    jobs: &mut [Job],
+    now: u64,
+) -> Option<(String, serde_json::Value, u64, String)> {
+    let idx = jobs
+        .iter()
+        .position(|j| j.status == "pending" && j.available_at <= now)?;
+    let job = &mut jobs[idx];
+    job.status = "running".to_string();
+    job.attempts += 1;
+    job.claimed_at = Some(now);
+    let token = next_lease_token();
+    job.lease = Some(token.clone());
+    Some((job.id.clone(), job.payload.clone(), job.attempts, token))
+}
+
+/// The duplicate-reconcile lookup (the polygon's real mode).
+fn dup_machine(jobs: &[Job], idem: &str) -> Option<String> {
+    jobs.iter()
+        .find(|j| j.idem.as_deref() == Some(idem) && j.status != "dlq")
+        .map(|j| j.id.clone())
+}
+
+/// The settle machine (the ack): `Some(true)` = settled, `Some(false)` =
+/// the id is not held here (the legacy false receipt), `Err` = the loud
+/// `[JOB_ACK_STALE]` (the owner decision D-2(a): the token-carrying ack
+/// of a gone lease refuses). The KV lane retries immediately
+/// (`available_at = 0` — the naryad is NOT breaking); the pg lane writes
+/// the deterministic backoff — the ATTEMPT BUDGET is the same contract
+/// on both rungs (ADR-0229 §5.3).
+enum RetryTiming {
+    Immediate,
+    Backoff,
+}
+
+fn settle_machine(
+    jobs: &mut [Job],
+    job_id: &str,
+    ok: bool,
+    lease: Option<&str>,
+    timing: RetryTiming,
+    now: u64,
+) -> Result<Option<bool>, String> {
+    let mut changed = false;
+    for j in jobs.iter_mut() {
+        if j.id != job_id {
+            continue;
+        }
+        if j.status != "running" {
+            // The claim is gone (reaped or re-claimed): the token-carrying
+            // ack refuses LOUD; the token-less legacy path keeps the
+            // historical false receipt (the KV rung does not change).
+            if lease.is_some() {
+                eprintln!(
+                    "[JOB_ACK_STALE][audit-event] job_ack job={job_id} state={} — the lease is gone (reaped or re-claimed): the at-least-once settle refuses loudly",
+                    j.status
+                );
+                return Err(coded_error(
+                    crate::interpreter::values::CODE_JOB_ACK_STALE,
+                    format!("job_ack: the job `{job_id}` is not held under this lease (state={}) — the claim was reaped or re-claimed; re-poll the queue (the №758 named-remedy form)", j.status),
+                ));
+            }
+            continue;
+        }
+        if let Some(tok) = lease {
+            if j.lease.as_deref() != Some(tok) {
+                eprintln!(
+                    "[JOB_ACK_STALE][audit-event] job_ack job={job_id} — the lease token does not match the held claim: the at-least-once settle refuses loudly"
+                );
+                return Err(coded_error(
+                    crate::interpreter::values::CODE_JOB_ACK_STALE,
+                    format!("job_ack: the lease token does not match the held claim of `{job_id}` — the claim was re-claimed or reaped; re-poll the queue (the №758 named-remedy form)"),
+                ));
+            }
+        }
+        if ok {
+            j.status = "done".to_string();
+            metric("done", 1.0);
+        } else if j.attempts > j.max_retries {
+            j.status = "dlq".to_string();
+            eprintln!(
+                "[JOB_DLQ][audit-event] job_ack name={} job={} attempts={} dlq={} — the retries budget exhausted; the dead letter is named",
+                j.name,
+                j.id,
+                j.attempts,
+                j.dlq_name.as_deref().unwrap_or("-")
+            );
+            metric("dlq", 1.0);
+        } else {
+            j.status = "pending".to_string();
+            j.available_at = match timing {
+                RetryTiming::Immediate => 0,
+                RetryTiming::Backoff => now.saturating_add(backoff_ms(j.attempts.max(1))),
+            };
+            metric("retry", 1.0);
+        }
+        j.claimed_at = None;
+        j.lease = None;
+        changed = true;
+    }
+    Ok(if changed { Some(true) } else { None })
 }
 
 fn jobs_key(name: &str) -> String {
@@ -74,6 +432,14 @@ fn jobs_key(name: &str) -> String {
 fn next_job_id() -> String {
     let n = JOB_SEQ.fetch_add(1, Ordering::SeqCst);
     format!("job-{n}")
+}
+
+/// №1058: the pg-rung job id — the process prefix keeps the ids unique
+/// across the servers that share the declared table (the KV rung keeps
+/// the historical `job-N` shape).
+fn next_pg_job_id() -> String {
+    let n = JOB_SEQ.fetch_add(1, Ordering::SeqCst);
+    format!("job-{}-{n}", std::process::id())
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
@@ -86,31 +452,16 @@ struct Job {
     max_retries: u64,
     dlq_wanted: bool,
     status: String, // pending | running | done | dlq
-}
-
-fn jobs_json(name: &str) -> Vec<Job> {
-    let raw = {
-        let store = crate::builtins::memory::kv_store()
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
-        store.get(&jobs_key(name)).cloned()
-    };
-    match raw {
-        Some(text) => serde_json::from_str::<Vec<Job>>(&text).unwrap_or_default(),
-        None => Vec::new(),
-    }
-}
-
-fn save_jobs(name: &str, jobs: &[Job]) {
-    // The KV rung write rides the kv_set builtin lane (the same twin the
-    // cron uses: the process map + the SQLite persistence when open; the
-    // label gate sees the serialized-JSON string — the payload itself was
-    // gated at the enqueue, sink_kind "memory").
-    let json = serde_json::to_string(jobs).unwrap_or_else(|_| "[]".to_string());
-    let _ = crate::builtins::memory::builtin_kv_set(&[
-        Value::String(jobs_key(name)),
-        Value::String(json),
-    ]);
+    // №1058: the lease fields — the serde defaults keep the pre-№1058
+    // persisted JSON loadable (the additive-store discipline).
+    #[serde(default)]
+    available_at: u64,
+    #[serde(default)]
+    claimed_at: Option<u64>,
+    #[serde(default)]
+    lease: Option<String>,
+    #[serde(default)]
+    dlq_name: Option<String>,
 }
 
 fn metric(name: &str, delta: f64) {
@@ -120,19 +471,75 @@ fn metric(name: &str, delta: f64) {
     ]);
 }
 
-/// The pg rung: the live-connection probe (the №1034 slot).
-fn pg_live() -> bool {
-    pg::has_live_client()
+// ── the storage adapters (one machine, two storages) ───────────────────
+
+/// The KV storage: the RMW rides the memory::kv_update primitive — the
+/// parse-mutate-serialize inside ONE store-lock hold (the two-thread
+/// claim contract).
+fn kv_queue_update<T, F>(name: &str, f: F) -> Result<T, String>
+where
+    F: FnOnce(&mut [Job]) -> Result<(T, bool), String>,
+{
+    let key = jobs_key(name);
+    memory::kv_update(&key, |raw| {
+        let mut jobs: Vec<Job> = match raw {
+            Some(text) => serde_json::from_str(text).unwrap_or_default(),
+            None => Vec::new(),
+        };
+        let (out, changed) = f(&mut jobs)?;
+        let next = if changed {
+            serde_json::to_string(&jobs).unwrap_or_else(|_| "[]".to_string())
+        } else {
+            raw.unwrap_or_default().to_string()
+        };
+        Ok((next, out))
+    })
+}
+
+/// The pg-mock storage: the same machine over the in-process map.
+fn mock_queue_update<T, F>(name: &str, f: F) -> Result<T, String>
+where
+    F: FnOnce(&mut [Job]) -> Result<(T, bool), String>,
+{
+    let mut map = PG_MOCK_JOBS.lock().unwrap_or_else(|e| e.into_inner());
+    let jobs = map.entry(name.to_string()).or_default();
+    let (out, _changed) = f(jobs)?;
+    Ok(out)
+}
+
+/// The test seam: the pg-mock store snapshot — the battery asserts the
+/// pg-rung state machine deterministically (the payload round trip, the
+/// lease stamps) without any value egress. The production code never
+/// calls this.
+#[doc(hidden)]
+pub fn mock_jobs_snapshot(name: &str) -> Vec<(String, String, u64, Option<String>, String)> {
+    let map = PG_MOCK_JOBS.lock().unwrap_or_else(|e| e.into_inner());
+    map.get(name)
+        .map(|jobs| {
+            jobs.iter()
+                .map(|j| {
+                    (
+                        j.id.clone(),
+                        j.status.clone(),
+                        j.attempts,
+                        j.lease.clone(),
+                        j.payload.to_string(),
+                    )
+                })
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 // ── job_enqueue(name, payload, opts?) ───────────────────────────────────
 
 /// `job_enqueue(name, payload, opts?) -> Struct{job_id, duplicate}` — the
 /// durable enqueue. The opts Struct: `{idempotency: String?, retries:
-/// Float?, dlq: Bool?}`. The duplicate idempotency key reconciles to the
-/// EXISTING job (the loud [JOB_DUPLICATE] event) — unless the polygon
-/// mutation disabled the reconciliation (then it diverges: the fixture's
-/// red proof).
+/// Float?, dlq: Bool|String?}`. The duplicate idempotency key reconciles
+/// to the EXISTING job (the loud [JOB_DUPLICATE] event) — unless the
+/// polygon mutation disabled the reconciliation (the KV rung diverges:
+/// the fixture's red proof; the pg rung dies on the unique index — the
+/// constraint-backed red proof).
 pub(crate) fn builtin_job_enqueue(args: &[Value]) -> Result<Value, String> {
     let fn_name = "job_enqueue";
     if args.is_empty() || args.len() > 3 {
@@ -157,7 +564,8 @@ pub(crate) fn builtin_job_enqueue(args: &[Value]) -> Result<Value, String> {
         }
     };
     let payload = &args[1];
-    let (mut idem, mut max_retries, mut dlq_wanted) = (None::<String>, 3u64, false);
+    let (mut idem, mut max_retries, mut dlq_wanted, mut dlq_name) =
+        (None::<String>, 3u64, false, None::<String>);
     if let Some(opts) = args.get(2) {
         match opts {
             Value::Unit => {}
@@ -174,8 +582,15 @@ pub(crate) fn builtin_job_enqueue(args: &[Value]) -> Result<Value, String> {
                     }
                     max_retries = *r as u64;
                 }
-                if let Some(Value::Bool(d)) = fields.get("dlq") {
-                    dlq_wanted = *d;
+                match fields.get("dlq") {
+                    Some(Value::Bool(d)) => dlq_wanted = *d,
+                    // №1058: the NAMED dead letter (the issue task 5: the
+                    // dlq name rides opts.dlq); the legacy Bool stays legal.
+                    Some(Value::String(s)) => {
+                        dlq_wanted = true;
+                        dlq_name = Some(s.clone());
+                    }
+                    _ => {}
                 }
                 for key in fields.keys() {
                     if !matches!(key.as_str(), "idempotency" | "retries" | "dlq") {
@@ -198,8 +613,9 @@ pub(crate) fn builtin_job_enqueue(args: &[Value]) -> Result<Value, String> {
         }
     }
 
-    // THE PG RUNG: the live connection → the DB-level reconciliation.
-    if pg_live() {
+    // THE EXPLICIT RUNG (№1058): the closed mlogserver selector decides —
+    // never the implicit pg_live() probe.
+    if rung() == 1 {
         return job_enqueue_pg(
             fn_name,
             &name,
@@ -207,56 +623,58 @@ pub(crate) fn builtin_job_enqueue(args: &[Value]) -> Result<Value, String> {
             idem.as_deref(),
             max_retries,
             dlq_wanted,
+            dlq_name,
         );
     }
 
     // THE KV RUNG (the deterministic default).
-    let mut jobs = jobs_json(&name);
-    let reconcile = RECONCILE.load(Ordering::SeqCst);
-    if let (Some(k), true) = (&idem, reconcile) {
-        if let Some(existing) = jobs
-            .iter()
-            .find(|j| j.idem.as_deref() == Some(k) && j.status != "dlq")
-        {
-            eprintln!(
-                "[JOB_DUPLICATE][audit-event] job_enqueue name={name} idem={k} — reconciled to the existing job {}",
-                existing.id
-            );
-            metric("duplicate", 1.0);
-            return Ok(Value::Struct {
-                type_name: "JobHandle".to_string(),
-                fields: [
-                    ("job_id".to_string(), Value::String(existing.id.clone())),
-                    ("duplicate".to_string(), Value::Bool(true)),
-                ]
-                .into_iter()
-                .collect(),
-            });
+    let payload_json = value_to_json(payload);
+    let idem2 = idem.clone();
+    kv_queue_update(&name, |jobs| {
+        let reconcile = RECONCILE.load(Ordering::SeqCst);
+        if let (Some(k), true) = (idem2.as_deref(), reconcile) {
+            if let Some(existing_id) = dup_machine(jobs, k) {
+                eprintln!(
+                    "[JOB_DUPLICATE][audit-event] job_enqueue name={name} idem={k} — reconciled to the existing job {existing_id}"
+                );
+                metric("duplicate", 1.0);
+                let handle = job_handle(&existing_id, true);
+                return Ok((handle, true));
+            }
         }
-    }
-    let id = next_job_id();
-    jobs.push(Job {
-        id: id.clone(),
-        name: name.clone(),
-        payload: value_to_json(payload),
-        idem,
-        attempts: 0,
-        max_retries,
-        dlq_wanted,
-        status: "pending".to_string(),
-    });
-    save_jobs(&name, &jobs);
-    metric("enqueued", 1.0);
-    Ok(Value::Struct {
+        let id = next_job_id();
+        jobs.push(Job {
+            id: id.clone(),
+            name: name.clone(),
+            payload: payload_json.clone(),
+            idem: idem2.clone(),
+            attempts: 0,
+            max_retries,
+            dlq_wanted,
+            status: "pending".to_string(),
+            available_at: 0,
+            claimed_at: None,
+            lease: None,
+            dlq_name: dlq_name.clone(),
+        });
+        metric("enqueued", 1.0);
+        Ok((job_handle(&id, false), true))
+    })
+}
+
+fn job_handle(job_id: &str, duplicate: bool) -> Value {
+    Value::Struct {
         type_name: "JobHandle".to_string(),
         fields: [
-            ("job_id".to_string(), Value::String(id)),
-            ("duplicate".to_string(), Value::Bool(false)),
+            ("job_id".to_string(), Value::String(job_id.to_string())),
+            ("duplicate".to_string(), Value::Bool(duplicate)),
         ]
         .into_iter()
         .collect(),
-    })
+    }
 }
+
+// ── the pg rung (the live SQL + the offline mock) ──────────────────────
 
 fn job_enqueue_pg(
     fn_name: &str,
@@ -265,83 +683,237 @@ fn job_enqueue_pg(
     idem: Option<&str>,
     max_retries: u64,
     dlq_wanted: bool,
+    dlq_name: Option<String>,
 ) -> Result<Value, String> {
-    let _ = (fn_name, name, payload, idem, max_retries, dlq_wanted);
-    Err(coded_error(
-        CODE_JOB_ARG,
-        "job_enqueue: the pg storage rung requires the jobs table migration — run the pg_ddl lane first (ADR-0229 §4); the KV rung is the deterministic default",
-    ))
-}
-
-fn value_to_json(v: &Value) -> serde_json::Value {
-    match v {
-        Value::String(s) => serde_json::Value::String(s.clone()),
-        Value::Float(f) => serde_json::json!(f),
-        Value::Bool(b) => serde_json::json!(b),
-        Value::Struct { fields, .. } => {
-            let mut m = serde_json::Map::new();
-            for (k, val) in fields {
-                m.insert(k.clone(), value_to_json(val));
-            }
-            serde_json::Value::Object(m)
+    let _ = fn_name;
+    let spec = jobs_schema_spec()?;
+    let payload_json = value_to_json(payload).to_string();
+    let reconcile = RECONCILE.load(Ordering::SeqCst);
+    pg::with_jobs_lane(|lane| match lane {
+        SlotLane::Mock => {
+            let now = now_ms();
+            let idem2 = idem.map(str::to_string);
+            mock_queue_update(name, |jobs| {
+                if let (Some(k), true) = (idem, reconcile) {
+                    if let Some(existing_id) = dup_machine(jobs, k) {
+                        eprintln!(
+                            "[JOB_DUPLICATE][audit-event] job_enqueue name={name} idem={k} — reconciled to the existing job {existing_id}"
+                        );
+                        metric("duplicate", 1.0);
+                        return Ok((job_handle(&existing_id, true), true));
+                    }
+                }
+                let id = next_pg_job_id();
+                jobs.push(Job {
+                    id: id.clone(),
+                    name: name.to_string(),
+                    payload: value_to_json(payload),
+                    idem: idem2.clone(),
+                    attempts: 0,
+                    max_retries,
+                    dlq_wanted,
+                    status: "pending".to_string(),
+                    available_at: now,
+                    claimed_at: None,
+                    lease: None,
+                    dlq_name: dlq_name.clone(),
+                });
+                metric("enqueued", 1.0);
+                Ok((job_handle(&id, false), true))
+            })
         }
-        Value::List(items) => serde_json::Value::Array(items.iter().map(value_to_json).collect()),
-        _ => serde_json::Value::Null,
-    }
+        SlotLane::Live(client) => {
+            ensure_jobs_ddl(client, &spec)?;
+            let now = now_ms() as i64;
+            let id = next_pg_job_id();
+            // The mutated polygon mode (the reconciliation disabled) dies
+            // on the unique index — the constraint-backed red proof.
+            let sql = if reconcile && idem.is_some() {
+                format!(
+                    "INSERT INTO {} (id, name, idempotency_key, state, attempts, max_attempts, available_at, claimed_at, lease, payload, dlq_name) VALUES ($1,$2,$3,'pending',0,$4,$5,NULL,NULL,$6,$7,$8) ON CONFLICT (name, idempotency_key) DO NOTHING RETURNING id",
+                    spec.qualified
+                )
+            } else {
+                format!(
+                    "INSERT INTO {} (id, name, idempotency_key, state, attempts, max_attempts, available_at, claimed_at, lease, payload, dlq_name) VALUES ($1,$2,$3,'pending',0,$4,$5,NULL,NULL,$6,$7,$8)",
+                    spec.qualified
+                )
+            };
+            let idem_param = idem.map(str::to_string);
+            let rows = client
+                .query(
+                    &sql,
+                    &[
+                        &id,
+                        &name,
+                        &idem_param,
+                        &(max_retries as i64),
+                        &now,
+                        &payload_json,
+                        &dlq_name,
+                    ],
+                )
+                .map_err(|e| {
+                    format!("[JOB_PG_FAILED] job_enqueue: {e} (the №758 named-remedy form)")
+                })?;
+            if rows.is_empty() {
+                // The DB-level reconcile: the existing id comes back.
+                let existing: String = client
+                    .query_one(
+                        &format!(
+                            "SELECT id FROM {} WHERE name = $1 AND idempotency_key = $2",
+                            spec.qualified
+                        ),
+                        &[&name, &idem_param],
+                    )
+                    .map_err(|e| format!("[JOB_PG_FAILED] job_enqueue reconcile: {e}"))?
+                    .get(0);
+                let idem_disp = idem.unwrap_or("-");
+                eprintln!(
+                    "[JOB_DUPLICATE][audit-event] job_enqueue name={name} idem={idem_disp} — reconciled to the existing job {existing}"
+                );
+                metric("duplicate", 1.0);
+                return Ok(job_handle(&existing, true));
+            }
+            metric("enqueued", 1.0);
+            Ok(job_handle(&id, false))
+        }
+    })
 }
 
-fn json_to_value(v: &serde_json::Value) -> Value {
-    match v {
-        serde_json::Value::String(s) => Value::String(s.clone()),
-        serde_json::Value::Number(n) => Value::Float(n.as_f64().unwrap_or(0.0)),
-        serde_json::Value::Bool(b) => Value::Bool(*b),
-        serde_json::Value::Object(m) => Value::Struct {
-            type_name: "JobPayload".to_string(),
-            fields: m
-                .iter()
-                .map(|(k, val)| (k.clone(), json_to_value(val)))
-                .collect(),
-        },
-        serde_json::Value::Array(items) => Value::List(items.iter().map(json_to_value).collect()),
-        _ => Value::Unit,
+/// The additive DDL (the owner decision D-1(a)): CREATE SCHEMA/TABLE IF
+/// NOT EXISTS from the DECLARED contract + the idempotency unique index.
+/// Never ALTER/DROP — the ADR-0060 additive-only discipline.
+fn ensure_jobs_ddl(client: &mut postgres::Client, spec: &JobsSpec) -> Result<(), String> {
+    if PG_DDL_ENSURED.load(Ordering::SeqCst) {
+        return Ok(());
     }
+    client
+        .batch_execute("CREATE SCHEMA IF NOT EXISTS jobs")
+        .map_err(|e| format!("[JOB_PG_FAILED] the jobs schema namespace: {e}"))?;
+    client
+        .batch_execute(&spec.create_sql)
+        .map_err(|e| format!("[JOB_PG_FAILED] the additive jobs DDL: {e}"))?;
+    client
+        .batch_execute(&spec.index_sql)
+        .map_err(|e| format!("[JOB_PG_FAILED] the idempotency index: {e}"))?;
+    PG_DDL_ENSURED.store(true, Ordering::SeqCst);
+    Ok(())
 }
 
 // ── job_poll(name) ──────────────────────────────────────────────────────
 
-/// `job_poll(name) -> Struct{job_id, payload, attempts}|Unit` — claim the
-/// OLDEST pending job: the status flips to running, the attempts increment.
-/// The empty queue reads Unit (the honest empty read, not an error).
+/// `job_poll(name) -> Struct{job_id, payload, attempts, lease}|Unit` —
+/// claim the OLDEST available job: the status flips to running, the
+/// attempts increment, the lease stamps. The empty queue reads Unit (the
+/// honest empty read, not an error). The pg rung claims inside ONE
+/// transaction (`FOR UPDATE SKIP LOCKED`) — two parallel workers never
+/// get one task.
 pub(crate) fn builtin_job_poll(args: &[Value]) -> Result<Value, String> {
     let name = job_name_arg(args, "job_poll")?;
-    let mut jobs = jobs_json(&name);
-    let idx = jobs.iter().position(|j| j.status == "pending");
-    match idx {
-        None => {
-            metric("poll_empty", 1.0);
-            Ok(Value::Unit)
+    if rung() == 1 {
+        return job_poll_pg(&name);
+    }
+    kv_queue_update(&name, |jobs| {
+        let now = now_ms();
+        match claim_machine(jobs, now) {
+            None => {
+                metric("poll_empty", 1.0);
+                Ok((Value::Unit, true))
+            }
+            Some((id, payload, attempts, token)) => {
+                metric("polled", 1.0);
+                Ok((job_claim(&id, &payload, attempts, &token), true))
+            }
         }
-        Some(i) => {
-            let job = &mut jobs[i];
-            job.status = "running".to_string();
-            job.attempts += 1;
-            let id = job.id.clone();
-            let attempts = job.attempts as f64;
-            let payload = job.payload.clone();
-            save_jobs(&name, &jobs);
-            metric("polled", 1.0);
-            Ok(Value::Struct {
-                type_name: "JobClaim".to_string(),
-                fields: [
-                    ("job_id".to_string(), Value::String(id)),
-                    ("payload".to_string(), json_to_value(&payload)),
-                    ("attempts".to_string(), Value::Float(attempts)),
-                ]
-                .into_iter()
-                .collect(),
+    })
+}
+
+fn job_claim(job_id: &str, payload: &serde_json::Value, attempts: u64, lease: &str) -> Value {
+    Value::Struct {
+        type_name: "JobClaim".to_string(),
+        fields: [
+            ("job_id".to_string(), Value::String(job_id.to_string())),
+            ("payload".to_string(), json_to_value(payload)),
+            ("attempts".to_string(), Value::Float(attempts as f64)),
+            ("lease".to_string(), Value::String(lease.to_string())),
+        ]
+        .into_iter()
+        .collect(),
+    }
+}
+
+fn job_poll_pg(name: &str) -> Result<Value, String> {
+    let spec = jobs_schema_spec()?;
+    pg::with_jobs_lane(|lane| match lane {
+        SlotLane::Mock => {
+            let now = now_ms();
+            mock_queue_update(name, |jobs| match claim_machine(jobs, now) {
+                None => {
+                    metric("poll_empty", 1.0);
+                    Ok((Value::Unit, true))
+                }
+                Some((id, payload, attempts, token)) => {
+                    metric("polled", 1.0);
+                    Ok((job_claim(&id, &payload, attempts, &token), true))
+                }
             })
         }
-    }
+        SlotLane::Live(client) => {
+            ensure_jobs_ddl(client, &spec)?;
+            let now = now_ms() as i64;
+            let mut txn = client
+                .transaction()
+                .map_err(|e| format!("[JOB_PG_FAILED] job_poll BEGIN: {e}"))?;
+            // The claim unit: the row lock + the skip-locked probe — two
+            // parallel workers never get one task (the №1058 contract).
+            // The rollback-on-error form: a map_err closure would MOVE
+            // the txn (rollback(self)) — the explicit match keeps it
+            // alive (the pg_txn precedent shape).
+            let row = match txn.query_opt(
+                &format!(
+                    "SELECT id, payload, attempts FROM {} WHERE name = $1 AND state = 'pending' AND available_at <= $2 ORDER BY available_at ASC, id ASC LIMIT 1 FOR UPDATE SKIP LOCKED",
+                    spec.qualified
+                ),
+                &[&name, &now],
+            ) {
+                Ok(v) => v,
+                Err(e) => {
+                    let _ = txn.rollback();
+                    return Err(format!("[JOB_PG_FAILED] job_poll claim: {e}"));
+                }
+            };
+            let row = match row {
+                None => {
+                    txn.commit()
+                        .map_err(|e| format!("[JOB_PG_FAILED] job_poll COMMIT: {e}"))?;
+                    metric("poll_empty", 1.0);
+                    return Ok(Value::Unit);
+                }
+                Some(r) => r,
+            };
+            let id: String = row.get(0);
+            let payload_text: String = row.get(1);
+            let attempts: i64 = row.get(2);
+            let token = next_lease_token();
+            if let Err(e) = txn.execute(
+                &format!(
+                    "UPDATE {} SET state = 'running', attempts = attempts + 1, claimed_at = $1, lease = $2 WHERE id = $3",
+                    spec.qualified
+                ),
+                &[&now, &token, &id],
+            ) {
+                let _ = txn.rollback();
+                return Err(format!("[JOB_PG_FAILED] job_poll claim-stamp: {e}"));
+            }
+            txn.commit()
+                .map_err(|e| format!("[JOB_PG_FAILED] job_poll COMMIT: {e}"))?;
+            metric("polled", 1.0);
+            let payload: serde_json::Value =
+                serde_json::from_str(&payload_text).unwrap_or(serde_json::Value::Null);
+            Ok(job_claim(&id, &payload, attempts as u64 + 1, &token))
+        }
+    })
 }
 
 fn job_name_arg(args: &[Value], op: &str) -> Result<String, String> {
@@ -357,17 +929,23 @@ fn job_name_arg(args: &[Value], op: &str) -> Result<String, String> {
     }
 }
 
-// ── job_ack(job_id, ok) ─────────────────────────────────────────────────
+// ── job_ack(job_id, ok, lease?) ────────────────────────────────────────
 
-/// `job_ack(job_id, ok) -> Bool` — settle the claimed job: ok → done;
-/// !ok → the retry (the attempts vs the retries budget) → the DLQ when
-/// exhausted (the loud [JOB_DLQ] event). Returns true when the job was
-/// found and settled.
+/// `job_ack(job_id, ok, lease?) -> Bool` — settle the claimed job: ok →
+/// done; !ok → the retry (the attempts vs the retries budget) → the DLQ
+/// when exhausted (the loud [JOB_DLQ] event). The optional lease token
+/// (the poll's echo) makes the settle at-least-once-VISIBLE: a gone lease
+/// (reaped or re-claimed) refuses the loud `[JOB_ACK_STALE]` — the owner
+/// decision D-2(a) — and the refusal is `try`-branchable. Returns true
+/// when the job was found and settled.
 pub(crate) fn builtin_job_ack(args: &[Value]) -> Result<Value, String> {
-    if args.len() != 2 {
+    if args.is_empty() || args.len() > 3 {
         return Err(coded_error(
             CODE_JOB_ARG,
-            format!("job_ack() error: expects 2 argument(s), got {}", args.len()),
+            format!(
+                "job_ack() error: expects 2..=3 argument(s), got {}",
+                args.len()
+            ),
         ));
     }
     let job_id = match &args[0] {
@@ -394,46 +972,360 @@ pub(crate) fn builtin_job_ack(args: &[Value]) -> Result<Value, String> {
             ))
         }
     };
-    // Scan every queue (the job id is globally unique).
-    let store = crate::builtins::memory::kv_store()
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
-    let keys: Vec<String> = store
-        .keys()
-        .filter(|k| k.starts_with("jobs:"))
-        .cloned()
-        .collect();
-    drop(store);
+    let lease: Option<String> = match args.get(2) {
+        None | Some(Value::Unit) => None,
+        Some(Value::String(s)) => Some(s.clone()),
+        Some(other) => {
+            return Err(coded_error(
+                CODE_JOB_ARG,
+                format!(
+                    "job_ack: the lease token must be a String, got {}",
+                    other.type_name()
+                ),
+            ))
+        }
+    };
+    if rung() == 1 {
+        return job_ack_pg(&job_id, ok, lease.as_deref());
+    }
+    // The KV rung: scan every queue (the job id is globally unique); the
+    // settle runs under the per-queue RMW lock (the two-thread contract).
+    let keys: Vec<String> = {
+        let store = memory::kv_store().lock().unwrap_or_else(|e| e.into_inner());
+        store
+            .keys()
+            .filter(|k| k.starts_with("jobs:"))
+            .cloned()
+            .collect()
+    };
     for key in keys {
         let name = key.strip_prefix("jobs:").unwrap_or(&key).to_string();
-        let mut jobs = jobs_json(&name);
-        let mut changed = false;
-        for j in jobs.iter_mut() {
-            if j.id != job_id || j.status != "running" {
-                continue;
-            }
-            changed = true;
-            if ok {
-                j.status = "done".to_string();
-                metric("done", 1.0);
-            } else if j.attempts > j.max_retries {
-                j.status = "dlq".to_string();
-                eprintln!(
-                    "[JOB_DLQ][audit-event] job_ack name={} job={} attempts={} — the retries budget exhausted; the dead letter is named",
-                    j.name, j.id, j.attempts
-                );
-                metric("dlq", 1.0);
-            } else {
-                j.status = "pending".to_string();
-                metric("retry", 1.0);
-            }
-        }
-        if changed {
-            save_jobs(&name, &jobs);
+        let settled = kv_queue_update(&name, |jobs| {
+            // The KV lane retries immediately (the naryad is NOT
+            // breaking); the attempt budget is the shared contract.
+            let v = settle_machine(
+                jobs,
+                &job_id,
+                ok,
+                lease.as_deref(),
+                RetryTiming::Immediate,
+                now_ms(),
+            )?;
+            Ok((v, v == Some(true)))
+        })?;
+        if settled == Some(true) {
             return Ok(Value::Bool(true));
         }
     }
     Ok(Value::Bool(false))
+}
+
+fn job_ack_pg(job_id: &str, ok: bool, lease: Option<&str>) -> Result<Value, String> {
+    let spec = jobs_schema_spec()?;
+    pg::with_jobs_lane(|lane| match lane {
+        SlotLane::Mock => {
+            // The pg lane spaces the retries with the deterministic
+            // backoff (the shared-table courtesy). The scan walks the
+            // in-process queues (the job id is globally unique across
+            // the mock map) and stops at the queue that settles.
+            mock_queue_scan(
+                |_name, jobs| {
+                    settle_machine(jobs, job_id, ok, lease, RetryTiming::Backoff, now_ms())
+                        .map(|opt| opt.map(|_| Value::Bool(true)))
+                },
+                Value::Bool(false),
+            )
+        }
+        SlotLane::Live(client) => {
+            ensure_jobs_ddl(client, &spec)?;
+            let mut txn = client
+                .transaction()
+                .map_err(|e| format!("[JOB_PG_FAILED] job_ack BEGIN: {e}"))?;
+            // The rollback-on-error form: a map_err closure would MOVE
+            // the txn (rollback(self)) — the explicit match/if-let keeps
+            // it alive for the commit (the pg_txn precedent shape).
+            let row = match txn.query_opt(
+                &format!(
+                    "SELECT name, state, lease, attempts, max_attempts, dlq_name FROM {} WHERE id = $1 FOR UPDATE",
+                    spec.qualified
+                ),
+                &[&job_id],
+            ) {
+                Ok(v) => v,
+                Err(e) => {
+                    let _ = txn.rollback();
+                    return Err(format!("[JOB_PG_FAILED] job_ack read: {e}"));
+                }
+            };
+            let row = match row {
+                None => {
+                    txn.commit()
+                        .map_err(|e| format!("[JOB_PG_FAILED] job_ack COMMIT: {e}"))?;
+                    return Ok(Value::Bool(false));
+                }
+                Some(r) => r,
+            };
+            let name: String = row.get(0);
+            let state: String = row.get(1);
+            let cur_lease: Option<String> = row.get(2);
+            let attempts: i64 = row.get(3);
+            let max_attempts: i64 = row.get(4);
+            let dlq_name: Option<String> = row.get(5);
+            // The D-2 gate: a gone lease (reaped or re-claimed) refuses
+            // LOUD — the token-carrying settle is the at-least-once eye.
+            if state != "running" || lease.is_some() && cur_lease.as_deref() != lease {
+                let _ = txn.rollback();
+                eprintln!(
+                    "[JOB_ACK_STALE][audit-event] job_ack job={job_id} state={state} — the lease is gone (reaped or re-claimed): the at-least-once settle refuses loudly"
+                );
+                return Err(coded_error(
+                    crate::interpreter::values::CODE_JOB_ACK_STALE,
+                    format!("job_ack: the job `{job_id}` is not held under this lease (state={state}) — the claim was reaped or re-claimed; re-poll the queue (the №758 named-remedy form)"),
+                ));
+            }
+            if ok {
+                if let Err(e) = txn.execute(
+                    &format!("UPDATE {} SET state = 'done', claimed_at = NULL, lease = NULL WHERE id = $1", spec.qualified),
+                    &[&job_id],
+                ) {
+                    let _ = txn.rollback();
+                    return Err(format!("[JOB_PG_FAILED] job_ack done: {e}"));
+                }
+                metric("done", 1.0);
+            } else if attempts > max_attempts {
+                if let Err(e) = txn.execute(
+                    &format!("UPDATE {} SET state = 'dlq', claimed_at = NULL, lease = NULL WHERE id = $1", spec.qualified),
+                    &[&job_id],
+                ) {
+                    let _ = txn.rollback();
+                    return Err(format!("[JOB_PG_FAILED] job_ack dlq: {e}"));
+                }
+                eprintln!(
+                    "[JOB_DLQ][audit-event] job_ack name={name} job={job_id} attempts={attempts} dlq={} — the retries budget exhausted; the dead letter is named",
+                    dlq_name.as_deref().unwrap_or("-")
+                );
+                metric("dlq", 1.0);
+            } else {
+                let retry_at = (now_ms().saturating_add(backoff_ms(attempts.max(1) as u64))) as i64;
+                if let Err(e) = txn.execute(
+                    &format!("UPDATE {} SET state = 'pending', available_at = $1, claimed_at = NULL, lease = NULL WHERE id = $2", spec.qualified),
+                    &[&retry_at, &job_id],
+                ) {
+                    let _ = txn.rollback();
+                    return Err(format!("[JOB_PG_FAILED] job_ack retry: {e}"));
+                }
+                metric("retry", 1.0);
+            }
+            txn.commit()
+                .map_err(|e| format!("[JOB_PG_FAILED] job_ack COMMIT: {e}"))?;
+            Ok(Value::Bool(true))
+        }
+    })
+}
+
+/// The mock ack scans the in-process queues (the job id is globally
+/// unique across the mock map) and stops at the first queue that
+/// produces a verdict; an empty map answers the caller's empty value.
+fn mock_queue_scan<T, F>(mut f: F, empty: T) -> Result<T, String>
+where
+    F: FnMut(&str, &mut [Job]) -> Result<Option<T>, String>,
+{
+    let mut map = PG_MOCK_JOBS.lock().unwrap_or_else(|e| e.into_inner());
+    let names: Vec<String> = map.keys().cloned().collect();
+    for name in names {
+        if let Some(jobs) = map.get_mut(&name) {
+            if let Some(out) = f(&name, jobs)? {
+                return Ok(out);
+            }
+        }
+    }
+    Ok(empty)
+}
+
+// ── job_reap(name, stale_after_ms?) ────────────────────────────────────
+
+const DEFAULT_STALE_MS: u64 = 300_000;
+
+/// `job_reap(name, stale_after_ms?) -> List<String>` — the sweeping pass:
+/// the `running` claims older than the stale window return to pending
+/// (the at-least-once reclaim), each with the loud
+/// `[JOB_LEASE_EXPIRED][audit-event]`; the ack by a reaped claim then
+/// refuses `[JOB_ACK_STALE]`. The default window is 5 minutes. Returns
+/// the reaped job ids.
+pub(crate) fn builtin_job_reap(args: &[Value]) -> Result<Value, String> {
+    let name = job_name_arg(args, "job_reap")?;
+    let stale_ms = match args.get(1) {
+        None | Some(Value::Unit) => DEFAULT_STALE_MS,
+        Some(Value::Float(r)) => {
+            if *r < 0.0 || !r.is_finite() {
+                return Err(coded_error(
+                    CODE_JOB_ARG,
+                    format!("job_reap: the stale window must be a finite non-negative number of ms, got {r}"),
+                ));
+            }
+            *r as u64
+        }
+        Some(other) => {
+            return Err(coded_error(
+                CODE_JOB_ARG,
+                format!(
+                    "job_reap: the stale window must be a number of ms, got {}",
+                    other.type_name()
+                ),
+            ))
+        }
+    };
+    if rung() == 1 {
+        return job_reap_pg(&name, stale_ms);
+    }
+    let cutoff = now_ms().saturating_sub(stale_ms);
+    kv_queue_update(&name, |jobs| {
+        let ids = reap_machine(jobs, cutoff);
+        for id in &ids {
+            eprintln!(
+                "[JOB_LEASE_EXPIRED][audit-event] job_reap name={name} job={id} — the lease expired; the claim returns to pending (at-least-once)"
+            );
+        }
+        if !ids.is_empty() {
+            metric("reaped", ids.len() as f64);
+        }
+        Ok((
+            Value::List(ids.into_iter().map(Value::String).collect()),
+            true,
+        ))
+    })
+}
+
+fn job_reap_pg(name: &str, stale_ms: u64) -> Result<Value, String> {
+    let spec = jobs_schema_spec()?;
+    let cutoff = now_ms().saturating_sub(stale_ms);
+    pg::with_jobs_lane(|lane| match lane {
+        SlotLane::Mock => mock_queue_update(name, |jobs| {
+            let ids = reap_machine(jobs, cutoff);
+            for id in &ids {
+                eprintln!(
+                    "[JOB_LEASE_EXPIRED][audit-event] job_reap name={name} job={id} — the lease expired; the claim returns to pending (at-least-once)"
+                );
+            }
+            if !ids.is_empty() {
+                metric("reaped", ids.len() as f64);
+            }
+            Ok((
+                Value::List(ids.into_iter().map(Value::String).collect()),
+                true,
+            ))
+        }),
+        SlotLane::Live(client) => {
+            ensure_jobs_ddl(client, &spec)?;
+            let cutoff = cutoff as i64;
+            let rows = client
+                .query(
+                    &format!(
+                        "UPDATE {} SET state = 'pending', claimed_at = NULL, lease = NULL WHERE name = $1 AND state = 'running' AND claimed_at IS NOT NULL AND claimed_at <= $2 RETURNING id",
+                        spec.qualified
+                    ),
+                    &[&name, &cutoff],
+                )
+                .map_err(|e| format!("[JOB_PG_FAILED] job_reap: {e}"))?;
+            let ids: Vec<String> = rows.iter().map(|r| r.get(0)).collect();
+            for id in &ids {
+                eprintln!(
+                    "[JOB_LEASE_EXPIRED][audit-event] job_reap name={name} job={id} — the lease expired; the claim returns to pending (at-least-once)"
+                );
+            }
+            if !ids.is_empty() {
+                metric("reaped", ids.len() as f64);
+            }
+            Ok(Value::List(ids.into_iter().map(Value::String).collect()))
+        }
+    })
+}
+
+/// №1058: the boot lease sweep — ONE call at the server boot (the
+/// spawn_scheduler constructor, the №522 one-constructor rule): the
+/// current rung's storage returns the expired claims to pending with the
+/// loud per-job event. The default window applies (5 minutes).
+pub fn boot_lease_sweep() {
+    let stale_ms = DEFAULT_STALE_MS;
+    let cutoff = now_ms().saturating_sub(stale_ms);
+    if rung() == 1 {
+        // The pg rung: one additive UPDATE across the declared table.
+        // The boot sweep NEVER aborts the boot — a failure is loud on
+        // stderr, never silent (the honest-boundary form).
+        if let Err(e) = pg::with_jobs_lane(|lane| -> Result<(), String> {
+            match lane {
+                SlotLane::Mock => {
+                    let mut map = PG_MOCK_JOBS.lock().unwrap_or_else(|e| e.into_inner());
+                    for (name, jobs) in map.iter_mut() {
+                        let ids = reap_machine(jobs, cutoff);
+                        for id in &ids {
+                            eprintln!(
+                                "[JOB_LEASE_EXPIRED][audit-event] boot sweep name={name} job={id} — the lease expired; the claim returns to pending"
+                            );
+                        }
+                        if !ids.is_empty() {
+                            metric("reaped", ids.len() as f64);
+                        }
+                    }
+                    Ok(())
+                }
+                SlotLane::Live(client) => {
+                    let spec = jobs_schema_spec()?;
+                    let cutoff = cutoff as i64;
+                    let rows = client
+                        .query(
+                            &format!(
+                                "UPDATE {} SET state = 'pending', claimed_at = NULL, lease = NULL WHERE state = 'running' AND claimed_at IS NOT NULL AND claimed_at <= $1 RETURNING name, id",
+                                spec.qualified
+                            ),
+                            &[&cutoff],
+                        )
+                        .map_err(|e| format!("[JOB_PG_FAILED] boot sweep: {e}"))?;
+                    for r in &rows {
+                        let name: String = r.get(0);
+                        let id: String = r.get(1);
+                        eprintln!(
+                            "[JOB_LEASE_EXPIRED][audit-event] boot sweep name={name} job={id} — the lease expired; the claim returns to pending"
+                        );
+                    }
+                    if !rows.is_empty() {
+                        metric("reaped", rows.len() as f64);
+                    }
+                    Ok(())
+                }
+            }
+        }) {
+            eprintln!("[JOBS_BOOT_SWEEP][audit-event] the pg lease sweep failed: {e} — the boot continues; the claims stay until the next sweep (the honest boundary)");
+        }
+        return;
+    }
+    // The KV rung: the persisted queues (the SQLite mirror when open)
+    // ride the same machine per queue.
+    let keys: Vec<String> = {
+        let store = memory::kv_store().lock().unwrap_or_else(|e| e.into_inner());
+        store
+            .keys()
+            .filter(|k| k.starts_with("jobs:"))
+            .cloned()
+            .collect()
+    };
+    for key in keys {
+        let name = key.strip_prefix("jobs:").unwrap_or(&key).to_string();
+        if let Err(e) = kv_queue_update(&name, |jobs| {
+            let ids = reap_machine(jobs, cutoff);
+            for id in &ids {
+                eprintln!(
+                    "[JOB_LEASE_EXPIRED][audit-event] boot sweep name={name} job={id} — the lease expired; the claim returns to pending"
+                );
+            }
+            if !ids.is_empty() {
+                metric("reaped", ids.len() as f64);
+            }
+            Ok(((), !ids.is_empty()))
+        }) {
+            eprintln!("[JOBS_BOOT_SWEEP][audit-event] the KV lease sweep failed on `{name}`: {e} — the boot continues");
+        }
+    }
 }
 
 // ── on_job(name, handler) ───────────────────────────────────────────────
@@ -501,9 +1393,10 @@ pub(crate) fn builtin_job_list(args: &[Value]) -> Result<Value, String> {
             ))
         }
     };
-    let store = crate::builtins::memory::kv_store()
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
+    if rung() == 1 {
+        return job_list_pg(filter.as_deref());
+    }
+    let store = memory::kv_store().lock().unwrap_or_else(|e| e.into_inner());
     let keys: Vec<String> = store
         .keys()
         .filter(|k| k.starts_with("jobs:"))
@@ -519,19 +1412,115 @@ pub(crate) fn builtin_job_list(args: &[Value]) -> Result<Value, String> {
     let mut rows = Vec::new();
     for key in keys {
         let name = key.strip_prefix("jobs:").unwrap_or(&key).to_string();
-        for j in jobs_json(&name) {
-            rows.push(Value::Struct {
-                type_name: "JobRow".to_string(),
-                fields: [
-                    ("job_id".to_string(), Value::String(j.id)),
-                    ("name".to_string(), Value::String(j.name)),
-                    ("status".to_string(), Value::String(j.status.clone())),
-                    ("attempts".to_string(), Value::Float(j.attempts as f64)),
-                ]
-                .into_iter()
-                .collect(),
-            });
+        let jobs: Vec<Job> = {
+            let store = memory::kv_store().lock().unwrap_or_else(|e| e.into_inner());
+            store
+                .get(&jobs_key(&name))
+                .and_then(|text| serde_json::from_str(text).ok())
+                .unwrap_or_default()
+        };
+        for j in jobs {
+            rows.push(job_row(&j.id, &j.name, &j.status, j.attempts));
         }
     }
     Ok(Value::List(rows))
+}
+
+fn job_row(job_id: &str, name: &str, status: &str, attempts: u64) -> Value {
+    Value::Struct {
+        type_name: "JobRow".to_string(),
+        fields: [
+            ("job_id".to_string(), Value::String(job_id.to_string())),
+            ("name".to_string(), Value::String(name.to_string())),
+            ("status".to_string(), Value::String(status.to_string())),
+            ("attempts".to_string(), Value::Float(attempts as f64)),
+        ]
+        .into_iter()
+        .collect(),
+    }
+}
+
+fn job_list_pg(filter: Option<&str>) -> Result<Value, String> {
+    let spec = jobs_schema_spec()?;
+    pg::with_jobs_lane(|lane| match lane {
+        SlotLane::Mock => {
+            let map = PG_MOCK_JOBS.lock().unwrap_or_else(|e| e.into_inner());
+            let mut rows = Vec::new();
+            for (name, jobs) in map.iter() {
+                if filter.map(|f| f != name).unwrap_or(false) {
+                    continue;
+                }
+                for j in jobs {
+                    rows.push(job_row(&j.id, &j.name, &j.status, j.attempts));
+                }
+            }
+            Ok(Value::List(rows))
+        }
+        SlotLane::Live(client) => {
+            ensure_jobs_ddl(client, &spec)?;
+            let rows = match filter {
+                Some(n) => client
+                    .query(
+                        &format!(
+                            "SELECT id, name, state, attempts FROM {} WHERE name = $1 ORDER BY available_at ASC, id ASC",
+                            spec.qualified
+                        ),
+                        &[&n],
+                    )
+                    .map_err(|e| format!("[JOB_PG_FAILED] job_list: {e}"))?,
+                None => client
+                    .query(
+                        &format!(
+                            "SELECT id, name, state, attempts FROM {} ORDER BY available_at ASC, id ASC",
+                            spec.qualified
+                        ),
+                        &[],
+                    )
+                    .map_err(|e| format!("[JOB_PG_FAILED] job_list: {e}"))?,
+            };
+            let mut out = Vec::new();
+            for r in &rows {
+                let id: String = r.get(0);
+                let name: String = r.get(1);
+                let state: String = r.get(2);
+                let attempts: i64 = r.get(3);
+                out.push(job_row(&id, &name, &state, attempts.max(0) as u64));
+            }
+            Ok(Value::List(out))
+        }
+    })
+}
+
+fn value_to_json(v: &Value) -> serde_json::Value {
+    match v {
+        Value::String(s) => serde_json::Value::String(s.clone()),
+        Value::Float(f) => serde_json::json!(f),
+        Value::Bool(b) => serde_json::json!(b),
+        Value::Struct { fields, .. } => {
+            let mut m = serde_json::Map::new();
+            for (k, val) in fields {
+                m.insert(k.clone(), value_to_json(val));
+            }
+            serde_json::Value::Object(m)
+        }
+        Value::List(items) => serde_json::Value::Array(items.iter().map(value_to_json).collect()),
+        _ => serde_json::Value::Null,
+    }
+}
+
+fn json_to_value(v: &serde_json::Value) -> Value {
+    match v {
+        serde_json::Value::String(s) => Value::String(s.clone()),
+        serde_json::Value::Number(n) => Value::Float(n.as_f64().unwrap_or(0.0)),
+        serde_json::Value::Bool(b) => Value::Bool(*b),
+        serde_json::Value::Object(m) => Value::Struct {
+            type_name: "JobPayload".to_string(),
+            fields: m
+                .iter()
+                .map(|(k, val)| (k.clone(), json_to_value(val)))
+                .collect(),
+        },
+        serde_json::Value::Array(items) => Value::List(items.iter().map(json_to_value).collect()),
+        _ => Value::Unit,
+    }
 }

@@ -230,7 +230,19 @@ fn leak_positives_pass() {
             continue;
         }
         let source = fs::read_to_string(mlog).unwrap();
-        match metalogos::run_program(&source) {
+        // №1058 (ZG-10, issue #2206, ADR-0234): the ok_*_pg_* convention —
+        // the file declares the pg lane and runs under the EXPLICIT
+        // offline rung (METALOGOS_MOCK_PG=1, №898); the flag rides ONLY
+        // that file's run (the other positives stay on their own lanes).
+        let is_pg_lane = name.contains("_pg_");
+        if is_pg_lane {
+            std::env::set_var("METALOGOS_MOCK_PG", "1");
+        }
+        let run = metalogos::run_program(&source);
+        if is_pg_lane {
+            std::env::remove_var("METALOGOS_MOCK_PG");
+        }
+        match run {
             Ok(actual) => {
                 let actual = actual.unwrap_or_default();
                 if actual.trim_end() != expected.trim_end() {

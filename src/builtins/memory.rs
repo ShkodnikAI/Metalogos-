@@ -143,6 +143,38 @@ pub(crate) fn builtin_kv_get(args: &[Value]) -> Result<Value, String> {
     Ok(Value::String(store.get(&key).cloned().unwrap_or_default()))
 }
 
+/// №1058 (ZG-10, issue #2206, ADR-0234): the atomic read-modify-write
+/// primitive of the KV lane — the jobs rung's two-thread claim contract.
+/// The parse-mutate-serialize closure runs INSIDE one store-lock hold, so
+/// two threads racing on the same queue serialize (never a double claim);
+/// the SQLite mirror rides AFTER the unlock — the in-process map is the
+/// consistency point, the cross-process mirror stays the same best-effort
+/// write-through builtin_kv_set keeps. The closure MUST NOT re-enter the
+/// KV builtins (the store lock is held — the deadlock form).
+pub(crate) fn kv_update<T, F>(key: &str, f: F) -> Result<T, String>
+where
+    F: FnOnce(Option<&str>) -> Result<(String, T), String>,
+{
+    let mut store = kv_store()
+        .lock()
+        .map_err(|e| format!("kv_update() lock error: {}", e))?;
+    let input = store.get(key).map(String::as_str);
+    let (next, out) = f(input)?;
+    store.insert(key.to_string(), next.clone());
+    drop(store);
+    bump_kv_writes();
+    // The write-through mirror (the same shape builtin_kv_set keeps).
+    if let Ok(sqlite_guard) = kv_sqlite().lock() {
+        if let Some(ref conn) = *sqlite_guard {
+            let _ = conn.execute(
+                "INSERT OR REPLACE INTO kv_store (key, value) VALUES (?1, ?2)",
+                rusqlite::params![key, next],
+            );
+        }
+    }
+    Ok(out)
+}
+
 /// `kv_delete(key)` — remove a key-value pair.
 pub(crate) fn builtin_kv_delete(args: &[Value]) -> Result<Value, String> {
     let key = expect_string_arg("kv_delete", args, 0)?;

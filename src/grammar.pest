@@ -103,9 +103,14 @@ ON_DENY_KW    = @{ "on_deny" }
 // wrapper keeps the inner field rules directly in body_children).
 mlogserver_decl    = { "mlogserver" ~ LBRACE ~ mlogserver_body ~ RBRACE | "server" ~ LBRACE ~ mlogserver_body ~ RBRACE }
 mlogserver_body    = { (mlogserver_field | route_decl)* ~ WHITESPACE* }
-mlogserver_field   = _{ mlogserver_port | mlogserver_host | mlogserver_middleware | mlogserver_rate_limit | mlogserver_redact_mode | mlogserver_ws_path | mlogserver_on_ws_open | mlogserver_on_ws_message | mlogserver_on_ws_close }
+mlogserver_field   = _{ mlogserver_port | mlogserver_host | mlogserver_middleware | mlogserver_rate_limit | mlogserver_redact_mode | mlogserver_ws_path | mlogserver_jobs_backend | mlogserver_on_ws_open | mlogserver_on_ws_message | mlogserver_on_ws_close }
 mlogserver_port    = { "port" ~ COLON ~ INT }
 mlogserver_host    = { "host" ~ COLON ~ STRING_LITERAL }
+// №1058 (ZG-10, issue #2206): the EXPLICIT jobs storage rung selector —
+// the closed dict "kv" | "pg" (the loud JOBS_BACKEND_ARG refusal in
+// parse_mlogserver_decl). The default is the deterministic KV rung; the
+// implicit pg_live() switch (the ADR-0229 §3 probe shape) is retired.
+mlogserver_jobs_backend = { "jobs_backend" ~ COLON ~ STRING_LITERAL }
 mlogserver_middleware = { "middleware" ~ COLON ~ LBRACKET ~ ident_list? ~ RBRACKET }
 // Наряд №263: explicit per-client rate limit (requests/minute), default 100.
 // Same strict-order style as port/host/middleware (no comma separators — WHITESPACE is implicit).

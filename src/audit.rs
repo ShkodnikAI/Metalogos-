@@ -7867,6 +7867,7 @@ mod tests {
         // Test check_rate_limit by constructing a MlogServerDecl directly
         let srv = ast::MlogServerDecl {
             ws_path: None,
+            jobs_backend: None, // №1058: the audit fixtures ride the deterministic KV rung
             on_ws_open: None,
             on_ws_message: None,
             on_ws_close: None,
@@ -7894,6 +7895,7 @@ mod tests {
     fn test_rate_limit_with_middleware_direct() {
         let srv = ast::MlogServerDecl {
             ws_path: None,
+            jobs_backend: None, // №1058: the audit fixtures ride the deterministic KV rung
             on_ws_open: None,
             on_ws_message: None,
             on_ws_close: None,
@@ -7917,6 +7919,7 @@ mod tests {
     fn test_csrf_post_without_csrf_direct() {
         let srv = ast::MlogServerDecl {
             ws_path: None,
+            jobs_backend: None, // №1058: the audit fixtures ride the deterministic KV rung
             on_ws_open: None,
             on_ws_message: None,
             on_ws_close: None,
@@ -7946,6 +7949,7 @@ mod tests {
     fn test_csrf_post_with_csrf_direct() {
         let srv = ast::MlogServerDecl {
             ws_path: None,
+            jobs_backend: None, // №1058: the audit fixtures ride the deterministic KV rung
             on_ws_open: None,
             on_ws_message: None,
             on_ws_close: None,
@@ -8079,6 +8083,7 @@ mod tests {
         // Construct MlogServerDecl directly to test taint + server checks together
         let srv = ast::MlogServerDecl {
             ws_path: None,
+            jobs_backend: None, // №1058: the audit fixtures ride the deterministic KV rung
             on_ws_open: None,
             on_ws_message: None,
             on_ws_close: None,
@@ -8471,6 +8476,7 @@ mod tests {
     fn make_server_route(stmts: Vec<Statement>) -> Declaration {
         Declaration::MlogServer(ast::MlogServerDecl {
             ws_path: None,
+            jobs_backend: None, // №1058: the audit fixtures ride the deterministic KV rung
             on_ws_open: None,
             on_ws_message: None,
             on_ws_close: None,

@@ -307,6 +307,10 @@ impl Interpreter {
                     HookPhase::OnSessionEnd => self.hooks_session_end.push(h),
                 },
                 Declaration::MlogServer(srv) => {
+                    // №1058: the explicit rung snapshot BEFORE the move —
+                    // the closed-dict value was validated at parse;
+                    // None → the KV default.
+                    crate::builtins::jobs::set_rung_from_backend(srv.jobs_backend.as_deref());
                     self.server_config = Some(srv);
                 }
                 Declaration::Template(t) => {

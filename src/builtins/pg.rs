@@ -52,17 +52,6 @@ fn pg_slot() -> &'static Mutex<Option<PgSlot>> {
     PG_SLOT.get_or_init(|| Mutex::new(None))
 }
 
-/// The live-connection probe (the №1037 jobs storage rung chooses between
-/// the pg rung and the deterministic KV rung by this).
-pub(crate) fn has_live_client() -> bool {
-    pg_slot()
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .as_ref()
-        .map(|s| s.client.is_some())
-        .unwrap_or(false)
-}
-
 /// The explicit offline rung: the var must EQUAL "1" — a stray value
 /// (METALOGOS_MOCK_PG=yes) is NOT a mock (the №898 explicitness form).
 fn mock_enabled() -> bool {
@@ -240,6 +229,40 @@ fn f_mock(fn_name: &'static str, schema: &BTreeMap<String, String>) -> Result<Va
         "pg_exec" | "pg_exec_with_grant" => Ok(Value::String("1".to_string())),
         "pg_txn" => Ok(Value::List(vec![Value::String("1".to_string())])),
         _ => Err(format!("[PG_MOCK_GAP] {fn_name}: no mock arm")),
+    }
+}
+
+/// The slot lane handed to the jobs rung's internal caller (№1058):
+/// `Live` = a real socket-backed client, `Mock` = the explicit
+/// METALOGOS_MOCK_PG=1 offline rung (the slot exists with `client: None`).
+pub(crate) enum SlotLane<'a> {
+    Live(&'a mut postgres::Client),
+    Mock,
+}
+
+/// №1058 (ZG-10, issue #2206, ADR-0234): the internal jobs-lane seam —
+/// the slot discipline of `with_client` for a NON-builtin caller. The
+/// live client hands `SlotLane::Live`, the explicit mock rung hands
+/// `SlotLane::Mock` (the caller runs its deterministic emulation), and a
+/// missing/stale slot is the loud `[PG_NOT_CONNECTED]` named remedy —
+/// exactly the fail-closed posture the builtin lanes keep. The closure
+/// MUST NOT re-enter pg.rs (the slot lock is held for its duration).
+pub(crate) fn with_jobs_lane<T>(
+    f: impl FnOnce(SlotLane<'_>) -> Result<T, String>,
+) -> Result<T, String> {
+    let not_connected = || {
+        "[PG_NOT_CONNECTED] jobs: the pg rung has no live pg connection — open one first with pg_connect(dsn_env) (the №758 named-remedy form); the offline deterministic rung is the EXPLICIT METALOGOS_MOCK_PG=1 (№898)".to_string()
+    };
+    let mut guard = pg_slot().lock().unwrap_or_else(|e| e.into_inner());
+    let s = guard.as_mut().ok_or_else(not_connected)?;
+    match &mut s.client {
+        Some(client) => f(SlotLane::Live(client)),
+        // The mock rung: `client: None` is the pg_connect-under-MOCK
+        // shape, and the flag must STILL be set — a stale slot whose
+        // flag was torn down mid-process is NO live connection
+        // (fail-closed: the fixture rows never masquerade as real).
+        None if mock_enabled() => f(SlotLane::Mock),
+        None => Err(not_connected()),
     }
 }
 

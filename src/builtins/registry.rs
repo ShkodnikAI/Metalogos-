@@ -3,7 +3,8 @@ use super::http::{
     builtin_http_post_stream_close, builtin_http_post_stream_next, builtin_http_post_stream_open,
 };
 use super::jobs::{
-    builtin_job_ack, builtin_job_enqueue, builtin_job_list, builtin_job_poll, builtin_on_job,
+    builtin_job_ack, builtin_job_enqueue, builtin_job_list, builtin_job_poll, builtin_job_reap,
+    builtin_on_job,
 };
 use super::reflex::{
     builtin_reflex_bpe_decode, builtin_reflex_bpe_encode, builtin_reflex_bpe_load,
@@ -311,10 +312,11 @@ pub const BUILTIN_REGISTRY: &[BuiltinSpec] = &[
     // idempotent enqueue (sink_kind "memory": the persistence gate), the
     // claim/settle cycle, the handler binding, the DLQ.
     spec!("job_enqueue", 2, 3, "jobs"; builtin_job_enqueue, "Struct<JobHandle>{job_id:internal,duplicate:internal}", "stable"),
-    spec!("job_poll", 1, "jobs"; builtin_job_poll, "Struct<JobClaim>{job_id:internal,payload:internal,attempts:internal}", "stable"),
-    spec!("job_ack", 2, "jobs"; builtin_job_ack, "Bool", "stable"),
+    spec!("job_poll", 1, "jobs"; builtin_job_poll, "Struct<JobClaim>{job_id:internal,payload:internal,attempts:internal,lease:internal}", "stable"),
+    spec!("job_ack", 2, 3, "jobs"; builtin_job_ack, "Bool", "stable"), // №1058: the 3rd arg is the poll's lease echo — the gone-lease settle refuses [JOB_ACK_STALE] (the owner decision D-2(a), try-branchable)
     spec!("on_job", 2, "jobs"; builtin_on_job, "Unit", "stable"),
     spec!("job_list", 0, 1, "jobs"; builtin_job_list, "List<Struct<JobRow>>", "stable"),
+    spec!("job_reap", 1, 2, "jobs"; builtin_job_reap, "List<String>", "stable"), // №1058: the lease sweep — the expired claims return to pending ([JOB_LEASE_EXPIRED] per job); the ids list feeds the ack-stale proof
     // №523: the spec followed the then-implementation (status, html) — and
     // broke the 1-arg office corpus form (issue #892: 500 on every HTML route).
     // #892 restores the full contract: 1 arg (office form) / 2 args (documented

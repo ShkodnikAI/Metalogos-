@@ -1,0 +1,28 @@
+// №1058 (ZG-10, issue #2206, ADR-0234) positive: the lease reclaim on the
+// pg rung — the expired claim returns to pending ([JOB_LEASE_EXPIRED],
+// the sweeping job_reap with the deterministic window), and the ack by
+// the GONE lease refuses [JOB_ACK_STALE] — the at-least-once is VISIBLE,
+// never silent; the worker branches on the refusal via `try` (the owner
+// decision D-2(a) ergonomics). The offline rung: METALOGOS_MOCK_PG=1 (the
+// ok_*_pg_* runner convention, №898); the live road rides the allowlisted
+// DSN env (№1034).
+mlogserver { port: 0  jobs_backend: "pg" }
+
+schema jobs {
+  table job {
+    id: String, name: String, idempotency_key: String, state: String,
+    attempts: Int, max_attempts: Int, available_at: Int,
+    claimed_at: Int nullable, lease: String, payload: Text
+  }
+}
+
+pattern LeaseCycle(input: String) -> String {
+  let _ = pg_connect("PG_DSN")
+  let _ = job_enqueue("reapq", {k: "v"}, {})
+  let c = job_poll("reapq")
+  let _ = job_reap("reapq", 0)
+  let late = try job_ack(c.job_id, true, c.lease)
+  return late.error.code
+}
+
+flow Main { input: String = "" -> LeaseCycle -> output }

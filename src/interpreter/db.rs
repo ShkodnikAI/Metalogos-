@@ -52,6 +52,10 @@ impl Interpreter {
         if !self.schemas.iter().any(|sk| sk.name == schema.name) {
             self.schemas.push(schema.clone());
         }
+        // №1058 (ZG-10, issue #2206, ADR-0234): the jobs-schema snapshot —
+        // the pg rung's DDL source (the owner decision D-1(a): the
+        // declaration IS the contract; other schemas are ignored).
+        crate::builtins::jobs::note_jobs_schema(schema);
     }
 
     /// №426 (ADR-0175 §3.4): replay EVERY stored schema against the

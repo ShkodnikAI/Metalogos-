@@ -6,6 +6,7 @@
 // decision D-2(a) ergonomics). The offline rung: METALOGOS_MOCK_PG=1 (the
 // ok_*_pg_* runner convention, №898); the live road rides the allowlisted
 // DSN env (№1034).
+db { url: "sqlite::memory:" }
 mlogserver { port: 0  jobs_backend: "pg" }
 
 schema jobs {

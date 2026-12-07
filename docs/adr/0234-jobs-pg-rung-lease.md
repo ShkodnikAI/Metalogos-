@@ -22,6 +22,7 @@ The storage rung is the closed `mlogserver { jobs_backend: "kv" | "pg" }` declar
 The pg rung rides the DECLARED `schema jobs { table job { … } }` (ADR-0060 schema-as-code). The declaration IS the DDL contract:
 
 - the required columns are validated on every rung op (loud `[JOBS_SCHEMA]` naming the missing/wrong column): `id: String, name: String, idempotency_key: String, state: String, attempts: Int, max_attempts: Int, available_at: Int, claimed_at: Int, lease: String, payload: Text`;
+- the canonical program shape declares `db { url }` alongside (the issue's example form — the ADR-0060 declaration shape): the schema DDL replays into the declared lane additively, and the RUNG's own creation rides the pg connection at the first rung op. A schema-bearing program without the db declaration keeps the historical ADR-0060 direct-run refusal (unchanged);
 - the language creates the table itself, ADDITIVELY only: `CREATE SCHEMA IF NOT EXISTS jobs`, the table from the PG-dialect SSOT twin (`ast::schema_table_ddl_pg` — the same AST the SQLite SSOT renders, №611 discipline), and the `(name, idempotency_key)` unique index the DB-level reconcile requires. Never ALTER/DROP — a manual drift is not accepted (D-1(a)); column names are grammar IDENT tokens, so the DDL render has no quote-injection surface by construction;
 - the external-DDL alternative (D-1(b)) is rejected: it recreates the dual-source schema drift ADR-0060 was written against, breaks the one-battery rung-parity verifiability, and needs a new label source outside the naryad surface.
 

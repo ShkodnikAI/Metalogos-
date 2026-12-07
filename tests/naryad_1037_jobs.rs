@@ -229,7 +229,8 @@ flow Main { input: String = "" -> p -> output }"#,
     // The DECLARED jobs schema (the owner decision D-1(a): the
     // declaration IS the DDL contract; the rung validates + creates it
     // additively).
-    const PG_DECL: &str = r#"mlogserver { port: 0  jobs_backend: "pg" }
+    const PG_DECL: &str = r#"db { url: "sqlite::memory:" }
+mlogserver { port: 0  jobs_backend: "pg" }
 schema jobs {
   table job {
     id: String, name: String, idempotency_key: String, state: String,
@@ -602,7 +603,8 @@ flow Main { input: String = "" -> Body -> output }"#;
             // The run-unique lane (no idempotency key): every CI run adds
             // one job and settles one — the net zero, the golden cycle.
             let live = metalogos::run_program(
-                r#"mlogserver { port: 0  jobs_backend: "pg" }
+                r#"db { url: "sqlite::memory:" }
+mlogserver { port: 0  jobs_backend: "pg" }
 schema jobs {
   table job {
     id: String, name: String, idempotency_key: String, state: String,

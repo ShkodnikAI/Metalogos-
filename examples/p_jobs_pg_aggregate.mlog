@@ -10,6 +10,9 @@
 // allowlisted DSN env (PG_DSN / METALOGOS_PG_DSN, №1034). The payload
 // gate is rung-invariant: the persistence lane (sink_kind "memory")
 // refuses the confidential labels and the UNTRUSTED integrity.
+// The ADR-0060 declaration shape: the db lane replays the declared DDL
+// additively (the jobs table itself lives on the pg rung's connection).
+db { url: "sqlite::memory:" }
 mlogserver { port: 8080  jobs_backend: "pg" }
 
 schema jobs {

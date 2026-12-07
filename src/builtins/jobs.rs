@@ -225,7 +225,7 @@ const JOBS_TABLE: &str = "job";
 /// The required column → declared-type contract of the jobs table (the
 /// ADR-0234 §schema list). Extra declared columns are allowed (the
 /// additive ADR-0060 posture; the rung addresses only its own).
-const JOBS_REQUIRED: [(&str, &str); 10] = [
+const JOBS_REQUIRED: [(&str, &str); 11] = [
     ("id", "String"),
     ("name", "String"),
     ("idempotency_key", "String"),
@@ -236,6 +236,7 @@ const JOBS_REQUIRED: [(&str, &str); 10] = [
     ("claimed_at", "Int"),
     ("lease", "String"),
     ("payload", "Text"),
+    ("dlq_name", "String"),
 ];
 
 struct JobsSpec {
@@ -253,7 +254,7 @@ fn jobs_schema_spec() -> Result<JobsSpec, String> {
     let Some(schema) = guard.as_ref() else {
         return Err(coded_error(
             CODE_JOBS_SCHEMA,
-            "the jobs pg rung requires the DECLARED jobs schema — add `schema jobs { table job { … } }` per ADR-0060 (the owner decision D-1(a): the declaration IS the DDL contract; the required columns: id, name, idempotency_key, state, attempts, max_attempts, available_at, claimed_at, lease, payload)",
+            "the jobs pg rung requires the DECLARED jobs schema — add `schema jobs { table job { … } }` per ADR-0060 (the owner decision D-1(a): the declaration IS the DDL contract; the required columns: id, name, idempotency_key, state, attempts, max_attempts, available_at, claimed_at, lease, payload, dlq_name)",
         ));
     };
     let table = schema

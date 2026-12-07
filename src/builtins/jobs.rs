@@ -738,40 +738,68 @@ fn job_enqueue_pg(
                 )
             };
             let idem_param = idem.map(str::to_string);
-            let rows = client
-                .query(
-                    &sql,
-                    &[
-                        &id,
-                        &name,
-                        &idem_param,
-                        &(max_retries as i64),
-                        &now,
-                        &payload_json,
-                        &dlq_name,
-                    ],
-                )
-                .map_err(|e| {
-                    format!("[JOB_PG_FAILED] job_enqueue: {e} (the №758 named-remedy form)")
-                })?;
-            if rows.is_empty() {
-                // The DB-level reconcile: the existing id comes back.
-                let existing: String = client
-                    .query_one(
-                        &format!(
-                            "SELECT id FROM {} WHERE name = $1 AND idempotency_key = $2",
-                            spec.qualified
-                        ),
-                        &[&name, &idem_param],
+            if reconcile && idem.is_some() {
+                // The reconcile form: RETURNING id speaks for the insert —
+                // an EMPTY result is the DB-level duplicate (the row that
+                // was already there), never a plain insert (the plain form
+                // returns no rows at all, which this branch must not
+                // misread as a conflict).
+                let rows = client
+                    .query(
+                        &sql,
+                        &[
+                            &id,
+                            &name,
+                            &idem_param,
+                            &(max_retries as i64),
+                            &now,
+                            &payload_json,
+                            &dlq_name,
+                        ],
                     )
-                    .map_err(|e| format!("[JOB_PG_FAILED] job_enqueue reconcile: {e}"))?
-                    .get(0);
-                let idem_disp = idem.unwrap_or("-");
-                eprintln!(
-                    "[JOB_DUPLICATE][audit-event] job_enqueue name={name} idem={idem_disp} — reconciled to the existing job {existing}"
-                );
-                metric("duplicate", 1.0);
-                return Ok(job_handle(&existing, true));
+                    .map_err(|e| {
+                        format!("[JOB_PG_FAILED] job_enqueue: {e} (the №758 named-remedy form)")
+                    })?;
+                if rows.is_empty() {
+                    // The DB-level reconcile: the existing id comes back.
+                    let existing: String = client
+                        .query_one(
+                            &format!(
+                                "SELECT id FROM {} WHERE name = $1 AND idempotency_key = $2",
+                                spec.qualified
+                            ),
+                            &[&name, &idem_param],
+                        )
+                        .map_err(|e| format!("[JOB_PG_FAILED] job_enqueue reconcile: {e}"))?
+                        .get(0);
+                    let idem_disp = idem.unwrap_or("-");
+                    eprintln!(
+                        "[JOB_DUPLICATE][audit-event] job_enqueue name={name} idem={idem_disp} — reconciled to the existing job {existing}"
+                    );
+                    metric("duplicate", 1.0);
+                    return Ok(job_handle(&existing, true));
+                }
+            } else {
+                // The plain form (no idempotency, or the mutated polygon
+                // mode): no RETURNING — execute, and a real uniqueness
+                // violation surfaces as the loud JOB_PG_FAILED (the
+                // constraint-backed red proof survives).
+                client
+                    .execute(
+                        &sql,
+                        &[
+                            &id,
+                            &name,
+                            &idem_param,
+                            &(max_retries as i64),
+                            &now,
+                            &payload_json,
+                            &dlq_name,
+                        ],
+                    )
+                    .map_err(|e| {
+                        format!("[JOB_PG_FAILED] job_enqueue: {e} (the №758 named-remedy form)")
+                    })?;
             }
             metric("enqueued", 1.0);
             Ok(job_handle(&id, false))

@@ -322,10 +322,7 @@ fn reap_machine(jobs: &mut [Job], cutoff: u64) -> Vec<String> {
 /// order on the KV lane; `available_at ASC, id ASC` on the pg lane) →
 /// running + attempts+1 + the lease stamp. `None` = the honest empty
 /// read.
-fn claim_machine(
-    jobs: &mut [Job],
-    now: u64,
-) -> Option<(String, serde_json::Value, u64, String)> {
+fn claim_machine(jobs: &mut [Job], now: u64) -> Option<(String, serde_json::Value, u64, String)> {
     let idx = jobs
         .iter()
         .position(|j| j.status == "pending" && j.available_at <= now)?;
@@ -478,7 +475,7 @@ fn metric(name: &str, delta: f64) {
 /// claim contract).
 fn kv_queue_update<T, F>(name: &str, f: F) -> Result<T, String>
 where
-    F: FnOnce(&mut [Job]) -> Result<(T, bool), String>,
+    F: FnOnce(&mut Vec<Job>) -> Result<(T, bool), String>,
 {
     let key = jobs_key(name);
     memory::kv_update(&key, |raw| {
@@ -499,7 +496,7 @@ where
 /// The pg-mock storage: the same machine over the in-process map.
 fn mock_queue_update<T, F>(name: &str, f: F) -> Result<T, String>
 where
-    F: FnOnce(&mut [Job]) -> Result<(T, bool), String>,
+    F: FnOnce(&mut Vec<Job>) -> Result<(T, bool), String>,
 {
     let mut map = PG_MOCK_JOBS.lock().unwrap_or_else(|e| e.into_inner());
     let jobs = map.entry(name.to_string()).or_default();
@@ -1128,7 +1125,7 @@ fn job_ack_pg(job_id: &str, ok: bool, lease: Option<&str>) -> Result<Value, Stri
 /// produces a verdict; an empty map answers the caller's empty value.
 fn mock_queue_scan<T, F>(mut f: F, empty: T) -> Result<T, String>
 where
-    F: FnMut(&str, &mut [Job]) -> Result<Option<T>, String>,
+    F: FnMut(&str, &mut Vec<Job>) -> Result<Option<T>, String>,
 {
     let mut map = PG_MOCK_JOBS.lock().unwrap_or_else(|e| e.into_inner());
     let names: Vec<String> = map.keys().cloned().collect();

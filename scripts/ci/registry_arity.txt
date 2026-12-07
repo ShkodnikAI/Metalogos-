@@ -326,7 +326,9 @@ memory_retained|1|1
 memory_revise|0|*
 memory_score|1|1
 metric_counter|1|2
+metric_get|1|1
 metric_histogram|2|2
+metric_list|0|*
 min|2|2
 mtree_forget|1|1
 mtree_retrieve|1|2

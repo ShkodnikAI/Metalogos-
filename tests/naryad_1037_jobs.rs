@@ -268,16 +268,18 @@ flow Main { input: String = "" -> Body -> output }"#;
 
     // ── the golden example coverage (the debt gate's example_uncovered
     // contract): examples/p_jobs_pg_aggregate.mlog compiles AND runs on
-    // the mock road — the example is executable documentation. The fresh
-    // store reads the duplicate as fresh (false); the second run
-    // reconciles (true) — the stateless assertion pair stays exact.
+    // the mock road — the example is executable documentation. The pair
+    // is STATELESS (the dup flag is the SECOND enqueue's reconcile — the
+    // KV golden's own contract), so both runs read "true|true" — the
+    // second run pins the re-run stability (the Unit guard skips the
+    // drained claim; the reconcile holds one job under the key).
     let example_src = std::fs::read_to_string("examples/p_jobs_pg_aggregate.mlog")
         .expect("the pg golden example must exist next to the tests");
-    let example_fresh = metalogos::run_program(&example_src).expect("the example runs (fresh)");
+    let example_first = metalogos::run_program(&example_src).expect("the example runs (first)");
     assert_eq!(
-        example_fresh.as_deref(),
-        Some("false|true"),
-        "the example: the fresh enqueue + the token ack settle"
+        example_first.as_deref(),
+        Some("true|true"),
+        "the example: the reconcile + the token ack settle"
     );
     let example_recon =
         metalogos::run_program(&example_src).expect("the example runs (reconciled)");

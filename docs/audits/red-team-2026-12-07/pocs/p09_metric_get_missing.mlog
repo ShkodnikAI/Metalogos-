@@ -1,0 +1,6 @@
+// Unit/absence handling: metric_get on a never-recorded metric, result printed
+pattern main() -> String {
+  let v = metric_get("does-not-exist")
+  print(v)
+  return "ok"
+}

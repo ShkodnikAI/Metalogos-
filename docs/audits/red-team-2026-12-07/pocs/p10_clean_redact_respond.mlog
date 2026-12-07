@@ -1,0 +1,5 @@
+// P9 calibration: redacted secret into respond() must pass clean
+pattern main() -> String {
+  let _ = respond("200 OK", redact(env("MLOG_RT_SECRET"), "secrets"))
+  return "ok"
+}

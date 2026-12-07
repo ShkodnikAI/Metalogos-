@@ -1,0 +1,6 @@
+// Probe class 1: value channel of log_warn / log_error with a literal name and env value
+pattern main() -> String {
+  log_warn("auth-warn", env("MLOG_RT_SECRET"))
+  log_error("auth-error", env("MLOG_RT_SECRET"))
+  return "ok"
+}

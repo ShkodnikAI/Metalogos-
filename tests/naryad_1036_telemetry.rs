@@ -213,7 +213,10 @@ flow Main { input: String = "x" -> Body -> output }
     let tw = tw_out(src).expect("TW read seam runs");
     let vm = vm_out(src).expect("VM read seam runs");
     assert_eq!(tw, vm, "the read seam parity");
-    assert_eq!(tw, "bounds=true/named=true", "the invariant read facts: {tw}");
+    assert_eq!(
+        tw, "bounds=true/named=true",
+        "the invariant read facts: {tw}"
+    );
 }
 
 // ── THE SERIAL ORCHESTRATOR ──────────────────────────────────────────────

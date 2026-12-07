@@ -1,0 +1,5 @@
+// Probe class 1: does the log VALUE channel (argument #2) check labels, or only the name?
+pattern main() -> String {
+  log_info("auth-event", env("MLOG_RT_SECRET"))
+  return "ok"
+}

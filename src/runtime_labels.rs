@@ -677,7 +677,10 @@ pub fn runtime_user_clearance(fn_name: &str, label: &Label, line: u32) -> Result
     // spelling) — the static lane's walk branch and this twin share the
     // message shape. The branch runs BEFORE the facts lookup: the
     // matrix-less program must refuse too (the conservative default).
-    if label.user.contains(crate::semantic::RESERVED_INTERNAL_LABEL) {
+    if label
+        .user
+        .contains(crate::semantic::RESERVED_INTERNAL_LABEL)
+    {
         let released = USER_POLICY
             .lock()
             .unwrap_or_else(|e| e.into_inner())
@@ -686,8 +689,7 @@ pub fn runtime_user_clearance(fn_name: &str, label: &Label, line: u32) -> Result
             .map(|rr| {
                 rr.iter().any(|r| {
                     r.requires.as_deref() == Some(crate::semantic::RESERVED_INTERNAL_LABEL)
-                        || r
-                            .allows
+                        || r.allows
                             .iter()
                             .any(|(n, _)| n == crate::semantic::RESERVED_INTERNAL_LABEL)
                 })

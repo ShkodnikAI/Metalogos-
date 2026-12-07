@@ -1,0 +1,8 @@
+// Shape attacks: metric name that is another builtin's name; empty name; unicode; 300-char name
+pattern main() -> String {
+  metric_counter("log_info", 1)
+  metric_counter("", 1)
+  metric_counter("метрика-цель-🎯", 1)
+  metric_counter("nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn", 1)
+  return "ok"
+}

@@ -1,0 +1,11 @@
+===== p08_metric_name_shapes =====
+$ mlog check p08_metric_name_shapes.mlog
+OK: no issues found.
+[check exit=0]
+$ mlog run p08_metric_name_shapes.mlog
+
+[run exit=0]
+$ mlog run --reference p08_metric_name_shapes.mlog   # TW oracle
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+[run --reference exit=0]
+

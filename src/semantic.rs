@@ -8046,8 +8046,7 @@ pub fn sink_clearance_violations(declarations: &[Declaration]) -> Vec<SinkViolat
                     // reasoning — the request data in a log line is the
                     // lane's primary use).
                     if i == 0
-                        && crate::builtins::telemetry::TELEMETRY_NAME_SINKS
-                            .contains(&name.as_str())
+                        && crate::builtins::telemetry::TELEMETRY_NAME_SINKS.contains(&name.as_str())
                     {
                         let name_clean =
                             label.conf == crate::labels::Conf::Public && label.user.is_empty();

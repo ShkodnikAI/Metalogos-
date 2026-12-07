@@ -121,10 +121,9 @@ fn n1059_read_seam_serial() {
     match agg {
         Value::Struct { fields: got, .. } => {
             let f = |k: &str, expect: f64| match got.get(k) {
-                Some(Value::Float(v)) => assert!(
-                    (v - expect).abs() < 1e-9,
-                    "{k} = {v}, expected {expect}"
-                ),
+                Some(Value::Float(v)) => {
+                    assert!((v - expect).abs() < 1e-9, "{k} = {v}, expected {expect}")
+                }
                 Some(other) => panic!("expected Float {k}, got {}", other.type_name()),
                 None => panic!("missing field {k}"),
             };
@@ -143,10 +142,9 @@ fn n1059_read_seam_serial() {
     match hit {
         Value::Struct { fields: got, .. } => {
             let f = |k: &str, expect: f64| match got.get(k) {
-                Some(Value::Float(v)) => assert!(
-                    (v - expect).abs() < 1e-9,
-                    "{k} = {v}, expected {expect}"
-                ),
+                Some(Value::Float(v)) => {
+                    assert!((v - expect).abs() < 1e-9, "{k} = {v}, expected {expect}")
+                }
                 Some(other) => panic!("expected Float {k}, got {}", other.type_name()),
                 None => panic!("missing field {k}"),
             };
@@ -393,14 +391,14 @@ flow Main { input: String = "x" -> Body -> output }
     // The relative order of the two names is the sorted one on BOTH
     // lanes (the BTreeMap contract).
     let order_ok = |s: &str| {
-        let (a, b) = (
-            s.find("n1059_list_alpha"),
-            s.find("n1059_list_beta"),
-        );
+        let (a, b) = (s.find("n1059_list_alpha"), s.find("n1059_list_beta"));
         match (a, b) {
             (Some(a), Some(b)) => a < b,
             _ => false,
         }
     };
-    assert!(order_ok(&tw) && order_ok(&vm), "the sorted order on both lanes");
+    assert!(
+        order_ok(&tw) && order_ok(&vm),
+        "the sorted order on both lanes"
+    );
 }

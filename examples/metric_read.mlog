@@ -1,0 +1,19 @@
+// №1059 (ZG-2, ADR-0233): the metric read seam — the write-and-read
+// round trip. The histogram observation lands in the process registry,
+// `metric_get` reads the aggregate back, `metric_list` lists the names.
+// The output carries ONLY the lane-invariant facts (the bounds order,
+// the listing presence) — the numeric aggregates accumulate across the
+// runs in one process (the №1036 honest semantics), so a count or a sum
+// would make the golden non-deterministic. The name is a LITERAL — the
+// constant-name rule (the journal rides the name verbatim). The read
+// value carries the reserved `internal` word: this program decides on
+// it internally and returns only the derived public verdict — the
+// documented release-free route.
+pattern MetricRead(_t: String) -> String {
+  metric_histogram("demo.metric.read.latency", 12.0)
+  let seen = metric_get("demo.metric.read.latency")
+  let names = metric_list()
+  return "bounds=" + str(seen.max >= seen.min) + "/named=" + str(len(names) > 0)
+}
+
+flow Main { input: String = "x" -> MetricRead -> output }

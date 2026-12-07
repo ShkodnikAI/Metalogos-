@@ -1708,6 +1708,23 @@ pub(crate) fn label_source(
         | "ws_message"
         | "html_select" | "html_text" | "html_links" | "feed_parse" | "sitemap_parse"
         | "xml_parse" => Some(kind_label("UserInput")),
+        // №1059 (ZG-2, issue #2207, ADR-0233): the metric READ seam —
+        // process aggregates are PERIMETER data. The result carries the
+        // reserved user word `internal`: conf stays Public (the number
+        // itself is not confidential), but every public sink refuses the
+        // word unless the program's №1032 row explicitly releases it —
+        // the walk branch below (and the runtime twin) enforce exactly
+        // that. The join semantics make the word CONTAGIOUS through
+        // derived strings (`"attempts: " + seen.count` carries it too):
+        // the documented release-free route is the derived-decision form
+        // (`if seen.count > 5` decides internally, only the verdict
+        // flows).
+        "metric_get" | "metric_list" => Some(Label {
+            user: [RESERVED_INTERNAL_LABEL.to_string()].into_iter().collect(),
+            conf: crate::labels::Conf::Public,
+            integrity: crate::labels::Integrity::Trusted,
+            consent: Default::default(),
+        }),
         // №325: network ingress and file ingress are untrusted sources —
         // the sink-clearance gate needs their labels to attribute
         // UNTRUSTED_EGRESS_* classes (ADR-0161 §3).
@@ -6922,6 +6939,36 @@ pub(crate) fn sink_kind(name: &str) -> &'static str {
 //   it against the ADR-0155 ledger (lookup_active_covering, fail-closed).
 pub const CODE_USER_CLEARANCE: &str = "USER_CLEARANCE";
 pub(crate) const REASON_USER_CLEARANCE: &str = "user-clearance";
+/// №1059 (ZG-2, issue #2207, ADR-0233): the RESERVED user word the
+/// metric-read results carry (`metric_get`/`metric_list`, the process
+/// perimeter data). The word is always in scope — a program may declare
+/// `label internal` to rank it against its own words (undeclared it
+/// ranks BELOW every declared word: `have = 0`), and a public sink takes
+/// such a value only through an explicit №1032 release row
+/// (`requires internal` / `allows internal`) — the verdict rides the
+/// EXISTING user-clearance family (no new check_id; §12.4).
+pub const RESERVED_INTERNAL_LABEL: &str = "internal";
+/// №1059: the static reason of the constant-name rule — the journal
+/// name argument of the telemetry builtins must be a literal or a public
+/// value (the name rides the stderr journal verbatim, ADR-0228). The
+/// audit maps it to its own Category-A check_id (TELEMETRY_NAME_TAINT —
+/// the additive family, the №1032 posture: no profile downgrades it).
+pub(crate) const REASON_TELEMETRY_NAME_TAINT: &str = "telemetry-name-taint";
+
+/// №1059: does the program's №1032 matrix RELEASE the reserved
+/// `internal` word at this sink — an explicit `requires internal` /
+/// `allows internal` row. The release row is the ONLY route a
+/// metric-read value (№1059, ADR-0233) takes to a public sink; the
+/// matrix-less programs never release (the conservative default).
+pub(crate) fn internal_word_released(rows: Option<&Vec<crate::ast::PolicyRule>>) -> bool {
+    rows.map(|rr| {
+        rr.iter().any(|r| {
+            r.requires.as_deref() == Some(RESERVED_INTERNAL_LABEL)
+                || r.allows.iter().any(|(n, _)| n == RESERVED_INTERNAL_LABEL)
+        })
+    })
+    .unwrap_or(false)
+}
 /// №1033 (the red-team pass 02.12): the flow output terminator IS the
 /// print channel — ONE spelling for both lanes (the tw-vm-dup-names gate
 /// counts the duplicated builtin-name literals; the shared constant keeps
@@ -7263,6 +7310,14 @@ pub fn user_clearance_declaration_errors(declarations: &[Declaration]) -> Vec<Sp
                     words.push(n);
                 }
                 for w in words {
+                    // №1059: the reserved `internal` word is ALWAYS in
+                    // scope — a release row (`requires internal`) never
+                    // needs its own `label internal` declaration (the
+                    // declaration only RANKS it against the program's own
+                    // words).
+                    if w == RESERVED_INTERNAL_LABEL {
+                        continue;
+                    }
                     if !ranks.contains_key(w) {
                         errors.push(SpannedError {
                             message: format!(
@@ -7648,7 +7703,23 @@ pub fn sink_clearance_violations(declarations: &[Declaration]) -> Vec<SinkViolat
                             "untrusted-file-path" => (seen.integrity
                                 == crate::labels::Integrity::Untrusted)
                                 .then_some("untrusted-file-path"),
-                            _ => clearance_failure(sink, &seen),
+                            _ => {
+                                // №1059 (ZG-2, ADR-0233): the telemetry NAME
+                                // position re-decides with the SAME
+                                // constant-name rule the direct site applies —
+                                // one rule, every lane (the param→name-arg
+                                // fact keeps its class through the summary).
+                                if *sink_arg == 0
+                                    && crate::builtins::telemetry::TELEMETRY_NAME_SINKS
+                                        .contains(&sink.as_str())
+                                    && !(seen.conf == crate::labels::Conf::Public
+                                        && seen.user.is_empty())
+                                {
+                                    Some(REASON_TELEMETRY_NAME_TAINT)
+                                } else {
+                                    clearance_failure(sink, &seen)
+                                }
+                            }
                         };
                         // №1032: the user-dimension matrix verdict on the
                         // summary path — the same one-rule check the direct
@@ -7657,6 +7728,8 @@ pub fn sink_clearance_violations(declarations: &[Declaration]) -> Vec<SinkViolat
                             .rows
                             .get(sink.as_str())
                             .and_then(|rr| user_clearance_failure(rr, &seen, &user_matrix.ranks));
+                        let internal_blocked = seen.user.contains(RESERVED_INTERNAL_LABEL)
+                            && !internal_word_released(user_matrix.rows.get(sink.as_str()));
                         if let Some(reason) = decided {
                             violations.push(SinkViolation {
                                 // The chain names the callee and its inner
@@ -7672,6 +7745,26 @@ pub fn sink_clearance_violations(declarations: &[Declaration]) -> Vec<SinkViolat
                                 label: label.clone(),
                                 reason,
                                 annotation: None,
+                            });
+                        } else if internal_blocked {
+                            // №1059: the reserved `internal` word on the
+                            // summary path — the SAME release rule the
+                            // direct site applies (one rule, every lane).
+                            violations.push(SinkViolation {
+                                // The chain names the callee and its inner
+                                // sink (the explainable refusal contract).
+                                container: format!(
+                                    "{container} → {callee}(…) → {sink} (parameter {i} reaches the sink)"
+                                ),
+                                fn_name: sink.clone(),
+                                arg_index: *sink_arg,
+                                span: expr.span().clone(),
+                                label: label.clone(),
+                                reason: REASON_USER_CLEARANCE,
+                                annotation: Some(format!(
+                                    "[CLEARANCE] {} -> {} (the reserved `internal` word — the metric read (№1059, ADR-0233) reaches a public sink only through an explicit release row: `policy {{ sink {} requires internal }}`)",
+                                    seen, sink, sink
+                                )),
                             });
                         } else if let Some(msg) = user_msg {
                             violations.push(SinkViolation {
@@ -7941,6 +8034,39 @@ pub fn sink_clearance_violations(declarations: &[Declaration]) -> Vec<SinkViolat
                         }
                         continue;
                     }
+                    // ── №1059 (ZG-2, issue #2207, ADR-0233): the telemetry
+                    // NAME rule — argument #0 of the journal-writing
+                    // telemetry builtins rides the stderr journal verbatim
+                    // (ADR-0228), so a user-label join into the name is a
+                    // leak channel (`metric_counter("spot:" + grid_id, 1)`
+                    // conducts `area` past every confidentiality gate — the
+                    // user dimension is invisible to the fixed "log" class).
+                    // The name must be a literal (bottom) or a fully public
+                    // value; the integrity axis stays ungated (the №951 lane
+                    // reasoning — the request data in a log line is the
+                    // lane's primary use).
+                    if i == 0
+                        && crate::builtins::telemetry::TELEMETRY_NAME_SINKS
+                            .contains(&name.as_str())
+                    {
+                        let name_clean =
+                            label.conf == crate::labels::Conf::Public && label.user.is_empty();
+                        if !name_clean {
+                            violations.push(SinkViolation {
+                                container: container.to_string(),
+                                fn_name: name.clone(),
+                                arg_index: i,
+                                span: expr.span().clone(),
+                                label: label.clone(),
+                                reason: REASON_TELEMETRY_NAME_TAINT,
+                                annotation: Some(format!(
+                                    "[TELEMETRY_NAME_TAINT] {} -> {} (argument #1 is the journal name — it must be a literal or a public value; the value carries {})",
+                                    label, name, label
+                                )),
+                            });
+                            continue;
+                        }
+                    }
                     // №1032: the user-dimension matrix verdict — computed
                     // BEFORE the fixed-gate branch (the fixed push moves the
                     // label); reported only when the fixed gate stayed silent
@@ -7949,6 +8075,8 @@ pub fn sink_clearance_violations(declarations: &[Declaration]) -> Vec<SinkViolat
                         .rows
                         .get(name.as_str())
                         .and_then(|rr| user_clearance_failure(rr, &label, &user_matrix.ranks));
+                    let internal_blocked = label.user.contains(RESERVED_INTERNAL_LABEL)
+                        && !internal_word_released(user_matrix.rows.get(name.as_str()));
                     if let Some(reason) = clearance_failure(name, &label) {
                         // ── №729 (gh#1350 Ask 2, the owner verbatim (a)):
                         // the sanctioned read-back pair — the destructive
@@ -7970,6 +8098,26 @@ pub fn sink_clearance_violations(declarations: &[Declaration]) -> Vec<SinkViolat
                             label,
                             reason,
                             annotation: None,
+                        });
+                    } else if internal_blocked {
+                        // ── №1059: the reserved `internal` word — the
+                        // metric-read value (the contagion rides the join)
+                        // reaches a public sink. The release is the
+                        // program's EXPLICIT №1032 row; the verdict rides
+                        // the existing user-clearance family (no new
+                        // check_id, §12.4).
+                        let msg = format!(
+                            "[CLEARANCE] {} -> {} (the reserved `internal` word — the metric read (№1059, ADR-0233) reaches a public sink only through an explicit release row: `policy {{ sink {} requires internal }}`)",
+                            label, name, name
+                        );
+                        violations.push(SinkViolation {
+                            container: container.to_string(),
+                            fn_name: name.clone(),
+                            arg_index: i,
+                            span: expr.span().clone(),
+                            label,
+                            reason: REASON_USER_CLEARANCE,
+                            annotation: Some(msg),
                         });
                     } else if let Some(msg) = user_msg {
                         violations.push(SinkViolation {

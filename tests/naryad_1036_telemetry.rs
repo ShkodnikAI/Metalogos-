@@ -188,6 +188,34 @@ flow Main { input: String = "" -> Body -> output }
     assert!(err_vm.contains("TELEMETRY_ARG"), "got: {err_vm}");
 }
 
+// ── №1059 (ZG-2, issue #2207, ADR-0233): the metric READ seam joins the
+// surface — the write-then-read round trip stays green on both backends.
+// The reserved-word (`internal`) and the constant-name
+// ([TELEMETRY_NAME_TAINT]) contracts live in
+// tests/naryad_1059_metric_read.rs.
+fn n1036_metric_read_seam_tw_and_vm() {
+    // The derived string carries the reserved word (the join contagion) —
+    // the dashboard prints through the explicit release row (the №1059
+    // contract; the release-free route is the branch form — see
+    // naryad_1059_metric_read.rs).
+    let src = r#"
+policy {
+  sink print requires internal;
+}
+pattern Body(_t: String) -> String {
+  metric_histogram("n1036_read_seam", 21.5)
+  let seen = metric_get("n1036_read_seam")
+  let names = metric_list()
+  return "bounds=" + str(seen.max >= seen.min) + "/named=" + str(len(names) > 0)
+}
+flow Main { input: String = "x" -> Body -> output }
+"#;
+    let tw = tw_out(src).expect("TW read seam runs");
+    let vm = vm_out(src).expect("VM read seam runs");
+    assert_eq!(tw, vm, "the read seam parity");
+    assert_eq!(tw, "bounds=true/named=true", "the invariant read facts: {tw}");
+}
+
 // ── THE SERIAL ORCHESTRATOR ──────────────────────────────────────────────
 // The process metric registry is process-global (ADR-0228 §4): the whole
 // file runs as ONE serial test (the №1032 test file's discipline) — the
@@ -201,4 +229,5 @@ fn n1036_serial_all_scenarios() {
     n1036_negative_secret_field_refuses_without_policy();
     n1036_untrusted_integrity_passes_the_log_lane();
     n1036_wrong_field_shape_refuses_loudly();
+    n1036_metric_read_seam_tw_and_vm();
 }

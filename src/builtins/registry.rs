@@ -13,8 +13,8 @@ use super::reflex::{
     builtin_reflex_train_stub,
 };
 use super::telemetry::{
-    log_error_impl, log_info_impl, log_warn_impl, metric_counter_impl, metric_histogram_impl,
-    trace_span_impl,
+    log_error_impl, log_info_impl, log_warn_impl, metric_counter_impl, metric_get_impl,
+    metric_histogram_impl, metric_list_impl, trace_span_impl,
 };
 use crate::serve::ws::{
     ws_broadcast_impl, ws_conn_id_impl, ws_join_impl, ws_leave_impl, ws_message_impl, ws_room_impl,
@@ -281,14 +281,21 @@ pub const BUILTIN_REGISTRY: &[BuiltinSpec] = &[
     spec!("http_post_stream_next", 1, "web"; builtin_http_post_stream_next, "Struct<StreamChunk>{chunk:internal,bytes:internal}", "stable"),
     spec!("http_post_stream_close", 1, "web"; builtin_http_post_stream_close, "Struct<StreamSummary>{chunks:internal,bytes_read:internal,budget:internal}", "stable"),
     // №1036 (ZG-5, issue #2141, ADR-0228): the telemetry surface — the
-    // log records, the process metrics, the span points (the write-only
-    // language surface; sink_kind "log" — the confidentiality-only gate).
+    // log records, the process metrics, the span points (sink_kind "log" —
+    // the confidentiality-only gate).
     spec!("log_info", 1, 2, "telemetry"; log_info_impl, "Unit", "stable"),
     spec!("log_warn", 1, 2, "telemetry"; log_warn_impl, "Unit", "stable"),
     spec!("log_error", 1, 2, "telemetry"; log_error_impl, "Unit", "stable"),
     spec!("metric_counter", 1, 2, "telemetry"; metric_counter_impl, "Float", "stable"),
     spec!("metric_histogram", 2, "telemetry"; metric_histogram_impl, "Unit", "stable"),
     spec!("trace_span", 1, 2, "telemetry"; trace_span_impl, "Unit", "stable"),
+    // №1059 (ZG-2, issue #2207, ADR-0233): the metric READ seam — the
+    // aggregate Struct (unknown name → Unit, the kv_get form) and the
+    // process-wide name listing. Both results carry the reserved user
+    // word `internal` (semantic.rs / runtime_labels.rs) — a public sink
+    // takes them only through the program's explicit №1032 release row.
+    spec!("metric_get", 1, "telemetry"; metric_get_impl, "Struct", "stable"),
+    spec!("metric_list", 0, "telemetry"; metric_list_impl, "List", "stable"),
     // №1035 (ZG-4, issue #2140, ADR-0227): the WebSocket surface — the
     // handler sources and the room sinks. PLAIN handlers over the
     // process-ambient event window (WsEventWindow) — the standard

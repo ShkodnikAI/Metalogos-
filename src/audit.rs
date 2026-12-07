@@ -6251,6 +6251,29 @@ fn check_sink_clearance(
             });
             continue;
         }
+        // ── №1059 (ZG-2, issue #2207, ADR-0233): the telemetry constant-
+        // NAME rule — its OWN Category-A check_id (the №1032 posture: no
+        // compatibility profile downgrades a leak-channel gate). The
+        // [TELEMETRY_NAME_TAINT] message the semantic layer composed
+        // rides verbatim; the summary re-decide sites (no annotation)
+        // compose the default here.
+        if v.reason == crate::semantic::REASON_TELEMETRY_NAME_TAINT {
+            findings.push(AuditFinding {
+                severity: Severity::Error,
+                check_id: "TELEMETRY_NAME_TAINT",
+                line: v.span.start_line as usize,
+                message: v.annotation.clone().unwrap_or_else(|| {
+                    format!(
+                        "[TELEMETRY_NAME_TAINT] {} -> {} (argument #{} is the journal name — it must be a literal or a public value; the value carries {})",
+                        v.label,
+                        v.fn_name,
+                        v.arg_index + 1,
+                        v.label
+                    )
+                }),
+            });
+            continue;
+        }
         // ── №1032 (ZG-1, gh#2137): the user-clearance matrix verdict —
         // its OWN Category-A check_id (the deepfake-gate posture: no
         // compatibility profile downgrades a declared security

@@ -364,13 +364,13 @@ flow Main { input: String = "" -> Body -> output }"#;
 pattern Body(input: String) -> String {
   let _ = pg_connect("PG_DSN")
   let c = job_poll("pgback")
-  return type_of(c)
+  return if type_of(c) == "Unit" then "unit" else "claimed"
 }
 flow Main { input: String = "" -> Body -> output }"#;
     let b2 = metalogos::run_program(&pg_backoff_2).expect("the gated re-poll runs");
     assert_eq!(
         b2.as_deref(),
-        Some("Unit"),
+        Some("unit"),
         "the retry is spaced: the immediate re-poll reads the honest Unit"
     );
     // Past the window the claim returns (attempts=2) and the budget (1.0)
@@ -384,14 +384,14 @@ pattern Body(input: String) -> String {
   let r2 = job_ack(c2.job_id, false, c2.lease)
   let _ = r2
   let c3 = job_poll("pgback")
-  return type_of(c3)
+  return if type_of(c3) == "Unit" then "unit" else "claimed"
 }
 flow Main { input: String = "" -> Body -> output }"#;
     let b3 = metalogos::run_program(&pg_backoff_3).expect("the exhausted budget runs");
     assert_eq!(
         b3.as_deref(),
-        Some("Unit"),
-        "the DLQ'd job is out of the claim lane (the honest Unit)"
+        Some("unit"),
+        "the DLQ'd job is out of the claim lane (the honest empty read)"
     );
     let snap = metalogos::builtins::jobs::mock_jobs_snapshot("pgback");
     assert_eq!(
@@ -484,7 +484,7 @@ flow Main { input: String = "" -> Body -> output }"#;
 pattern Body(input: String) -> String {
   let _ = pg_connect("PG_DSN")
   let c = job_poll("pgpar")
-  return type_of(c)
+  return if type_of(c) == "Unit" then "empty" else "claimed"
 }
 flow Main { input: String = "" -> Body -> output }"#;
     let pg_polls: Vec<Option<String>> = std::thread::scope(|s| {
@@ -495,19 +495,15 @@ flow Main { input: String = "" -> Body -> output }"#;
             b.join().unwrap().expect("worker B polls"),
         ]
     });
-    assert_ne!(
+    assert_eq!(
         pg_polls[0].as_deref(),
-        Some("Unit"),
+        Some("claimed"),
         "worker A claimed a job"
     );
-    assert_ne!(
-        pg_polls[1].as_deref(),
-        Some("Unit"),
-        "worker B claimed a job"
-    );
     assert_eq!(
-        pg_polls[0], pg_polls[1],
-        "both workers saw the same claim shape"
+        pg_polls[1].as_deref(),
+        Some("claimed"),
+        "worker B claimed a job"
     );
     let snap = metalogos::builtins::jobs::mock_jobs_snapshot("pgpar");
     assert_eq!(snap.len(), 2, "two seeded jobs");

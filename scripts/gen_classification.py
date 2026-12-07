@@ -589,6 +589,13 @@ OVERRIDES = {
     "metric_counter": ("Sink", "Public", "Irreversible", "increments the process metric — the aggregate carries the delta into the journal; no decrement surface, cannot be unsent"),
     "metric_histogram": ("Sink", "Public", "Irreversible", "records one histogram observation — the value enters the aggregate and the journal; cannot be unsent"),
     "trace_span": ("Sink", "Public", "Irreversible", "records one span point in the journal — cannot be unsent; the labeled fields refuse [CLEARANCE]"),
+    # №1059 (ZG-2, issue #2207, ADR-0233): the metric READ seam — the
+    # perimeter data carries the reserved `internal` word (the release is
+    # the explicit №1032 row); the name argument obeys the constant-name
+    # rule ([TELEMETRY_NAME_TAINT]). Pure, not Reversible: a read has no
+    # external effect to undo — the job_list precedent.
+    "metric_get": ("Source", "Internal", "Pure", "reads the named process metric aggregate — perimeter data carrying the reserved `internal` word; the release is the explicit №1032 row (ADR-0233)"),
+    "metric_list": ("Source", "Internal", "Pure", "lists this process's metric names — the same reserved-word contract, names only, no payloads"),
     # №1037 (ZG-6, issue #2142, ADR-0229): the durable job queue — the
     # persistence-lane payload gate rides sink_kind "memory".
     "job_enqueue": ("Sink", "Public", "Irreversible", "the durable enqueue — the payload persists beyond the process (sink_kind memory: the confidential labels and the UNTRUSTED integrity refuse; the №1032 rows judge the user dimension)"),

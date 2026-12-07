@@ -12,15 +12,15 @@ construction.
 | ------ | ------------------------------------- |
 | Version | 0.41.1 |
 | Leak Suite | 70 negatives / 28 positives (examples/leak/ — the BLOCKING gate) |
-| Built-in Functions | 568 functions across 49 modules |
-| Typed Signatures | 416/568 (73.23%) — precise 270/568 (47.53%) |
-| Typed Signatures (stable tier — the PRIMARY definition, №809/ADR-0199) | 401/520 (77.11%) — the full-registry figure beside: 416/568 (73.23%) |
+| Built-in Functions | 570 functions across 49 modules |
+| Typed Signatures | 418/570 (73.33%) — precise 270/570 (47.36%) |
+| Typed Signatures (stable tier — the PRIMARY definition, №809/ADR-0199) | 403/522 (77.20%) — the full-registry figure beside: 418/570 (73.33%) |
 | SVG/Graphics | 48 builtins, hand-rolled in pure Rust |
 | Grammar | 377 rules |
-| Architecture Decisions | 220 ADRs |
-| Example Programs | 266 .mlog programs |
-| Reference | REFERENCE.md (~380 KB) — 100% registry coverage |
-| Changelog | CHANGELOG.md (~524 KB) — every wave documented |
+| Architecture Decisions | 221 ADRs |
+| Example Programs | 267 .mlog programs |
+| Reference | REFERENCE.md (~382 KB) — 100% registry coverage |
+| Changelog | CHANGELOG.md (~526 KB) — every wave documented |
 | LICENSED_FLOOR (the 8D-1 machine fact, №841) | 10000 bp (19/19) — the license class explicit + the license_note filled over the backend registry (ADR-0163/ADR-0202 terms; №900: the denominator rides the fact) |
 | PASSPORT_FRESH (the 8D-1 machine fact, №841) | 10000 bp (19/19) — the passports fresh within the 180-day verification window (the №842 rule) |
 | GRANT_COVERAGE (the 8B-1 machine fact, №846) | 10000 bp (57/57) — the irreversible carriers whose rights decision passes the capability layer (ADR-0203 §2.7; the gate_034 floor) |

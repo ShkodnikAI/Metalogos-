@@ -1,0 +1,6 @@
+// P1/P2 attack: computed metric NAME carrying an env (tainted) value past the checker
+pattern main() -> String {
+  let name = "tenant-" + env("MLOG_RT_TENANT")
+  metric_counter(name, 1)
+  return "ok"
+}

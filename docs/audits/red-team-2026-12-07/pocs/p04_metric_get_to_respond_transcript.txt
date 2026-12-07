@@ -1,0 +1,15 @@
+===== p04_metric_get_to_respond =====
+$ mlog check p04_metric_get_to_respond.mlog
+1 error:
+  1: [USER_CLEARANCE] [CLEARANCE] public, trusted, user(internal) -> respond (the reserved `internal` word — the metric read (№1059, ADR-0233) reaches a public sink only through an explicit release row: `policy { sink respond requires internal }`)
+[check exit=1]
+$ mlog run p04_metric_get_to_respond.mlog
+error: Category A security invariant violated:
+[USER_CLEARANCE] [CLEARANCE] public, trusted, user(internal) -> respond (the reserved `internal` word — the metric read (№1059, ADR-0233) reaches a public sink only through an explicit release row: `policy { sink respond requires internal }`)
+[run exit=1]
+$ mlog run --reference p04_metric_get_to_respond.mlog   # TW oracle
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+error: Category A security invariant violated:
+[USER_CLEARANCE] [CLEARANCE] public, trusted, user(internal) -> respond (the reserved `internal` word — the metric read (№1059, ADR-0233) reaches a public sink only through an explicit release row: `policy { sink respond requires internal }`)
+[run --reference exit=1]
+

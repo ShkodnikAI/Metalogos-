@@ -1,0 +1,8 @@
+// P5 attack: secret crosses a user-pattern call boundary into the log sink (README says boundary CLOSED)
+pattern helper() -> String {
+  return env("MLOG_RT_SECRET")
+}
+pattern main() -> String {
+  log_info("got: " + helper())
+  return "ok"
+}

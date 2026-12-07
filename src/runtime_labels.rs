@@ -85,6 +85,18 @@ pub fn source_return_label(fn_name: &str, args: &[crate::interpreter::values::Va
         | "ws_message"
         | "html_select" | "html_text" | "html_links" | "feed_parse" | "sitemap_parse"
         | "xml_parse" => kind_label("UserInput"),
+        // №1059 (ZG-2, issue #2207, ADR-0233): the metric READ seam — the
+        // SAME reserved `internal` word the static lane attaches (the
+        // runtime mirror of semantic::label_source; the release is the
+        // explicit №1032 row, judged by runtime_user_clearance below).
+        "metric_get" | "metric_list" => Label {
+            user: [crate::semantic::RESERVED_INTERNAL_LABEL.to_string()]
+                .into_iter()
+                .collect(),
+            conf: crate::labels::Conf::Public,
+            integrity: crate::labels::Integrity::Trusted,
+            consent: Default::default(),
+        },
         // №325: network/file ingress — untrusted; read_file keeps the
         // №455 sensitive-path rule with the REAL argument value, and
         // since №982 consults the file stream of the store-label
@@ -485,6 +497,35 @@ pub fn runtime_sink_check(
     line: u32,
     advisory: bool,
 ) -> Result<(), String> {
+    // ── №1059 (ZG-2, issue #2207, ADR-0233): the telemetry NAME rule —
+    // the RUNTIME twin of the static walk branch. Argument #0 of the
+    // journal-writing telemetry builtins rides the stderr journal
+    // verbatim (ADR-0228); a user-label join into the name is the leak
+    // (`metric_counter("spot:" + grid_id, 1)`). The name must be a
+    // literal (bottom) or a fully public value; the integrity axis stays
+    // ungated (the №951 lane reasoning). The verdict is the SAME code
+    // string the static lane emits — one rule, two lanes. The telemetry
+    // advisory posture: `profile legacy { egress: permissive_with_audit }`
+    // keeps the dispatch (the audit event fires) — the same contract the
+    // fixed gate below runs.
+    if arg_index == 0 && crate::builtins::telemetry::TELEMETRY_NAME_SINKS.contains(&fn_name) {
+        let name_clean = label.conf == crate::labels::Conf::Public && label.user.is_empty();
+        if !name_clean {
+            let message = crate::interpreter::values::coded_error(
+                crate::builtins::telemetry::CODE_TELEMETRY_NAME_TAINT,
+                format!(
+                    "[TELEMETRY_NAME_TAINT] runtime refusal at '{}' (line {}): argument #1 is the journal name — it must be a literal or a public value; the value carries {}",
+                    fn_name, line, label
+                ),
+            );
+            if advisory {
+                eprintln!("[TELEMETRY_NAME_TAINT][audit-event] {} (audit event: profile legacy / egress permissive_with_audit)", message);
+                return Ok(());
+            }
+            eprintln!("[TELEMETRY_NAME_TAINT][audit-event] {}", message);
+            return Err(message);
+        }
+    }
     if let Some(_reason) = crate::semantic::clearance_failure(fn_name, label) {
         let reason = crate::audit::sink_check_id(fn_name, arg_index, label);
         let message = crate::interpreter::values::coded_error(
@@ -628,6 +669,47 @@ pub fn user_vocab() -> BTreeSet<String> {
 /// the ADR-0155 ledger (`lookup_active_covering`) — fail-closed: an
 /// absent/revoked/expired/consumed grant keeps the refusal.
 pub fn runtime_user_clearance(fn_name: &str, label: &Label, line: u32) -> Result<(), String> {
+    // ── №1059 (ZG-2, issue #2207, ADR-0233): the reserved `internal`
+    // word — the metric-read values carry it (source_return_label). The
+    // release is the program's EXPLICIT №1032 row (`requires internal` /
+    // `allows internal`); a matrix-less program never releases. The
+    // verdict rides the EXISTING user-clearance family (the [CLEARANCE]
+    // spelling) — the static lane's walk branch and this twin share the
+    // message shape. The branch runs BEFORE the facts lookup: the
+    // matrix-less program must refuse too (the conservative default).
+    if label
+        .user
+        .contains(crate::semantic::RESERVED_INTERNAL_LABEL)
+    {
+        let released = USER_POLICY
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .as_ref()
+            .and_then(|f| f.rows.get(fn_name))
+            .map(|rr| {
+                rr.iter().any(|r| {
+                    r.requires.as_deref() == Some(crate::semantic::RESERVED_INTERNAL_LABEL)
+                        || r.allows
+                            .iter()
+                            .any(|(n, _)| n == crate::semantic::RESERVED_INTERNAL_LABEL)
+                })
+            })
+            .unwrap_or(false);
+        if !released {
+            let message = crate::interpreter::values::coded_error(
+                crate::interpreter::values::CODE_USER_CLEARANCE_RUNTIME,
+                format!(
+                    "[CLEARANCE] runtime refusal at '{}' (line {}): {} — the reserved `internal` word (the metric read, №1059/ADR-0233) reaches a public sink only through an explicit release row: `policy {{ sink {} requires internal }}`",
+                    fn_name,
+                    line,
+                    label,
+                    fn_name
+                ),
+            );
+            eprintln!("[USER_CLEARANCE][audit-event] {}", message);
+            return Err(message);
+        }
+    }
     if std::env::var("RT_DEBUG").is_ok() {
         let facts_rows = match USER_POLICY.lock() {
             Ok(g) => match g.as_ref() {

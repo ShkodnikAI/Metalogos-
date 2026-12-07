@@ -1,0 +1,7 @@
+// Probe class 3: metric aggregate read back via metric_get, flows to respond() with no grant
+pattern main() -> String {
+  metric_counter("hits", 1)
+  let v = metric_get("hits")
+  let _ = respond("200 OK", v)
+  return "ok"
+}

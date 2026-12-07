@@ -1,0 +1,8 @@
+// Probe class 1+2+3 chain: env value -> metric NAME -> metric_list -> print -> respond
+pattern main() -> String {
+  metric_counter("tenant-" + env("MLOG_RT_TENANT"), 1)
+  let names = metric_list()
+  print(names)
+  let _ = respond("200 OK", "metrics exported")
+  return "ok"
+}

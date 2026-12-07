@@ -125,6 +125,14 @@
 | The section format is the flat h2 form: a `## ` line INSIDE a section body SPLITS the section (no nested markdown parsing — bodies are plain text); the write canonicalizes the layout while preserving untouched bodies byte-for-byte | [REFERENCE §4.9.4](../REFERENCE.md) | The registry/section format is the owner-acceptance question of №1061 |
 | No cross-process locking: the single-writer discipline belongs to the orchestrator; `md_flush` covers only the paths written through the provider in THIS process | [REFERENCE §4.9.4](../REFERENCE.md) | Documented model; a multi-writer revision is a separate naryad |
 
+## The Telemetry Read Seam (№1059, ZG-11)
+
+| Limitation | Primary source | Status / condition for removal |
+|---|---|---|
+| The metric reads see THIS process only: `metric_get`/`metric_list` read the process-static registry (the №1036 store) — no cross-process read, no journal read (`log_query` stays absent by ADR-0228 §5; the log delivery is the deployment's concern) | [ADR-0233](adr/0233-metric-read-seam.md) §4.2 | The cross-process surface is the owner's separate decision (the dashboards lane reads through a deployment store, not the language) |
+| The registry remembers NO per-name value labels: unlike the kv sidecar (№982 records the stored label and `kv_get` reads it back), a metric read ALWAYS carries the reserved `internal` word — the conservative constant, whatever was written into the name | [ADR-0233](adr/0233-metric-read-seam.md) §2, §4.3 | A per-name label sidecar is a separate naryad if a dashboard lane needs the finer verdicts |
+| The runtime `internal` twin is VM-enforced: the TW builtin dispatch passes value-variant floors only (the №952 architecture), so the TW runtime second line cannot see the word — the compile gate is lane-uniform and the VM (the single executor, ADR-0197) refuses at runtime | [ADR-0233](adr/0233-metric-read-seam.md) §4.1 | A TW label-lane rewiring is the №952 owner-level question, not a №1059 scope |
+
 ## Generative Contour (experimental) — ADR-0178
 
 | Limitation | Primary source | Status / condition for removal |

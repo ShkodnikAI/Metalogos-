@@ -1,7 +1,7 @@
 # METALOGOS — Language Reference
 
 > **Version:** 0.41.1
-> **Synced with code:** 2026-12-06 (naryad №1061) · 568 builtins · 220 ADR files
+> **Synced with code:** 2026-12-07 (naryad №1059) · 570 builtins · 221 ADR files
 > **Single source of truth** for developers writing in Metalogos.
 > Contains the full list of built-in functions with signatures, types, descriptions, and examples,
 > as well as a reference for syntax, data types, and the CLI.
@@ -706,7 +706,7 @@ pattern Приветствие(кто: String) -> String { ... }
 
 ## 4. Built-in Functions (Builtins)
 
-> **Coverage note (v0.39):** This section documents **100%** of the 568 registered builtins (568 of 568): curated rows where present, handler `///`-doc rows otherwise; §6 is the generated full index over the registry.
+> **Coverage note (v0.39):** This section documents **100%** of the 570 registered builtins (568 of 568): curated rows where present, handler `///`-doc rows otherwise; §6 is the generated full index over the registry.
 > The §6 index at the bottom is generated from `src/builtins/registry.rs` (the authoritative list)
 > and pinned by `tests/reference_consistency.rs` — adding an undocumented builtin fails CI.
 >
@@ -2326,11 +2326,11 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 
 <!-- BEGIN GENERATED BUILTIN INDEX (scripts/gen_reference.py — do not edit inside) -->
 
-## 6. Builtin Index — 568 registered builtins — the three maturity tiers: stable 520 / experimental 27 / parked 21 (№809: the C3(a) levels)
+## 6. Builtin Index — 570 registered builtins — the three maturity tiers: stable 522 / experimental 27 / parked 21 (№809: the C3(a) levels)
 
 > Generated from `BUILTIN_REGISTRY` (`src/builtins/registry.rs`) by `scripts/gen_reference.py` — the SSOT per `AGENTS.md` §5. Arity follows ADR-0095 (`variadic` = any count). Descriptions are imported from the curated sections above when present, otherwise from the handler's doc comment; `TODO(doc)` marks a description nobody has written yet — `tests/reference_consistency.rs` keeps the NAMES at 100%, humans keep the prose honest. The sections read by MATURITY TIER (№809): the `stable` tier is the primary reference; `experimental` and `parked` are explicitly separated so a reader never mistakes a gated builtin for an always-available one.
 
-### Tier `stable` — the primary reference (520)
+### Tier `stable` — the primary reference (522)
 
 #### `action` — 6 builtin(s)
 
@@ -2940,7 +2940,7 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `policy_check(...)` | 1 | `String -> Dict` | Checks a command against policy: heredoc `<<`, pipe ` | stable |
 | `replay_snapshot(...)` | 1 | `List -> Dict` | Serializes a list of values into a JSON snapshot. Returns `ReplaySnapshot { seq, items, json, created_at }`. seq=0 is a full snapshot, seq=N is a delta | stable |
 
-#### `telemetry` — 6 builtin(s)
+#### `telemetry` — 8 builtin(s)
 
 | Builtin | Arity | Signature (curated) | Description | Tier |
 |---|---|---|---|---|
@@ -2948,7 +2948,9 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `log_info(...)` | 1..2 | — | `log_info(msg, fields?)` — the info-level structured record (№1036, ADR-0228): the message and the optional Struct field map go to the process journal. The confidentiality-only lane: the labeled values refuse [CLEARANCE] — no implicit redact; the untrusted values pass (logging request data is the primary use). Returns Unit. | stable |
 | `log_warn(...)` | 1..2 | — | `log_warn(msg, fields?)` — the warn-level structured record (№1036, ADR-0228): the same lane contract as log_info. Returns Unit. | stable |
 | `metric_counter(...)` | 1..2 | — | `metric_counter(name, delta?)` — increments the named process counter (№1036, ADR-0228): the delta defaults to 1.0, must be finite; returns the NEW total (the honest read-back). The aggregate (count, sum) lives in the process registry. | stable |
+| `metric_get(...)` | 1 | — | `metric_get(name)` — the aggregate of the named counter as a Struct with the fields `count`, `sum`, `min`, `max` (the same four numbers the process-statics keep for №1036). An unknown name returns Unit — the absence is a VALUE (the `kv_get` form), not an error: the caller branches on it. The counter/histogram split shares the map: a name fed by both forms reports the joined aggregate (count = the number of recorded observations, sum = the delta/histogram sum, min/max = the histogram bounds — a pure counter keeps min=max=0.0 until a histogram observation arrives, the honest zeros of the №1036 registry). | stable |
 | `metric_histogram(...)` | 2 | — | `metric_histogram(name, value)` — records ONE observation into the named aggregate (№1036, ADR-0228): the process keeps (count, sum, min, max); the value must be finite. Returns Unit. | stable |
+| `metric_list(...)` | variadic | — | `metric_list()` — the counter names of THIS process, in the registry order (the BTreeMap keeps them sorted — the deterministic listing the dashboards and the self-audit need). The journal read stays absent: names only, no payloads (ADR-0228 §5). | stable |
 | `trace_span(...)` | 1..2 | — | `trace_span(name, fields?)` — records ONE span-start point (№1036, ADR-0228): the name and the optional Struct field map go to the journal. No open/close pairing in the wave's scope — the point-record semantics are documented in ADR-0228 §5. Returns Unit. | stable |
 
 #### `template` — 1 builtin(s)
@@ -3310,6 +3312,8 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `metric_counter` | sink | public | irreversible | increments the process metric — the aggregate carries the delta into the journal; no decrement surface, cannot be unsent |
 | `metric_histogram` | sink | public | irreversible | records one histogram observation — the value enters the aggregate and the journal; cannot be unsent |
 | `trace_span` | sink | public | irreversible | records one span point in the journal — cannot be unsent; the labeled fields refuse [CLEARANCE] |
+| `metric_get` | source | internal | pure | reads the named process metric aggregate — perimeter data carrying the reserved `internal` word; the release is the explicit №1032 row (ADR-0233) |
+| `metric_list` | source | internal | pure | lists this process's metric names — the same reserved-word contract, names only, no payloads |
 | `ws_message` | source | internal | pure | the inbound WebSocket frame text — UserInput taint (Untrusted by construction; ADR-0227 §4) |
 | `ws_conn_id` | source | internal | pure | the server-generated connection id — not attacker-controlled |
 | `ws_room` | source | internal | pure | the connection's current room name — server state read |

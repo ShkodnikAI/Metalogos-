@@ -410,8 +410,17 @@ impl Interpreter {
         // runtime twin (the grant-covered denies check the ADR-0155
         // ledger, fail-closed). The walk's label carries the user
         // dimension (the Label::user set rides the same env).
-        if let Some(l0) = arg_labels.first() {
-            crate::runtime_labels::runtime_user_clearance(name, l0, line)?;
+        // №1059: EVERY argument, not only #0 — the VM's gate_labels_only
+        // loop has run this twin per argument since №1032, and the
+        // metric-read value (the reserved `internal` word, ADR-0233) may
+        // sit at ANY argument position; the l0-only form was the TW/VM
+        // divergence the crosscheck contract forbids. The programs this
+        // newly refuses are exactly the ones the STATIC lane already
+        // refuses per-argument (the walk judges every arg) — they never
+        // reach the runtime outside the --allow-unchecked runs, and that
+        // flag turns this whole gate off above.
+        for walk_label in arg_labels.iter() {
+            crate::runtime_labels::runtime_user_clearance(name, walk_label, line)?;
         }
         Ok(())
     }

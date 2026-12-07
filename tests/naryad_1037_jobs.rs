@@ -214,7 +214,7 @@ pattern p(d: String) -> String { return "x" }
 flow Main { input: String = "" -> p -> output }"#,
     )
     .err()
-    .expect("the stray jobs_backend value must refuse at parse");
+    .unwrap_or_else(|| panic!("the stray jobs_backend value must refuse at parse"));
     assert!(
         bad_backend.contains("JOBS_BACKEND_ARG"),
         "the closed-dict refusal names the remedy, got: {bad_backend}"
@@ -259,6 +259,26 @@ flow Main { input: String = "" -> Body -> output }"#;
         pg_vm.as_deref(),
         Some("true|true"),
         "the TW/VM parity on the pg rung"
+    );
+
+    // ── the golden example coverage (the debt gate's example_uncovered
+    // contract): examples/p_jobs_pg_aggregate.mlog compiles AND runs on
+    // the mock road — the example is executable documentation. The fresh
+    // store reads the duplicate as fresh (false); the second run
+    // reconciles (true) — the stateless assertion pair stays exact.
+    let example_src = std::fs::read_to_string("examples/p_jobs_pg_aggregate.mlog")
+        .expect("the pg golden example must exist next to the tests");
+    let example_fresh = metalogos::run_program(&example_src).expect("the example runs (fresh)");
+    assert_eq!(
+        example_fresh.as_deref(),
+        Some("false|true"),
+        "the example: the fresh enqueue + the token ack settle"
+    );
+    let example_recon = metalogos::run_program(&example_src).expect("the example runs (reconciled)");
+    assert_eq!(
+        example_recon.as_deref(),
+        Some("true|true"),
+        "the example: the duplicate reconciles to the existing job"
     );
 
     // ── the lease reclaim + the loud stale settle (D-2(a)): the claim is
@@ -428,9 +448,9 @@ pattern p(d: String) -> String {
   return "x"
 }
 flow Main { input: String = "" -> p -> output }"#;
-    let egress_err = metalogos::compile_program(&pg_egress)
-        .err()
-        .expect("the pg claim row at the output sink must refuse at compile");
+    let egress_err = metalogos::compile_program(&pg_egress).err().unwrap_or_else(|| {
+        panic!("the pg claim row at the output sink must refuse at compile")
+    });
     assert!(
         egress_err.contains("SINK_CLEARANCE") || egress_err.contains("private-egress"),
         "the db_private row posture, got: {}",

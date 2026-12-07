@@ -727,12 +727,12 @@ fn job_enqueue_pg(
             // on the unique index — the constraint-backed red proof.
             let sql = if reconcile && idem.is_some() {
                 format!(
-                    "INSERT INTO {} (id, name, idempotency_key, state, attempts, max_attempts, available_at, claimed_at, lease, payload, dlq_name) VALUES ($1,$2,$3,'pending',0,$4,$5,NULL,NULL,$6,$7,$8) ON CONFLICT (name, idempotency_key) DO NOTHING RETURNING id",
+                    "INSERT INTO {} (id, name, idempotency_key, state, attempts, max_attempts, available_at, claimed_at, lease, payload, dlq_name) VALUES ($1,$2,$3,'pending',0,$4,$5,NULL,NULL,$6,$7) ON CONFLICT (name, idempotency_key) DO NOTHING RETURNING id",
                     spec.qualified
                 )
             } else {
                 format!(
-                    "INSERT INTO {} (id, name, idempotency_key, state, attempts, max_attempts, available_at, claimed_at, lease, payload, dlq_name) VALUES ($1,$2,$3,'pending',0,$4,$5,NULL,NULL,$6,$7,$8)",
+                    "INSERT INTO {} (id, name, idempotency_key, state, attempts, max_attempts, available_at, claimed_at, lease, payload, dlq_name) VALUES ($1,$2,$3,'pending',0,$4,$5,NULL,NULL,$6,$7)",
                     spec.qualified
                 )
             };

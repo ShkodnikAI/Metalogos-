@@ -921,6 +921,67 @@ impl Divergence {
     }
 }
 
+/// №1068: the per-case wall-clock budget. The TW/VM runs are IN-PROCESS
+/// (run_tw/run_vm) — a non-terminating case hangs the whole
+/// test-integration job with no log growth (№1058 round-9: >25 min
+/// silent on a lane whose content was byte-identical to the passing
+/// round-8 run). Every case runs on a worker thread under recv_timeout;
+/// a tripped budget is RECORDED as a timeout finding (the label names
+/// the case), the lane continues, and the run fails at the end listing
+/// every timed-out case. The budget lives in the TEST HARNESS only — an
+/// unbounded loop is legal program semantics, the runtime surfaces stay
+/// untouched (no step limit in the interpreters). FUZZ_CASE_BUDGET_SECS
+/// overrides (the deep FUZZ_ITERS=2000 local runs keep the default).
+fn case_budget() -> std::time::Duration {
+    let secs = std::env::var("FUZZ_CASE_BUDGET_SECS")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(90);
+    std::time::Duration::from_secs(secs)
+}
+
+/// One closure run under the per-case budget. A timed-out case LEAKS its
+/// worker thread by design — a spinning interpreter cannot be killed
+/// in-process; the record is what matters and the thread dies with the
+/// test process. Disconnected = the worker died without a result (panic).
+fn run_with_budget<T: Send + 'static>(
+    label: &str,
+    f: impl FnOnce() -> T + Send + 'static,
+) -> Result<T, String> {
+    let tag = label.to_string();
+    let (tx, rx) = std::sync::mpsc::channel();
+    let handle = std::thread::Builder::new()
+        .name(format!("n465-case {}", tag))
+        .spawn(move || {
+            let _ = tx.send(f());
+        })
+        .expect("spawn the n465 case worker");
+    match rx.recv_timeout(case_budget()) {
+        Ok(res) => {
+            let _ = handle.join();
+            Ok(res)
+        }
+        Err(std::sync::mpsc::RecvTimeoutError::Timeout) => Err(format!(
+            "case {}: BUDGET EXCEEDED ({:?}) — recorded as a timeout finding, \
+             not a lane hang (№1068)",
+            label,
+            case_budget()
+        )),
+        Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => Err(format!(
+            "case {}: the worker thread died without a result (panic)",
+            label
+        )),
+    }
+}
+
+/// `diff_one` under the per-case budget (№1068) — the form the fuzz loops
+/// call; the raw `diff_one` stays for the budget machinery itself.
+fn diff_one_budgeted(source: &str, dir: &Path, label: &str) -> Result<Option<Divergence>, String> {
+    let src = source.to_string();
+    let base = dir.to_path_buf();
+    run_with_budget(label, move || diff_one(&src, &base))
+}
+
 fn diff_one(source: &str, dir: &Path) -> Option<Divergence> {
     let tw = run_tw(source, dir);
     let vm = run_vm(source, dir);
@@ -1519,6 +1580,9 @@ fn n465_diff_fuzzer_tw_vm() {
     let mut found: Vec<(u64, String, Divergence, Option<String>)> = Vec::new();
     let mut generated = 0u32;
     let mut seeds_run = 0u32;
+    // №1068: the timeout records — one line per over-budget case; the
+    // lane's verdict names them all instead of hanging silently.
+    let mut timeouts: Vec<String> = Vec::new();
 
     // 1. The checked-in seed corpus runs through the same diff.
     if let Ok(entries) = std::fs::read_dir(&corpus_dir) {
@@ -1540,8 +1604,17 @@ fn n465_diff_fuzzer_tw_vm() {
                 seeds_run += 1;
                 let src = std::fs::read_to_string(&path).expect("read seed");
                 let name = path.file_name().map(|n| n.to_string_lossy().to_string());
-                if let Some(div) = diff_one(&src, &base_dir) {
-                    found.push((0, src, div, name));
+                // №1068: the budgeted diff + the progress marker — a hung
+                // case names itself in the log before the budget trips.
+                let case_label = format!(
+                    "seed/{}",
+                    name.clone().unwrap_or_else(|| "<unnamed>".to_string())
+                );
+                println!("n465 case: {} — diffing", case_label);
+                match diff_one_budgeted(&src, &base_dir, &case_label) {
+                    Ok(Some(div)) => found.push((0, src, div, name)),
+                    Ok(None) => {}
+                    Err(record) => timeouts.push(record),
                 }
             }
         }
@@ -1557,10 +1630,25 @@ fn n465_diff_fuzzer_tw_vm() {
         let seed = 0x4e34_6546_0000_0000u64 + i as u64;
         let src = gen_program(seed);
         generated += 1;
-        if let Some(div) = diff_one(&src, &base_dir) {
-            found.push((seed, src, div, None));
+        // №1068: the progress marker — the active index/seed lands in the
+        // log BEFORE the case runs, so a silent lane names its case.
+        let case_label = format!("gen/{}/seed {:#x}", generated, seed);
+        println!("n465 case: {} — diffing", case_label);
+        match diff_one_budgeted(&src, &base_dir, &case_label) {
+            Ok(Some(div)) => found.push((seed, src, div, None)),
+            Ok(None) => {}
+            Err(record) => timeouts.push(record),
         }
     }
+    // №1068: the budget verdict — BEFORE minimization (a timed-out case
+    // carries no divergence to minimize). The lane FAILS with the full
+    // record list instead of hanging silently (№1058 round-9).
+    assert!(
+        timeouts.is_empty(),
+        "n465: {} case(s) exceeded the per-case budget — timeout findings (№1068):\n{}",
+        timeouts.len(),
+        timeouts.join("\n")
+    );
 
     // 3. Minimize each divergence and ratchet against the known CLASSES.
     //    №479: the class signature = the stable codes + the AST node-kind
@@ -1576,10 +1664,17 @@ fn n465_diff_fuzzer_tw_vm() {
         std::collections::BTreeMap::new();
     for (_seed, src, div, from_file) in &found {
         let sig = div.signature();
-        let minimized = minimize(src, &|s| match diff_one(s, &base_dir) {
-            Some(d) if d.signature() == sig => d.signature(),
-            _ => "changed".to_string(),
-        });
+        // №1068: the minimize probes ride the same budget — a budget trip
+        // reads as "changed" here (minimization terminates; the divergence
+        // itself is already captured, and the case-level verdict above
+        // covers the lane-level failure).
+        let minimized = minimize(
+            src,
+            &|s| match diff_one_budgeted(s, &base_dir, "minimize") {
+                Ok(Some(d)) if d.signature() == sig => d.signature(),
+                _ => "changed".to_string(),
+            },
+        );
         // №479: the class = stable codes + node kinds (from the raw sides);
         // the full program's AST view stays in the report for reviewers.
         let class = div.class_signature();
@@ -1755,6 +1850,38 @@ fn require_readable_block(
 
 fn lock_env() -> std::sync::MutexGuard<'static, ()> {
     ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+// ── №1068: the per-case budget mechanism ───────────────────────────
+
+#[test]
+fn n1068_case_budget_records_timeout() {
+    let _env = lock_env();
+    // The 1-second budget and the 3-second sleeper prove the contract
+    // without running a real program: the over-budget case is RECORDED
+    // (the record names the mechanism and the case) and the caller
+    // regains control near the budget, not the case length.
+    std::env::set_var("FUZZ_CASE_BUDGET_SECS", "1");
+    let started = std::time::Instant::now();
+    let verdict = run_with_budget("gen/test/seed 0x1", || {
+        std::thread::sleep(std::time::Duration::from_secs(3));
+    });
+    let elapsed = started.elapsed();
+    std::env::remove_var("FUZZ_CASE_BUDGET_SECS");
+    let record = verdict.expect_err("an over-budget case MUST be recorded");
+    assert!(
+        record.contains("BUDGET EXCEEDED") && record.contains("gen/test/seed 0x1"),
+        "the timeout record must name the mechanism and the case: {}",
+        record
+    );
+    assert!(
+        elapsed < std::time::Duration::from_secs(2),
+        "the caller regains control near the budget, not the case length: {:?}",
+        elapsed
+    );
+    // The green path: a fast case passes through with its result.
+    let verdict = run_with_budget("gen/test/fast", || 40u8 + 2);
+    assert_eq!(verdict.expect("a fast case passes"), 42);
 }
 
 // ── №476: the blocked-domain rule pins ─────────────────────────────

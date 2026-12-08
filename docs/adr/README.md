@@ -268,3 +268,4 @@ real ADRs (№309/№320/№412) before the booking.
 | 0229 | the durable job queue — the idempotent enqueue, the claim/settle cycle, the DLQ | Accepted (executed within naryad №1037, gh#2142, ZG-6 out-of-queue, P1 |
 | 0230 | the clearance-matrix property harness — the matrix held by property | Accepted (executed within naryad №1039, gh#2144, ZG-8 out-of-queue, P2 | |
 | 0234 | the jobs pg rung — the explicit selector, the lease-based reclaim, the at-least-once ack | Accepted (executed within naryad №1058, gh#2206, ZG-10 out-of-queue, P1 |
+| 0235 | the wave runtime — the pure planner over the caller's ticket document | Proposed (executed within naryad №1063, gh#2213, MX-003 out-of-queue, P1 — the two acceptance decisions of the naryad, the ticket schema §2.2 and the state carrier §2.3, await the owner's verdict) |

@@ -272,6 +272,7 @@ list_dir|1|1
 list_reminders|0|*
 listen_start|1|2
 listen_stop|1|1
+llm_failover_events|0|*
 llm_last_finish_reason|0|*
 llm_stream_close|1|1
 llm_stream_next|1|1

@@ -3393,6 +3393,7 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `call_llm` | source | network | pure | ingests untrusted model output (LlmOutput taint, ADR-0117); DUAL: the prompt is transmitted to an external provider — №317 corpus must cover prompt-egress |
 | `call_claude` | source | network | pure | ingests untrusted model output (LlmOutput taint); DUAL: prompt egress to provider |
 | `llm_usage` | source | internal | pure | reads LLM usage accounting state |
+| `llm_failover_events` | source | internal | pure | reads the LLM failover event ring (№1062 telemetry; process observability, never program-writable) |
 | `call_llm_schema` | source | network | pure | ingests schema-validated (still untrusted) model output; DUAL: prompt egress |
 | `kv_set` | sink | internal | reversible | persists to the program KV store (redact-before-persist per ADR-0136 applies) |
 | `kv_get` | source | internal | pure | reads the program KV store — state input |

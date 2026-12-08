@@ -314,7 +314,7 @@ pub(crate) const MAX_RETRIES: u32 = 3;
 /// - Exponential backoff retry (3 retries: 1s, 2s, 4s delays)
 /// - 30-second timeout per attempt, 10-second connect timeout
 /// - JSON response parsing per provider format
-/// - No retry on fatal client errors (400/401/403/404)
+/// - No retry on fatal client errors (400/401/404); 403 retryable per №1062 (ТЗ §9)
 /// - ADR-0048: per-call model override via call_with_model()
 /// - Наряд №12 Bug 4: METALOGOS_OPENAI_BASE_URL for custom base URL
 /// - Наряд №32: deduplication of path suffix in resolve_endpoint
@@ -805,14 +805,43 @@ fn parse_ollama_response(raw: &str) -> Result<(String, Option<String>), String> 
 
 // ── Retry Helpers ──────────────────────────────────────────────────
 
-/// Check if an error string indicates a fatal client-side error (4xx, excluding 429).
-fn is_client_error(error: &str) -> bool {
+/// Check if an error string indicates a fatal client-side error (4xx,
+/// excluding 429 and — №1062 — 403). PUB: the classification IS the
+/// contract (ТЗ §9) — the contract tests pin it directly.
+///
+/// №1062 (MX-002, ТЗ §9): the retry/advance set is {429, 403, 5xx,
+/// timeout} — the failover moves to the next provider and the legacy
+/// ladder retries 403 (3 × 1/2/4s backoff). 400/401/404 and the rest
+/// of 4xx stay fatal (the immediate Err without a retry).
+pub fn is_client_error(error: &str) -> bool {
     // 429 is rate limit — should be retried, not treated as fatal
     if is_rate_limit(error) {
         return false;
     }
+    // №1062: 403 is the retryable/advance class (ТЗ §9), not fatal.
+    if is_forbidden(error) {
+        return false;
+    }
     let code = extract_status_hundreds(error);
     code == 4
+}
+
+/// №1062: the exact-status 403 check — parses the same "(NNN):" shape
+/// extract_status_hundreds reads, compares the FULL code (403, not the
+/// hundreds digit — a bare "403" substring match would misfire on
+/// response bodies carrying the number).
+/// №1062: the exact-status 403 check — parses the same "(NNN):" shape
+/// extract_status_hundreds reads, compares the FULL code (403, not the
+/// hundreds digit — a bare "403" substring match would misfire on
+/// response bodies carrying the number). PUB: the contract surface —
+/// the tests pin the 403-class membership directly.
+pub fn is_forbidden(error: &str) -> bool {
+    for part in error.split(' ') {
+        if part.starts_with('(') && part.ends_with("):") && &part[1..part.len() - 2] == "403" {
+            return true;
+        }
+    }
+    false
 }
 
 /// Check if an error string indicates a rate limit error (429).
@@ -1416,6 +1445,16 @@ impl LlmUsageTracker {
         self.provider_names.len()
     }
 
+    /// №1062: the provider's consecutive-failure streak AS SEEN BEFORE
+    /// the current call's record — the provider_recovered predicate.
+    pub(crate) fn provider_consecutive_failures(&self, provider_idx: usize) -> u32 {
+        self.providers
+            .lock()
+            .ok()
+            .and_then(|p| p.get(provider_idx).map(|h| h.consecutive_failures))
+            .unwrap_or(0)
+    }
+
     pub fn record_call(
         &self,
         provider_idx: usize,
@@ -1576,6 +1615,110 @@ pub static CANARY_LEAKS: std::sync::atomic::AtomicU64 = std::sync::atomic::Atomi
 /// Record one canary leak (canary_check detected the marker in the response).
 pub fn record_canary_leak() {
     CANARY_LEAKS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+}
+
+// ── №1062 (MX-002): the failover event log ──────────────────────────
+
+/// One failover transition the SmartRouter recorded (MX-002, ТЗ §9 —
+/// the UI consumer's feed). The kinds: `fallback_used` (a non-first
+/// rung answered after an in-call failure), `provider_unavailable`
+/// (a rung failed — the advance trigger), `provider_recovered` (a
+/// rung answered after a failure streak). The bounded ring (the oldest
+/// evicted at 64) is the in-process carrier; the file twin rides the
+/// METALOGOS_LLM_TRACE stream as additive `llm.failover` lines (the
+/// №276 per-call gen_ai.chat contract is untouched).
+#[derive(Clone, Debug)]
+pub struct LlmFailoverEvent {
+    /// Epoch milliseconds (the trace-line ts form).
+    pub ts_ms: u64,
+    /// The event kind — one of the three MX-002 names.
+    pub kind: &'static str,
+    /// The failed/abandoned rung's alias (None where not named).
+    pub from: Option<String>,
+    /// The rung that answered (fallback_used / provider_recovered).
+    pub to: Option<String>,
+    /// The triggering failure's error text (truncated to 200 bytes).
+    pub error: String,
+}
+
+/// The ring capacity — bounded by design (the observability tail, not
+/// a journal; the ledger/decision_trace remains the durable record).
+pub(crate) const LLM_FAILOVER_CAP: usize = 64;
+
+static LLM_FAILOVER_EVENTS: once_cell::sync::Lazy<
+    StdMutex<std::collections::VecDeque<LlmFailoverEvent>>,
+> = once_cell::sync::Lazy::new(|| StdMutex::new(std::collections::VecDeque::new()));
+
+/// Record one failover event: the ring push (bounded) + the additive
+/// trace-file line (env-gated — absent METALOGOS_LLM_TRACE the ring
+/// alone carries the event; the builtin readout never depends on env).
+fn record_failover_event(kind: &'static str, from: Option<&str>, to: Option<&str>, error: &str) {
+    let ts_ms = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0);
+    let evt = LlmFailoverEvent {
+        ts_ms,
+        kind,
+        from: from.map(str::to_string),
+        to: to.map(str::to_string),
+        error: truncate(error, 200),
+    };
+    if let Ok(mut ring) = LLM_FAILOVER_EVENTS.lock() {
+        if ring.len() >= LLM_FAILOVER_CAP {
+            ring.pop_front();
+        }
+        ring.push_back(evt.clone());
+    }
+    // The file twin — the same env gate as the gen_ai.chat lines.
+    if let Ok(path) = env::var("METALOGOS_LLM_TRACE") {
+        if !path.is_empty() {
+            let mut line = serde_json::json!({
+                "ts": ts_ms,
+                "name": "llm.failover",
+                "event": kind,
+            });
+            if let Some(f) = &evt.from {
+                line["from"] = serde_json::json!(f);
+            }
+            if let Some(t) = &evt.to {
+                line["to"] = serde_json::json!(t);
+            }
+            if !evt.error.is_empty() {
+                line["error"] = serde_json::json!(evt.error);
+            }
+            let mut out = line.to_string();
+            out.push('\n');
+            // №475 form: the LLM TRACE telemetry append — env-configured
+            // observability path, never program-controlled.
+            #[allow(clippy::disallowed_methods)]
+            let _ = std::fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(&path)
+                .and_then(|mut f| {
+                    use std::io::Write;
+                    f.write_all(out.as_bytes()).and_then(|()| f.flush())
+                });
+        }
+    }
+}
+
+/// The readout — the `llm_failover_events()` builtin's source (the UI
+/// consumer; oldest-first order).
+pub fn failover_events_snapshot() -> Vec<LlmFailoverEvent> {
+    LLM_FAILOVER_EVENTS
+        .lock()
+        .map(|ring| ring.iter().cloned().collect())
+        .unwrap_or_default()
+}
+
+/// The operator/test reset — the ring is process-global observability
+/// state; the clearing is explicit, never automatic (№276 honesty).
+pub fn failover_events_clear() {
+    if let Ok(mut ring) = LLM_FAILOVER_EVENTS.lock() {
+        ring.clear();
+    }
 }
 
 /// №819 (#1302): one provider routing slot — (alias, provider_type,
@@ -1741,6 +1884,9 @@ impl SmartRouter {
         let mut last_error = String::new();
         // Last attempted provider type (for the final error trace).
         let mut last_attempted: Option<String> = None;
+        // №1062: the aliases that failed THIS call — the fallback_used
+        // predicate (a non-first rung answered) and the from-name.
+        let mut failed_rungs: Vec<String> = Vec::new();
 
         for &idx in &candidates {
             if !self.tracker.is_provider_available(idx) {
@@ -1788,6 +1934,9 @@ impl SmartRouter {
 
             let latency_ms = start.elapsed().as_millis() as u64;
             let success = result.is_ok();
+            // №1062: the recovered predicate reads the streak BEFORE
+            // record_call resets it (a success after a failure streak).
+            let recovered = success && self.tracker.provider_consecutive_failures(idx) > 0;
             self.tracker
                 .record_call(idx, success, effective_prompt_len, latency_ms);
             // Also record to global tracker for llm_usage() builtin
@@ -1797,6 +1946,24 @@ impl SmartRouter {
 
             match result {
                 Ok((response, usage, finish_reason)) => {
+                    // №1062 (MX-002): the event feed — the recovery and the
+                    // in-call fallback (both honest only on a REAL answer).
+                    if recovered {
+                        record_failover_event(
+                            "provider_recovered",
+                            None,
+                            Some(_alias.as_str()),
+                            "",
+                        );
+                    }
+                    if !failed_rungs.is_empty() {
+                        record_failover_event(
+                            "fallback_used",
+                            failed_rungs.last().map(String::as_str),
+                            Some(_alias.as_str()),
+                            "",
+                        );
+                    }
                     // №757: the reason is recorded BEFORE the trace so the
                     // warning lands before the operational line, and the
                     // trace carries the same reason — one honest line per
@@ -1817,6 +1984,12 @@ impl SmartRouter {
                 }
                 Err(e) => {
                     last_error = e.clone();
+                    failed_rungs.push(_alias.clone());
+                    // №1062 (MX-002): the rung failed — provider_unavailable
+                    // IS the advance trigger's record (recorded even in
+                    // manual mode: the provider is unavailable regardless
+                    // of the mode).
+                    record_failover_event("provider_unavailable", Some(_alias.as_str()), None, &e);
                     if !self.failover {
                         break; // manual mode — don't try next provider
                     }
@@ -2498,6 +2671,9 @@ impl SmartRouter {
 
         let mut last_error = String::new();
         let body_text = format!("{}\n\nInput: {}", prompt, input);
+        // №1062: the aliases that failed THIS open — the stream lane's
+        // fallback_used predicate and the from-name.
+        let mut failed_rungs: Vec<String> = Vec::new();
 
         for &idx in &candidates {
             if !self.tracker.is_provider_available(idx) {
@@ -2530,6 +2706,22 @@ impl SmartRouter {
                 timeout_override,
             ) {
                 Ok(state) => {
+                    // №1062 (MX-002): the stream-open event feed — the same
+                    // fallback/recovery semantics as the call path (the
+                    // streak getter reads pre-open state; the open record
+                    // rides close, so no reset happened here).
+                    let recovered = self.tracker.provider_consecutive_failures(idx) > 0;
+                    if recovered {
+                        record_failover_event("provider_recovered", None, Some(alias.as_str()), "");
+                    }
+                    if !failed_rungs.is_empty() {
+                        record_failover_event(
+                            "fallback_used",
+                            failed_rungs.last().map(String::as_str),
+                            Some(alias.as_str()),
+                            "",
+                        );
+                    }
                     // Record a successful open — health tracking sees this
                     // as a call that started; if the user later closes
                     // with an error, the next `call`/`stream_open` will
@@ -2550,6 +2742,11 @@ impl SmartRouter {
                     });
                 }
                 Err(e) => {
+                    failed_rungs.push(alias.clone());
+                    // №1062 (MX-002): provider_unavailable on the open
+                    // failure — the same advance-trigger record as the
+                    // call path.
+                    record_failover_event("provider_unavailable", Some(alias.as_str()), None, &e);
                     last_error = e;
                     if !self.failover {
                         break; // manual mode — don't try next provider

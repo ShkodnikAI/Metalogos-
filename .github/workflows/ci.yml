@@ -382,6 +382,11 @@ jobs:
   test-integration:
     name: test-integration (blocking)
     runs-on: ubuntu-latest
+    # №1068: the job-level cap — a hung lane dies bounded and named (the
+    # runner default is ~360 min of burning blocking CI time; the repo
+    # pattern is mutants.yml's timeout-minutes: 90). The per-case budget
+    # lives in the n465 fuzzer harness itself (tests/naryad_465_diff_fuzzer.rs).
+    timeout-minutes: 90
     # №1034 (ADR-0225): the LIVE pg road — the battery
     # n1034_pg_integration reads METALOGOS_PG_TEST_DSN and runs the real
     # connect/create/query; without it the mock-lane verdicts only.

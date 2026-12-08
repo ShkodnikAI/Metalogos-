@@ -428,6 +428,8 @@ pub const BUILTIN_REGISTRY: &[BuiltinSpec] = &[
     #[cfg(feature = "llm")]
     spec!("llm_usage", 0, "llm"; builtin_llm_usage, "Struct<LlmUsage>{total_calls:internal,total_tokens:internal,total_errors:internal,cache_hits_semantic:internal,canary_leaks:internal,providers:internal}", "stable"),
     #[cfg(feature = "llm")]
+    spec!("llm_failover_events", 0, "llm"; builtin_llm_failover_events, "List<Struct<LlmFailoverEvent>{kind:internal,from:internal,to:internal,error:internal,ts:internal}>", "stable"), // №1062 (MX-002): the failover event readout — the bounded ring's tail (fallback_used/provider_unavailable/provider_recovered, oldest-first); the UI consumer's feed; the METALOGOS_LLM_TRACE `llm.failover` lines are the file twin; read-only — the ring is never program-writable
+    #[cfg(feature = "llm")]
     spec!("call_llm_schema", 2, 3, "llm"; builtin_call_llm_schema, "stable"), // prompt,schema | prompt,input,schema (Наряд №269, ADR-0133) — №717 re-refusal: the DATA-DEPENDENT return — Ok(json_to_mlog(&parsed)) (llm_schema.rs:162); json_to_mlog maps the LLM payload by shape (llm_schema.rs:287-303: object→Struct, array→List, string→String, bool→Bool, number→Float, null→Unit) — the flat vocabulary has no schema-dependent union; typing one arm would lie about the others (the query_row/query_scalar data-dependent form)
     // ── Memory builtins ──
     spec!("kv_set", 2, "memory"; builtin_kv_set, "Unit", "stable"),

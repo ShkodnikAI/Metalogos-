@@ -314,6 +314,35 @@ pub(crate) fn builtin_llm_usage(_args: &[Value]) -> Result<Value, String> {
     })
 }
 
+/// №1062 (MX-002): `llm_failover_events()` — the mlog-visible readout of
+/// the SmartRouter failover event ring: the bounded 64-entry tail
+/// (oldest-first) of `fallback_used` / `provider_unavailable` /
+/// `provider_recovered` transitions. The UI consumer (the Stapel feed)
+/// reads the rows for the fallback/recovery notices; the file twin rides
+/// the METALOGOS_LLM_TRACE `llm.failover` lines. Read-only telemetry —
+/// the ring is never program-writable (Pure/Internal).
+pub(crate) fn builtin_llm_failover_events(_args: &[Value]) -> Result<Value, String> {
+    let rows: Vec<Value> = crate::llm::failover_events_snapshot()
+        .into_iter()
+        .map(|e| {
+            let mut fields = std::collections::HashMap::new();
+            fields.insert("kind".to_string(), Value::String(e.kind.to_string()));
+            fields.insert(
+                "from".to_string(),
+                Value::String(e.from.unwrap_or_default()),
+            );
+            fields.insert("to".to_string(), Value::String(e.to.unwrap_or_default()));
+            fields.insert("error".to_string(), Value::String(e.error));
+            fields.insert("ts".to_string(), Value::Float(e.ts_ms as f64));
+            Value::Struct {
+                type_name: "LlmFailoverEvent".to_string(),
+                fields,
+            }
+        })
+        .collect();
+    Ok(Value::List(rows))
+}
+
 /// №757: `llm_last_finish_reason()` — the mlog-visible truncation probe.
 /// Returns the finish_reason/stop_reason/done_reason of the LAST
 /// completed LLM call or stream ("stop", "length", "max_tokens",

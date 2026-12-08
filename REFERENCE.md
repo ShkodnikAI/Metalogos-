@@ -1,7 +1,7 @@
 # METALOGOS — Language Reference
 
 > **Version:** 0.41.1
-> **Synced with code:** 2026-12-07 (naryad №1059) · 571 builtins · 222 ADR files
+> **Synced with code:** 2026-12-08 (naryad №1062) · 572 builtins · 222 ADR files
 > **Single source of truth** for developers writing in Metalogos.
 > Contains the full list of built-in functions with signatures, types, descriptions, and examples,
 > as well as a reference for syntax, data types, and the CLI.
@@ -706,7 +706,7 @@ pattern Приветствие(кто: String) -> String { ... }
 
 ## 4. Built-in Functions (Builtins)
 
-> **Coverage note (v0.39):** This section documents **100%** of the 571 registered builtins (571 of 571): curated rows where present, handler `///`-doc rows otherwise; §6 is the generated full index over the registry.
+> **Coverage note (v0.39):** This section documents **100%** of the 572 registered builtins (572 of 572): curated rows where present, handler `///`-doc rows otherwise; §6 is the generated full index over the registry.
 > The §6 index at the bottom is generated from `src/builtins/registry.rs` (the authoritative list)
 > and pinned by `tests/reference_consistency.rs` — adding an undocumented builtin fails CI.
 >
@@ -2326,11 +2326,11 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 
 <!-- BEGIN GENERATED BUILTIN INDEX (scripts/gen_reference.py — do not edit inside) -->
 
-## 6. Builtin Index — 571 registered builtins — the three maturity tiers: stable 523 / experimental 27 / parked 21 (№809: the C3(a) levels)
+## 6. Builtin Index — 572 registered builtins — the three maturity tiers: stable 524 / experimental 27 / parked 21 (№809: the C3(a) levels)
 
 > Generated from `BUILTIN_REGISTRY` (`src/builtins/registry.rs`) by `scripts/gen_reference.py` — the SSOT per `AGENTS.md` §5. Arity follows ADR-0095 (`variadic` = any count). Descriptions are imported from the curated sections above when present, otherwise from the handler's doc comment; `TODO(doc)` marks a description nobody has written yet — `tests/reference_consistency.rs` keeps the NAMES at 100%, humans keep the prose honest. The sections read by MATURITY TIER (№809): the `stable` tier is the primary reference; `experimental` and `parked` are explicitly separated so a reader never mistakes a gated builtin for an always-available one.
 
-### Tier `stable` — the primary reference (523)
+### Tier `stable` — the primary reference (524)
 
 #### `action` — 6 builtin(s)
 
@@ -2611,7 +2611,7 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `unique(...)` | 1 | — | `unique(list)` — remove duplicates preserving first-occurrence order. Uses the same equality semantics as `dedup` (JSON serialization for complex types = deep structural comparison for Struct, not reference identity). | stable |
 | `zip(...)` | 2 | `List, List -> List` | Pairwise combination into `Pair{a, b}` | stable |
 
-#### `llm` — 9 builtin(s)
+#### `llm` — 10 builtin(s)
 
 | Builtin | Arity | Signature (curated) | Description | Tier |
 |---|---|---|---|---|
@@ -2619,6 +2619,7 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `call_llm(...)` | 1..3 | `String, String[, String] -> String` | Calls the LLM backend. The optional third argument names the model for THIS call — a direct provider name (`"glm-5.3"`) or a named profile alias resolved via `METALOGOS_LLM_MODEL_{ALIAS}` (N12: both `glm-5.3-flash` and `glm-5.3` work in one process). Two-argument calls keep the configured `METALOGOS_LLM_MODEL` default unchanged. Reasoning models (N13): a `reasoning_content` block (GLM thinking mode) NEVER reaches the output — only the final `content` flows out, on all three paths (non-stream legacy, SmartRouter, streaming deltas); the trace line carries the token usage the provider reported (completion_tokens includes the reasoning tokens); a reasoning-only response with `content: null` fails LOUD (never a silent empty string). Returns the deterministic mock `"[MOCK: prompt \| input]"` ONLY when `METALOGOS_MOCK_LLM=1 | stable |
 | `call_llm_schema(...)` | 2..3 | `String, String[, String] -> Struct` | Calls the LLM backend and requires the answer to be a single JSON value conforming to the schema. Supported schema subset — the CLOSED allowlist, one list (ADR-0133 D1): `type` (a STRING — object/array/string/number/integer/boolean/null; the array union form is NOT in the subset), `properties`, `required`, `items`, `enum`; the inert annotations `$schema`, `$id`, `$comment`, `title`, `description`, `default`, `examples` are ignored silently; the ROOT schema must be `{"type":"object",...}`; the extras are strict-by-default (D2: a field present in the answer but not declared in `properties` is a violation; `additionalProperties` is not supported — the strict default makes it redundant); ANY other keyword is the loud `LLM_SCHEMA_UNSUPPORTED_FEATURE` naming the keyword and the path. Answer fields beyond `properties` are rejected (strict-by-default). The result is a `Dict` Struct usable with `json_get`/`has_field`/`dict_*`. Parse/validation failures (including max_tokens truncation) are loud `LLM_SCHEMA_MISMATCH` and retry up to `METALOGOS_LLM_SCHEMA_RETRIES` (default 2, cap 10) with the validator report fed back into the prompt. Mock tier returns a deterministic minimal instance derived from the schema (only when `METALOGOS_MOCK_LLM=1 | stable |
 | `json_validate(...)` | 2..3 | `String, String[, Bool] -> Struct` | Validates a JSON string against the ADR-0133 schema subset — the SAME closed allowlist as `call_llm_schema` (`type` a STRING: object/array/string/number/integer/boolean/null; `properties`, `required`, `items`, `enum`; the inert annotations ignored; root = object; strict-by-default D2; anything else = the loud `LLM_SCHEMA_UNSUPPORTED_FEATURE`) WITHOUT calling an LLM («shape-before-use», №286): the SAME validator as `call_llm_schema` (extracted to a shared module, zero new rules — differential corpus green in both paths). Returns `{valid, errors}` where `errors` is a list of violation reports with paths (`value.age: expected type integer, got string "33"`). `strict` (default `true`) = fields beyond `properties` are violations (as in `call_llm_schema`); `strict=false` permits undeclared fields — every other rule (type/required/items/enum, the subset, the root-object contract) is unchanged. Invalid `schema_json`/unsupported keyword — loud `LLM_SCHEMA_UNSUPPORTED_FEATURE` (the SAME code as `call_llm_schema`); invalid `value_json` is a loud parse error, NOT `valid=false` (the validator judges structure, the parser judges bytes) | stable |
+| `llm_failover_events(...)` | variadic | — | №1062 (MX-002): `llm_failover_events()` — the mlog-visible readout of the SmartRouter failover event ring: the bounded 64-entry tail (oldest-first) of `fallback_used` / `provider_unavailable` / `provider_recovered` transitions. The UI consumer (the Stapel feed) reads the rows for the fallback/recovery notices; the file twin rides the METALOGOS_LLM_TRACE `llm.failover` lines. Read-only telemetry — the ring is never program-writable (Pure/Internal). | stable |
 | `llm_last_finish_reason(...)` | variadic | — | №757: `llm_last_finish_reason()` — the mlog-visible truncation probe. Returns the finish_reason/stop_reason/done_reason of the LAST completed LLM call or stream ("stop", "length", "max_tokens", "end_turn", ...). `""` means no completed call ever reported a reason (honest absence — the mock and error paths never invent one). The truncation check from mlog is `llm_last_finish_reason() == "length"` (OpenAI-compatible) or `== "max_tokens"` (Anthropic); both spellings also raise the stderr warning at the moment of the call itself. | stable |
 | `llm_stream_close(...)` | 1 | — | `llm_stream_close(handle) -> Struct { tokens, latency_ms, status, provider, model }` | stable |
 | `llm_stream_next(...)` | 1 | — | `llm_stream_next(handle) -> String` | stable |
@@ -3392,6 +3393,7 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `call_llm` | source | network | pure | ingests untrusted model output (LlmOutput taint, ADR-0117); DUAL: the prompt is transmitted to an external provider — №317 corpus must cover prompt-egress |
 | `call_claude` | source | network | pure | ingests untrusted model output (LlmOutput taint); DUAL: prompt egress to provider |
 | `llm_usage` | source | internal | pure | reads LLM usage accounting state |
+| `llm_failover_events` | source | internal | pure | reads the LLM failover event ring (№1062 telemetry; process observability, never program-writable) |
 | `call_llm_schema` | source | network | pure | ingests schema-validated (still untrusted) model output; DUAL: prompt egress |
 | `kv_set` | sink | internal | reversible | persists to the program KV store (redact-before-persist per ADR-0136 applies) |
 | `kv_get` | source | internal | pure | reads the program KV store — state input |

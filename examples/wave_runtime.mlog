@@ -1,0 +1,51 @@
+// Naryad №1063 (MX-003, issue #2213, ADR-0235): the wave runtime.
+//
+// A wave is a ticket document the caller owns (the JSON String form
+// here). `wave_plan` builds the order and the no-parallel edges from the
+// `requires` DAG BEFORE any execution decision; an attempt event moves
+// ONE ticket, and the returned `tickets` are the state carrier of the
+// next call; `wave_report` is the Markdown wave report.
+//
+// The same file is an MCP tool server:
+//   mlog mcp-serve examples/wave_runtime.mlog \
+//     --allowlist wave.plan,wave.attempt,wave.report
+// publishes the runtime over the ONE language surface the programs and
+// the `mlog wave` CLI use — the MCP server has no island of its own: a
+// tool IS an .mlog method whose body calls the builtins. The tools
+// answer with a JSON envelope: `{ok: true, plan: <the plan>}` or
+// `{ok: false, code, message}` — a refusal keeps its typed code across
+// the MCP boundary instead of dissolving into a generic tool error.
+// This exact file is served by
+// metalogos-server/tests/naryad_1063_wave_surfaces.rs.
+tool wave {
+  plan(tickets: String) -> String {
+    let r = try wave_plan(tickets)
+    if r.ok == false {
+      return json_encode({ ok: false, code: r.error.code, message: r.error.message })
+    }
+    return json_encode({ ok: true, plan: r.value })
+  }
+  attempt(tickets: String, attempt: String) -> String {
+    let r = try wave_plan(tickets, attempt)
+    if r.ok == false {
+      return json_encode({ ok: false, code: r.error.code, message: r.error.message })
+    }
+    return json_encode({ ok: true, plan: r.value })
+  }
+  report(tickets: String, name: String) -> String {
+    let r = try wave_report(tickets, name)
+    if r.ok == false {
+      return "# Wave refusal — " + r.error.code + "\n\n" + r.error.message
+    }
+    return r.value
+  }
+}
+
+// The runnable demo: plan the wave, record the first naryad's fact
+// evidence, print the report.
+pattern WaveDemo(tickets: String) -> String {
+  let plan = wave_plan(tickets)
+  let started = wave_plan(plan.tickets, "{\"ticket\": \"core\", \"outcome\": \"ok\", \"evidence\": \"PR #1, run 11, merge 41c0de\"}")
+  return wave_report(started.tickets, "demo wave")
+}
+flow Main { input: String = "[{\"id\": \"core\", \"title\": \"Core\", \"priority\": \"P0\"}, {\"id\": \"a\", \"title\": \"A\", \"requires\": [\"core\"], \"priority\": \"P1\"}, {\"id\": \"b\", \"title\": \"B\", \"requires\": [\"core\"], \"priority\": \"P0\"}, {\"id\": \"c\", \"title\": \"C\", \"requires\": [\"a\", \"b\"]}]" -> WaveDemo -> output }

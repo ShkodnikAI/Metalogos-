@@ -1,0 +1,33 @@
+# Wave report — demo wave
+
+**Verdict:** IN PROGRESS
+
+Tickets: 4 — done 1 · doing 0 · open 2 · blocked 1 · paused 0
+
+## Status
+
+| Ticket | Title | Status | Attempts | Budget | Requires | Evidence |
+|---|---|---|---|---|---|---|
+| core | Core | done | 1/3 | 0 | — | 1 |
+| a | A | open | 0/3 | 0 | core | 0 |
+| b | B | open | 0/3 | 0 | core | 0 |
+| c | C | open | 0/3 | 0 | a, b | 0 |
+
+## Order
+
+- level 0 (take now): b, a
+- level 1 (after the previous level): c (blocked: waiting for a, b)
+
+## Escalations
+
+_none_
+
+## Evidence
+
+- core:
+  - PR #1, run 11, merge 41c0de
+
+## Violations
+
+_none_
+

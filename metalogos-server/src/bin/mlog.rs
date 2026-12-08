@@ -215,6 +215,14 @@ enum Commands {
         #[arg(long, default_value_t = 3600)]
         ttl: u64,
     },
+    /// №1063 (issue #2213, ADR-0235, MX-003): the wave runtime — plan and
+    /// report a wave over its ticket document. The same library the
+    /// `wave_plan` / `wave_report` builtins run: the programs, the MCP
+    /// tools and this CLI share ONE contract.
+    Wave {
+        #[command(subcommand)]
+        cmd: WaveCmd,
+    },
 }
 
 #[derive(clap::Subcommand, Debug)]
@@ -305,6 +313,47 @@ enum LedgerCmd {
         /// by `ledger_snapshot()`)
         #[arg(long)]
         at: u64,
+    },
+}
+
+/// №1063 (issue #2213, ADR-0235): `mlog wave plan|report <tickets.json>`.
+#[derive(clap::Subcommand, Debug)]
+enum WaveCmd {
+    /// Plan the wave: the levels (the parallel-safe batches), the ready
+    /// set, the blocked tickets, the escalations, the violations. Exit
+    /// 0 = planned; 1 = refusal (the loud `[WAVE_*]` reason); 3 = planned,
+    /// but the wave is PAUSED — an escalation is outstanding and the
+    /// owner's decision is required.
+    Plan {
+        /// Path to the wave document: the JSON array of tickets
+        file: PathBuf,
+        /// The attempt event recorded FIRST (JSON): {ticket, outcome:
+        /// ok|fail|resume, cost?, evidence?, max_attempts?, budget_limit?}
+        #[arg(long)]
+        attempt: Option<String>,
+        /// Write the UPDATED ticket document (the state carrier) here —
+        /// the next call reads it. Required with --attempt unless --json.
+        #[arg(long)]
+        out: Option<PathBuf>,
+        /// The whole plan as one-line JSON (the updated `tickets` ride in
+        /// it) instead of the human summary
+        #[arg(long)]
+        json: bool,
+    },
+    /// The wave report as Markdown: the statuses, the evidence, the
+    /// order, the escalations, the named violations. Exit codes as `plan`.
+    Report {
+        /// Path to the wave document: the JSON array of tickets
+        file: PathBuf,
+        /// The attempt event recorded FIRST (JSON) — requires --out
+        #[arg(long)]
+        attempt: Option<String>,
+        /// Write the UPDATED ticket document (the state carrier) here
+        #[arg(long)]
+        out: Option<PathBuf>,
+        /// The wave name — the report title
+        #[arg(long, default_value = "wave")]
+        name: String,
     },
 }
 
@@ -400,6 +449,7 @@ fn main() {
             cmd_distill(cmd);
         }
         Commands::Approve { target, actor, ttl } => cmd_approve(&target, &actor, ttl),
+        Commands::Wave { cmd } => cmd_wave(cmd),
     }
 }
 
@@ -433,6 +483,130 @@ fn cmd_approve(target: &str, actor: &str, ttl: u64) {
             eprintln!("error: {e}");
             std::process::exit(1);
         }
+    }
+}
+
+/// №1063 (issue #2213, ADR-0235): `mlog wave plan|report <tickets.json>`.
+/// The thinnest of the three surfaces: the CLI reads the ticket document
+/// the USER named (the argv trust domain — the №475 loader boundary),
+/// runs the same library the builtins run and prints. No runtime, no
+/// interpreter. Exit 0 = planned, 1 = refusal (the loud `[WAVE_*]`
+/// reason), 2 = usage, 3 = planned, but the wave is PAUSED.
+fn cmd_wave(cmd: WaveCmd) {
+    match cmd {
+        WaveCmd::Plan {
+            file,
+            attempt,
+            out,
+            json,
+        } => {
+            // A recorded attempt changes the document: it must land
+            // somewhere the next call can read, or it is silently lost.
+            if attempt.is_some() && out.is_none() && !json {
+                eprintln!(
+                    "error: --attempt changes the ticket document — name where the updated carrier goes: --out <file> (or --json; the plan carries `tickets`)"
+                );
+                std::process::exit(2);
+            }
+            let plan = wave_plan_of(&file, attempt.as_deref());
+            if json {
+                // No fallback value: a plan that does not serialize is a
+                // loud failure, never a plausible-looking stand-in.
+                match serde_json::to_string(&plan) {
+                    Ok(text) => println!("{}", text),
+                    Err(e) => {
+                        eprintln!("error: the plan does not serialize: {}", e);
+                        std::process::exit(1);
+                    }
+                }
+            } else {
+                print!("{}", plan.summary());
+            }
+            wave_write_carrier(&plan, out.as_ref());
+            wave_exit(&plan);
+        }
+        WaveCmd::Report {
+            file,
+            attempt,
+            out,
+            name,
+        } => {
+            if attempt.is_some() && out.is_none() {
+                eprintln!(
+                    "error: --attempt changes the ticket document — name where the updated carrier goes: --out <file>"
+                );
+                std::process::exit(2);
+            }
+            let plan = wave_plan_of(&file, attempt.as_deref());
+            print!("{}", metalogos::waves::render_markdown(&plan, &name));
+            wave_write_carrier(&plan, out.as_ref());
+            wave_exit(&plan);
+        }
+    }
+}
+
+/// Read the document, record the optional attempt, plan — or exit 1 with
+/// the loud reason. The order is the builtin's: a document that does not
+/// parse refuses before the event is judged.
+fn wave_plan_of(file: &PathBuf, attempt: Option<&str>) -> metalogos::waves::WavePlan {
+    let text = match fs::read_to_string(file) {
+        Ok(text) => text,
+        Err(e) => {
+            eprintln!("error: cannot read {:?}: {}", file, e);
+            std::process::exit(1);
+        }
+    };
+    let run = || -> Result<metalogos::waves::WavePlan, String> {
+        let document = metalogos::waves::WaveDocument::from_json_str(&text)?;
+        let event = match attempt {
+            Some(raw) => {
+                let value: serde_json::Value = serde_json::from_str(raw).map_err(|e| {
+                    metalogos::interpreter::values::coded_error(
+                        metalogos::interpreter::values::CODE_WAVE_CONTRACT,
+                        format!("--attempt is not JSON: {}", e),
+                    )
+                })?;
+                Some(metalogos::waves::WaveAttempt::from_json_value(&value)?)
+            }
+            None => None,
+        };
+        document.plan_with_attempt(event.as_ref())
+    };
+    match run() {
+        Ok(plan) => plan,
+        Err(reason) => {
+            eprintln!("error: {}", reason);
+            std::process::exit(1);
+        }
+    }
+}
+
+/// `--out`: the updated ticket document — the state carrier the next
+/// call reads. Written only after the plan succeeded.
+fn wave_write_carrier(plan: &metalogos::waves::WavePlan, out: Option<&PathBuf>) {
+    if let Some(path) = out {
+        // A carrier that does not serialize is NOT written: the stand-in
+        // here would be an EMPTY wave over the user's document.
+        let mut text = match serde_json::to_string_pretty(&plan.tickets) {
+            Ok(text) => text,
+            Err(e) => {
+                eprintln!("error: the ticket document does not serialize: {}", e);
+                std::process::exit(1);
+            }
+        };
+        text.push('\n');
+        if let Err(e) = fs::write(path, text) {
+            eprintln!("error: cannot write {:?}: {}", path, e);
+            std::process::exit(1);
+        }
+    }
+}
+
+/// The paused wave is its own exit code: the plan succeeded, but what
+/// the wave waits for now is the owner's decision.
+fn wave_exit(plan: &metalogos::waves::WavePlan) {
+    if plan.verdict == metalogos::waves::VERDICT_PAUSED {
+        std::process::exit(3);
     }
 }
 

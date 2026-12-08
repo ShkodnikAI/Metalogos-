@@ -534,6 +534,10 @@ pub mod telemetry;
 // idempotent enqueue, the claim/settle cycle, the DLQ. The payload gate
 // rides sink_kind "memory" (the persistence vocabulary).
 pub mod jobs;
+// №1063 (MX-003, issue #2213, ADR-0235): the wave runtime — wave_plan /
+// wave_report over the caller's ticket document (the typed core lives in
+// src/waves.rs; the rows are Pure: the escalation is a value, never a write).
+pub mod waves;
 #[cfg(feature = "candle")]
 pub use reflex::{build_reflex_gen_model, build_reflex_seq_model};
 pub use reflex::{

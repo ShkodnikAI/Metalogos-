@@ -144,6 +144,18 @@
 | The pg read-back rows (job_poll/job_list/job_reap) carry the db_private compile posture on the pg rung ONLY: the runtime carries no value labels (№952), so the whole-value fail-closed label is the compile-time twin — identical programs type the claim rows stricter on pg than on KV | [ADR-0234](adr/0234-jobs-pg-rung-lease.md) §2.5 | Documented lane posture (the pg_query precedent) |
 | The offline pg-mock rung proves the state machine, not the SQL: the unique index lives only on the live road (the mutated polygon mode diverges on the mock store, dies on the constraint live); the live road rides the CI service container (`METALOGOS_PG_TEST_DSN`) | [ADR-0234](adr/0234-jobs-pg-rung-lease.md) §3 | The №898 mock-road convention (the live road belongs to CI) |
 
+## The Wave Runtime (№1063, MX-003)
+
+| Limitation | Primary source | Status / condition for removal |
+|---|---|---|
+| The runtime PLANS, it does not execute: `wave_plan`/`wave_report` build the order, the parallelism bans, the pauses and the report from the caller's ticket document — nothing dispatches work or contacts an executor | [ADR-0235](adr/0235-wave-runtime-pure-planner.md) §3.1 | By design; an executor-side driver is the owner's separate decision |
+| No lock on the state carrier: the carrier is the ticket document itself (the module keeps NO process state), so two writers on one document can lose an update — the single-writer discipline (or a diff before the write) belongs to the caller | [ADR-0235](adr/0235-wave-runtime-pure-planner.md) §2.3, §3.2 | Documented model; a multi-writer revision is a separate naryad |
+| No background auto-pause: a ticket at its ceiling is paused when a call sees it (an attempt or a plan) — no daemon sweeps the document | [ADR-0235](adr/0235-wave-runtime-pure-planner.md) §3.3 | Documented; the sweep loop rides the auto-dispatch owner decision (the ADR-0229 §5 boundary) |
+| `done` without evidence is a NAMED violation, not a refusal: the verdict `done` says every ticket carries the status, the wave DoD (issue #2184) is met only when `violations` is empty — read both | [ADR-0235](adr/0235-wave-runtime-pure-planner.md) §2.4, §3.4 | The owner's acceptance decision (the schema verdict) |
+| The budget unit is the caller's: the runtime compares `budget_spent` with `budget_limit` and knows nothing of tokens, money or minutes | [ADR-0235](adr/0235-wave-runtime-pure-planner.md) §3.5 | Documented model |
+| The MCP reach rides a SHIPPED `.mlog` tool file (`examples/wave_runtime.mlog`): `metalogos-server/src/mcp_server.rs` is unchanged — a tool IS an `.mlog` method (ADR-0168); the JSON envelope (`ok`/`code`/`message`) is that file's convention, not a registry contract | [ADR-0235](adr/0235-wave-runtime-pure-planner.md) §2.5, §3.6–3.7 | Documented; the envelope is pinned by the surfaces test, a different host may shape its own |
+| The ticket schema and the state carrier are the PROPOSAL of ADR-0235 (the two decisions the naryad left to the acceptance): the owner's verdict is pending | [ADR-0235](adr/0235-wave-runtime-pure-planner.md) §2.2–2.3 | The Proposed → Accepted pass; a schema change rides a separate naryad |
+
 ## Generative Contour (experimental) — ADR-0178
 
 | Limitation | Primary source | Status / condition for removal |

@@ -779,6 +779,22 @@ pub const CODE_DATE_INVALID: &str = "DATE_INVALID";
 /// position-0 stamp).
 pub const CODE_NORMAL_SAMPLE_STDDEV: &str = "NORMAL_SAMPLE_STDDEV";
 
+/// №1063 (MX-003, issue #2213, ADR-0235): the wave-runtime refusals — the
+/// planner's loud verdicts over the caller's ticket document (src/waves.rs):
+/// a `requires` cycle (the refusal names the path).
+pub const CODE_WAVE_CYCLE: &str = "WAVE_CYCLE";
+/// №1063: the malformed wave document or attempt — the closed ticket schema
+/// (an unknown key, a repeating or missing id, an unknown `requires`
+/// target, a priority outside `""`/`P0..P9`, `max_attempts` < 1).
+pub const CODE_WAVE_CONTRACT: &str = "WAVE_CONTRACT";
+/// №1063: the attempt the state machine refuses — a BLOCKED ticket (its
+/// `requires` are not done), a PAUSED one (the anti-heroism lock: the
+/// owner's decision first), a DONE one, or a resume that leaves the ticket
+/// at its ceiling. Program-facing (the builtin route on both backends), so
+/// the three ARE in `ORIGIN_STAMPED_CODES`: `try{}` classifies the failure
+/// — the worker can branch «escalate / re-plan» inside the same try.
+pub const CODE_WAVE_ATTEMPT: &str = "WAVE_ATTEMPT";
+
 /// The whitelist of codes a subsystem may stamp onto the String error
 /// channel. `RUNTIME_ERROR` is deliberately NOT in this list: it is the
 /// fallback for unstamped errors, never an explicit stamp.
@@ -884,6 +900,13 @@ const ORIGIN_STAMPED_CODES: &[&str] = &[
     // №590 (Волна 30): the normal_sample domain gate — stddev <= 0 is a
     // loud typed refusal, branchable on both backends.
     CODE_NORMAL_SAMPLE_STDDEV,
+    // №1063 (MX-003, ADR-0235): the wave-runtime refusals — branchable:
+    // the worker catches [WAVE_CYCLE]/[WAVE_CONTRACT] to re-plan and
+    // [WAVE_ATTEMPT] to escalate instead of retrying (the anti-heroism
+    // contract of src/waves.rs).
+    CODE_WAVE_CYCLE,
+    CODE_WAVE_CONTRACT,
+    CODE_WAVE_ATTEMPT,
 ];
 
 /// Stamp an error at its ORIGIN with a stable code (naryad №385, ADR-0169).

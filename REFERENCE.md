@@ -1,7 +1,7 @@
 # METALOGOS — Language Reference
 
 > **Version:** 0.41.1
-> **Synced with code:** 2026-12-08 (naryad №1062) · 572 builtins · 222 ADR files
+> **Synced with code:** 2026-12-08 (naryad №1063) · 574 builtins · 223 ADR files
 > **Single source of truth** for developers writing in Metalogos.
 > Contains the full list of built-in functions with signatures, types, descriptions, and examples,
 > as well as a reference for syntax, data types, and the CLI.
@@ -706,7 +706,7 @@ pattern Приветствие(кто: String) -> String { ... }
 
 ## 4. Built-in Functions (Builtins)
 
-> **Coverage note (v0.39):** This section documents **100%** of the 572 registered builtins (572 of 572): curated rows where present, handler `///`-doc rows otherwise; §6 is the generated full index over the registry.
+> **Coverage note (v0.39):** This section documents **100%** of the 574 registered builtins (574 of 574): curated rows where present, handler `///`-doc rows otherwise; §6 is the generated full index over the registry.
 > The §6 index at the bottom is generated from `src/builtins/registry.rs` (the authoritative list)
 > and pinned by `tests/reference_consistency.rs` — adding an undocumented builtin fails CI.
 >
@@ -1849,6 +1849,97 @@ tainted one keeps the opaque marker on every non-gated surface
 every gated one (`to_string` / `json_encode` / `print` /
 `forecast_points`).
 
+### 4.25. The wave runtime (№1063, MX-003, ADR-0235)
+
+A wave is a set of tickets (naryads) joined by `requires`; the runtime
+is a PURE planner over the ticket document the caller owns. `wave_plan`
+builds the order and the no-parallel bans from the `requires` DAG BEFORE
+any execution decision: a cycle is the loud `[WAVE_CYCLE]` refusal naming
+the path, a ticket whose `requires` are not all `done` is BLOCKED (it
+never reaches `ready`), and one level is the parallel-safe batch. The
+module keeps NO process state — the ticket document is the state
+carrier, and every call returns the updated `tickets` for the next one.
+
+**Anti-heroism.** A ticket carries `max_attempts` (the default is 3) and
+an optional `budget_limit`. An attempt event moves ONE ticket; at its
+ceiling the ticket is PAUSED and raises an ESCALATION — the owner's
+decision, not another retry. A paused ticket refuses every further
+attempt until an explicit `resume` that names a new ceiling; a resume
+that changes nothing refuses. Both rows are Pure (the №316 role): the
+escalation and the violations are VALUES the caller routes itself — the
+builtins write nothing. Tier: `stable`.
+
+**The ticket document** — a JSON array of objects (or the List of Structs
+a previous plan returned; one schema behind one parser). The schema is
+CLOSED: an unknown key refuses with `[WAVE_CONTRACT]`.
+
+| Field | Meaning |
+|---|---|
+| `id` | The wave-unique key (`requires`, attempts and reports name tickets by it) |
+| `title` | The human name (`""` by default) |
+| `status` | `open` \| `doing` \| `done` \| `paused` — `blocked` is not a status: the plan derives it from an unmet `requires` |
+| `requires` | The ids that must be `done` before the ticket may be worked on (`[]` by default; an unknown id refuses) |
+| `attempts`, `max_attempts` | The attempts spent and the ceiling (`max_attempts >= 1`); a count is a whole number in either JSON spelling (`3` and `3.0` read the same, `2.5` refuses) |
+| `budget_spent`, `budget_limit` | The budget in the caller's unit; `budget_limit` `0` or absent = no budget limit |
+| `priority` | `""` (unranked) or `P0`..`P9` — the order inside one level |
+| `evidence` | The fact evidence: the PR, the CI run, the merge commit |
+| `pause_reason` | `ATTEMPTS_EXHAUSTED` \| `BUDGET_EXHAUSTED` \| `MANUAL` — only a paused ticket carries it |
+
+| Function | Signature | Return | Description |
+|---------|-----------|---------|----------|
+| `wave_plan(tickets, attempt?)` | `String, String -> Struct<WavePlan>` | Struct | The plan over the ticket document; the optional attempt is `{ticket, outcome: ok\|fail\|resume, cost?, evidence?, max_attempts?, budget_limit?}` — the ONLY way a ticket moves. Refusals: `[WAVE_CYCLE]`, `[WAVE_CONTRACT]`, `[WAVE_ATTEMPT]` |
+| `wave_report(tickets, name?)` | `String, String -> String` | String | The wave report as Markdown: the verdict, the per-ticket status table, the order, the escalations, the evidence, the violations; the second argument is the wave name (default `wave`) |
+
+**The plan:** `verdict` (`done` \| `paused` \| `in_progress`), `ready` (the
+open/doing tickets of level 0), `levels` (the parallel-safe batches —
+level N+1 opens when level N is done; inside a level `P0` first, the
+unranked last), `blocked` (`{id, waiting_for}`), `edges` (every
+remaining `requires -> ticket` pair — the two tickets of an edge are
+never in one level), `escalations` (`{ticket, reason, attempts,
+max_attempts, budget_spent, budget_limit, raised_now}`), `violations`
+(a `done` ticket without evidence, or done before its `requires`), the
+updated `tickets`, and `counts` (`total`, `done`, `open`, `doing`,
+`blocked`, `paused`). The verdict `done` does not by itself mean the
+wave DoD is met — read `violations` too.
+
+```mlog
+// expect: in_progress|[core]|[[core], [b, a], [c]]
+pattern Plan(tickets: String) -> String {
+  let plan = wave_plan(tickets)
+  return plan.verdict + "|" + to_string(plan.ready) + "|" + to_string(plan.levels)
+}
+flow Main { input: String = "[{\"id\": \"core\", \"priority\": \"P0\"}, {\"id\": \"a\", \"requires\": [\"core\"], \"priority\": \"P1\"}, {\"id\": \"b\", \"requires\": [\"core\"], \"priority\": \"P0\"}, {\"id\": \"c\", \"requires\": [\"a\", \"b\"]}]" -> Plan -> output }
+```
+
+A cycle refuses loudly, naming the path; the three codes classify in
+`try` (ADR-0169):
+
+```mlog
+// expect-error: WAVE_CYCLE
+pattern Plan(tickets: String) -> String {
+  let plan = wave_plan(tickets)
+  return plan.verdict
+}
+flow Main { input: String = "[{\"id\": \"a\", \"requires\": [\"b\"]}, {\"id\": \"b\", \"requires\": [\"a\"]}]" -> Plan -> output }
+```
+
+**The surfaces.** The same library answers from the CLI — `mlog wave
+plan <tickets.json> [--attempt <json>] [--out <file>] [--json]` and
+`mlog wave report <tickets.json> [--attempt <json>] [--out <file>]
+[--name <wave>]`; exit 0 = planned, 1 = refusal, 2 = usage, 3 = planned
+but PAUSED; an attempt recorded with `--attempt` must land in a carrier
+(`--out`, or the `--json` plan) — and from MCP, through the shipped tool
+file `examples/wave_runtime.mlog` (`mlog mcp-serve … --allowlist
+wave.plan,wave.attempt,wave.report`): a tool is an `.mlog` method, the
+tools answer with the JSON envelope `{ok: true, plan}` / `{ok: false,
+code, message}`. Example: `examples/wave_runtime.mlog`.
+
+**Limits:** the runtime plans, it does not execute; no lock on the
+carrier (one writer, or a diff before the write); no background
+auto-pause (a ceiling is judged when a call sees the ticket); the budget
+unit is the caller's. The ticket schema and the carrier are the
+acceptance proposal of ADR-0235 §2.2–2.3.
+
 ---
 
 ## 5. Top-level declarations
@@ -2326,11 +2417,11 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 
 <!-- BEGIN GENERATED BUILTIN INDEX (scripts/gen_reference.py — do not edit inside) -->
 
-## 6. Builtin Index — 572 registered builtins — the three maturity tiers: stable 524 / experimental 27 / parked 21 (№809: the C3(a) levels)
+## 6. Builtin Index — 574 registered builtins — the three maturity tiers: stable 526 / experimental 27 / parked 21 (№809: the C3(a) levels)
 
 > Generated from `BUILTIN_REGISTRY` (`src/builtins/registry.rs`) by `scripts/gen_reference.py` — the SSOT per `AGENTS.md` §5. Arity follows ADR-0095 (`variadic` = any count). Descriptions are imported from the curated sections above when present, otherwise from the handler's doc comment; `TODO(doc)` marks a description nobody has written yet — `tests/reference_consistency.rs` keeps the NAMES at 100%, humans keep the prose honest. The sections read by MATURITY TIER (№809): the `stable` tier is the primary reference; `experimental` and `parked` are explicitly separated so a reader never mistakes a gated builtin for an always-available one.
 
-### Tier `stable` — the primary reference (524)
+### Tier `stable` — the primary reference (526)
 
 #### `action` — 6 builtin(s)
 
@@ -3037,6 +3128,13 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `tts_send(...)` | 4..5 | `String, String, String, String[, String] -> String` | Delivery convenience: synthesizes speech (delegates to the same exchange as `tts_generate` — `tts-1`, base-URL/key overrides behave identically) and sends the audio to a Telegram chat (`sendVoice`; optional 5th arg `"audio"` switches to `sendAudio`). Key: `METALOGOS_TTS_API_KEY` (falls back to `OPENAI_API_KEY`). For synthesis without delivery use `tts_generate` | stable |
 | `whisper_transcribe(...)` | 3..4 | `String, String, String[, String] -> String` | Downloads a voice message from Telegram by `file_id`, sends it for transcription to the Whisper API. `provider`: `"openai"` (default) or `"groq"`. `METALOGOS_STT_BASE_URL` overrides the transcription API base (mock servers / self-host proxies) — `/audio/transcriptions` is appended. Returns the recognized text. Arity 3..4 — the registry used to declare min 1 while the runtime always required 3 (Naryad #279 fact-check fix; a 1-arg call now fails `mlog check` on statics instead of exploding at runtime) | stable |
 
+#### `waves` — 2 builtin(s)
+
+| Builtin | Arity | Signature (curated) | Description | Tier |
+|---|---|---|---|---|
+| `wave_plan(...)` | 1..2 | `String, String -> Struct<WavePlan>` | The plan over the ticket document; the optional attempt is `{ticket, outcome: ok\|fail\|resume, cost?, evidence?, max_attempts?, budget_limit?}` — the ONLY way a ticket moves. Refusals: `[WAVE_CYCLE]`, `[WAVE_CONTRACT]`, `[WAVE_ATTEMPT]` | stable |
+| `wave_report(...)` | 1..2 | `String, String -> String` | The wave report as Markdown: the verdict, the per-ticket status table, the order, the escalations, the evidence, the violations; the second argument is the wave name (default `wave`) | stable |
+
 #### `web` — 39 builtin(s)
 
 | Builtin | Arity | Signature (curated) | Description | Tier |
@@ -3329,6 +3427,8 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `on_job` | sink | internal | reversible | records the handler binding — the loud replace event; the auto-dispatch attaches to this registry |
 | `job_list` | source | internal | pure | the queue snapshot — the ids/statuses/attempts, no payloads |
 | `job_reap` | source | internal | reversible | the lease sweep — the expired claims return to pending ([JOB_LEASE_EXPIRED] per job); the returned ids feed the [JOB_ACK_STALE] proof |
+| `wave_plan` | pure | public | pure | — |
+| `wave_report` | pure | public | pure | — |
 | `respond_html` | sink | public | irreversible | writes the HTTP response as HTML — public channel (escaping contract) |
 | `respond_html_status` | sink | public | irreversible | №565: the explicit (status, body) HTML response — the same public-channel sink as respond_html (the explicit name is not a bypass) |
 | `respond_html_doc` | sink | public | irreversible | №565: the explicit (title, body) HTML document response — the same public-channel sink as respond_html (the explicit name is not a bypass) |

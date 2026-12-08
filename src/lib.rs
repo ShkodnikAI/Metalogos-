@@ -162,6 +162,12 @@ pub mod vision;
 pub mod vm;
 pub mod vm_pool;
 pub mod voice;
+// №1063 (MX-003, issue #2213, ADR-0235): the wave runtime — the pure planner
+// over the caller's wave document (wave_plan: the requires DAG, the blocked
+// and the ready sets; the anti-heroism attempt/budget limits → pause +
+// escalation; wave_report: the Markdown wave report). State-less by
+// construction: the ticket list IS the carrier.
+pub mod waves;
 
 // №921 (ADR-0220, wave 84 — W-L2): the vertical-profiles kernel —
 // VerticalProfile + the append-only vertical registry + the fail-closed

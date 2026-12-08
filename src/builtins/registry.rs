@@ -37,6 +37,7 @@ use super::vision::{
     builtin_vision_lora_load_stub,
 };
 use super::vision::{builtin_vision_list_stub, builtin_vision_load_stub, builtin_vision_save_stub};
+use super::waves::{builtin_wave_plan, builtin_wave_report};
 // Наряд №307 (ADR-0147-0150): Video pillar builtins. Наряд №309 (ADR-0151):
 // real pipeline implementations — I2V anchors, interp, extend, mux, export.
 #[cfg(feature = "video")]
@@ -317,6 +318,11 @@ pub const BUILTIN_REGISTRY: &[BuiltinSpec] = &[
     spec!("on_job", 2, "jobs"; builtin_on_job, "Unit", "stable"),
     spec!("job_list", 0, 1, "jobs"; builtin_job_list, "List<Struct<JobRow>>", "stable"),
     spec!("job_reap", 1, 2, "jobs"; builtin_job_reap, "List<String>", "stable"), // №1058: the lease sweep — the expired claims return to pending ([JOB_LEASE_EXPIRED] per job); the ids list feeds the ack-stale proof
+    // №1063 (MX-003, issue #2213, ADR-0235): the wave runtime — the pure
+    // planner over the caller's ticket document (src/waves.rs). The rows
+    // are Pure: the escalation is a VALUE, never a write.
+    spec!("wave_plan", 1, 2, "waves"; builtin_wave_plan, "Struct<WavePlan>{verdict:internal,ready:internal,levels:internal,blocked:internal,escalations:internal,edges:internal,violations:internal,tickets:internal,counts:internal}", "stable"),
+    spec!("wave_report", 1, 2, "waves"; builtin_wave_report, "String", "stable"),
     // №523: the spec followed the then-implementation (status, html) — and
     // broke the 1-arg office corpus form (issue #892: 500 on every HTML route).
     // #892 restores the full contract: 1 arg (office form) / 2 args (documented

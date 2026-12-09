@@ -1137,8 +1137,8 @@ owner's ADR gate.
 <!-- BEGIN GENERATED NUMBERS (scripts/gen_metrics.py — do not edit inside) -->
 | Machine fact (generated — do not hand-edit) | Value |
 | --- | --- |
-| Typed-signature floor — the 0.28-gate line (ADR-0179) | 7356 bp (423/575) — 423/575 = 73.56% (precise 272/575 = 47.30%) |
-| BUILTIN_REGISTRY rows | 575 |
+| Typed-signature floor — the 0.28-gate line (ADR-0179) | 7365 bp (425/577) — 425/577 = 73.65% (precise 272/577 = 47.14%) |
+| BUILTIN_REGISTRY rows | 577 |
 | LICENSED_FLOOR — the 8D-1 machine fact (№841) | 10000 bp (19/19) |
 | PASSPORT_FRESH — the 8D-1 machine fact (№841) | 10000 bp (19/19) |
 | GRANT_COVERAGE — the 8B-1 machine fact (№846) | 10000 bp (57/57) |
@@ -1154,7 +1154,7 @@ owner's ADR gate.
 | INSTITUTIONAL_READY — the 8H-1/C13б machine fact (№918) | 12/12 items |
 | VERTICAL_PROFILES — the 8H-2/C13а machine fact (№921) | 12/12 anchors |
 | TERMINAL_STOP — the W-T aggregate machine fact (№924) | 13/13 slots |
-| TERMINAL_STOP by class (№959) | structural 13/13 · behavioural 1/13 · user-surface 7/13 |
+| TERMINAL_STOP by class (№959) | structural 13/13 · behavioural 1/13 · user-surface 8/13 |
 <!-- END GENERATED NUMBERS -->
 
 ## Acceptance criteria (public part of the methodology)

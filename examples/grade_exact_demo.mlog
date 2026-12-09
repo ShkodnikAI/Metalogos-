@@ -1,0 +1,33 @@
+// Naryad №1069 (DR-1 wave, issue #2230): the grader-verifiers demo.
+//
+// `grade_exact` is the DETERMINISTIC grader: both sides are normalized
+// (trim, the whitespace runs collapse to one space, lowercase) and a
+// numeric pair compares by VALUE ("12.0" and "12" are the same answer).
+// No LLM is consulted — the verdict is reproducible bit-for-bit, so this
+// demo prints the same reasons everywhere.
+//
+// The rubric grader (`grade_rubric(answer, rubric[])`) rides the LLM lane
+// (the schema verdict over the call_llm lane): it is exercised by the
+// contract tests over the deterministic mock contour
+// (tests/naryad_1069_grader.rs) and refuses LOUDLY when no provider is
+// configured — a golden run without an LLM must not pretend to grade.
+//
+// Both graders append a DecisionTrace row (decision = "grade"): the exact
+// one as the Local carrier, the rubric one as Language with the version
+// line — digests only, never the raw payloads (№892).
+pattern First(given: String) -> String {
+  let v = grade_exact(given, "12")
+  return json_get(v, "reason")
+}
+pattern Second(prev: String) -> String {
+  // The no-match branch: the refusal names BOTH sides verbatim.
+  let verdict = grade_exact("13", "12")
+  let reason = json_get(verdict, "reason")
+  return prev + " | " + reason
+}
+flow Main {
+  input: String = " 12.0 "
+  -> First
+  -> Second
+  -> output
+}

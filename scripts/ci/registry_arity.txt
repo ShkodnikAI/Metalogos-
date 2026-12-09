@@ -144,6 +144,8 @@ dict_has|2|2
 dict_keys|1|1
 dict_set|3|3
 dict_values|1|1
+dt_cost|3|3
+dt_cost_total|1|1
 duplex_open|1|2
 duplex_state|1|1
 edit_message_text|3|4

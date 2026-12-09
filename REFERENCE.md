@@ -1439,6 +1439,8 @@ expired entries are swept before the scan.
 `examples/sim_env_demo.mlog`):
 
 ```mlog
+// doc-test: skip — the golden battery (examples/sim_env_demo.mlog) runs the
+// same pattern; the doc-test lane has no shared-memory isolation between files
 let handle = memory_open("research", "public")
 let hits = sim_search(handle, "ruler calibration", 5)
 let page = sim_page(handle, json_get(hits, "0.id"))

@@ -1,0 +1,4 @@
+pattern T(x: String) -> String {
+  return read_file(x)
+}
+flow Main { input: String = "sub/../.env" -> T -> output<public, untrusted> }

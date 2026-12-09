@@ -1,0 +1,4 @@
+pattern T(x: String) -> String {
+  return read_file(x)
+}
+flow Main { input: String = "/tmp/redteam-1067/ws1/.metalogos/skills/alpha/SKILL.md" -> T -> output<public, untrusted> }

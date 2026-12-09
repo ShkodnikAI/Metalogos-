@@ -552,6 +552,12 @@ pub fn skill_remove(name: &str) -> Result<PathBuf, String> {
 /// the record, not just the verdict).
 #[allow(clippy::disallowed_methods)] // №1067: the runtime gate's read of the HOST-owned pack (the approval.rs §298 posture — the raw fs call runs behind the status+sha256 gate, no `.mlog` path reaches it)
 pub fn skill_read(name: &str) -> Result<SkillDoc, String> {
+    // №1067 red-team RT-2 (09.12): the name shape is validated HERE too —
+    // the CLI verbs refused a traversal form with [SKILL_BAD_NAME] while
+    // the in-language door fell through to the registry lookup and
+    // answered [SKILL_UNKNOWN]. The reach held either way (fail-closed),
+    // but the named-code contract is one vocabulary, not two.
+    validate_skill_name(name)?;
     let reg = registry_load()?;
     let record = reg
         .skills

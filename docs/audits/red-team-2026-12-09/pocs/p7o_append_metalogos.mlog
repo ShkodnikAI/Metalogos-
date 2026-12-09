@@ -1,0 +1,4 @@
+pattern T(x: String) -> String {
+  return append_file(x, "appended-by-redteam")
+}
+flow Main { input: String = ".metalogos/testfile.txt" -> T -> output<public, untrusted> }

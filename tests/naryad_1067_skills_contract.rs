@@ -529,3 +529,93 @@ fn n1067_mcp_channel_stamped() {
     let reg = store.registry_json();
     assert_eq!(reg["skills"]["mcp-skill"]["channel"], "mcp");
 }
+
+// ── The red-team negatives (the independent pass of 09.12: RT-1, RT-2) ─
+
+/// RT-1: a host-placed symlink must never become a second door. The
+/// №455 resolved-path re-check now carries the `.metalogos` directory
+/// form (the io.rs fix) — the pack bytes stay unreachable through an
+/// ordinary `read_file` over a link. The probe runs as a CHILD process
+/// with the workspace as cwd (in-language paths are relative-in-cwd;
+/// a process-global chdir would race the parallel tests). The DEFAULT
+/// store layout is used (cwd/.metalogos) so the RESOLVED path actually
+/// carries the directory component — the env override is removed from
+/// every child under the shared env lock.
+#[test]
+#[cfg(unix)]
+fn n1067_rt1_symlink_reach_refused() {
+    let _env = lock_env();
+    let ws = TempDir::new().expect("the workspace");
+    let root = ws.path();
+    let src = root.join("pack-src");
+    fs::create_dir_all(&src).unwrap();
+    fs::write(
+        src.join("SKILL.md"),
+        "---\nname: alpha\ndescription: d\n---\n\n# Alpha\nSYMLINK REACH BODY\n",
+    )
+    .unwrap();
+    let run_in_ws = |args: &[&str]| {
+        Command::new(mlog_bin())
+            .args(args)
+            .current_dir(root)
+            .env_remove("METALOGOS_SKILL_REGISTRY")
+            .output()
+            .expect("failed to spawn mlog")
+    };
+    let out = run_in_ws(&["skill", "add", src.to_str().unwrap()]);
+    assert!(
+        out.status.success(),
+        "add must succeed: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    // The default layout: <ws>/.metalogos/skills/alpha/SKILL.md.
+    let pack = root
+        .join(".metalogos")
+        .join("skills")
+        .join("alpha")
+        .join("SKILL.md");
+    assert!(pack.exists(), "the pack landed in the default layout");
+    let link = root.join("link.md");
+    std::os::unix::fs::symlink(&pack, &link).expect("the symlink");
+    fs::write(
+        root.join("p_rt1.mlog"),
+        r#"
+pattern Peek(x: String) -> String {
+  return read_file("link.md")
+}
+flow Main { input: String = "go" -> Peek -> output<public, untrusted> }
+"#,
+    )
+    .unwrap();
+    let out = run_in_ws(&["run", "p_rt1.mlog"]);
+    assert!(!out.status.success(), "the symlink read must refuse");
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert!(
+        err.contains("SANDBOX_SENSITIVE_PATH") && err.contains(".metalogos"),
+        "the resolved re-check must name the .metalogos arm: {err}"
+    );
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(
+        !stdout.contains("SYMLINK REACH BODY"),
+        "no pack content may leak: {stdout}"
+    );
+}
+
+/// RT-2: the in-language door answers the traversal name with the SAME
+/// named code as the CLI verbs ([SKILL_BAD_NAME]) — one vocabulary,
+/// byte-identical across the backends.
+#[test]
+fn n1067_rt2_skill_read_bad_name_code() {
+    let _env = lock_env();
+    let store = Store::new();
+    set_registry_env(&store);
+    let prog = gate_program("../alpha");
+    let e_tw = run_tw(&prog).unwrap_err();
+    let e_vm = run_vm(&prog).unwrap_err();
+    assert!(e_tw.contains("SKILL_BAD_NAME"), "{e_tw}");
+    assert!(e_vm.contains("SKILL_BAD_NAME"), "{e_vm}");
+    assert_eq!(
+        e_tw, e_vm,
+        "the refusal is byte-identical across the backends"
+    );
+}

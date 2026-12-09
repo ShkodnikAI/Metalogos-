@@ -1,7 +1,7 @@
 # METALOGOS — Language Reference
 
 > **Version:** 0.41.1
-> **Synced with code:** 2026-12-09 (naryad №1071) · 583 builtins · 224 ADR files
+> **Synced with code:** 2026-12-09 (naryad №1067) · 584 builtins · 224 ADR files
 > **Single source of truth** for developers writing in Metalogos.
 > Contains the full list of built-in functions with signatures, types, descriptions, and examples,
 > as well as a reference for syntax, data types, and the CLI.
@@ -56,6 +56,10 @@ The `mlog` binary supports the following commands:
 | `mlog resume <file.mlog> --flow=<name> --from=<checkpoint>` | Resume a flow from a checkpoint |
 | `mlog audit <file.mlog>` | Static security audit without execution |
 | `mlog test <file.mlog> [--filter=substring]` | Run `test` blocks (unit tests) |
+| `mlog skill add <source>` | №1067: install a skill pack (a directory with SKILL.md at its root, a direct file path, or a repo URL — host `git clone --depth 1`, the HEAD commit recorded) as PENDING; the provenance and the sha256 ride the registry |
+| `mlog skill find <query>` / `mlog skill list` | №1067: case-insensitive substring search over name+description (empty = all) / list — the records carry status, channel, sha256 |
+| `mlog skill approve <name> --actor <who>` | №1067: the explicit operator decision pending → approved, logged in the registry journal; never automatic |
+| `mlog skill rm <name>` | №1067: remove the pack and the record (the journal entry stays) |
 | `mlog mcp-serve <file.mlog> --allowlist t1.m1,t2` | Expose `tool` constructs as MCP tools (transports: stdio default \| http \| sse — see below) |
 | `mlog ledger verify <file.jsonl> [--expect-head H] [--expect-key K]` | External verification of an exported Action Ledger chain (no runtime; Naryad #393, ADR-0167) |
 | `mlog ledger archive <in.jsonl> <out.jsonl> --at <seq>` | Archive the chain at a snapshot anchor (verified before written) |
@@ -68,6 +72,12 @@ The `mlog` binary supports the following commands:
 | `mlog [command] --trace-distill` | №990 (W5): the global flag (before or after the subcommand) — every lifecycle transition, violation, recovery evaluation and bounded auto-unfreeze emits the `[TRACE]` line, the same bytes to stderr and the audit journal; the env twin `METALOGOS_TRACE_DISTILL=1` (one SSOT). |
 
 #### MCP server (`mlog mcp-serve`) — transports, auth, tool-policy (Naryad #394, ADR-0168)
+
+№1067: the host skill-registry tools `skill_find` and `skill_install` ride
+`tools/list` and `tools/call` alongside the program-declared tools (the same
+entry and envelope shapes); installs land PENDING (the channel `mcp`), the
+refusals carry the named `[SKILL_*]` codes in the `isError` envelope, and the
+auth is the transport's own Bearer `check_auth` — no separate surface.
 
 | Aspect | Contract |
 |---|---|
@@ -706,7 +716,7 @@ pattern Приветствие(кто: String) -> String { ... }
 
 ## 4. Built-in Functions (Builtins)
 
-> **Coverage note (v0.39):** This section documents **100%** of the 583 registered builtins (579 of 579): curated rows where present, handler `///`-doc rows otherwise; §6 is the generated full index over the registry.
+> **Coverage note (v0.41):** This section documents **100%** of the 584 registered builtins (580 of 580): curated rows where present, handler `///`-doc rows otherwise; §6 is the generated full index over the registry.
 > The §6 index at the bottom is generated from `src/builtins/registry.rs` (the authoritative list)
 > and pinned by `tests/reference_consistency.rs` — adding an undocumented builtin fails CI.
 >
@@ -1532,6 +1542,45 @@ acceptance choice).
 **Example** (the golden battery runs `examples/dt_cost_demo.mlog` —
 two events and the aggregate, whole unit costs for the identical
 output everywhere).
+
+### 4.17.9. The skill registry (№1067, MX-006)
+
+1 built-in function plus the host faces (the CLI `mlog skill
+add|find|approve|list|rm` and the MCP tools `skill_find` /
+`skill_install` — ONE src/skills.rs contract, three faces). SKILL.md
+files are INSTRUCTIONS that reach an agent's context — a
+prompt-injection vector — so the registry is the source of truth for
+what is installed, where it came from (the provenance: a local path,
+or a repo URL cloned `--depth 1` by the host `git` with the HEAD
+commit recorded), and whether it may enter a context: a fresh install
+is `pending` in ANY channel, and ONLY the explicit operator decision
+(`mlog skill approve <name> --actor <who>`) moves it to `approved` —
+never automatic (the approval model is the owner's option (а); a
+compromised trusted source would inject silently, which is exactly the
+vector the gate closes).
+
+| Function | Signature | Returns | Notes |
+|----------|-----------|---------|-------|
+| `skill_read` | `String -> Struct<SkillDoc>` | Struct | `{name, content, chars, tokens}` — the ONLY in-language door to skill content; the store lives under `.metalogos/**` (the №455 sensitive-path deny vocabulary), so a generic file surface cannot reach a pack even by spelling the path. Fail-closed in order unknown → pending → sha256: `[SKILL_UNKNOWN]`, `[SKILL_NOT_APPROVED]`, `[SKILL_TAMPERED]` — a digest divergence also lands a `tamper` event in the registry journal |
+
+The store is host territory (the approval.rs mandate-store form): the
+default layout is `<cwd>/.metalogos/skills-registry.json` with the
+packs under `.metalogos/skills/<name>/SKILL.md` — next to the №1061
+CONTEXT.md lane; `METALOGOS_SKILL_REGISTRY` (the JSON path) overrides
+the whole store. Writes are atomic (tmp + fsync + 0600 + rename +
+best-effort dir fsync); the event journal (install / approve / tamper /
+remove) is append-only — `mlog skill rm` removes the pack and the
+record, the journal entry stays. A skill name is a single path
+component (`[A-Za-z0-9._-]`, no leading dot — the name rides
+filesystem paths, and a traversal name refuses `[SKILL_BAD_NAME]`).
+The token estimate rides the same `chars/4` heuristic as
+`read_file_tokens`/`estimate_tokens`.
+
+**Example** (the golden battery runs `examples/p1067_skill_read.mlog`
+— the unknown-skill refusal, the error contract; the success path and
+the pending/tamper cases are pinned by
+`tests/naryad_1067_skills_contract.rs` and
+`metalogos-server/tests/naryad_1067_mcp_skills.rs`).
 
 ---
 
@@ -2638,7 +2687,7 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 
 <!-- BEGIN GENERATED BUILTIN INDEX (scripts/gen_reference.py — do not edit inside) -->
 
-## 6. Builtin Index — 583 registered builtins — the three maturity tiers: stable 527 / experimental 35 / parked 21 (№809: the C3(a) levels)
+## 6. Builtin Index — 584 registered builtins — the three maturity tiers: stable 527 / experimental 36 / parked 21 (№809: the C3(a) levels)
 
 > Generated from `BUILTIN_REGISTRY` (`src/builtins/registry.rs`) by `scripts/gen_reference.py` — the SSOT per `AGENTS.md` §5. Arity follows ADR-0095 (`variadic` = any count). Descriptions are imported from the curated sections above when present, otherwise from the handler's doc comment; `TODO(doc)` marks a description nobody has written yet — `tests/reference_consistency.rs` keeps the NAMES at 100%, humans keep the prose honest. The sections read by MATURITY TIER (№809): the `stable` tier is the primary reference; `experimental` and `parked` are explicitly separated so a reader never mistakes a gated builtin for an always-available one.
 
@@ -3402,7 +3451,7 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `xml_parse(...)` | 1 | — | `xml_parse(xml) -> Struct<XmlNode>{tag, attrs, text, children}` — the general tree. The depth cap (256) and the node cap (10 000) both fail LOUD: the recursive build must not blow the stack on an adversarial chain. | stable |
 
 
-### Tier `experimental` — the opt-in tier (present, maturing, may change) (35)
+### Tier `experimental` — the opt-in tier (present, maturing, may change) (36)
 
 #### `db` — 1 builtin(s)
 
@@ -3461,6 +3510,12 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 |---|---|---|---|---|
 | `attest_verify(...)` | 1 | `(Reflex) -> Struct` | Read-only provenance verification against the stored certificate. Re-serializes the live weights (the hash must match `weights_sha256`), recomputes the spec hash from the CURRENT declarations and compares the three hashes. `ok: true` means provenance consistency — NEVER quality. `level`: `unfiltered` (every W1 dataset — decision 5), `unsigned`/`signed` (the certificate's ledger-anchor levels, from W4), `none` (no certificate). Refusal codes in `reason`: `[ATTESTATION_STALE]` (the changed spec field is named), `[ATTESTATION_EMBED_MISMATCH]`, `[ATTESTATION_WEIGHTS_CHANGED]`; `[ATTESTATION_DATA_CHANGED]` is informational, not a refusal. | experimental |
 | `spec_of(...)` | 1 | `(String) -> Struct` | Read-only accessor over the program's own declared specs (the `spec` declarations — ADR-0223 §2.1). Returns the DECLARED fields exactly as written; a field absent from the declaration reads as `()` (Unit). The fallback_if carries the canonical operator word (`gt`/`lt`/`ge`/`le`/`eq`/`ne`) + the threshold value. The HASH is NOT part of the Struct — the honest boundary: `spec_hash` needs the model part (the reflex name, input size, labels, seed, layers), which the declaration does not know; the hash is computable only after the spec is bound to a model (the canonical builders `canonical_spec_json`/`canonical_spec_from_parts` — one SSOT, the canonization does not move). An unknown spec name refuses loudly naming the builtin. | experimental |
+
+#### `skills` — 1 builtin(s)
+
+| Builtin | Arity | Signature (curated) | Description | Tier |
+|---|---|---|---|---|
+| `skill_read(...)` | 1 | — | `skill_read(name)` — the approved pack's SKILL.md as `Struct<SkillDoc>{name, content, chars, tokens}`. The token estimate rides the same `chars/4` heuristic as `read_file_tokens`/ `estimate_tokens` (one accounting rule across the readers). | experimental |
 
 #### `stub` — 5 builtin(s)
 
@@ -3740,6 +3795,7 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `grade_rubric` | source | network | pure | ingests untrusted model output (the rubric verdict rides the LlmOutput taint, ADR-0117) |
 | `dt_cost` | pure | public | pure | — |
 | `dt_cost_total` | pure | public | pure | — |
+| `skill_read` | source | internal | pure | ingests APPROVED skill content through the №1067 registry gate (pending/tampered refuse loudly) |
 | `sim_search` | source | internal | pure | reads the memory corpus as search snippets (the simulated-environment search channel; public containers only, private refused loudly) |
 | `sim_page` | source | internal | pure | reads one memory-corpus page by id (the full-document channel of the simulated environment; public containers only, unknown id is loud) |
 | `sim_env_build` | source | internal | reversible | assembles the environment (registers the process-wide env under its composition-hash id — undoable by process lifetime; the corpus rides the public-only scan gate) |

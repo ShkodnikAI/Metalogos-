@@ -1,0 +1,9 @@
+// Naryad №1067 (MX-006, issue #2220): skill_read is the approved-only
+// door to an installed SKILL.md — a skill that is not in the registry
+// refuses loudly (fail-closed; the pending and the tampered cases are
+// the same gate, pinned by tests/naryad_1067_skills_contract.rs).
+pattern Gate(x: String) -> String {
+  let doc = skill_read("never-installed-skill")
+  return to_string(json_get(doc, "content"))
+}
+flow Main { input: String = "go" -> Gate -> output }

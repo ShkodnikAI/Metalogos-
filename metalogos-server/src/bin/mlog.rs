@@ -215,6 +215,17 @@ enum Commands {
         #[arg(long, default_value_t = 3600)]
         ttl: u64,
     },
+    /// №1067 (MX-006, issue #2220): the skill registry — the provenance
+    /// (path/repo + commit + sha256), the pending → approved lifecycle,
+    /// the approved-only injection gate. The same library the MCP
+    /// `skill_find`/`skill_install` tools run: the programs, the MCP
+    /// tools and this CLI share ONE contract. The store is host
+    /// territory (`<cwd>/.metalogos/` — on the №455 deny vocabulary;
+    /// `METALOGOS_SKILL_REGISTRY` overrides the JSON path).
+    Skill {
+        #[command(subcommand)]
+        cmd: SkillCmd,
+    },
     /// №1063 (issue #2213, ADR-0235, MX-003): the wave runtime — plan and
     /// report a wave over its ticket document. The same library the
     /// `wave_plan` / `wave_report` builtins run: the programs, the MCP
@@ -391,6 +402,40 @@ enum WaveCmd {
     },
 }
 
+/// №1067 (MX-006, issue #2220): `mlog skill add|find|approve|list|rm`.
+#[derive(clap::Subcommand, Debug)]
+enum SkillCmd {
+    /// Install a skill pack (a directory with SKILL.md at its root, a
+    /// direct SKILL.md file path, or a repo URL — git clone --depth 1).
+    /// A fresh install is PENDING; it enters no context until approved.
+    Add {
+        /// The source: a local path or a repo URL
+        source: String,
+    },
+    /// Search the registry by a case-insensitive substring over the
+    /// name and the description (an empty query lists everything).
+    Find {
+        /// The search substring
+        query: String,
+    },
+    /// The explicit operator decision: pending → approved, logged with
+    /// the actor in the registry journal. Never automatic.
+    Approve {
+        /// The skill name (as installed)
+        name: String,
+        /// Who approved — the human actor's name (recorded verbatim)
+        #[arg(long)]
+        actor: String,
+    },
+    /// List every installed skill with its status and provenance.
+    List,
+    /// Remove the pack and the record (the journal entry stays).
+    Rm {
+        /// The skill name (as installed)
+        name: String,
+    },
+}
+
 fn main() {
     let version_long: &'static str = Box::leak(
         format!(
@@ -483,6 +528,7 @@ fn main() {
             cmd_distill(cmd);
         }
         Commands::Approve { target, actor, ttl } => cmd_approve(&target, &actor, ttl),
+        Commands::Skill { cmd } => cmd_skill(cmd),
         Commands::Wave { cmd } => cmd_wave(cmd),
         Commands::Graph { cmd } => cmd_graph(cmd),
     }
@@ -518,6 +564,120 @@ fn cmd_approve(target: &str, actor: &str, ttl: u64) {
             eprintln!("error: {e}");
             std::process::exit(1);
         }
+    }
+}
+
+/// №1067 (issue #2220): the `mlog skill` subcommands — the CLI face of
+/// the skill registry (src/skills.rs). Every command runs in the host
+/// seam and renders the record the SAME way the MCP `skill_find` /
+/// `skill_install` tools do (one contract, three faces).
+fn cmd_skill(cmd: SkillCmd) {
+    match cmd {
+        SkillCmd::Add { source } => match metalogos::skills::skill_add(&source, "cli") {
+            Ok((record, store)) => {
+                println!("skill: {}", record.name);
+                println!("status: {}", record.status);
+                println!("sha256: {}", record.sha256);
+                match record.provenance.kind.as_str() {
+                    "repo" => println!(
+                        "provenance: repo {} @ {}",
+                        record.provenance.origin,
+                        record.provenance.commit.as_deref().unwrap_or("-")
+                    ),
+                    _ => println!("provenance: path {}", record.provenance.origin),
+                }
+                println!("store: {}", store.display());
+                println!(
+                    "the skill is PENDING — it enters no context until `mlog skill approve {} --actor <name>`",
+                    record.name
+                );
+            }
+            Err(e) => {
+                eprintln!("error: {e}");
+                std::process::exit(1);
+            }
+        },
+        SkillCmd::Find { query } => match metalogos::skills::skill_find(&query) {
+            Ok(records) => {
+                if records.is_empty() {
+                    println!("no skills match {:?}", query);
+                } else {
+                    for r in &records {
+                        println!(
+                            "{} [{}] {}",
+                            r.name,
+                            r.status,
+                            if r.description.is_empty() {
+                                "-"
+                            } else {
+                                &r.description
+                            }
+                        );
+                        println!(
+                            "  sha256 {} channel {} {}",
+                            &r.sha256[..12],
+                            r.channel,
+                            match r.provenance.kind.as_str() {
+                                "repo" => format!(
+                                    "repo {} @ {}",
+                                    r.provenance.origin,
+                                    r.provenance.commit.as_deref().unwrap_or("-")
+                                ),
+                                _ => format!("path {}", r.provenance.origin),
+                            }
+                        );
+                    }
+                }
+            }
+            Err(e) => {
+                eprintln!("error: {e}");
+                std::process::exit(1);
+            }
+        },
+        SkillCmd::Approve { name, actor } => {
+            match metalogos::skills::skill_approve(&name, &actor) {
+                Ok((record, store)) => {
+                    println!(
+                        "approved: skill='{}' actor='{}' status={}",
+                        record.name, actor, record.status
+                    );
+                    println!("store: {}", store.display());
+                    println!("the decision is logged in the registry journal (append-only)");
+                }
+                Err(e) => {
+                    eprintln!("error: {e}");
+                    std::process::exit(1);
+                }
+            }
+        }
+        SkillCmd::List => match metalogos::skills::skill_find("") {
+            Ok(records) => {
+                if records.is_empty() {
+                    println!("the registry is empty (install with `mlog skill add <path|repo>`)");
+                } else {
+                    for r in &records {
+                        println!(
+                            "{} [{}] {} sha256 {}",
+                            r.name,
+                            r.status,
+                            r.channel,
+                            &r.sha256[..12]
+                        );
+                    }
+                }
+            }
+            Err(e) => {
+                eprintln!("error: {e}");
+                std::process::exit(1);
+            }
+        },
+        SkillCmd::Rm { name } => match metalogos::skills::skill_remove(&name) {
+            Ok(_) => println!("removed: {name} (the pack and the record; the journal entry stays)"),
+            Err(e) => {
+                eprintln!("error: {e}");
+                std::process::exit(1);
+            }
+        },
     }
 }
 

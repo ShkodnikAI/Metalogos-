@@ -36,6 +36,7 @@ use super::graph::builtin_graph_compile;
 use super::sim_env::{
     builtin_sim_env_build, builtin_sim_env_run_stub, builtin_sim_page, builtin_sim_search,
 };
+use super::skills::builtin_skill_read;
 #[cfg(feature = "vision")]
 use super::vision::{
     builtin_vision_edit_stub, builtin_vision_export_raw_stub, builtin_vision_export_stub,
@@ -454,6 +455,8 @@ pub const BUILTIN_REGISTRY: &[BuiltinSpec] = &[
     // ── №1071 (DR-1, issue #2232): the search-call economics counter (the DecisionTrace contour) ──
     spec!("dt_cost", 3, 3, "telemetry"; builtin_dt_cost, "Struct<CostRecord>{label:internal,calls:internal,unit_cost:internal,total:internal}", "experimental"), // label,calls,unit_cost — writes the cost event as its OWN DecisionTrace row (decision = "cost", the Local carrier, digests only); the canonical trace form v1 is untouched; calls must be a whole number — a fractional call count refuses loudly
     spec!("dt_cost_total", 1, 1, "telemetry"; builtin_dt_cost_total, "Struct<CostTotal>{label:internal,calls:internal,events:internal,total:internal}", "experimental"), // label — the per-session aggregate over the cost contour; a label never written refuses loudly ([DT_COST_UNKNOWN_LABEL]) — a zero total for a typo would read as free usage
+    // ── №1067 (MX-006, issue #2220): the approved-only skill reader ──
+    spec!("skill_read", 1, 1, "skills"; builtin_skill_read, "Struct<SkillDoc>{name:internal,content:untrusted,chars:untrusted,tokens:untrusted}", "experimental"), // name — the ONLY in-language door to an installed SKILL.md (the store lives under the №455-denied .metalogos/**): unknown → pending → sha256 fail closed loudly ([SKILL_UNKNOWN]/[SKILL_NOT_APPROVED]/[SKILL_TAMPERED], a tamper lands a registry event); content is the pack body → untrusted (the read_file family ground), chars/tokens are the numeric derivations of the untrusted content → untrusted (the №623 label-flow: derivation conducts)
     // ── Memory builtins ──
     // ── №1070 (DR-1, issue #2231): the simulated-environment search tools (the DR Tulu 2 tool pair, arXiv 2612.02821 §4.2) ──
     spec!("sim_search", 3, 3, "memory"; builtin_sim_search, "List<Struct<SimHit>{id:internal,score:internal,snippet:internal}>", "experimental"), // corpus:query,k — the snippet channel over the typed-memory container (public only, BM25 in-memory, the snippet/results caps are contract constants)

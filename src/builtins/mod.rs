@@ -546,6 +546,10 @@ pub mod grade;
 // writes the cost event as its own DecisionTrace row (the v1 canonical
 // form is untouched), dt_cost_total reads the per-session aggregate.
 pub mod dt_cost;
+// №1067 (MX-006, issue #2220): the approved-only skill reader — the only
+// in-language door to an installed SKILL.md (the store lives under the
+// №455-denied .metalogos/**; pending/tampered refuse loudly).
+pub mod skills;
 // №1070 (DR-1, issue #2231): the simulated-environment search tools —
 // sim_search (the snippet channel) / sim_page (the full document)
 // over the typed-memory corpus lane (read-only, public containers).

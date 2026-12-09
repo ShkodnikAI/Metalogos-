@@ -790,6 +790,7 @@ OVERRIDES = {
     "human_respond": ("Sink", "Network", "Irreversible", "delivers a response to the human — cannot be unsent"),
     "learn_preference": ("Sink", "Internal", "Reversible", "persists a learned preference (PII)"),
     "read_file_tokens": ("Source", "Internal", "Pure", "ingests file content (token-budgeted)"),
+    "skill_read": ("Source", "Internal", "Pure", "ingests APPROVED skill content through the №1067 registry gate (pending/tampered refuse loudly)"),
     "extract_entities": ("Pure", "Public", "Pure", "deterministic NER on in-program text"),
     "extract_param": ("Pure", "Public", "Pure", "deterministic parameter extraction"),
     "estimate_tokens": ("Pure", "Public", "Pure", "deterministic token estimate"),

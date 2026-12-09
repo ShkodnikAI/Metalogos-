@@ -1942,6 +1942,60 @@ acceptance proposal of ADR-0235 §2.2–2.3.
 
 ---
 
+### 4.26. The machine-graph-v1 export (№1065, MX-005, ADR-0236)
+
+`graph_compile(spec)` turns a machine graph — the Стапель canvas artifact
+(schema machine-graph-v1, JSON) — into `.mlog` source: the pattern nodes
+become `pattern` declarations and the edges become the linear `->`
+pipeline of one `flow`. The export is a PURE text transform: nothing
+compiles and nothing executes on the way in; what comes back compiles
+green with `mlog check` and round-trips — `graph_parse_text` (the
+library; the CLI `mlog graph parse`) runs the REAL parser and rebuilds
+the document with every node id intact. Tier: `stable`, category
+`graph`.
+
+**The v1 contract** (ADR-0236 §2; the canvas spec W05-003 is not in this
+repository — the divergences are the acceptance proposal, not silent
+widening):
+
+| Node | Fields | Meaning |
+|---|---|---|
+| `source` | `value`, optional `type` (v1: `String`) | The flow's source literal |
+| `pattern` | `body` (the verbatim pattern body) | One pipeline step; **the node id IS the pattern name** |
+| `output` | — | The flow terminator |
+
+**The id preservation is structural, not an echo.** A pattern node's id
+must already be a valid .mlog identifier — anything else is refused
+(`[GRAPH_ID]` names the id, never mangles it); the terminal ids are
+canonical (`source` / `output`: the flow syntax has no name slot for the
+terminals, a custom terminal id would be silently lost — v1 refuses it);
+the ids must be unique. Edges must form ONE linear chain
+source → steps → output (`[GRAPH_SHAPE]` names the node that breaks the
+degree contract — branching, dangling nodes and cycles are schema
+divergences reserved for a later version, ADR-0236 §3). A pattern node
+without a body is refused (`[GRAPH_BODY]`) — the export never invents an
+identity stub; the `version` field must be exactly `machine-graph-v1`
+(`[GRAPH_VERSION]`). The refusals classify in `try` on both backends
+(ADR-0169).
+
+**Surfaces.** The builtin `graph_compile(spec) -> String` (in-language);
+the CLI `mlog graph compile <spec.json> [--out <file>]` /
+`mlog graph parse <machine.mlog> [--out <file>]` (exit 0 done / 1 the
+loud `[GRAPH_*]` refusal / 2 usage); MCP through the SHIPPED tool file
+`examples/graph_compile.mlog` (`graph.compile`; the JSON envelope
+`{ok: true, mlog}` / `{ok: false, code, message}` keeps the typed code
+across the boundary, №955). `mcp_server.rs` untouched by design: a tool
+IS an `.mlog` method (ADR-0168). Example: `examples/graph_compile.mlog`.
+
+**Limits:** v1 machines are linear (a branch is a refusal, not a silent
+flatten); the pattern signature is `(input: String) -> String`; the
+source value must fit a double-quoted literal (no other control
+characters beyond `\n` / `\t`); the terminal ids are reserved words in
+the node id space. The v1 schema is the acceptance proposal of
+ADR-0236 §2 — the canvas spec is reconciled at the owner's acceptance.
+
+---
+
 ## 5. Top-level declarations
 
 ### 5.1. Pattern (a function)
@@ -2417,11 +2471,11 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 
 <!-- BEGIN GENERATED BUILTIN INDEX (scripts/gen_reference.py — do not edit inside) -->
 
-## 6. Builtin Index — 574 registered builtins — the three maturity tiers: stable 526 / experimental 27 / parked 21 (№809: the C3(a) levels)
+## 6. Builtin Index — 575 registered builtins — the three maturity tiers: stable 527 / experimental 27 / parked 21 (№809: the C3(a) levels)
 
 > Generated from `BUILTIN_REGISTRY` (`src/builtins/registry.rs`) by `scripts/gen_reference.py` — the SSOT per `AGENTS.md` §5. Arity follows ADR-0095 (`variadic` = any count). Descriptions are imported from the curated sections above when present, otherwise from the handler's doc comment; `TODO(doc)` marks a description nobody has written yet — `tests/reference_consistency.rs` keeps the NAMES at 100%, humans keep the prose honest. The sections read by MATURITY TIER (№809): the `stable` tier is the primary reference; `experimental` and `parked` are explicitly separated so a reader never mistakes a gated builtin for an always-available one.
 
-### Tier `stable` — the primary reference (526)
+### Tier `stable` — the primary reference (527)
 
 #### `action` — 6 builtin(s)
 
@@ -2624,10 +2678,11 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `budget_check(...)` | 2 | `Float, Float -> Dict` | Returns `BudgetStatus { step, total_steps, remaining, fraction, over_budget }`. Errors if `total_steps == 0` | stable |
 | `confidence(...)` | 1 | `Fluid -> Float` | Returns the maximum confidence of the probabilistic type. Returns `1.0` for concrete values | stable |
 
-#### `graph` — 8 builtin(s)
+#### `graph` — 9 builtin(s)
 
 | Builtin | Arity | Signature (curated) | Description | Tier |
 |---|---|---|---|---|
+| `graph_compile(...)` | 1 | — | TODO(doc) | stable |
 | `graph_neighbors(...)` | variadic | `String -> String` | A node's neighbors (direct links). A JSON array of nodes | stable |
 | `graph_path(...)` | 2 | `String, String -> String` | The shortest path between two nodes. Returns a JSON array of nodes on the path. An empty array if there is no path | stable |
 | `graph_query(...)` | 1..3 | `String, Float?, String? -> String` | Searches the graph with an optional level filter (`"L0"`, `"L1"`, `"L2"`). `limit` defaults to 5 | stable |
@@ -3429,6 +3484,7 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `job_reap` | source | internal | reversible | the lease sweep — the expired claims return to pending ([JOB_LEASE_EXPIRED] per job); the returned ids feed the [JOB_ACK_STALE] proof |
 | `wave_plan` | pure | public | pure | — |
 | `wave_report` | pure | public | pure | — |
+| `graph_compile` | pure | public | pure | — |
 | `respond_html` | sink | public | irreversible | writes the HTTP response as HTML — public channel (escaping contract) |
 | `respond_html_status` | sink | public | irreversible | №565: the explicit (status, body) HTML response — the same public-channel sink as respond_html (the explicit name is not a bypass) |
 | `respond_html_doc` | sink | public | irreversible | №565: the explicit (title, body) HTML document response — the same public-channel sink as respond_html (the explicit name is not a bypass) |

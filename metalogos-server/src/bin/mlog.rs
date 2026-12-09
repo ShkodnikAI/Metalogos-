@@ -223,6 +223,14 @@ enum Commands {
         #[command(subcommand)]
         cmd: WaveCmd,
     },
+    /// №1065 (MX-005, issue #2215): the machine-graph-v1 export — the
+    /// Стапель canvas graph to .mlog flows. The same library the
+    /// `graph_compile` builtin runs: the programs, the MCP tools and this
+    /// CLI share ONE contract (a PURE text transform — nothing executes).
+    Graph {
+        #[command(subcommand)]
+        cmd: GraphCmd,
+    },
 }
 
 #[derive(clap::Subcommand, Debug)]
@@ -313,6 +321,32 @@ enum LedgerCmd {
         /// by `ledger_snapshot()`)
         #[arg(long)]
         at: u64,
+    },
+}
+
+/// №1065 (MX-005, issue #2215): `mlog graph compile|parse`.
+#[derive(clap::Subcommand, Debug)]
+enum GraphCmd {
+    /// Export the machine-graph-v1 document to .mlog flows: the pattern
+    /// nodes become `pattern` declarations (the node id IS the pattern
+    /// name), the edges become the linear `->` pipeline. Exit 0 =
+    /// exported; 1 = refusal (the loud `[GRAPH_*]` reason); 2 = usage.
+    Compile {
+        /// Path to the machine-graph-v1 JSON document
+        file: PathBuf,
+        /// Write the generated .mlog here (stdout otherwise)
+        #[arg(long)]
+        out: Option<PathBuf>,
+    },
+    /// Parse-back: rebuild the machine-graph-v1 document from the .mlog
+    /// flows through the REAL parser — the round-trip's second arrow.
+    /// Exit codes as `compile`.
+    Parse {
+        /// Path to the .mlog source: the pattern declarations + one flow
+        file: PathBuf,
+        /// Write the rebuilt graph JSON here (stdout otherwise)
+        #[arg(long)]
+        out: Option<PathBuf>,
     },
 }
 
@@ -450,6 +484,7 @@ fn main() {
         }
         Commands::Approve { target, actor, ttl } => cmd_approve(&target, &actor, ttl),
         Commands::Wave { cmd } => cmd_wave(cmd),
+        Commands::Graph { cmd } => cmd_graph(cmd),
     }
 }
 
@@ -482,6 +517,59 @@ fn cmd_approve(target: &str, actor: &str, ttl: u64) {
         Err(e) => {
             eprintln!("error: {e}");
             std::process::exit(1);
+        }
+    }
+}
+
+/// Read the file at `path` or exit 1 (the loader boundary: the argv
+/// trust domain — the №475 rule the wave CLI already follows).
+fn graph_read(file: &PathBuf, what: &str) -> String {
+    match fs::read_to_string(file) {
+        Ok(text) => text,
+        Err(e) => {
+            eprintln!("error: cannot read the {} {:?}: {}", what, file, e);
+            std::process::exit(1);
+        }
+    }
+}
+
+/// Write the result to `out` or stdout; exit 0.
+fn graph_emit_or_print(text: &str, out: Option<&PathBuf>) {
+    match out {
+        Some(path) => {
+            if let Err(e) = fs::write(path, text) {
+                eprintln!("error: cannot write {:?}: {}", path, e);
+                std::process::exit(1);
+            }
+            println!("written {}", path.display());
+        }
+        None => print!("{}", text),
+    }
+}
+
+/// №1065 (issue #2215): `mlog graph compile|parse` — the thinnest of the
+/// three surfaces (the CLI reads the documents the USER named, runs the
+/// same library the `graph_compile` builtin runs and prints. No runtime,
+/// no interpreter. Exit 0 = done, 1 = the loud `[GRAPH_*]` refusal,
+/// 2 = usage.
+fn cmd_graph(cmd: GraphCmd) {
+    let run = |text: String, f: fn(&str) -> Result<String, String>| match f(&text) {
+        Ok(out) => out,
+        Err(e) => {
+            eprintln!("error: {}", e);
+            std::process::exit(1);
+        }
+    };
+    match cmd {
+        GraphCmd::Compile { file, out } => {
+            let text = graph_read(&file, "machine-graph-v1 document");
+            let generated = run(text, metalogos::graph_compile::graph_compile_text);
+            graph_emit_or_print(&generated, out.as_ref());
+        }
+        GraphCmd::Parse { file, out } => {
+            let text = graph_read(&file, ".mlog source");
+            let rebuilt = run(text, metalogos::graph_compile::graph_parse_text);
+            graph_emit_or_print(&(rebuilt + "\n"), out.as_ref());
         }
     }
 }

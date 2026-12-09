@@ -169,6 +169,13 @@ pub mod voice;
 // construction: the ticket list IS the carrier.
 pub mod waves;
 
+// №1065 (MX-005, issue #2215): the machine-graph-v1 export — the Стапель
+// canvas graph → .mlog flows. A PURE text transform (src/graph_compile.rs):
+// the v1 schema is the linear chain between the canonical terminals, a
+// pattern node's id IS its pattern name, and the round-trip runs the REAL
+// parser — the ids survive structurally or the export refuses.
+pub mod graph_compile;
+
 // №921 (ADR-0220, wave 84 — W-L2): the vertical-profiles kernel —
 // VerticalProfile + the append-only vertical registry + the fail-closed
 // vertical_verdict (the 8H-2/C13а kernel; the six mandatory contours

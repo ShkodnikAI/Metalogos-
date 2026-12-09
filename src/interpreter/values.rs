@@ -795,6 +795,22 @@ pub const CODE_WAVE_CONTRACT: &str = "WAVE_CONTRACT";
 /// — the worker can branch «escalate / re-plan» inside the same try.
 pub const CODE_WAVE_ATTEMPT: &str = "WAVE_ATTEMPT";
 
+/// №1065 (MX-005, issue #2215): the machine-graph-v1 export refusals —
+/// the loud verdicts of src/graph_compile.rs: a wrong `version`
+/// ([GRAPH_VERSION]), an id that would be lost in the export — not an
+/// identifier, duplicated, or a non-canonical terminal ([GRAPH_ID]), a
+/// topology that is not one linear source → steps → output chain
+/// ([GRAPH_SHAPE]), a pattern node without a body ([GRAPH_BODY]), a type
+/// or value the v1 literal carrier cannot hold ([GRAPH_TYPE],
+/// [GRAPH_VALUE]), and the parse-back direction's verdicts ([GRAPH_PARSE]).
+pub const CODE_GRAPH_VERSION: &str = "GRAPH_VERSION";
+pub const CODE_GRAPH_ID: &str = "GRAPH_ID";
+pub const CODE_GRAPH_SHAPE: &str = "GRAPH_SHAPE";
+pub const CODE_GRAPH_BODY: &str = "GRAPH_BODY";
+pub const CODE_GRAPH_TYPE: &str = "GRAPH_TYPE";
+pub const CODE_GRAPH_VALUE: &str = "GRAPH_VALUE";
+pub const CODE_GRAPH_PARSE: &str = "GRAPH_PARSE";
+
 /// The whitelist of codes a subsystem may stamp onto the String error
 /// channel. `RUNTIME_ERROR` is deliberately NOT in this list: it is the
 /// fallback for unstamped errors, never an explicit stamp.
@@ -907,6 +923,16 @@ const ORIGIN_STAMPED_CODES: &[&str] = &[
     CODE_WAVE_CYCLE,
     CODE_WAVE_CONTRACT,
     CODE_WAVE_ATTEMPT,
+    // №1065 (MX-005, issue #2215): the machine-graph-v1 export — a Pure
+    // text transform, so most codes are schema verdicts; the worker can
+    // branch «fix the graph document / refuse the export» inside the try.
+    CODE_GRAPH_VERSION,
+    CODE_GRAPH_ID,
+    CODE_GRAPH_SHAPE,
+    CODE_GRAPH_BODY,
+    CODE_GRAPH_TYPE,
+    CODE_GRAPH_VALUE,
+    CODE_GRAPH_PARSE,
 ];
 
 /// Stamp an error at its ORIGIN with a stable code (naryad №385, ADR-0169).

@@ -30,6 +30,7 @@ use super::reflex::builtin_reflex_generate_stub;
 // №799 (T2, gh#1488): the parked stubs gate with the `vision` feature —
 // the stable vision rows (vision_list/save/load) keep their stub imports
 // ungated (the rows compile in the default build).
+use super::graph::builtin_graph_compile;
 #[cfg(feature = "vision")]
 use super::vision::{
     builtin_vision_edit_stub, builtin_vision_export_raw_stub, builtin_vision_export_stub,
@@ -323,6 +324,11 @@ pub const BUILTIN_REGISTRY: &[BuiltinSpec] = &[
     // are Pure: the escalation is a VALUE, never a write.
     spec!("wave_plan", 1, 2, "waves"; builtin_wave_plan, "Struct<WavePlan>{verdict:internal,ready:internal,levels:internal,blocked:internal,escalations:internal,edges:internal,violations:internal,tickets:internal,counts:internal}", "stable"),
     spec!("wave_report", 1, 2, "waves"; builtin_wave_report, "String", "stable"),
+    // №1065 (MX-005, issue #2215): the machine-graph-v1 export — the
+    // canvas graph JSON in, the .mlog flows out (src/graph_compile.rs).
+    // Pure: the export compiles TEXT to TEXT and writes nothing; the
+    // round-trip is guaranteed structurally (the id IS the pattern name).
+    spec!("graph_compile", 1, 1, "graph"; builtin_graph_compile, "String", "stable"),
     // №523: the spec followed the then-implementation (status, html) — and
     // broke the 1-arg office corpus form (issue #892: 500 on every HTML route).
     // #892 restores the full contract: 1 arg (office form) / 2 args (documented

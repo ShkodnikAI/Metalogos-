@@ -188,6 +188,33 @@ fn n1065_non_canonical_terminal_is_refused() {
     assert!(err.contains("canonical"), "{}", err);
 }
 
+#[test]
+fn n1065_wrong_kind_on_the_source_id_is_refused() {
+    // A REAL source-kind node exists (so the exactly-one terminal check
+    // passes), but the CANONICAL id "source" is occupied by a PATTERN
+    // node: the kind-vs-id contract must refuse — the reserved id never
+    // doubles as a step, and the verdict is [GRAPH_ID], not a shape note.
+    let spec = doc(
+        serde_json::json!([
+            {"id": "real_src", "kind": "source", "value": "x"},
+            {"id": "source", "kind": "pattern", "body": "return input", "value": "y"},
+            {"id": "step1", "kind": "pattern", "body": "return input"},
+            {"id": "output", "kind": "output"}
+        ]),
+        serde_json::json!([
+            {"from": "real_src", "to": "source"},
+            {"from": "source", "to": "step1"},
+            {"from": "step1", "to": "output"}
+        ]),
+    );
+    let err = graph_compile_text(&spec).expect_err("the reserved id never doubles as a step");
+    assert!(
+        err.starts_with("[GRAPH_ID]") && err.contains("reserved"),
+        "{}",
+        err
+    );
+}
+
 // ── (d) the v1 shape ──────────────────────────────────────────────────
 
 #[test]

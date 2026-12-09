@@ -1,7 +1,7 @@
 # METALOGOS — Language Reference
 
 > **Version:** 0.41.1
-> **Synced with code:** 2026-12-09 (naryad №1070) · 579 builtins · 224 ADR files
+> **Synced with code:** 2026-12-09 (naryad №1072) · 581 builtins · 224 ADR files
 > **Single source of truth** for developers writing in Metalogos.
 > Contains the full list of built-in functions with signatures, types, descriptions, and examples,
 > as well as a reference for syntax, data types, and the CLI.
@@ -706,7 +706,7 @@ pattern Приветствие(кто: String) -> String { ... }
 
 ## 4. Built-in Functions (Builtins)
 
-> **Coverage note (v0.39):** This section documents **100%** of the 579 registered builtins (579 of 579): curated rows where present, handler `///`-doc rows otherwise; §6 is the generated full index over the registry.
+> **Coverage note (v0.39):** This section documents **100%** of the 581 registered builtins (579 of 579): curated rows where present, handler `///`-doc rows otherwise; §6 is the generated full index over the registry.
 > The §6 index at the bottom is generated from `src/builtins/registry.rs` (the authoritative list)
 > and pinned by `tests/reference_consistency.rs` — adding an undocumented builtin fails CI.
 >
@@ -1446,6 +1446,48 @@ let hits = sim_search(handle, "ruler calibration", 5)
 let page = sim_page(handle, json_get(hits, "0.id"))
 // page.title, page.body, page.links — the agent reads the document
 ```
+
+---
+
+### 4.17.7. The sim_env environment harness (№1072, DR-1 wave)
+
+2 built-in functions. The DR Tulu 2 LOCAL environment form (arXiv
+2612.02821 §6.1: the simulation does not lose to the live web — 38.2 vs
+35.4, the economics 259.6×; §6.2: the deliberately-weak BM25 retriever
+trains a stronger search behavior than the dense one). №1070 provided
+the tools, №1069 the verifiers — №1072 assembles them into ONE
+reproducible object:
+
+`sim_env_build(corpus, questions, config)` — assembles the environment
+over a PUBLIC memory container (the №1070 gate rides the scan), a list
+of exact-verified questions (`List<Struct{question, answer}>`) and the
+retriever config (`{k}` — the lane IS the weak fts-BM25 by
+construction, not a config option). The composition hash rides the
+ATTEST manifest form (the №825 data_hash shape, ADR-0200): one
+canonical JSON line per unit, SHA-256 — the same composition hashes
+identically, ANY change (an answer, a question, k) moves it.
+
+`sim_env_run(env, agent_pattern, limit)` — the run loop: question →
+the agent pattern (an ORDINARY `(input: String) -> String` pattern
+re-entered BY the calling engine — the TW via
+`invoke_pattern_with_hooks`, the VM via the re-entrant
+`execute_code` on the state table; the attest_verify №748 stub posture
+in the registry) → `grade_exact` (№1069, which appends its own
+DecisionTrace rows) → the aggregate `{runs, passed, pass_rate}`. The
+MVP determinism: no network, no clock — a fixed composition and
+question order produce a byte-identical report on BOTH lanes.
+
+A rubric-shaped question refuses LOUDLY at build
+(SIM_ENV_RUBRIC_UNSUPPORTED) — the rubric verdict is a model opinion on
+the LLM lane (LIM-GR-1) and would break the no-network determinism.
+
+| Function | Signature | Return | Description |
+|---------|-----------|---------|----------|
+| `sim_env_build` | `Memory, List<Struct>, Struct -> Struct<SimEnvHandle>` | Struct | `{env_id, composition_hash, retriever, k}` — the reproducible environment (public containers only) |
+| `sim_env_run` | `String, String, Float -> Struct<SimEnvReport>` | Struct | `{env_id, composition_hash, runs, passed, pass_rate}` — the deterministic agent harness (the engine re-enters the agent pattern) |
+
+**Example** (the golden battery runs
+`examples/sim_env_run_demo.mlog` — the agent + the harness end to end).
 
 ---
 
@@ -2552,7 +2594,7 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 
 <!-- BEGIN GENERATED BUILTIN INDEX (scripts/gen_reference.py — do not edit inside) -->
 
-## 6. Builtin Index — 579 registered builtins — the three maturity tiers: stable 527 / experimental 31 / parked 21 (№809: the C3(a) levels)
+## 6. Builtin Index — 581 registered builtins — the three maturity tiers: stable 527 / experimental 33 / parked 21 (№809: the C3(a) levels)
 
 > Generated from `BUILTIN_REGISTRY` (`src/builtins/registry.rs`) by `scripts/gen_reference.py` — the SSOT per `AGENTS.md` §5. Arity follows ADR-0095 (`variadic` = any count). Descriptions are imported from the curated sections above when present, otherwise from the handler's doc comment; `TODO(doc)` marks a description nobody has written yet — `tests/reference_consistency.rs` keeps the NAMES at 100%, humans keep the prose honest. The sections read by MATURITY TIER (№809): the `stable` tier is the primary reference; `experimental` and `parked` are explicitly separated so a reader never mistakes a gated builtin for an always-available one.
 
@@ -3316,7 +3358,7 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `xml_parse(...)` | 1 | — | `xml_parse(xml) -> Struct<XmlNode>{tag, attrs, text, children}` — the general tree. The depth cap (256) and the node cap (10 000) both fail LOUD: the recursive build must not blow the stack on an adversarial chain. | stable |
 
 
-### Tier `experimental` — the opt-in tier (present, maturing, may change) (31)
+### Tier `experimental` — the opt-in tier (present, maturing, may change) (33)
 
 #### `db` — 1 builtin(s)
 
@@ -3356,7 +3398,7 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `series_make(...)` | 1..2 | — | `series_make(source, frequency?) -> Series` | experimental |
 | `series_pull(...)` | 2 | — | `series_pull(grant, source) -> Series` | experimental |
 
-#### `memory` — 6 builtin(s)
+#### `memory` — 8 builtin(s)
 
 | Builtin | Arity | Signature (curated) | Description | Tier |
 |---|---|---|---|---|
@@ -3364,6 +3406,8 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `md_context_write(...)` | 3 | `String, String, String -> String` | Atomically upserts one section; neighboring sections' bodies survive byte-for-byte; returns the content written | experimental |
 | `md_flush(...)` | variadic | `-> String` | Syncs every touched markdown path; returns the `flushed N path(s)` report | experimental |
 | `md_journal_append(...)` | 2 | `String, String -> String` | Appends one entry (+newline) to the journal, fsync; returns the entry written | experimental |
+| `sim_env_build(...)` | 3 | — | `sim_env_build(corpus, questions, config) -> Struct<SimEnvHandle>` — assembles the environment: the corpus entries of a PUBLIC memory container (the №1070 scan_texts gate: private refuses loudly), the exact-verified questions, the retriever config (k; the lane is the weak fts-BM25 by construction). Registers the env under its composition-hash id and returns the handle. | experimental |
+| `sim_env_run(...)` | 3 | — | The fail-closed shadow of sim_env_run — unreachable on both lanes (the intercepts precede this stub, the №748 posture). | experimental |
 | `sim_page(...)` | 2 | — | `sim_page(corpus, id) -> Struct<SimPage>{id, title, body, links}` — the full-document channel: the whole text by id, the title (the first line), the body (the rest) and the internal links (the `[[id]]` mentions, in the order of the appearance, deduplicated). | experimental |
 | `sim_search(...)` | 3 | — | `sim_search(corpus, query, k) -> List<Struct<SimHit>{id, score, snippet}>` — the snippet channel of the simulated environment: the BM25 ranking over the container texts, the deterministic order, the hard snippet and result limits. | experimental |
 
@@ -3645,6 +3689,8 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `grade_rubric` | source | network | pure | ingests untrusted model output (the rubric verdict rides the LlmOutput taint, ADR-0117) |
 | `sim_search` | source | internal | pure | reads the memory corpus as search snippets (the simulated-environment search channel; public containers only, private refused loudly) |
 | `sim_page` | source | internal | pure | reads one memory-corpus page by id (the full-document channel of the simulated environment; public containers only, unknown id is loud) |
+| `sim_env_build` | source | internal | reversible | assembles the environment (registers the process-wide env under its composition-hash id — undoable by process lifetime; the corpus rides the public-only scan gate) |
+| `sim_env_run` | source | internal | reversible | runs the deterministic question → agent → grade loop over the built env (the agent re-entry rides the calling engine; the exact grader appends its №1069 trace rows) |
 | `kv_set` | sink | internal | reversible | persists to the program KV store (redact-before-persist per ADR-0136 applies) |
 | `kv_get` | source | internal | pure | reads the program KV store — state input |
 | `kv_delete` | sink | internal | irreversible | destroys a persisted KV entry — no undo |

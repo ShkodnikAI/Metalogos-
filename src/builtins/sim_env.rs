@@ -324,6 +324,333 @@ pub(crate) fn builtin_sim_page(args: &[Value]) -> Result<Value, String> {
     ))
 }
 
+// ── Naryad №1072 (DR-1, issue #2233): the sim_env ENVIRONMENT — the
+// reproducible corpus + questions + verifier harness ──
+//
+// The DR Tulu 2 study trains in a LOCAL simulated environment (§6.1: the
+// simulation does not lose to the live web — 38.2 vs 35.4; the economics
+// 259.6×), and the ablation (§6.2) says the DELIBERATELY WEAK retriever
+// (BM25) trains a stronger search behavior than the dense one. Metalogos
+// already has every ingredient: the retrieval (№1070 sim_search — the
+// weak BM25 lane by construction), the verifiers (№1069 grade_exact),
+// the agent tools (№1070). This block assembles them into ONE object:
+//
+//   sim_env_build(corpus, questions, config) -> Struct<SimEnvHandle>
+//     {env_id, composition_hash, retriever, k}
+//   sim_env_run(env, agent_pattern, limit)   -> Struct<SimEnvReport>
+//     {env_id, composition_hash, runs, passed, pass_rate}
+//
+// sim_env_build is a plain registry builtin (read-only over the corpus,
+// an append into the process-wide ENV_STORE). sim_env_run CANNOT be a
+// registry handler — it must CALL BACK into the language (the agent
+// pattern, by name): the attest_verify shape (the №748 fail-closed stub
+// posture) — the registry row carries the shadow stub, and BOTH backends
+// intercept the call BEFORE the registry (the TW: invoke_pattern_with_hooks;
+// the VM: the CallBuiltin arm — the pattern rides the VM STATE table, the
+// same table the CallPattern opcode resolves through). The shared
+// run_core keeps the loop identical on both lanes: question → the agent
+// pattern (input: the question text) → grade_exact (№1069, which writes
+// the DecisionTrace rows) → the aggregate pass-rate.
+//
+// MVP determinism (the issue): no network, no clock — a fixed corpus and
+// question order produce a byte-identical report. The verifier is the
+// EXACT grader only: a rubric question is a LOUD refusal at build
+// (SIM_ENV_RUBRIC_UNSUPPORTED) — the rubric verdict rides the LLM lane
+// (LIM-GR-1), which would break the no-network determinism.
+//
+// The composition hash rides the ATTEST manifest form (the №825
+// data_hash shape, ADR-0200): one canonical JSON line per unit
+// ({"id":..,"text":..} for the pages, {"question":..,"answer":..} for
+// the questions, the retriever config line), concatenated and
+// SHA-256-hexed by the SAME sha256_hex the attest lane uses. The same
+// composition → the same hash (the contract test).
+
+use crate::vision::provenance::sha256_hex;
+
+/// The process-wide environment registry: env_id → the built environment
+/// (Arc — the run loop reads it without holding the registry lock).
+static ENV_STORE: std::sync::OnceLock<
+    std::sync::Mutex<std::collections::HashMap<String, std::sync::Arc<SimEnv>>>,
+> = std::sync::OnceLock::new();
+
+fn env_store(
+) -> &'static std::sync::Mutex<std::collections::HashMap<String, std::sync::Arc<SimEnv>>> {
+    ENV_STORE.get_or_init(|| std::sync::Mutex::new(std::collections::HashMap::new()))
+}
+
+/// One evaluation question with its EXACT verifier (the MVP verifier
+/// vocabulary — see the block comment for the rubric deferral).
+#[derive(Debug, Clone)]
+pub struct SimQuestion {
+    pub id: String,
+    pub text: String,
+    pub answer: String,
+}
+
+/// The assembled environment. Immutable by construction: the run loop
+/// never mutates it (the determinism contract).
+#[derive(Debug)]
+pub struct SimEnv {
+    pub env_id: String,
+    pub composition_hash: String,
+    pub corpus: Vec<(String, String)>,
+    pub questions: Vec<SimQuestion>,
+    /// The retriever k the agent is CONTRACTED to use (the deliberate-weak
+    /// fts lane is not a config option — it IS the lane, §6.2).
+    pub retriever_k: f64,
+}
+
+/// The builtin name — spelled here and nowhere else outside the registry
+/// (the NAME_ATTEST_VERIFY discipline).
+pub const NAME_SIM_ENV_BUILD: &str = "sim_env_build";
+pub const NAME_SIM_ENV_RUN: &str = "sim_env_run";
+
+/// The canonical JSON line of one unit (the attest manifest form —
+/// serde_json keeps the key order deterministic for struct literals).
+fn manifest_line(value: serde_json::Value) -> String {
+    serde_json::to_string(&value).unwrap_or_default()
+}
+
+/// The composition hash: the pages + the questions + the retriever
+/// config, one canonical JSON line per unit, SHA-256 over the
+/// concatenation (a trailing newline per line — the manifest discipline).
+fn composition_hash_of(
+    corpus: &[(String, String)],
+    questions: &[SimQuestion],
+    retriever_k: f64,
+) -> String {
+    let mut lines = String::new();
+    for (id, text) in corpus {
+        lines.push_str(&manifest_line(serde_json::json!({
+            "kind": "page",
+            "id": id,
+            "text": text,
+        })));
+        lines.push('\n');
+    }
+    for q in questions {
+        lines.push_str(&manifest_line(serde_json::json!({
+            "kind": "question",
+            "id": q.id,
+            "question": q.text,
+            "answer": q.answer,
+        })));
+        lines.push('\n');
+    }
+    lines.push_str(&manifest_line(serde_json::json!({
+        "kind": "retriever",
+        "lane": "fts-bm25",
+        "k": retriever_k,
+    })));
+    lines.push('\n');
+    sha256_hex(lines.as_bytes())
+}
+
+/// The question parser: `List<Struct>` with {question, answer} (the id
+/// defaults to the serial number — the deterministic id-q<N>). A
+/// rubric-shaped question (a `rubric` field) refuses LOUDLY.
+fn parse_questions(fn_name: &str, items: &[Value]) -> Result<Vec<SimQuestion>, String> {
+    let mut out = Vec::with_capacity(items.len());
+    for (idx, item) in items.iter().enumerate() {
+        let Value::Struct { fields, .. } = item else {
+            return Err(format!(
+                "{fn_name}(): question {} must be a Struct, got {}",
+                idx + 1,
+                item.type_name()
+            ));
+        };
+        let text = match fields.get("question") {
+            Some(Value::String(s)) => s.clone(),
+            other => {
+                return Err(format!(
+                    "{fn_name}(): question {} needs a String `question`, got {}",
+                    idx + 1,
+                    other.map(|v| v.type_name()).unwrap_or("nothing")
+                ))
+            }
+        };
+        if fields.contains_key("rubric") {
+            return Err(format!(
+                "{fn_name}(): question {} carries a rubric verifier — the MVP run loop is \
+                 the DETERMINISTIC no-network contour, the rubric verdict rides the LLM \
+                 lane (SIM_ENV_RUBRIC_UNSUPPORTED); build with exact answers",
+                idx + 1
+            ));
+        }
+        let answer = match fields.get("answer") {
+            Some(Value::String(s)) => s.clone(),
+            other => {
+                return Err(format!(
+                    "{fn_name}(): question {} needs a String `answer`, got {}",
+                    idx + 1,
+                    other.map(|v| v.type_name()).unwrap_or("nothing")
+                ))
+            }
+        };
+        let id = match fields.get("id") {
+            Some(Value::String(s)) => s.clone(),
+            _ => format!("q{}", idx + 1),
+        };
+        out.push(SimQuestion { id, text, answer });
+    }
+    Ok(out)
+}
+
+/// `sim_env_build(corpus, questions, config) -> Struct<SimEnvHandle>`
+/// — assembles the environment: the corpus entries of a PUBLIC memory
+/// container (the №1070 scan_texts gate: private refuses loudly), the
+/// exact-verified questions, the retriever config (k; the lane is the
+/// weak fts-BM25 by construction). Registers the env under its
+/// composition-hash id and returns the handle.
+pub(crate) fn builtin_sim_env_build(args: &[Value]) -> Result<Value, String> {
+    let fn_name = NAME_SIM_ENV_BUILD;
+    if args.len() != 3 {
+        return Err(format!(
+            "{fn_name}() expects 3 arguments (corpus, questions, config), got {}",
+            args.len()
+        ));
+    }
+    // The corpus: the same public-only gate as the search tools.
+    let corpus = corpus_docs(fn_name, args)?;
+    if corpus.is_empty() {
+        return Err(format!(
+            "{fn_name}(): the corpus is empty — an environment without documents \
+             trains nothing (build the corpus with memory_put first)"
+        ));
+    }
+    let Value::List(items) = &args[1] else {
+        return Err(format!(
+            "{fn_name}(): questions must be a List<Struct>, got {}",
+            args[1].type_name()
+        ));
+    };
+    let questions = parse_questions(fn_name, items)?;
+    if questions.is_empty() {
+        return Err(format!(
+            "{fn_name}(): the question set is empty — an environment without \
+             questions cannot be evaluated"
+        ));
+    }
+    let Value::Struct { fields, .. } = &args[2] else {
+        return Err(format!(
+            "{fn_name}(): config must be a Struct, got {}",
+            args[2].type_name()
+        ));
+    };
+    // The unknown config fields refuse LOUD (the №281 opts posture).
+    for key in fields.keys() {
+        if key != "k" {
+            return Err(format!(
+                "{fn_name}(): unknown config field '{key}' — the MVP config \
+                 carries only k (the fts-BM25 lane is fixed by construction)"
+            ));
+        }
+    }
+    let k = match fields.get("k") {
+        Some(Value::Float(f)) if *f > 0.0 && f.fract() == 0.0 => *f,
+        Some(other) => {
+            return Err(format!(
+                "{fn_name}(): config.k must be a positive integer Float, got {}",
+                other.type_name()
+            ))
+        }
+        None => {
+            return Err(format!(
+                "{fn_name}(): config.k is required (the agent's search depth contract)"
+            ))
+        }
+    };
+    let hash = composition_hash_of(&corpus, &questions, k);
+    let env_id = format!("env-{}", &hash[..16]);
+    let env = std::sync::Arc::new(SimEnv {
+        env_id: env_id.clone(),
+        composition_hash: hash.clone(),
+        corpus,
+        questions,
+        retriever_k: k,
+    });
+    env_store()
+        .lock()
+        .map_err(|e| format!("{fn_name}: env store lock: {e}"))?
+        .insert(env_id.clone(), env);
+    Ok(make_struct(
+        "SimEnvHandle",
+        vec![
+            ("env_id", Value::String(env_id)),
+            ("composition_hash", Value::String(hash)),
+            ("retriever", Value::String("fts-bm25".to_string())),
+            ("k", Value::Float(k)),
+        ],
+    ))
+}
+
+/// The env lookup by id (a loud SIM_ENV_UNKNOWN — the fail-closed form).
+pub fn resolve_env(fn_name: &str, env_id: &str) -> Result<std::sync::Arc<SimEnv>, String> {
+    env_store()
+        .lock()
+        .map_err(|e| format!("{fn_name}: env store lock: {e}"))?
+        .get(env_id)
+        .cloned()
+        .ok_or_else(|| {
+            format!(
+                "{fn_name}: no environment '{env_id}' in the store (SIM_ENV_UNKNOWN) — \
+                 build it with sim_env_build in the same process"
+            )
+        })
+}
+
+/// The shared run loop — IDENTICAL on both lanes (the TW and the VM pass
+/// only the agent-call closure). Every question rides the №1069 exact
+/// grader, which appends its own DecisionTrace rows. Deterministic: the
+/// question order is the build order, no clock, no randomness.
+pub fn run_core(
+    env: &SimEnv,
+    limit: usize,
+    call_agent: &mut dyn FnMut(&SimQuestion) -> Result<Value, String>,
+) -> Result<Value, String> {
+    let total = env.questions.len().min(limit);
+    let mut passed = 0usize;
+    for q in &env.questions[..total] {
+        let answer = call_agent(q)?;
+        let verdict =
+            super::grade::builtin_grade_exact(&[answer, Value::String(q.answer.clone())])?;
+        let Value::Struct { fields, .. } = &verdict else {
+            return Err("sim_env_run: grade_exact returned a non-Struct verdict".to_string());
+        };
+        if matches!(fields.get("pass"), Some(Value::Bool(true))) {
+            passed += 1;
+        }
+    }
+    let pass_rate = if total == 0 {
+        0.0
+    } else {
+        passed as f64 / total as f64
+    };
+    Ok(make_struct(
+        "SimEnvReport",
+        vec![
+            ("env_id", Value::String(env.env_id.clone())),
+            (
+                "composition_hash",
+                Value::String(env.composition_hash.clone()),
+            ),
+            ("runs", Value::Float(total as f64)),
+            ("passed", Value::Float(passed as f64)),
+            ("pass_rate", Value::Float(pass_rate)),
+        ],
+    ))
+}
+
+/// The fail-closed shadow of sim_env_run — unreachable on both lanes
+/// (the intercepts precede this stub, the №748 posture).
+pub(crate) fn builtin_sim_env_run_stub(_args: &[Value]) -> Result<Value, String> {
+    Err(
+        "sim_env_run: backend dispatch unavailable (the intercepts precede this stub on \
+         both lanes — this is the fail-closed shadow, the №748 posture)"
+            .to_string(),
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

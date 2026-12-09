@@ -32,7 +32,9 @@ use super::reflex::builtin_reflex_generate_stub;
 // ungated (the rows compile in the default build).
 use super::grade::{builtin_grade_exact, builtin_grade_rubric};
 use super::graph::builtin_graph_compile;
-use super::sim_env::{builtin_sim_page, builtin_sim_search};
+use super::sim_env::{
+    builtin_sim_env_build, builtin_sim_env_run_stub, builtin_sim_page, builtin_sim_search,
+};
 #[cfg(feature = "vision")]
 use super::vision::{
     builtin_vision_edit_stub, builtin_vision_export_raw_stub, builtin_vision_export_stub,
@@ -452,6 +454,9 @@ pub const BUILTIN_REGISTRY: &[BuiltinSpec] = &[
     // ── №1070 (DR-1, issue #2231): the simulated-environment search tools (the DR Tulu 2 tool pair, arXiv 2612.02821 §4.2) ──
     spec!("sim_search", 3, 3, "memory"; builtin_sim_search, "List<Struct<SimHit>{id:internal,score:internal,snippet:internal}>", "experimental"), // corpus:query,k — the snippet channel over the typed-memory container (public only, BM25 in-memory, the snippet/results caps are contract constants)
     spec!("sim_page", 2, 2, "memory"; builtin_sim_page, "Struct<SimPage>{id:internal,title:internal,body:internal,links:internal}", "experimental"), // corpus:id — the full document with title/body and the [[id]] internal links (SIM_UNKNOWN_PAGE is loud)
+    // ── №1072 (DR-1, issue #2233): the sim_env environment harness ──
+    spec!("sim_env_build", 3, 3, "memory"; builtin_sim_env_build, "Struct<SimEnvHandle>{env_id:internal,composition_hash:internal,retriever:internal,k:internal}", "experimental"), // corpus,questions,config — assembles the reproducible environment (the corpus of a PUBLIC memory container, the exact-verified questions, the fts-BM25 weak lane by construction); the composition hash rides the attest manifest form
+    spec!("sim_env_run", 3, 3, "memory"; builtin_sim_env_run_stub, "Struct<SimEnvReport>{env_id:internal,composition_hash:internal,runs:internal,passed:internal,pass_rate:internal}", "experimental"), // env,agent_pattern,limit — MUST call back into the language (the agent pattern by name): the attest_verify shape, the №748 fail-closed stub — the TW and the VM intercept BEFORE this row (execution.rs invoke_sim_env_run / vm.rs the CallBuiltin arm)
     spec!("kv_set", 2, "memory"; builtin_kv_set, "Unit", "stable"),
     spec!("kv_get", 1, "memory"; builtin_kv_get, "String", "stable"),
     spec!("kv_delete", 1, "memory"; builtin_kv_delete, "Unit", "stable"),

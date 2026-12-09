@@ -2773,6 +2773,26 @@ impl Vm {
                             continue;
                         }
                     }
+                    // №1072 (DR-1, issue #2233): sim_env_run — the VM run
+                    // loop MUST call back into the language (the agent
+                    // pattern by name), so the intercept lives HERE, in the
+                    // CallBuiltin arm where `program` is in scope (the
+                    // attest_verify shape, the №748 stub posture — the
+                    // registry row carries the fail-closed shadow). The
+                    // agent pattern is re-entered via the PUBLIC
+                    // execute_code (the №782 depth guard rides along); the
+                    // loop itself is the shared sim_env::run_core — the TW
+                    // passes its own closure over invoke_pattern_with_hooks,
+                    // and the two MUST produce identical reports.
+                    if name == crate::builtins::sim_env::NAME_SIM_ENV_RUN {
+                        let report = self.sim_env_run(&args, program)?;
+                        self.push_label(
+                            arg_labels.iter().fold(Self::bottom(), |acc, l| acc.join(l)),
+                        );
+                        stack.push(report);
+                        ip += 1;
+                        continue;
+                    }
                     // Наряд №392: grant refusal → on_deny (db class),
                     // same contract as the main-code dispatch site.
                     let result = match self.call_builtin(&name, &args) {
@@ -3606,6 +3626,84 @@ impl Vm {
         result?;
         stack.push(Value::Unit);
         Ok(true)
+    }
+
+    /// №1072 (DR-1, issue #2233): the VM run loop of the sim_env
+    /// environment — the twin of the TW `invoke_sim_env_run` (the SAME
+    /// shared `sim_env::run_core`, the closure re-enters the agent pattern
+    /// via the PUBLIC `execute_code`, so the №782 depth guard and the
+    /// register-stack isolation ride along). The agent is an ORDINARY
+    /// compiled pattern `(input: String) -> String` (a learnable name is a
+    /// LOUD refusal — the harness evaluates deterministic agents).
+    #[allow(clippy::wildcard_enum_match_arm)] // the Value-variant matches parse the ARGUMENTS (not Instructions) — the same posture the interpreter's arg parsing rides; the typed arms name the accepted variants, the wildcard is the honest "wrong type" report
+    fn sim_env_run(&mut self, args: &[Value], program: &Program) -> Result<Value, String> {
+        let fn_name = crate::builtins::sim_env::NAME_SIM_ENV_RUN;
+        if args.len() != 3 {
+            return Err(format!(
+                "{fn_name}() expects 3 arguments (env, agent_pattern, limit), got {}",
+                args.len()
+            ));
+        }
+        let env_id = match &args[0] {
+            Value::String(s) => s.clone(),
+            other => {
+                return Err(format!(
+                    "{fn_name}(): env must be a String env_id, got {}",
+                    other.type_name()
+                ))
+            }
+        };
+        let agent_name = match &args[1] {
+            Value::String(s) => s.clone(),
+            other => {
+                return Err(format!(
+                    "{fn_name}(): agent_pattern must be a String pattern name, got {}",
+                    other.type_name()
+                ))
+            }
+        };
+        let limit = match &args[2] {
+            Value::Float(f) if *f >= 0.0 && f.fract() == 0.0 => *f as usize,
+            other => {
+                return Err(format!(
+                    "{fn_name}(): limit must be a non-negative integer Float, got {}",
+                    other.type_name()
+                ))
+            }
+        };
+        let env = crate::builtins::sim_env::resolve_env(fn_name, &env_id)?;
+        // The pattern rides the VM STATE table (the same one the
+        // CallPattern opcode resolves through — load_program loaded it
+        // from the program; the intercepted builtin cannot trust the
+        // `program` reference to carry the full table in every loop).
+        let pattern = self
+            .patterns
+            .iter()
+            .find(|p| p.name == agent_name)
+            .cloned()
+            .ok_or_else(|| {
+                let mut names: Vec<&str> = self.patterns.iter().map(|p| p.name.as_str()).collect();
+                names.sort();
+                format!(
+                    "{fn_name}: no pattern '{agent_name}' in the program \
+                     (SIM_ENV_UNKNOWN_AGENT; have: {}) — declare \
+                     `(input: String) -> String` and let it ride sim_search/sim_page",
+                    names.join(", ")
+                )
+            })?;
+        if pattern.param_count != 1 {
+            return Err(format!(
+                "{fn_name}: the agent pattern '{agent_name}' must take exactly 1 \
+                 argument (the question), it takes {}",
+                pattern.param_count
+            ));
+        }
+        let mut call = |q: &crate::builtins::sim_env::SimQuestion| -> Result<Value, String> {
+            let mut stack2: Vec<Value> = vec![Value::String(q.text.clone())];
+            let mut call_stack2: Vec<CallFrame> = Vec::new();
+            self.execute_code(&pattern.code, &mut stack2, &mut call_stack2, program)
+        };
+        crate::builtins::sim_env::run_core(&env, limit, &mut call)
     }
 
     /// Наряд №392: execute an on_deny handler body (zero-arg code) with

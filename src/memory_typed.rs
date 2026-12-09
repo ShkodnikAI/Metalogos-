@@ -573,6 +573,50 @@ pub fn read(handle_id: &str, key: &str) -> Result<Value, String> {
 /// runs first — expired entries are gone from the listing. POISONED
 /// keys REMAIN listed (the quarantine is metadata-visible: an agent
 /// can see what is quarantined, the content itself stays gated).
+/// №1070: the read-only text scan over a PUBLIC container — the raw
+/// material of the sim_* search tools (sim_search/sim_page). The
+/// expired entries are swept first (the same sweep as keys); the
+/// POISONED entries are skipped (the §10.3 quarantine — a poisoned
+/// entry cannot materialize into any sink); the PRIVATE containers
+/// are a loud refusal (SIM_PRIVATE_REFUSED) — the scan returns
+/// PLAINTEXT and a private corpus keeps only AES-GCM blobs whose
+/// plaintext is Secret-gated (№326); the sim_* channel must never
+/// become a redact bypass. Public entries only (Enc has nothing to
+/// scan). Audited through the same ledger as the other reads.
+pub fn scan_texts(fn_name: &str, handle_id: &str) -> Result<Vec<(String, String)>, String> {
+    let mut reg = registry()
+        .lock()
+        .map_err(|e| format!("memory registry lock: {}", e))?;
+    sweep_expired_locked(&mut reg, handle_id);
+    let reg = &*reg;
+    let c = reg.get(handle_id).ok_or_else(|| {
+        format!(
+            "{fn_name}: unknown container '{}' (MEMORY_UNKNOWN)",
+            handle_id
+        )
+    })?;
+    if matches!(c.label, MemLabel::Private) {
+        return Err(format!(
+            "{fn_name}: container '{}' is private — the sim_* tools read plaintext \
+             and private entries are Secret-gated (SIM_PRIVATE_REFUSED); \
+             open a public container instead",
+            handle_id
+        ));
+    }
+    let mut out = Vec::with_capacity(c.entries.len());
+    for (key, entry) in &c.entries {
+        if entry.poisoned {
+            continue;
+        }
+        if let Stored::Plain(text) = &entry.stored {
+            out.push((key.clone(), text.clone()));
+        }
+    }
+    out.sort_by(|a, b| a.0.cmp(&b.0));
+    ledger_memory_event("sim_scan", &c.id, &format!("count={}", out.len()));
+    Ok(out)
+}
+
 pub fn keys(handle_id: &str) -> Result<Vec<String>, String> {
     let mut reg = registry()
         .lock()

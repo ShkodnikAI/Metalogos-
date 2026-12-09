@@ -32,6 +32,7 @@ use super::reflex::builtin_reflex_generate_stub;
 // ungated (the rows compile in the default build).
 use super::grade::{builtin_grade_exact, builtin_grade_rubric};
 use super::graph::builtin_graph_compile;
+use super::sim_env::{builtin_sim_page, builtin_sim_search};
 #[cfg(feature = "vision")]
 use super::vision::{
     builtin_vision_edit_stub, builtin_vision_export_raw_stub, builtin_vision_export_stub,
@@ -448,6 +449,9 @@ pub const BUILTIN_REGISTRY: &[BuiltinSpec] = &[
     spec!("grade_exact", 2, 2, "eval"; builtin_grade_exact, "Struct", "experimental"), // normalized exact comparison
     spec!("grade_rubric", 2, 2, "eval"; builtin_grade_rubric, "Struct", "experimental"), // the rubric judge over the LLM lane prompt,input,schema (Наряд №269, ADR-0133) — №717 re-refusal: the DATA-DEPENDENT return — Ok(json_to_mlog(&parsed)) (llm_schema.rs:162); json_to_mlog maps the LLM payload by shape (llm_schema.rs:287-303: object→Struct, array→List, string→String, bool→Bool, number→Float, null→Unit) — the flat vocabulary has no schema-dependent union; typing one arm would lie about the others (the query_row/query_scalar data-dependent form)
     // ── Memory builtins ──
+    // ── №1070 (DR-1, issue #2231): the simulated-environment search tools (the DR Tulu 2 tool pair, arXiv 2612.02821 §4.2) ──
+    spec!("sim_search", 3, 3, "memory"; builtin_sim_search, "List<Struct<SimHit>>", "experimental"), // corpus:query,k — the snippet channel over the typed-memory container (public only, BM25 in-memory, the snippet/results caps are contract constants)
+    spec!("sim_page", 2, 2, "memory"; builtin_sim_page, "Struct<SimPage>", "experimental"), // corpus:id — the full document with title/body and the [[id]] internal links (SIM_UNKNOWN_PAGE is loud)
     spec!("kv_set", 2, "memory"; builtin_kv_set, "Unit", "stable"),
     spec!("kv_get", 1, "memory"; builtin_kv_get, "String", "stable"),
     spec!("kv_delete", 1, "memory"; builtin_kv_delete, "Unit", "stable"),

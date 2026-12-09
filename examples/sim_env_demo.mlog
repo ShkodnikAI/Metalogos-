@@ -1,0 +1,32 @@
+// Naryad №1070 (DR-1, issue #2231): the simulated-environment search
+// tools demo — the agent pattern "search -> page -> answer" from the
+// DR Tulu 2 study (arXiv 2612.02821 §4.2).
+//
+// `sim_search` is the SNIPPET channel: the BM25 ranking over the
+// typed-memory corpus (public containers only), the deterministic
+// order, the hard snippet/result limits. `sim_page` is the
+// full-document channel: the whole page by id with the title and the
+// internal `[[id]]` links. No network, no crawling — the corpus is the
+// program's own memory (LIM-SIM-1), which is exactly why the demo is
+// reproducible bit-for-bit without any provider configured.
+//
+// The contract tests (tests/naryad_1070_sim_tools.rs) exercise the
+// limits, the tie-break, the private-corpus refusal (SIM_PRIVATE_REFUSED)
+// and the TW/VM parity.
+pattern AgentStep(subject: String) -> String {
+  let handle = memory_open(subject, "public")
+  let _ = memory_put(handle, "doc1", "Ruler report\nThe ruler measures twice. See [[doc2]] for the calibration.")
+  let _ = memory_put(handle, "doc2", "Calibration notes\nCalibrate the ruler monthly against the etalon.")
+  let _ = memory_put(handle, "doc3", "Garden memo\nThe garden needs water.")
+  // The search channel: only the pages matching the query, best first.
+  let hits = sim_search(handle, "ruler", 3)
+  let top = json_get(hits, "0.id")
+  // The full-document channel: the whole page by id.
+  let page = sim_page(handle, top)
+  return top + " | " + json_get(page, "title")
+}
+flow Main {
+  input: String = "sim-env-demo"
+  -> AgentStep
+  -> output
+}

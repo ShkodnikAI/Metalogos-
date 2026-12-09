@@ -542,6 +542,10 @@ pub mod waves;
 // (deterministic, no LLM) and grade_rubric (the schema verdict over the
 // LLM lane); both append the DecisionTrace row (the ADR-0210 contour).
 pub mod grade;
+// №1071 (DR-1, issue #2232): the search-call economics counter — dt_cost
+// writes the cost event as its own DecisionTrace row (the v1 canonical
+// form is untouched), dt_cost_total reads the per-session aggregate.
+pub mod dt_cost;
 // №1070 (DR-1, issue #2231): the simulated-environment search tools —
 // sim_search (the snippet channel) / sim_page (the full document)
 // over the typed-memory corpus lane (read-only, public containers).

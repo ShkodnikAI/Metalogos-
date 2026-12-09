@@ -1,0 +1,32 @@
+// Naryad №1071 (DR-1 wave, issue #2232): the search-call economics
+// counter demo.
+//
+// `dt_cost(label, calls, unit_cost)` writes the cost event as its OWN
+// DecisionTrace row (decision = "cost", the Local carrier — no model is
+// consumed, the digests-only discipline №892 holds). The canonical trace
+// form v1 does not move: cost rides as a separate row, exactly the way
+// the issue's non-BREAKING line demands.
+//
+// `dt_cost_total(label)` reads the per-session aggregate by label; a
+// label never written refuses LOUDLY ([DT_COST_UNKNOWN_LABEL]) — a zero
+// total for a typo'd label would read as free usage, the exact lie this
+// counter exists to prevent (the DR Tulu 2 economics: $17.52 in the
+// simulated environment vs $4 548 on the live web, arXiv 2612.02821).
+//
+// This demo prints the RETURNED records only: the cost contour is
+// per-session and process-wide, so the golden battery (which runs the
+// TW and the VM backends in one process) must not depend on the
+// aggregate — the aggregate contract is pinned by the dedicated parity
+// test instead (tests/naryad_1071_cost.rs). Whole unit costs keep the
+// output byte-identical everywhere.
+pattern Cost(x: String) -> String {
+  let first = dt_cost("web.search", 5, 2)
+  let second = dt_cost("web.search", 7, 3)
+  return to_string(json_get(first, "total")) + " + " + to_string(json_get(second, "total")) +
+         " = " + to_string(json_get(first, "total") + json_get(second, "total"))
+}
+flow Main {
+  input: String = "go"
+  -> Cost
+  -> output
+}

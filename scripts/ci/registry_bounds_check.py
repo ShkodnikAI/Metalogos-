@@ -124,6 +124,7 @@ def main() -> int:
                 "CAL_SESSIONS",      # same family as CARD_SESSIONS
                 "SANDBOX",           # not an entry store
                 "METRICS",           # counters, not entries
+                "COST_TOTALS",       # the №1071 cost counters by label — the METRICS family, not a request-entry store: the keys are the program's own cost labels, the values are the (calls, total, events) counter triples; the companion COST_LOG is the DecisionTraceLog append shape (the №892 contour, not a HashMap)
             }:
                 continue
             failures.append(

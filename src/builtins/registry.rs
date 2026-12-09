@@ -30,6 +30,7 @@ use super::reflex::builtin_reflex_generate_stub;
 // №799 (T2, gh#1488): the parked stubs gate with the `vision` feature —
 // the stable vision rows (vision_list/save/load) keep their stub imports
 // ungated (the rows compile in the default build).
+use super::dt_cost::{builtin_dt_cost, builtin_dt_cost_total};
 use super::grade::{builtin_grade_exact, builtin_grade_rubric};
 use super::graph::builtin_graph_compile;
 use super::sim_env::{
@@ -450,6 +451,9 @@ pub const BUILTIN_REGISTRY: &[BuiltinSpec] = &[
     // ── №1069 (DR-1, issue #2230): the grader-verifiers (the DecisionTrace contour) ──
     spec!("grade_exact", 2, 2, "eval"; builtin_grade_exact, "Struct", "experimental"), // normalized exact comparison
     spec!("grade_rubric", 2, 2, "eval"; builtin_grade_rubric, "Struct", "experimental"), // the rubric judge over the LLM lane prompt,input,schema (Наряд №269, ADR-0133) — №717 re-refusal: the DATA-DEPENDENT return — Ok(json_to_mlog(&parsed)) (llm_schema.rs:162); json_to_mlog maps the LLM payload by shape (llm_schema.rs:287-303: object→Struct, array→List, string→String, bool→Bool, number→Float, null→Unit) — the flat vocabulary has no schema-dependent union; typing one arm would lie about the others (the query_row/query_scalar data-dependent form)
+    // ── №1071 (DR-1, issue #2232): the search-call economics counter (the DecisionTrace contour) ──
+    spec!("dt_cost", 3, 3, "telemetry"; builtin_dt_cost, "Struct<CostRecord>{label:internal,calls:internal,unit_cost:internal,total:internal}", "experimental"), // label,calls,unit_cost — writes the cost event as its OWN DecisionTrace row (decision = "cost", the Local carrier, digests only); the canonical trace form v1 is untouched; calls must be a whole number — a fractional call count refuses loudly
+    spec!("dt_cost_total", 1, 1, "telemetry"; builtin_dt_cost_total, "Struct<CostTotal>{label:internal,calls:internal,events:internal,total:internal}", "experimental"), // label — the per-session aggregate over the cost contour; a label never written refuses loudly ([DT_COST_UNKNOWN_LABEL]) — a zero total for a typo would read as free usage
     // ── Memory builtins ──
     // ── №1070 (DR-1, issue #2231): the simulated-environment search tools (the DR Tulu 2 tool pair, arXiv 2612.02821 §4.2) ──
     spec!("sim_search", 3, 3, "memory"; builtin_sim_search, "List<Struct<SimHit>{id:internal,score:internal,snippet:internal}>", "experimental"), // corpus:query,k — the snippet channel over the typed-memory container (public only, BM25 in-memory, the snippet/results caps are contract constants)

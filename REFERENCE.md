@@ -1,7 +1,7 @@
 # METALOGOS — Language Reference
 
 > **Version:** 0.41.1
-> **Synced with code:** 2026-12-09 (naryad №1072) · 581 builtins · 224 ADR files
+> **Synced with code:** 2026-12-09 (naryad №1071) · 583 builtins · 224 ADR files
 > **Single source of truth** for developers writing in Metalogos.
 > Contains the full list of built-in functions with signatures, types, descriptions, and examples,
 > as well as a reference for syntax, data types, and the CLI.
@@ -706,7 +706,7 @@ pattern Приветствие(кто: String) -> String { ... }
 
 ## 4. Built-in Functions (Builtins)
 
-> **Coverage note (v0.39):** This section documents **100%** of the 581 registered builtins (579 of 579): curated rows where present, handler `///`-doc rows otherwise; §6 is the generated full index over the registry.
+> **Coverage note (v0.39):** This section documents **100%** of the 583 registered builtins (579 of 579): curated rows where present, handler `///`-doc rows otherwise; §6 is the generated full index over the registry.
 > The §6 index at the bottom is generated from `src/builtins/registry.rs` (the authoritative list)
 > and pinned by `tests/reference_consistency.rs` — adding an undocumented builtin fails CI.
 >
@@ -1488,6 +1488,50 @@ the LLM lane (LIM-GR-1) and would break the no-network determinism.
 
 **Example** (the golden battery runs
 `examples/sim_env_run_demo.mlog` — the agent + the harness end to end).
+
+---
+
+### 4.17.8. The search-call economics counter (№1071, DR-1 wave)
+
+2 built-in functions. The DR Tulu 2 economics form (arXiv 2612.02821
+§6.1, R55): the cost of the search API calls per unit of training is a
+FIRST-CLASS observable — $17.52 in the simulated environment vs $4 548
+on the live web (259.6×). Metalogos traced decisions but not their
+economics; №1071 lands the counter WITHOUT touching the canonical trace
+form: the cost event rides as its OWN DecisionTrace row (decision =
+"cost", the Local carrier — no model is consumed), the SHA-256 digests
+of (label, calls, unit_cost) as the inputs and the digest of the total
+as the output. The v1 canonical serialization and every existing row's
+digest are untouched (the non-BREAKING line of the issue, pinned by the
+contract test).
+
+`dt_cost(label, calls, unit_cost)` — writes one cost event and returns
+`{label, calls, unit_cost, total}` (total = calls × unit_cost). `calls`
+must be a WHOLE number of calls — a fractional count refuses loudly; a
+negative or non-finite number refuses loudly in either numeric
+argument. The unit of accounting is arbitrary — dollars per call,
+credits, any non-negative unit the caller keeps (the acceptance
+choice). The trace append is a loud-stderr side record, NEVER the
+call's outcome (ADR-0167 §3.4, the №1069 discipline); the №892
+duplicate rule holds.
+
+`dt_cost_total(label)` — the per-session aggregate by label over the
+cost contour: `{label, calls, events, total}`. A label never written
+refuses LOUDLY ([DT_COST_UNKNOWN_LABEL]) — a zero total for a typo'd
+label would read as free usage, the exact lie this counter exists to
+prevent. The aggregate rides the contour's own ledger: the trace rows
+carry digests only (№892), so a payload cannot be re-derived from its
+digest. The readout is builtin-reading, not the MCP contour (the
+acceptance choice).
+
+| Function | Signature | Return | Description |
+|---------|-----------|---------|----------|
+| `dt_cost` | `String, Float, Float -> Struct<CostRecord>` | Struct | `{label, calls, unit_cost, total}` — the cost event as its own DecisionTrace row (digests only) |
+| `dt_cost_total` | `String -> Struct<CostTotal>` | Struct | `{label, calls, events, total}` — the per-session aggregate; unknown label is a loud refusal |
+
+**Example** (the golden battery runs `examples/dt_cost_demo.mlog` —
+two events and the aggregate, whole unit costs for the identical
+output everywhere).
 
 ---
 
@@ -2594,7 +2638,7 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 
 <!-- BEGIN GENERATED BUILTIN INDEX (scripts/gen_reference.py — do not edit inside) -->
 
-## 6. Builtin Index — 581 registered builtins — the three maturity tiers: stable 527 / experimental 33 / parked 21 (№809: the C3(a) levels)
+## 6. Builtin Index — 583 registered builtins — the three maturity tiers: stable 527 / experimental 35 / parked 21 (№809: the C3(a) levels)
 
 > Generated from `BUILTIN_REGISTRY` (`src/builtins/registry.rs`) by `scripts/gen_reference.py` — the SSOT per `AGENTS.md` §5. Arity follows ADR-0095 (`variadic` = any count). Descriptions are imported from the curated sections above when present, otherwise from the handler's doc comment; `TODO(doc)` marks a description nobody has written yet — `tests/reference_consistency.rs` keeps the NAMES at 100%, humans keep the prose honest. The sections read by MATURITY TIER (№809): the `stable` tier is the primary reference; `experimental` and `parked` are explicitly separated so a reader never mistakes a gated builtin for an always-available one.
 
@@ -3358,7 +3402,7 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `xml_parse(...)` | 1 | — | `xml_parse(xml) -> Struct<XmlNode>{tag, attrs, text, children}` — the general tree. The depth cap (256) and the node cap (10 000) both fail LOUD: the recursive build must not blow the stack on an adversarial chain. | stable |
 
 
-### Tier `experimental` — the opt-in tier (present, maturing, may change) (33)
+### Tier `experimental` — the opt-in tier (present, maturing, may change) (35)
 
 #### `db` — 1 builtin(s)
 
@@ -3427,6 +3471,13 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `newline(...)` | variadic | — | Registry-only stub — no handler on TW or VM; calling the name errors on both backends (entry kept for registry/opcode indexing completeness). | experimental |
 | `split_tokens(...)` | variadic | — | Registry-only stub — no handler on TW or VM; calling the name errors on both backends (entry kept for registry/opcode indexing completeness). | experimental |
 | `stdin(...)` | variadic | — | Registry-only stub — no handler on TW or VM; calling the name errors on both backends (entry kept for registry/opcode indexing completeness). | experimental |
+
+#### `telemetry` — 2 builtin(s)
+
+| Builtin | Arity | Signature (curated) | Description | Tier |
+|---|---|---|---|---|
+| `dt_cost(...)` | 3 | — | `dt_cost(label, calls, unit_cost)` → `{label: String, calls: Float, unit_cost: Float, total: Float}`. | experimental |
+| `dt_cost_total(...)` | 1 | — | `dt_cost_total(label)` → `{label: String, calls: Float, events: Float, total: Float}`. | experimental |
 
 
 ### Tier `parked` — the appendix (parked behind features — the №799 SSOT carries the name/basis) (21)
@@ -3687,6 +3738,8 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `call_llm_schema` | source | network | pure | ingests schema-validated (still untrusted) model output; DUAL: prompt egress |
 | `grade_exact` | pure | public | pure | — |
 | `grade_rubric` | source | network | pure | ingests untrusted model output (the rubric verdict rides the LlmOutput taint, ADR-0117) |
+| `dt_cost` | pure | public | pure | — |
+| `dt_cost_total` | pure | public | pure | — |
 | `sim_search` | source | internal | pure | reads the memory corpus as search snippets (the simulated-environment search channel; public containers only, private refused loudly) |
 | `sim_page` | source | internal | pure | reads one memory-corpus page by id (the full-document channel of the simulated environment; public containers only, unknown id is loud) |
 | `sim_env_build` | source | internal | reversible | assembles the environment (registers the process-wide env under its composition-hash id — undoable by process lifetime; the corpus rides the public-only scan gate) |

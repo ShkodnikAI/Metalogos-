@@ -2682,7 +2682,7 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 
 | Builtin | Arity | Signature (curated) | Description | Tier |
 |---|---|---|---|---|
-| `graph_compile(...)` | 1 | — | TODO(doc) | stable |
+| `graph_compile(...)` | 1 | — | `graph_compile(spec)` — the machine-graph-v1 export (ADR-0236): the machine spec — pattern nodes whose id IS the pattern name, the canonical `source`/`output` terminals, ONE linear chain of edges — into the .mlog flows text that passes `mlog check` verbatim; the parse-back (`graph_parse_text`) is the identity on the library types. Refusals: `[GRAPH_ID]` names the id, `[GRAPH_SHAPE]` names the node, `[GRAPH_BODY]`, `[GRAPH_VERSION]`. Pure: a text transform, no sink. | stable |
 | `graph_neighbors(...)` | variadic | `String -> String` | A node's neighbors (direct links). A JSON array of nodes | stable |
 | `graph_path(...)` | 2 | `String, String -> String` | The shortest path between two nodes. Returns a JSON array of nodes on the path. An empty array if there is no path | stable |
 | `graph_query(...)` | 1..3 | `String, Float?, String? -> String` | Searches the graph with an optional level filter (`"L0"`, `"L1"`, `"L2"`). `limit` defaults to 5 | stable |

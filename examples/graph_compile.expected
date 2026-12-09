@@ -1,0 +1,18 @@
+// machine-graph-v1 export (graph_compile): flow Demo, 3 pattern steps
+
+pattern shout(input: String) -> String {
+  return upper(input)
+}
+
+pattern tail(input: String) -> String {
+  let t = upper(input)
+  return "[" + t + "]"
+}
+
+pattern mark(input: String) -> String {
+  return "<<" + input + ">>"
+}
+
+flow Demo {
+  input: String = "hello machine graph" -> shout -> tail -> mark -> output
+}

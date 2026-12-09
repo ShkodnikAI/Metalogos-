@@ -711,6 +711,10 @@ OVERRIDES = {
     "subgraph_extract": ("Source", "Internal", "Pure", "extracts a subgraph value from global graph state"),
     "subgraph_nodes": ("Pure", "Public", "Pure", "pure compute on a passed Subgraph value"),
     "subgraph_json": ("Pure", "Public", "Pure", "pure serialization of a passed Subgraph value"),
+    # Naryad 1065 (MX-005, issue #2215): the machine-graph-v1 export — a
+    # PURE text transform (the canvas graph JSON in, the .mlog flows out);
+    # nothing writes, nothing executes, the parse-back is a library surface.
+    "graph_compile": ("Pure", "Public", "Pure", "pure text transform — a machine graph document to mlog source"),
     "trace_start": ("Sink", "Internal", "Reversible", "mutates trace state"),
     "trace_end": ("Sink", "Internal", "Reversible", "mutates trace state"),
     "mtree_summarize": ("Source", "Internal", "Pure", "reads memory-tree state"),

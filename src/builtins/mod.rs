@@ -538,6 +538,9 @@ pub mod jobs;
 // wave_report over the caller's ticket document (the typed core lives in
 // src/waves.rs; the rows are Pure: the escalation is a value, never a write).
 pub mod waves;
+// №1065 (MX-005, issue #2215): the machine-graph-v1 export builtin — the
+// one-arg String surface over src/graph_compile.rs (Pure: text → text).
+pub mod graph;
 #[cfg(feature = "candle")]
 pub use reflex::{build_reflex_gen_model, build_reflex_seq_model};
 pub use reflex::{

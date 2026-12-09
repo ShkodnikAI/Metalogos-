@@ -264,8 +264,13 @@ real ADRs (№309/№320/№412) before the booking.
 | 0224 | Phase 7 «Edge deepening + verifier» — the line ADR (the edge profile as a measured surface + the verifier depth) | Accepted (the owner's verbatim 24.11 |
 | 0225 | the external Postgres/PostGIS client — the constant-SQL lane, the server-side $n parameters, the column labels | Accepted (naryad №1034, issue #2139, ZG-3 «ЗАГРИБАЛКА», P0 |
 | 0226 | Crypto residual gap — the label-preserving round-trip, the argon2 cost surface, the real authenticate | Accepted (executed within naryad №1033, gh#2138, ZG-2 out-of-queue, P2 |
+| 0227 | serve — the WebSocket surface (the handlers, the rooms, the bounded backpressure) | Accepted (executed within naryad №1035, gh#2140, ZG-4 out-of-queue, P1 |
 | 0228 | the telemetry surface — the confidentiality-only observability lane | Accepted (executed within naryad №1036, gh#2141, ZG-5 out-of-queue, P1 |
 | 0229 | the durable job queue — the idempotent enqueue, the claim/settle cycle, the DLQ | Accepted (executed within naryad №1037, gh#2142, ZG-6 out-of-queue, P1 |
-| 0230 | the clearance-matrix property harness — the matrix held by property | Accepted (executed within naryad №1039, gh#2144, ZG-8 out-of-queue, P2 | |
+| 0230 | the clearance-matrix property harness — the matrix held by property | Accepted (executed within naryad №1039, gh#2144, ZG-8 out-of-queue, P2 |
+| 0231 | http_post_stream — the pull-based streaming POST with the limits as the signature | Accepted (executed within naryad №1040, gh#2145, ZG-9 out-of-queue, P2 |
+| 0232 | ai_vision_classify — the safety-doubles invariant held by the compiler | Accepted (executed within naryad №1038, gh#2143, ZG-7 out-of-queue, P2 |
+| 0233 | the metric read seam — metric_get/metric_list, the reserved `internal` word, and the telemetry constant-name rule | Accepted (executed within naryad №1059, gh#2207, ZG-11 out-of-queue, P1 |
 | 0234 | the jobs pg rung — the explicit selector, the lease-based reclaim, the at-least-once ack | Accepted (executed within naryad №1058, gh#2206, ZG-10 out-of-queue, P1 |
-| 0235 | the wave runtime — the pure planner over the caller's ticket document | Proposed (executed within naryad №1063, gh#2213, MX-003 out-of-queue, P1 — the two acceptance decisions of the naryad, the ticket schema §2.2 and the state carrier §2.3, await the owner's verdict) |
+| 0235 | the wave runtime — the pure planner over the caller's ticket document | Proposed (executed within naryad №1063, gh#2213, MX-003 out-of-queue, P1 |
+| 0236 | the machine-graph-v1 export — the canvas graph to .mlog flows | Proposed (executed within naryad №1065, gh#2215, MX-005 out-of-queue, P1 |

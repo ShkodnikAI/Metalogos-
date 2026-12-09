@@ -1,0 +1,39 @@
+// Naryad №1065 (MX-005, issue #2215): the machine-graph-v1 export.
+//
+// The Стапель canvas builds a machine as a graph; `graph_compile` turns
+// the machine-graph-v1 JSON document into .mlog source: the pattern nodes
+// become `pattern` declarations (the node id IS the pattern name), the
+// edges become the linear `->` pipeline. The export is a PURE text
+// transform — nothing compiles and nothing runs on the way in; what the
+// canvas gets back compiles green with `mlog check` (the contract test in
+// metalogos-server/tests/naryad_1065_graph_surfaces.rs drives the REAL
+// binary) and round-trips: `mlog graph parse` runs the REAL parser and
+// rebuilds the document with every node id intact.
+//
+// The same file is an MCP tool server:
+//   mlog mcp-serve examples/graph_compile.mlog --allowlist graph.compile
+// publishes the export over the ONE language surface the programs and the
+// `mlog graph` CLI use — the MCP server has no island of its own: a tool
+// IS an .mlog method whose body calls the builtins (ADR-0168). The tool
+// answers with a JSON envelope: `{ok: true, mlog: <the source>}` or
+// `{ok: false, code, message}` — a refusal keeps its typed code
+// ([GRAPH_*]) across the MCP boundary instead of dissolving into a
+// generic tool error (№955).
+//
+// This exact file is served by metalogos-server/tests/naryad_1065_graph_surfaces.rs.
+tool graph {
+  compile(spec: String) -> String {
+    let r = try graph_compile(spec)
+    if r.ok == false {
+      return json_encode({ ok: false, code: r.error.code, message: r.error.message })
+    }
+    return json_encode({ ok: true, mlog: r.value })
+  }
+}
+
+// The runnable demo: export a 5-node machine (source + 3 patterns +
+// output) and print the generated .mlog source.
+pattern GraphDemo(spec: String) -> String {
+  return graph_compile(spec)
+}
+flow Main { input: String = "{\"version\": \"machine-graph-v1\", \"name\": \"Demo\", \"nodes\": [{\"id\": \"source\", \"kind\": \"source\", \"value\": \"hello machine graph\"}, {\"id\": \"shout\", \"kind\": \"pattern\", \"body\": \"return upper(input)\"}, {\"id\": \"tail\", \"kind\": \"pattern\", \"body\": \"let t = upper(input)\\nreturn \\\"[\\\" + t + \\\"]\\\"\"}, {\"id\": \"mark\", \"kind\": \"pattern\", \"body\": \"return \\\"<<\\\" + input + \\\">>\\\"\"}, {\"id\": \"output\", \"kind\": \"output\"}], \"edges\": [{\"from\": \"source\", \"to\": \"shout\"}, {\"from\": \"shout\", \"to\": \"tail\"}, {\"from\": \"tail\", \"to\": \"mark\"}, {\"from\": \"mark\", \"to\": \"output\"}]}" -> GraphDemo -> output }

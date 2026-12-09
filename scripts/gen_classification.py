@@ -715,6 +715,12 @@ OVERRIDES = {
     # PURE text transform (the canvas graph JSON in, the .mlog flows out);
     # nothing writes, nothing executes, the parse-back is a library surface.
     "graph_compile": ("Pure", "Public", "Pure", "pure text transform — a machine graph document to mlog source"),
+    # №1069 (DR-1, issue #2230): the grader-verifiers. grade_exact is a pure
+    # deterministic comparison — the trace row is an in-process append, never
+    # a sink. grade_rubric rides the call_llm lane: it ingests UNTRUSTED model
+    # output (the LlmOutput taint, ADR-0117) exactly like call_llm does.
+    "grade_exact": ("Pure", "Public", "Pure", "pure deterministic comparison — the trace row is an in-process append, never a sink"),
+    "grade_rubric": ("Source", "Network", "Pure", "ingests untrusted model output (the rubric verdict rides the LlmOutput taint, ADR-0117)"),
     "trace_start": ("Sink", "Internal", "Reversible", "mutates trace state"),
     "trace_end": ("Sink", "Internal", "Reversible", "mutates trace state"),
     "mtree_summarize": ("Source", "Internal", "Pure", "reads memory-tree state"),

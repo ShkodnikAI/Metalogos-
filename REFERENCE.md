@@ -1,7 +1,7 @@
 # METALOGOS — Language Reference
 
 > **Version:** 0.41.1
-> **Synced with code:** 2026-12-09 (naryad №1065) · 575 builtins · 224 ADR files
+> **Synced with code:** 2026-12-09 (naryad №1069) · 577 builtins · 224 ADR files
 > **Single source of truth** for developers writing in Metalogos.
 > Contains the full list of built-in functions with signatures, types, descriptions, and examples,
 > as well as a reference for syntax, data types, and the CLI.
@@ -706,7 +706,7 @@ pattern Приветствие(кто: String) -> String { ... }
 
 ## 4. Built-in Functions (Builtins)
 
-> **Coverage note (v0.39):** This section documents **100%** of the 575 registered builtins (575 of 575): curated rows where present, handler `///`-doc rows otherwise; §6 is the generated full index over the registry.
+> **Coverage note (v0.39):** This section documents **100%** of the 577 registered builtins (577 of 577): curated rows where present, handler `///`-doc rows otherwise; §6 is the generated full index over the registry.
 > The §6 index at the bottom is generated from `src/builtins/registry.rs` (the authoritative list)
 > and pinned by `tests/reference_consistency.rs` — adding an undocumented builtin fails CI.
 >
@@ -1367,6 +1367,35 @@ The local timezone is used for `format_date` / `weekday_name` /
 | `add_days(timestamp, days)` | `Float, Float -> Float` | Float | Adds `days` to a timestamp. Negative `days` subtracts. `ts + days * 86400` |
 | `add_hours(timestamp, hours)` | `Float, Float -> Float` | Float | Adds `hours` to a timestamp. Negative `hours` subtracts. `ts + hours * 3600` |
 | `weekday_name(timestamp)` | `Float -> String` | String | The weekday's name (localized via chrono::Local). E.g. `"Monday"` |
+
+### 4.17.5. Grader-verifiers (№1069, DR-1 wave)
+
+2 built-in functions. The DR Tulu 2 verification form (arXiv 2612.02821
+§3.1–3.2, R55): a DR agent is graded by the EXACT answer and by the
+RUBRIC — Metalogos speaks both, and every verdict lands in the
+decision-trace contour (the ADR-0210 append shape, decision = "grade",
+SHA-256 digests only — never the raw payloads, №892).
+
+`grade_exact(given, expected)` — the deterministic grader: both sides
+normalize (trim, whitespace runs collapse to one space, lowercase) and a
+numeric pair compares by VALUE ("12.0" and "12" are the same answer). No
+LLM on the path — the verdict is reproducible bit-for-bit; the trace row
+rides the Local carrier.
+
+`grade_rubric(answer, rubric[])` — the rubric judge over the LLM lane
+(the schema verdict contour, ADR-0048): the verdict must parse into
+`{pass: Bool, score: Float, reason: String}` and an unreachable provider
+refuses LOUDLY (№898) — never a quiet false. The trace row rides the
+Language carrier with the №879 version line. The rubric verdict is a
+model OPINION (LIM-GR-1) — audit it through the trace digests, never as
+truth.
+
+| Function | Signature | Return | Description |
+|---------|-----------|---------|----------|
+| `grade_exact` | `String, String -> Struct` | Struct | `{pass, score, reason}` — the deterministic normalized comparison |
+| `grade_rubric` | `String, [String] -> Struct` | Struct | `{pass, score, reason}` — the rubric judge over the LLM lane |
+
+---
 
 ### 4.18. PDF (Naryad #48, pdf-inspector)
 
@@ -2471,7 +2500,7 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 
 <!-- BEGIN GENERATED BUILTIN INDEX (scripts/gen_reference.py — do not edit inside) -->
 
-## 6. Builtin Index — 575 registered builtins — the three maturity tiers: stable 527 / experimental 27 / parked 21 (№809: the C3(a) levels)
+## 6. Builtin Index — 577 registered builtins — the three maturity tiers: stable 527 / experimental 29 / parked 21 (№809: the C3(a) levels)
 
 > Generated from `BUILTIN_REGISTRY` (`src/builtins/registry.rs`) by `scripts/gen_reference.py` — the SSOT per `AGENTS.md` §5. Arity follows ADR-0095 (`variadic` = any count). Descriptions are imported from the curated sections above when present, otherwise from the handler's doc comment; `TODO(doc)` marks a description nobody has written yet — `tests/reference_consistency.rs` keeps the NAMES at 100%, humans keep the prose honest. The sections read by MATURITY TIER (№809): the `stable` tier is the primary reference; `experimental` and `parked` are explicitly separated so a reader never mistakes a gated builtin for an always-available one.
 
@@ -3235,7 +3264,7 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `xml_parse(...)` | 1 | — | `xml_parse(xml) -> Struct<XmlNode>{tag, attrs, text, children}` — the general tree. The depth cap (256) and the node cap (10 000) both fail LOUD: the recursive build must not blow the stack on an adversarial chain. | stable |
 
 
-### Tier `experimental` — the opt-in tier (present, maturing, may change) (27)
+### Tier `experimental` — the opt-in tier (present, maturing, may change) (29)
 
 #### `db` — 1 builtin(s)
 
@@ -3257,6 +3286,13 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `proof_verify(...)` | 1 | — | `proof_verify(proof) -> Struct` | experimental |
 | `trajectory_make(...)` | 1 | — | `trajectory_make(poses) -> Trajectory` | experimental |
 | `world_state(...)` | 1 | — | `world_state(device) -> WorldState` | experimental |
+
+#### `eval` — 2 builtin(s)
+
+| Builtin | Arity | Signature (curated) | Description | Tier |
+|---|---|---|---|---|
+| `grade_exact(...)` | 2 | — | `grade_exact(given, expected)` → `{pass: Bool, score: Float, reason: String}`. | experimental |
+| `grade_rubric(...)` | 2 | — | `grade_rubric(answer, rubric[])` → `{pass: Bool, score: Float, reason: String}`. | experimental |
 
 #### `forecast` — 5 builtin(s)
 
@@ -3551,6 +3587,8 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `llm_usage` | source | internal | pure | reads LLM usage accounting state |
 | `llm_failover_events` | source | internal | pure | reads the LLM failover event ring (№1062 telemetry; process observability, never program-writable) |
 | `call_llm_schema` | source | network | pure | ingests schema-validated (still untrusted) model output; DUAL: prompt egress |
+| `grade_exact` | pure | public | pure | — |
+| `grade_rubric` | source | network | pure | ingests untrusted model output (the rubric verdict rides the LlmOutput taint, ADR-0117) |
 | `kv_set` | sink | internal | reversible | persists to the program KV store (redact-before-persist per ADR-0136 applies) |
 | `kv_get` | source | internal | pure | reads the program KV store — state input |
 | `kv_delete` | sink | internal | irreversible | destroys a persisted KV entry — no undo |

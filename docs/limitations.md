@@ -164,6 +164,9 @@
 | LIM-MG-2 | **The terminal ids are reserved** (`source`/`output`): the flow syntax has no name slot for the terminals — a custom terminal id would be silently lost, so v1 refuses it | ADR-0236 §2.3 | The flow grammar grows a terminal naming form |
 | LIM-MG-3 | **The pattern signature is fixed** `(input: String) -> String` and the input type is String-only | ADR-0236 §2.2 | The multi-typed machines are accepted by the owner's verdict |
 | LIM-MG-4 | **The canvas spec is not in the repository**: the v1 schema is the acceptance proposal — divergences reconcile at the acceptance, silent widening is forbidden | ADR-0236 §4 | The W05-003 artifact or its digest lands in-repo |
+| LIM-GR-1 | **The rubric verdict is a model opinion**: the judge runs over the LLM lane — the score and the reason depend on the model, they are auditable through the trace digests, never authoritative | ADR-0210 (the DecisionTrace contour) | A rubric-judge quality metric and a curated judge profile (the №1072 attest link is the carrier) — security: no — the row documents an auditability property of the verdict, not a bypass |
+| LIM-GR-2 | **grade_exact normalization is syntactic, not semantic**: "twelve" does not equal "12"; a numeric pair compares by value only when BOTH sides parse as numbers | №1069 §1 | Nothing pending — the comparison contract is documented — security: no — the row documents the documented comparison surface, not a bypass |
+| LIM-GR-3 | **A failed trace write never flips the verdict**: the grade stands and the write failure is loud stderr — the ledger discipline of ADR-0167 §3.4 | ADR-0167 §3.4 | Nothing pending — security: no — the row documents the ledger discipline, not a bypass |
 
 ## Generative Contour (experimental) — ADR-0178
 

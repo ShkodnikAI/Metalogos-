@@ -538,6 +538,10 @@ pub mod jobs;
 // wave_report over the caller's ticket document (the typed core lives in
 // src/waves.rs; the rows are Pure: the escalation is a value, never a write).
 pub mod waves;
+// №1069 (DR-1, issue #2230): the grader-verifiers — grade_exact
+// (deterministic, no LLM) and grade_rubric (the schema verdict over the
+// LLM lane); both append the DecisionTrace row (the ADR-0210 contour).
+pub mod grade;
 // №1065 (MX-005, issue #2215): the machine-graph-v1 export builtin — the
 // one-arg String surface over src/graph_compile.rs (Pure: text → text).
 pub mod graph;

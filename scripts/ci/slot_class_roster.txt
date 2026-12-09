@@ -66,7 +66,7 @@ slot C4 fact=PASSPORT_FRESH class=structural surface=builtin module=src/model_pa
 slot C5 fact=OFFLINE_SUITE class=structural surface=builtin module=src/llm.rs evidence=src/builtins/llm.rs#llm::
 slot C6 fact=SEMA_EXTERNAL class=structural surface=analyzer module=src/semantic_types.rs evidence=src/semantic.rs#semantic_types::
 slot C7 fact=REPRO_BITFORBIT class=structural surface=kernel-only module=src/compliance_pack.rs evidence=src/compliance_pack.rs#pub fn
-slot C8 fact=REPLAY_MATCH class=structural surface=kernel-only module=src/decision_trace.rs evidence=src/decision_trace.rs#pub fn
+slot C8 fact=REPLAY_MATCH class=structural surface=builtin module=src/decision_trace.rs evidence=src/decision_trace.rs#pub fn
 slot C9 fact=TAINT_GENERATOR_SPACE class=structural surface=analyzer module=src/audit.rs evidence=tests/naryad_465_diff_fuzzer.rs#№904 taint roster BEGIN
 slot C9 fact=TAINT_PROGRAMS_PER_RUN class=behavioural surface=analyzer module=src/audit.rs evidence=tests/naryad_956_delivery_forms.rs#№956 delivery roster BEGIN exec=tests/naryad_956_delivery_forms.rs#the counter and the run must not diverge
 slot C10 fact=JURISDICTION_MATRIX class=structural surface=declaration module=src/jurisdiction.rs evidence=metalogos-server/src/mcp_policy.rs#jurisdiction::

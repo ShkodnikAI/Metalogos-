@@ -702,6 +702,13 @@ OVERRIDES = {
     # refused loudly in scan_texts (SIM_PRIVATE_REFUSED).
     "sim_search": ("Source", "Internal", "Pure", "reads the memory corpus as search snippets (the simulated-environment search channel; public containers only, private refused loudly)"),
     "sim_page": ("Source", "Internal", "Pure", "reads one memory-corpus page by id (the full-document channel of the simulated environment; public containers only, unknown id is loud)"),
+    # Naryad 1072: the sim_env environment harness — the build assembles
+    # the reproducible environment over a PUBLIC memory container (the
+    # №1070 gate rides the scan); the run loop re-enters the agent
+    # pattern through the SAME engine that called it (the intercepts —
+    # no new execution semantics) and grades through №1069.
+    "sim_env_build": ("Source", "Internal", "Reversible", "assembles the environment (registers the process-wide env under its composition-hash id — undoable by process lifetime; the corpus rides the public-only scan gate)"),
+    "sim_env_run": ("Source", "Internal", "Reversible", "runs the deterministic question → agent → grade loop over the built env (the agent re-entry rides the calling engine; the exact grader appends its №1069 trace rows)"),
     "embed": ("Pure", "Public", "Pure", "local embedding model compute on in-program text (№272/ADR-0134)"),
     "memory_decay": ("Sink", "Internal", "Reversible", "adjusts memory weights — undoable state change"),
     "memory_boost": ("Sink", "Internal", "Reversible", "adjusts memory weights — undoable state change"),

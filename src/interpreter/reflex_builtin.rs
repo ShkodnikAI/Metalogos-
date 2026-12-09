@@ -171,6 +171,77 @@ impl Interpreter {
         )
     }
 
+    /// №1072 (DR-1, issue #2233): `sim_env_run(env, agent_pattern, limit)`
+    /// — the TW run loop. The env resolves through the №1072 process-wide
+    /// store; the agent is an ORDINARY compiled pattern `(input: String)
+    /// -> String` called by name via `invoke_pattern_with_hooks` (the same
+    /// mechanism the pattern calls themselves ride — no new execution
+    /// semantics). A learnable name is a LOUD refusal (the harness
+    /// evaluates deterministic answer-producing agents, not trainable
+    /// models — SIM_ENV_LEARNABLE_AGENT). The loop itself is the shared
+    /// `sim_env::run_core` — the VM passes its own closure over
+    /// `execute_code`, and the two MUST produce identical reports.
+    pub(super) fn invoke_sim_env_run(&self, args: &[Value]) -> Result<Value, String> {
+        let fn_name = crate::builtins::sim_env::NAME_SIM_ENV_RUN;
+        if args.len() != 3 {
+            return Err(format!(
+                "{fn_name}() expects 3 arguments (env, agent_pattern, limit), got {}",
+                args.len()
+            ));
+        }
+        let env_id = match &args[0] {
+            Value::String(s) => s.clone(),
+            other => {
+                return Err(format!(
+                    "{fn_name}(): env must be a String env_id, got {}",
+                    other.type_name()
+                ))
+            }
+        };
+        let agent_name = match &args[1] {
+            Value::String(s) => s.clone(),
+            other => {
+                return Err(format!(
+                    "{fn_name}(): agent_pattern must be a String pattern name, got {}",
+                    other.type_name()
+                ))
+            }
+        };
+        let limit = match &args[2] {
+            Value::Float(f) if *f >= 0.0 && f.fract() == 0.0 => *f as usize,
+            other => {
+                return Err(format!(
+                    "{fn_name}(): limit must be a non-negative integer Float, got {}",
+                    other.type_name()
+                ))
+            }
+        };
+        let env = crate::builtins::sim_env::resolve_env(fn_name, &env_id)?;
+        if self.learnable_patterns.contains_key(&agent_name) {
+            return Err(format!(
+                "{fn_name}: '{}' is a LEARNABLE pattern — the harness evaluates \
+                 deterministic answer-producing agents, not trainable models \
+                 (SIM_ENV_LEARNABLE_AGENT); declare an ordinary pattern",
+                agent_name
+            ));
+        }
+        let pattern = self.patterns.get(&agent_name).cloned().ok_or_else(|| {
+            format!(
+                "{fn_name}: no pattern '{agent_name}' in the program \
+                 (SIM_ENV_UNKNOWN_AGENT) — declare `(input: String) -> String` \
+                 and let it ride sim_search/sim_page"
+            )
+        })?;
+        let mut call = |q: &crate::builtins::sim_env::SimQuestion| -> Result<Value, String> {
+            self.invoke_pattern_with_hooks(&agent_name, &[Value::String(q.text.clone())], || {
+                let mut local_env =
+                    self.bind_and_collapse(&pattern.params, &[Value::String(q.text.clone())])?;
+                self.eval_statements(&pattern.body, &mut local_env)
+            })
+        };
+        crate::builtins::sim_env::run_core(&env, limit, &mut call)
+    }
+
     /// `reflex_metrics(model) -> Struct` (Наряд №187, ADR-0114)
     ///
     /// `&self` wrapper around `crate::builtins::reflex::reflex_metrics_dispatch`.

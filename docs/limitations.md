@@ -171,6 +171,9 @@
 | LIM-SIM-2 | **sim_* reads public containers only**: a PRIVATE container is refused loudly (SIM_PRIVATE_REFUSED) because the tools return plaintext snippets and private plaintext is Secret-gated (№326); the refusal is the anti-bypass guard, never a silent empty result | №1070 §1 | Nothing pending — the gate is the contract — security: no — the row documents the loud refusal, not a bypass |
 | LIM-SIM-3 | **The ranking is lexical BM25, not semantic**: no embeddings on the sim_* path — a paraphrase with no shared terms scores zero; the semantic lane is `vec_search` (the hybrid profile) and the two are not merged | №1070 §1 | A hybrid merge with the semantic arm lands as an explicit opts mode (the vec_search §281 opts precedent) — security: no — the row documents the ranking scope, not a bypass |
 
+| LIM-ENV-1 | **The corpus and the env live in the process**: the built environment rides the process-wide store — nothing survives a restart, and the agent pattern must be declared IN the same program (the engine re-enters it by name); no persistence of environments | №1072 §1 | An env snapshot/restore surface lands behind the same `sim_env_*` surface if the owner asks for durable evaluation sets — security: no — the row documents the lifecycle scope, not a bypass |
+| LIM-ENV-2 | **The verifier is exact-only in the MVP**: a rubric question refuses loudly at build (SIM_ENV_RUBRIC_UNSUPPORTED) — the rubric verdict rides the LLM lane (LIM-GR-1) and would break the no-network determinism of the harness | №1072 §1 | The deterministic judge contour lands behind the same harness — security: no — the row documents the verifier scope, not a bypass |
+
 ## Generative Contour (experimental) — ADR-0178
 
 | Limitation | Primary source | Status / condition for removal |

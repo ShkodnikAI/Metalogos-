@@ -1,0 +1,30 @@
+// Naryad №1072 (DR-1, issue #2233): the sim_env environment demo — the
+// reproducible corpus + questions + verifiers harness (the DR Tulu 2
+// local-environment economics, arXiv 2612.02821 §6.1).
+//
+// The agent pattern rides the №1070 tool pair (sim_search → sim_page,
+// the deliberate-weak fts-BM25 lane by construction); the harness grades
+// through the №1069 exact grader and aggregates the pass-rate. No LLM,
+// no network, no clock — the same composition is a byte-identical run,
+// and the composition hash rides the attest manifest form (ADR-0200).
+pattern Agent(x: String) -> String {
+  let h = memory_open("sim-env-demo", "public")
+  let hits = sim_search(h, x, 3)
+  let top = json_get(hits, "0.id")
+  let page = sim_page(h, top)
+  return json_get(page, "body")
+}
+pattern Harness(prev: String) -> String {
+  let h = memory_open("sim-env-demo", "public")
+  let _ = memory_put(h, "d1", "The Measures\n42")
+  let _ = memory_put(h, "d2", "The Weather\nThe rain falls")
+  let qs = parse_json("[{\"question\":\"The Measures\",\"answer\":\"42\"},{\"question\":\"The Measures\",\"answer\":\"42\"}]")
+  let env = sim_env_build(h, qs, { k: 3 })
+  let rep = sim_env_run(json_get(env, "env_id"), "Agent", 2)
+  return json_get(rep, "passed")
+}
+flow Main {
+  input: String = "go"
+  -> Harness
+  -> output
+}

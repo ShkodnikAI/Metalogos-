@@ -660,6 +660,14 @@ impl Interpreter {
                 .map_err(|e| format!("spec registry poisoned: {}", e))?;
             return crate::builtins::attest::spec_of_dispatch(&reg, &args);
         }
+        // №1072 (DR-1, issue #2233): sim_env_run — the environment run
+        // loop MUST call back into the language (the agent pattern by
+        // name), so the TW intercepts BEFORE the registry (the
+        // attest_verify shape, the №748 stub posture). The expression
+        // path carries the same arm below.
+        if name == crate::builtins::sim_env::NAME_SIM_ENV_RUN {
+            return self.invoke_sim_env_run(&args);
+        }
         // Наряд №187: reflex_metrics / reflex_list — introspection (read-only).
         // Same dispatch pattern as reflex_predict, but read-only.
         if name == crate::reflex_ops::NAME_REFLEX_METRICS {
@@ -2362,6 +2370,12 @@ impl Interpreter {
                         .lock()
                         .map_err(|e| format!("spec registry poisoned: {}", e))?;
                     return crate::builtins::attest::spec_of_dispatch(&reg, &eval_args);
+                }
+                // №1072 (DR-1, issue #2233): sim_env_run — the expression
+                // path twin of the flow-path arm above (the same
+                // invoke_sim_env_run the VM mirrors in its CallBuiltin arm).
+                if name == crate::builtins::sim_env::NAME_SIM_ENV_RUN {
+                    return self.invoke_sim_env_run(&eval_args);
                 }
                 // Наряд №193: reflex_generate — text generation (ADR-0120).
                 if name == crate::reflex_ops::NAME_REFLEX_GENERATE {

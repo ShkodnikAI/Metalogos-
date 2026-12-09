@@ -1,5 +1,11 @@
 // ── Naryad №1067 (MX-006, issue #2220): the skill-registry contract ──
 //
+// The №475 fs-ratchet note (the tests/golden.rs form): this test file
+// exercises the REAL filesystem for fixtures and assertions by design —
+// the packs, the journal JSON, the symlink shape. The disallowed-methods
+// allow is scoped to this file.
+#![allow(clippy::disallowed_methods)]
+//
 // The issue's contract cases (задача 5, 1:1):
 //   1. add → pending (the provenance fields filled, the sha256 matches
 //      the source pack bytes);
@@ -385,7 +391,7 @@ pattern Peek(x: String) -> String {
 }
 flow Main { input: String = "go" -> Peek -> output }
 "#;
-    let err = run_tw(&literal).unwrap_err();
+    let err = run_tw(literal).unwrap_err();
     assert!(
         err.contains("PII_EGRESS_OUTPUT"),
         "the literal pack path dies at the static egress gate: {err}"
@@ -402,7 +408,7 @@ pattern Peek(x: String) -> String {
 }
 flow Main { input: String = "go" -> Peek -> output }
 "#;
-    let err2 = run_tw(&assembled).unwrap_err();
+    let err2 = run_tw(assembled).unwrap_err();
     assert!(
         err2.to_lowercase().contains("sensitive"),
         "the assembled pack path dies on the deny vocabulary: {err2}"
@@ -435,7 +441,7 @@ fn n1067_repo_provenance_records_commit() {
         ],
     ] {
         let out = Command::new("git")
-            .args(&args)
+            .args(args.clone())
             .current_dir(&repo)
             .output()
             .expect("git must be available");

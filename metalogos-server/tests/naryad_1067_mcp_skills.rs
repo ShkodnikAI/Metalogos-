@@ -93,7 +93,7 @@ fn n1067_mcp_install_pending_then_find() {
         "---\nname: mcp-pack\ndescription: installed over MCP\n---\n\nbody\n",
     )
     .expect("pack");
-    set_registry_env(&tmp.path());
+    set_registry_env(tmp.path());
 
     let server = server();
     let resp = call(
@@ -132,7 +132,7 @@ fn n1067_mcp_install_pending_then_find() {
 fn n1067_mcp_refusals_carry_named_codes() {
     let _env = lock_env();
     let tmp = tempfile::tempdir().expect("tempdir");
-    set_registry_env(&tmp.path());
+    set_registry_env(tmp.path());
     let server = server();
 
     let resp = call(&server, "skill_install", serde_json::json!({}));

@@ -695,6 +695,13 @@ OVERRIDES = {
     "authenticate": ("Pure", "Secret", "Pure", "credential verification — handles secrets locally, no egress (stub intent)"),
     "vec_store": ("Sink", "Internal", "Reversible", "persists embeddings into the vector store (ADR-0134)"),
     "vec_search": ("Source", "Internal", "Pure", "reads the vector store (KNN state input)"),
+    # Naryad 1070: the simulated-environment search tools (the DR Tulu 2
+    # tool pair over the typed-memory corpus lane) — the pure reading
+    # side like memory_read/vec_search: no external effect, no egress
+    # sink (the snippets land in program values); private containers are
+    # refused loudly in scan_texts (SIM_PRIVATE_REFUSED).
+    "sim_search": ("Source", "Internal", "Pure", "reads the memory corpus as search snippets (the simulated-environment search channel; public containers only, private refused loudly)"),
+    "sim_page": ("Source", "Internal", "Pure", "reads one memory-corpus page by id (the full-document channel of the simulated environment; public containers only, unknown id is loud)"),
     "embed": ("Pure", "Public", "Pure", "local embedding model compute on in-program text (№272/ADR-0134)"),
     "memory_decay": ("Sink", "Internal", "Reversible", "adjusts memory weights — undoable state change"),
     "memory_boost": ("Sink", "Internal", "Reversible", "adjusts memory weights — undoable state change"),

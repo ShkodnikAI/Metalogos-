@@ -542,6 +542,10 @@ pub mod waves;
 // (deterministic, no LLM) and grade_rubric (the schema verdict over the
 // LLM lane); both append the DecisionTrace row (the ADR-0210 contour).
 pub mod grade;
+// №1070 (DR-1, issue #2231): the simulated-environment search tools —
+// sim_search (the snippet channel) / sim_page (the full document)
+// over the typed-memory corpus lane (read-only, public containers).
+pub mod sim_env;
 // №1065 (MX-005, issue #2215): the machine-graph-v1 export builtin — the
 // one-arg String surface over src/graph_compile.rs (Pure: text → text).
 pub mod graph;

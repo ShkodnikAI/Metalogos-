@@ -1,7 +1,7 @@
 # METALOGOS — Language Reference
 
 > **Version:** 0.41.1
-> **Synced with code:** 2026-12-09 (naryad №1069) · 577 builtins · 224 ADR files
+> **Synced with code:** 2026-12-09 (naryad №1070) · 579 builtins · 224 ADR files
 > **Single source of truth** for developers writing in Metalogos.
 > Contains the full list of built-in functions with signatures, types, descriptions, and examples,
 > as well as a reference for syntax, data types, and the CLI.
@@ -706,7 +706,7 @@ pattern Приветствие(кто: String) -> String { ... }
 
 ## 4. Built-in Functions (Builtins)
 
-> **Coverage note (v0.39):** This section documents **100%** of the 577 registered builtins (577 of 577): curated rows where present, handler `///`-doc rows otherwise; §6 is the generated full index over the registry.
+> **Coverage note (v0.39):** This section documents **100%** of the 579 registered builtins (579 of 579): curated rows where present, handler `///`-doc rows otherwise; §6 is the generated full index over the registry.
 > The §6 index at the bottom is generated from `src/builtins/registry.rs` (the authoritative list)
 > and pinned by `tests/reference_consistency.rs` — adding an undocumented builtin fails CI.
 >
@@ -1394,6 +1394,58 @@ truth.
 |---------|-----------|---------|----------|
 | `grade_exact` | `String, String -> Struct` | Struct | `{pass, score, reason}` — the deterministic normalized comparison |
 | `grade_rubric` | `String, [String] -> Struct` | Struct | `{pass, score, reason}` — the rubric judge over the LLM lane |
+
+---
+
+### 4.17.6. Simulated-environment search tools (№1070, DR-1 wave)
+
+2 built-in functions. The DR Tulu 2 environment form (arXiv 2612.02821
+§4.2, R55): a simulated DR environment gives the agent exactly TWO tools
+— the search (snippets) and the full page with the in-page navigation —
+Metalogos lands the pair over the TYPED-MEMORY corpus lane. The corpus
+is a `Memory<K>` CONTAINER HANDLE (the `memory_open` return value — a
+provider id, NOT a filesystem path; the `env_` prefix is taken by the
+OS-environment family, so the simulated surface is `sim_*`). Every
+entry is one document: key = the page id, value = the page text (the
+first line is the title, the rest is the body, the `[[id]]` mentions
+are the internal links).
+
+`sim_search(corpus, query, k)` — the snippet channel: the in-memory
+BM25 (k1=1.2, b=0.75 — the FTS5-arm formula family of `vec_search`),
+the Unicode-aware tokenization (Latin+Cyrillic+digits, case-folded),
+the deterministic order (score desc, then the key asc), the score
+floor (a document matching NO query term never enters the channel).
+The limits are CONTRACT constants, not knobs: the snippet window is
+160 chars centered on the first term hit, the result cap is 50, k
+must be a positive integer ≤ 1000 (a loud error otherwise).
+
+`sim_page(corpus, id)` — the full-document channel: the whole page by
+id as `{id, title, body, links}`; an unknown id is a loud
+SIM_UNKNOWN_PAGE error.
+
+The privacy rule is HARD: the tools read PLAINTEXT, so a PRIVATE
+container is refused loudly (SIM_PRIVATE_REFUSED) — private entries
+keep only AES-GCM blobs and their plaintext is Secret-gated (№326);
+the snippet channel must never become a redact bypass. Poisoned
+entries (the §10.3 quarantine) are skipped like in the recall lane;
+expired entries are swept before the scan.
+
+| Function | Signature | Return | Description |
+|---------|-----------|---------|----------|
+| `sim_search` | `Memory, String, Float -> List<Struct<SimHit>>` | List | `{id, score, snippet}` — the BM25 snippet channel over the memory corpus (public only) |
+| `sim_page` | `Memory, String -> Struct<SimPage>` | Struct | `{id, title, body, links}` — the full page with the `[[id]]` internal links |
+
+**Example** (the agent pattern search → page → answer,
+`examples/sim_env_demo.mlog`):
+
+```mlog
+// doc-test: skip — the golden battery (examples/sim_env_demo.mlog) runs the
+// same pattern; the doc-test lane has no shared-memory isolation between files
+let handle = memory_open("research", "public")
+let hits = sim_search(handle, "ruler calibration", 5)
+let page = sim_page(handle, json_get(hits, "0.id"))
+// page.title, page.body, page.links — the agent reads the document
+```
 
 ---
 
@@ -2500,7 +2552,7 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 
 <!-- BEGIN GENERATED BUILTIN INDEX (scripts/gen_reference.py — do not edit inside) -->
 
-## 6. Builtin Index — 577 registered builtins — the three maturity tiers: stable 527 / experimental 29 / parked 21 (№809: the C3(a) levels)
+## 6. Builtin Index — 579 registered builtins — the three maturity tiers: stable 527 / experimental 31 / parked 21 (№809: the C3(a) levels)
 
 > Generated from `BUILTIN_REGISTRY` (`src/builtins/registry.rs`) by `scripts/gen_reference.py` — the SSOT per `AGENTS.md` §5. Arity follows ADR-0095 (`variadic` = any count). Descriptions are imported from the curated sections above when present, otherwise from the handler's doc comment; `TODO(doc)` marks a description nobody has written yet — `tests/reference_consistency.rs` keeps the NAMES at 100%, humans keep the prose honest. The sections read by MATURITY TIER (№809): the `stable` tier is the primary reference; `experimental` and `parked` are explicitly separated so a reader never mistakes a gated builtin for an always-available one.
 
@@ -3264,7 +3316,7 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `xml_parse(...)` | 1 | — | `xml_parse(xml) -> Struct<XmlNode>{tag, attrs, text, children}` — the general tree. The depth cap (256) and the node cap (10 000) both fail LOUD: the recursive build must not blow the stack on an adversarial chain. | stable |
 
 
-### Tier `experimental` — the opt-in tier (present, maturing, may change) (29)
+### Tier `experimental` — the opt-in tier (present, maturing, may change) (31)
 
 #### `db` — 1 builtin(s)
 
@@ -3304,7 +3356,7 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `series_make(...)` | 1..2 | — | `series_make(source, frequency?) -> Series` | experimental |
 | `series_pull(...)` | 2 | — | `series_pull(grant, source) -> Series` | experimental |
 
-#### `memory` — 4 builtin(s)
+#### `memory` — 6 builtin(s)
 
 | Builtin | Arity | Signature (curated) | Description | Tier |
 |---|---|---|---|---|
@@ -3312,6 +3364,8 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `md_context_write(...)` | 3 | `String, String, String -> String` | Atomically upserts one section; neighboring sections' bodies survive byte-for-byte; returns the content written | experimental |
 | `md_flush(...)` | variadic | `-> String` | Syncs every touched markdown path; returns the `flushed N path(s)` report | experimental |
 | `md_journal_append(...)` | 2 | `String, String -> String` | Appends one entry (+newline) to the journal, fsync; returns the entry written | experimental |
+| `sim_page(...)` | 2 | — | `sim_page(corpus, id) -> Struct<SimPage>{id, title, body, links}` — the full-document channel: the whole text by id, the title (the first line), the body (the rest) and the internal links (the `[[id]]` mentions, in the order of the appearance, deduplicated). | experimental |
+| `sim_search(...)` | 3 | — | `sim_search(corpus, query, k) -> List<Struct<SimHit>{id, score, snippet}>` — the snippet channel of the simulated environment: the BM25 ranking over the container texts, the deterministic order, the hard snippet and result limits. | experimental |
 
 #### `reflex` — 2 builtin(s)
 
@@ -3589,6 +3643,8 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `call_llm_schema` | source | network | pure | ingests schema-validated (still untrusted) model output; DUAL: prompt egress |
 | `grade_exact` | pure | public | pure | — |
 | `grade_rubric` | source | network | pure | ingests untrusted model output (the rubric verdict rides the LlmOutput taint, ADR-0117) |
+| `sim_search` | source | internal | pure | reads the memory corpus as search snippets (the simulated-environment search channel; public containers only, private refused loudly) |
+| `sim_page` | source | internal | pure | reads one memory-corpus page by id (the full-document channel of the simulated environment; public containers only, unknown id is loud) |
 | `kv_set` | sink | internal | reversible | persists to the program KV store (redact-before-persist per ADR-0136 applies) |
 | `kv_get` | source | internal | pure | reads the program KV store — state input |
 | `kv_delete` | sink | internal | irreversible | destroys a persisted KV entry — no undo |

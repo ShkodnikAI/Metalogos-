@@ -160,7 +160,7 @@
 
 | Limitation | Primary source | Status / condition for removal |
 |---|---|---|
-| LIM-MG-1 | **v1 machines are linear**: the edges must form one source → steps → output chain — a branch (fan-out/fan-in) is the loud `[GRAPH_SHAPE]`, never a silent flatten | ADR-0236 §3 | A canvas schema with branching semantics (W05-003) lands and the acceptance widens the contract |
+| LIM-MG-1 | **v1 machines are linear**: the edges must form one source → steps → output chain — a branch (fan-out/fan-in) is the loud `[GRAPH_SHAPE]`, never a silent flatten — security: no — the row documents the export's LOUD refusal (the naryad: №1065, gh#2215), not a bypass | ADR-0236 §3 | A canvas schema with branching semantics (W05-003) lands and the acceptance widens the contract |
 | LIM-MG-2 | **The terminal ids are reserved** (`source`/`output`): the flow syntax has no name slot for the terminals — a custom terminal id would be silently lost, so v1 refuses it | ADR-0236 §2.3 | The flow grammar grows a terminal naming form |
 | LIM-MG-3 | **The pattern signature is fixed** `(input: String) -> String` and the input type is String-only | ADR-0236 §2.2 | The multi-typed machines are accepted by the owner's verdict |
 | LIM-MG-4 | **The canvas spec is not in the repository**: the v1 schema is the acceptance proposal — divergences reconcile at the acceptance, silent widening is forbidden | ADR-0236 §4 | The W05-003 artifact or its digest lands in-repo |

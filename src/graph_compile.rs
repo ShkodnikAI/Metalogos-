@@ -141,13 +141,15 @@ impl MachineGraph {
         // 1. Version — exact.
         match str_field(obj, "version") {
             Some(v) if v == GRAPH_VERSION => {}
-            Some(other) => return Err(coded_error(
-                CODE_GRAPH_VERSION,
-                format!(
+            Some(other) => {
+                return Err(coded_error(
+                    CODE_GRAPH_VERSION,
+                    format!(
                     "machine-graph-v1: the document declares version {:?}, this export speaks {:?}",
                     other, GRAPH_VERSION
                 ),
-            )),
+                ))
+            }
             None => {
                 return Err(coded_error(
                     CODE_GRAPH_VERSION,

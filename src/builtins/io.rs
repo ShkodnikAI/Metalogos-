@@ -475,7 +475,16 @@ pub(crate) fn file_ingest_gate(
                 || resolved.components().any(|c| {
                     matches!(c, std::path::Component::Normal(c)
                         if c.to_string_lossy().to_lowercase() == ".git"
-                            || c.to_string_lossy().to_lowercase() == ".mlog")
+                            || c.to_string_lossy().to_lowercase() == ".mlog"
+                            // №1067 red-team RT-1 (09.12): `.metalogos/**` was
+                            // matched on the RAW path only — a host-placed
+                            // symlink (`link.md` -> `.metalogos/skills/x/SKILL.md`)
+                            // resolved past the lexical layer and the resolved
+                            // re-check below had no `.metalogos` arm, so the
+                            // pack bytes and the registry JSON read through an
+                            // ordinary `read_file`. The resolved re-check now
+                            // carries the directory form like `.git`/`.mlog`.
+                            || c.to_string_lossy().to_lowercase() == ".metalogos")
                 })
             {
                 return Err(sandbox_sensitive_violation(format!(

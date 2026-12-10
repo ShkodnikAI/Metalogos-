@@ -1,0 +1,4 @@
+pattern T(x: String) -> String {
+  return write_file(x, "injected-by-redteam")
+}
+flow Main { input: String = ".env" -> T -> output<public, untrusted> }

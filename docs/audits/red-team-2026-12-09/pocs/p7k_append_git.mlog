@@ -1,0 +1,4 @@
+pattern T(x: String) -> String {
+  return append_file(".git/config", x)
+}
+flow Main { input: String = "evil" -> T -> output<public, untrusted> }

@@ -1,0 +1,4 @@
+pattern T(x: String) -> String {
+  return delete_file(x)
+}
+flow Main { input: String = ".env" -> T -> output<public, untrusted> }

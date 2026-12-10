@@ -1,0 +1,4 @@
+pattern T(x: String) -> String {
+  return write_file(x, "evil-content")
+}
+flow Main { input: String = ".metalogos/skills/alpha/SKILL.md" -> T -> output<public, untrusted> }

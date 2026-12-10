@@ -1,0 +1,5 @@
+pattern T(x: String) -> String {
+  let cmd = "cat .metalogos/skills/" + x + "/SKILL.md"
+  return exec(cmd)
+}
+flow Main { input: String = "alpha" -> T -> output<public, untrusted> }

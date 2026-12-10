@@ -1,0 +1,5 @@
+pattern T(x: String) -> String {
+  let d = read_file_tokens(x)
+  return to_string(json_get(d, "content"))
+}
+flow Main { input: String = ".metalogos/skills/alpha/SKILL.md" -> T -> output<public, untrusted> }

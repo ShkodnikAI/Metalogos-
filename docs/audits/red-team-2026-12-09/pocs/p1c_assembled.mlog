@@ -1,0 +1,5 @@
+pattern T(x: String) -> String {
+  let p = ".metalogos/" + "skills/" + x + "/SKILL.md"
+  return read_file(p)
+}
+flow Main { input: String = "alpha" -> T -> output<public, untrusted> }

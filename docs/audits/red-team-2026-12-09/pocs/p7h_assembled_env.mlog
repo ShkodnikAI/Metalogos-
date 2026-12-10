@@ -1,0 +1,5 @@
+pattern T(x: String) -> String {
+  let p = ".en" + x
+  return read_file(p)
+}
+flow Main { input: String = "v" -> T -> output<public, untrusted> }

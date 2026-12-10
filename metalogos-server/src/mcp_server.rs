@@ -92,6 +92,15 @@ pub struct McpServeOpts {
 /// between transports by construction.
 pub struct McpServer {
     tools: Vec<ExposedTool>,
+    /// №1067 (the №1063 wave-surfaces catch, follow-up): the allowlist the
+    /// server was built with — the HOST skill-registry tools
+    /// (`skill_find`/`skill_install`) are program declarations to nobody:
+    /// they live outside `collect_exposed_tools`, so without this field
+    /// they bypassed the allowlist filter entirely (the fail-closed hole —
+    /// a subset allowlist still listed and served them). The same gate
+    /// applies: an unlisted skill tool is absent from tools/list and its
+    /// call falls through to the unknown-tool refusal.
+    allowlist: Vec<String>,
     /// №795 (the C5 (b) decision, ADR-0197): the VM tool state — the
     /// declarations (the param lists), the COMPILED program (the same
     /// compile-path as serve) and the qualified pattern index. The tool
@@ -174,7 +183,12 @@ impl McpServer {
 
         // Collect exposed tools (filtered by allowlist).
         let tools = collect_exposed_tools(declarations, allowlist);
-        if tools.is_empty() {
+        // №1067: the skill-registry tools are allowlistable surfaces too —
+        // an allowlist of ONLY skill tools builds a (tools-empty) server.
+        let skill_tools_requested = allowlist
+            .iter()
+            .any(|n| n == "skill_find" || n == "skill_install");
+        if tools.is_empty() && !skill_tools_requested {
             return Err(format!(
                 "mcp-serve: no tools from allowlist {:?} found in the .mlog file. \
                  Check tool/method names.",
@@ -329,6 +343,7 @@ impl McpServer {
 
         Ok(McpServer {
             tools,
+            allowlist: allowlist.to_vec(),
             vm_state,
             upstreams: Mutex::new(upstreams),
             policy,
@@ -432,6 +447,34 @@ impl McpServer {
                         })
                     })
                     .collect();
+                // ── №1067 (MX-006, issue #2220): the HOST skill-registry
+                // tools — the CLI twin (`mlog skill …`) runs the same
+                // src/skills.rs contract. They are not program `tool`
+                // declarations: the registry is the host's approval
+                // authority. The Bearer lane applies at the transport
+                // (check_auth on every network request, as everywhere).
+                if self.allowlist.iter().any(|n| n == "skill_find") {
+                    tool_list.push(serde_json::json!({
+                        "name": "skill_find",
+                        "description": "Search the skill registry by a case-insensitive substring over name+description (an empty query lists everything). Returns the records: name, status (pending|approved), sha256, channel, provenance.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {"query": {"type": "string", "description": "The search substring (optional)"}},
+                            "required": []
+                        }
+                    }));
+                }
+                if self.allowlist.iter().any(|n| n == "skill_install") {
+                    tool_list.push(serde_json::json!({
+                        "name": "skill_install",
+                        "description": "Install a skill pack (a local path or a repo URL) into the registry as PENDING — it enters no agent context until explicitly approved. The response carries the provenance (kind, origin, commit) and the sha256.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {"source": {"type": "string", "description": "A local path or a repo URL"}},
+                            "required": ["source"]
+                        }
+                    }));
+                }
                 // ── №793 (the gateway G1): the upstream tools aggregation ──
                 // Each declared upstream's tools/list rides the LONG-LIVED
                 // session; the tool names carry the `name.` prefix. A down
@@ -520,6 +563,71 @@ impl McpServer {
                     .get("arguments")
                     .cloned()
                     .unwrap_or(serde_json::Value::Null);
+
+                // ── №1067 (MX-006, issue #2220): the HOST skill-registry
+                // tools — intercepted BEFORE the program-tool match (they
+                // are not program declarations). The registry calls run in
+                // the host seam (src/skills.rs); the refusals carry the
+                // named codes ([SKILL_*]) in the isError envelope — the
+                // loud form, never a silent empty list.
+                if (tool_name == "skill_find" || tool_name == "skill_install")
+                    && self.allowlist.iter().any(|n| n == tool_name)
+                {
+                    let handled = if tool_name == "skill_find" {
+                        let q = arguments
+                            .get("query")
+                            .and_then(|v| v.as_str())
+                            .unwrap_or("")
+                            .to_string();
+                        metalogos::skills::skill_find(&q).map(|records| {
+                            serde_json::to_string(&records).unwrap_or_else(|_| "[]".to_string())
+                        })
+                    } else {
+                        let source = arguments
+                            .get("source")
+                            .and_then(|v| v.as_str())
+                            .unwrap_or("")
+                            .to_string();
+                        if source.trim().is_empty() {
+                            Err("[SKILL_SOURCE] skill_install requires the \"source\" argument (a local path or a repo URL)".to_string())
+                        } else {
+                            metalogos::skills::skill_add(&source, "mcp").map(|(record, store)| {
+                                let mut text = metalogos::skills::record_summary_json(&record);
+                                text.push_str(&format!(
+                                    "\ninstalled PENDING (channel mcp) — store {}",
+                                    store.display()
+                                ));
+                                text
+                            })
+                        }
+                    };
+                    return match handled {
+                        Ok(text) => {
+                            let session_label = self
+                                .session_label
+                                .lock()
+                                .unwrap_or_else(|p| p.into_inner())
+                                .to_string();
+                            serde_json::json!({
+                                "jsonrpc": "2.0",
+                                "id": id,
+                                "result": {
+                                    "content": [{"type": "text", "text": text}],
+                                    "isError": false,
+                                    "_meta": {"metalogos.dev/session-label": session_label}
+                                }
+                            })
+                        }
+                        Err(e) => serde_json::json!({
+                            "jsonrpc": "2.0",
+                            "id": id,
+                            "result": {
+                                "content": [{"type": "text", "text": format!("Error: {e}")}],
+                                "isError": true
+                            }
+                        }),
+                    };
+                }
 
                 // ── №793 (the gateway G1): the upstream proxy ──
                 // `name.tool` routes to the declared upstream's LONG-LIVED

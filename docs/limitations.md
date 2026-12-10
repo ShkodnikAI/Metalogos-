@@ -398,3 +398,18 @@ the №455 deny vocabulary). The honest edges:
 | LIM-SK-3 | **Per-workspace, no cross-process locking**: the default store is `<cwd>/.metalogos/`; two concurrent installs in one workspace race the atomic save (tmp + rename — no torn file, but last-writer-wins), the single-operator semantics (the №1061 store posture) | `src/skills.rs` (`registry_save`, `skill_registry_path`) | **Documented boundary** — removal condition: a lockfile/IPC lane for multi-agent workspaces |
 | LIM-SK-4 | **The repo install shells the HOST git CLI** (`clone --depth 1` + `rev-parse HEAD`): the fetch runs with the host's network identity and git config — the №130 SSRF allowlist gates the in-language `http_*` lane, not this host seam; a repo URL install is an operator-chosen network act | `src/skills.rs` (`read_pack_from_repo`) | **Documented boundary** — removal condition: a pinned-fetch lane for installs (the №130 allowlist form carried over) |
 | LIM-SK-5 | **The MCP install rides the transport auth**: Bearer `check_auth` on the http/sse transports, the process boundary on stdio — there is no per-tool capability beyond the channel stamp (`mcp` in the provenance) | `metalogos-server/src/mcp_server.rs` (the №1067 native arms) | **Documented boundary** — removal condition: a per-tool grant lane (the №1064 session-auth decision shapes the serve-side model) |
+
+## The Skill-Index Verify Boundary (№1073, AN-1)
+
+The live verifier (`skill_index_verify(corpus_dir)`, src/builtins/skill_verify.rs)
+proves the program's `skill_index` declarations against the real corpus:
+name resolution to `<corpus_dir>/<name>.md` in the read sandbox, the
+chars/4 token estimate against the declared `budget`, non-empty
+`when_matches` triggers, cross-tier duplicates as warnings. The honest
+edges:
+
+| id | Limitation | Primary source | Status / condition for removal |
+|---|---|---|---|
+| LIM-SKV-1 | **The token estimate is chars/4, not a tokenizer**: a Cyrillic-heavy skill (2 bytes/char in UTF-8, ~1.3-2 tokens/char under real BPE) can be UNDER- or OVER-estimated by up to a factor; the budget verdict is an honest estimate, never an exact count — `read_file_tokens` (№485) rides the same heuristic | `src/builtins/skill_verify.rs` (`estimate_tokens` — `ceil(chars / 4)`) | **Documented boundary** — removal condition: a shared token estimator BPE lane wired into both the verifier and `read_file_tokens` in one naryad |
+| LIM-SKV-2 | **The corpus layout is FLAT**: every name resolves to exactly `<corpus_dir>/<name>.md` — no subdirectories, no extensions other than `.md`, no frontmatter parsing; a corpus organized by category (`<dir>/<category>/<skill>.md`) fails `[SKILLV_MISSING]` even though the files exist | `src/builtins/skill_verify.rs` (`is_safe_name` — the charset `[A-Za-z0-9_.-]` rejects `/` and `\` on purpose) | **Documented boundary** — removal condition: an owner decision on a corpus manifest (a `skills.toml` index form) instead of the filesystem-as-schema |
+| LIM-SKV-3 | **The verifier does not model `truncation`**: the budget check compares the FULL corpus estimate against `budget`, whatever the declared `truncation` mode is; a `truncate_at_boundary` index whose full corpus exceeds the budget refuses `[SKILLV_BUDGET]` even though the runtime injection would have trimmed it to fit — the verifier proves the DECLARED set, not the trimmed inject | `src/builtins/skill_verify.rs` (`skill_index_verify_dispatch` — the budget arm ignores `truncation`) | **Documented boundary** — removal condition: the truncation semantics landing on a live injection path (`fit_to_budget` consuming the mode), then the verifier mirroring it |

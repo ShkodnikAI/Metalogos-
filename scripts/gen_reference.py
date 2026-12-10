@@ -93,6 +93,11 @@ MANUAL_DESCRIPTIONS = {
     "query_row": "VM-native DB helper (handled inside `src/vm.rs`, no host handler): executes an SQL query and returns the first row as a Dict.",
     "resolve_skill_index": "VM-native skill resolver (handled inside `src/vm.rs`, no host handler): resolves a skill index entry for the VM execution path.",
     "fit_to_budget": "VM-native fluid-budget helper (handled inside `src/vm.rs`, no host handler): trims a List of items to fit a token budget.",
+    # №1073 (wave AN-1, issue #2241): the live skill-index verifier — the
+    # shared dispatch lives in src/builtins/skill_verify.rs (intercepted on
+    # both lanes BEFORE the registry row, so the doc-scan never sees a
+    # handler fn — the same convention as the VM-native entries above).
+    "skill_index_verify": "№1073 (issue #2241) LIVE: `skill_index_verify(corpus_dir)` proves the program's `skill_index` declarations against the REAL corpus — every tier name (always skills + when_matches rules) must resolve to `<corpus_dir>/<name>.md` in the read sandbox (№131), the per-index chars/4 token estimate (the documented heuristic, LIM-SKV-1) must fit the declared `budget`, `when_matches` rules must carry non-empty triggers; a name in more than one tier is a warning, not a refusal. Returns the report Struct `{ok, checked, missing, over_budget, warnings}`. The typed refusals `[SKILLV_NO_CORPUS]` / `[SKILLV_NAME]` / `[SKILLV_MISSING]` / `[SKILLV_TRIGGER]` / `[SKILLV_BUDGET]` are branchable in `try` (the №1065 form). ONE shared dispatch on TW and VM (skill_verify.rs — parity by construction); the registry row is the fail-closed anchor (the №748 posture).",
     # №1035 (ZG-4, ADR-0227): the WebSocket surface — the handlers live in
     # src/serve/ws.rs over the process-ambient event window (outside the
     # builtins-module doc-scan), so the descriptions ride the manual map

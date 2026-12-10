@@ -554,6 +554,10 @@ pub mod skills;
 // sim_search (the snippet channel) / sim_page (the full document)
 // over the typed-memory corpus lane (read-only, public containers).
 pub mod sim_env;
+// №1073 (wave AN-1, issue #2241): the live skill-index verifier —
+// skill_index_verify(corpus_dir) proves the declarations against the
+// real corpus (the shared dispatch both lanes call).
+pub mod skill_verify;
 // №1065 (MX-005, issue #2215): the machine-graph-v1 export builtin — the
 // one-arg String surface over src/graph_compile.rs (Pure: text → text).
 pub mod graph;

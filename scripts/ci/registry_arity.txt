@@ -467,6 +467,7 @@ sim_env_run|3|3
 sim_page|2|2
 sim_search|3|3
 sitemap_parse|1|1
+skill_index_verify|1|1
 skill_read|1|1
 sleep|1|1
 slice|3|3

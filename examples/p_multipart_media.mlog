@@ -1,0 +1,20 @@
+// Naryad №1060 (ZG-12, issue #2208): the binary multipart ingress golden.
+//
+// Off the server the form_data() state is None — the honest empty
+// FormData struct (the historical stub form both backends had), and a
+// named field lookup on an ABSENT field returns the empty string (the
+// query_param №40 fail-closed contract). The real FileField shape —
+// {filename, size, sha256, content} with the opaque Secret content — is
+// exercised over the real server by
+// metalogos-server/tests/naryad_1060_multipart_ingress.rs (both
+// backends); this golden pins the non-server contract byte-identically.
+pattern Media(x: String) -> String {
+  let form = form_data()
+  let photo = form_data("photo")
+  return to_string(json_get(form, "photo", "ABSENT")) + "/" + to_string(photo)
+}
+flow Main {
+  input: String = "media"
+  -> Media
+  -> output<public, untrusted>
+}

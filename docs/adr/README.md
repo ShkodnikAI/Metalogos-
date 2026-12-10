@@ -274,3 +274,4 @@ real ADRs (№309/№320/№412) before the booking.
 | 0234 | the jobs pg rung — the explicit selector, the lease-based reclaim, the at-least-once ack | Accepted (executed within naryad №1058, gh#2206, ZG-10 out-of-queue, P1 |
 | 0235 | the wave runtime — the pure planner over the caller's ticket document | Proposed (executed within naryad №1063, gh#2213, MX-003 out-of-queue, P1 |
 | 0236 | the machine-graph-v1 export — the canvas graph to .mlog flows | Proposed (executed within naryad №1065, gh#2215, MX-005 out-of-queue, P1 |
+| 0237 | the binary multipart ingress — form_data FileField with the opaque Secret content | Accepted (executed within naryad №1060, gh#2208, ZG-12 out-of-queue, P2 |

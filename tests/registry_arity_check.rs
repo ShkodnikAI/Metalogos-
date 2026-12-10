@@ -108,7 +108,9 @@ fn registry_arity_exhaustive() {
         // #892: the contract is restored — 1 arg (office corpus form) or
         // 2 args (documented (status, html) OR office (title, body)).
         ("respond_html", 1, 2),
-        ("form_data", 1, 1),
+        // №1060 (ZG-12, issue #2208): the 0..1 form — form_data() the whole
+        // state, form_data("name") one field (the geo_ip 0..1 branch pins it).
+        ("form_data", 0, 1),
         ("query_param", 1, 1),
         ("render", 2, 3),
         ("http_get", 1, 4),

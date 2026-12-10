@@ -712,6 +712,12 @@ pub struct MlogServerDecl {
     /// loud JOBS_BACKEND_ARG refusal). The implicit pg_live() switch is
     /// retired — the rung changes ONLY by declaration.
     pub jobs_backend: Option<String>,
+    /// №1060 (ZG-12, issue #2208): `max_body_bytes: N` — the explicit request
+    /// body limit for the multipart ingress lane. `None` → the loud
+    /// documented default (REQUEST_BODY_LIMIT_BYTES = 2 MiB, №255); a body
+    /// over the limit is REFUSED with 413 and the connection closed — never
+    /// silently truncated. Validated ≥ 1 loudly at parse time.
+    pub max_body_bytes: Option<u64>,
     /// №1035: `on_ws_open { ... }` — runs once per accepted connection, in
     /// the serve-route context (ADR-0227 §3: the same exec-deny guard).
     pub on_ws_open: Option<Vec<Statement>>,

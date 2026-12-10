@@ -2749,6 +2749,17 @@ impl Interpreter {
                     ));
                 }
 
+                // №1060 (ZG-12, issue #2208): form_data() — the multipart
+                // ingress builtin over the parsed form state (text fields as
+                // Strings, file fields as the FileField struct with the
+                // opaque Secret content). The same shared body as the VM arm.
+                if name == crate::runtime_ops::NAME_FORM_DATA {
+                    return crate::runtime_ops::form_data(
+                        self.server_form_data.as_ref(),
+                        &eval_args,
+                    );
+                }
+
                 // Bug 2.1 fix: query_param() — intercept to access server_query_params
                 // №466: shared shape in src/db_ops.rs, the TW accessor injected.
                 if name == crate::db_ops::NAME_QUERY_PARAM {

@@ -435,6 +435,12 @@ pub struct ServerState {
     /// Наряд №263: requests per client per minute (mlogserver `rate_limit: N`,
     /// default 100 — DEFAULT_RATE_LIMIT_PER_MINUTE).
     pub rate_limit_per_minute: usize,
+    /// №1060 (ZG-12, issue #2208): the request-body limit in bytes for the
+    /// multipart ingress lane (mlogserver `max_body_bytes: N`, default
+    /// REQUEST_BODY_LIMIT_BYTES = 2 MiB — the loud №255 default). A body
+    /// over the limit is refused 413 with the connection closed — never
+    /// silently truncated.
+    pub max_body_bytes: u64,
     /// Наряд №263: parsed METALOGOS_TRUSTED_PROXIES. Empty = XFF/X-Real-IP are
     /// never honored (the peer address is the rate-limit key).
     pub trusted_proxies: Arc<TrustedProxies>,
@@ -796,19 +802,31 @@ fn serve_verbose_errors() -> bool {
 }
 
 fn handler_error_response_955(method: &str, uri_path: &str, e: &str) -> axum::response::Response {
+    handler_error_response_955_status(method, uri_path, e, StatusCode::INTERNAL_SERVER_ERROR)
+}
+
+/// №1060 (ZG-12, issue #2208): the SAME masked-id discipline as the №955
+/// builder, with the status the error class warrants (a malformed
+/// multipart body is a 400 client error, not a 500). The full text stays
+/// in the log; the client sees the id body.
+fn handler_error_response_955_status(
+    method: &str,
+    uri_path: &str,
+    e: &str,
+    status: StatusCode,
+) -> axum::response::Response {
     use std::sync::atomic::{AtomicU64, Ordering};
     static ERR_COUNTER: AtomicU64 = AtomicU64::new(1);
     let id = format!("err-{:06}", ERR_COUNTER.fetch_add(1, Ordering::Relaxed));
     if serve_verbose_errors() {
         eprintln!(
-            "[ROUTE_HANDLER_ERROR] {} {} -> 500 (VERBOSE MODE): {}",
-            method, uri_path, e
+            "[ROUTE_HANDLER_ERROR] {} {} -> {} (VERBOSE MODE): {}",
+            method,
+            uri_path,
+            status.as_u16(),
+            e
         );
-        return (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            format!("Handler error: {}", e),
-        )
-            .into_response();
+        return (status, format!("Handler error: {}", e)).into_response();
     }
     // The full text goes to the LOG only, masked by the redact policy —
     // a labeled value that slipped the builtin-level mask is still
@@ -816,13 +834,26 @@ fn handler_error_response_955(method: &str, uri_path: &str, e: &str) -> axum::re
     let masked =
         metalogos::builtins::string::redact_string(e, "all").unwrap_or_else(|_| e.to_string());
     eprintln!(
-        "[ROUTE_HANDLER_ERROR] {} {} -> 500 id={}: {}",
-        method, uri_path, id, masked
+        "[ROUTE_HANDLER_ERROR] {} {} -> {} id={}: {}",
+        method,
+        uri_path,
+        status.as_u16(),
+        id,
+        masked
     );
     (
-        StatusCode::INTERNAL_SERVER_ERROR,
+        status,
+        // №1060 (ZG-12): the body prefix stays STATUS-DEPENDENT — the 500
+        // shape keeps the №955 contract text VERBATIM (`Internal error (id:
+        // err-N)`, pinned by tests/naryad_955_serve_500.rs); the 400 class
+        // (a client's malformed multipart) says `Request error` honestly.
         format!(
-            "Internal error (id: {}) — the full text is in the server log (№955)",
+            "{} (id: {}) — the full text is in the server log (№955)",
+            if status == StatusCode::INTERNAL_SERVER_ERROR {
+                "Internal error"
+            } else {
+                "Request error"
+            },
             id
         ),
     )
@@ -1507,6 +1538,11 @@ pub(crate) async fn build_state(
             .rate_limit
             .map(|n| n as usize)
             .unwrap_or(DEFAULT_RATE_LIMIT_PER_MINUTE),
+        // №1060 (ZG-12, issue #2208): mlogserver `max_body_bytes: N`,
+        // default the loud №255 constant (2 MiB).
+        max_body_bytes: config
+            .max_body_bytes
+            .unwrap_or(REQUEST_BODY_LIMIT_BYTES as u64),
         // Наряд №263: parsed once at startup (same read-once discipline as
         // METALOGOS_SERVE_BACKEND) so request handling never re-reads env.
         trusted_proxies: Arc::new(TrustedProxies::from_env_spec(
@@ -1572,7 +1608,10 @@ fn build_router(state: ServerState) -> Router {
     // рост лимита вместе с зависимостью. Число задокументировано в
     // docs/threat-model.md и REFERENCE.md — меняется вместе с этой
     // константой (тест n255 пинит соответствие N±1).
-    app = app.layer(DefaultBodyLimit::max(REQUEST_BODY_LIMIT_BYTES));
+    // №1060 (ZG-12, issue #2208): the DECPLARED body limit — the default
+    // stays the loud №255 constant; a larger declared value is an explicit
+    // config act (the multipart ingress lane), a smaller one tightens it.
+    app = app.layer(DefaultBodyLimit::max(state.max_body_bytes as usize));
 
     // Add security headers layer (always applied)
     app = app.layer(SetResponseHeaderLayer::if_not_present(
@@ -1684,6 +1723,19 @@ async fn route_handler(
     headers: HeaderMap,
     body: bytes::Bytes,
 ) -> Response {
+    // №1060 (ZG-12, issue #2208): the EXPLICIT body-limit check — the
+    // DefaultBodyLimit layer stays as the transport-level guard, but the
+    // refusal here is the SSOT the tests pin: a body over the declared
+    // `max_body_bytes` is refused 413 with the connection semantics
+    // unchanged (the body is NOT processed, no partial form state, no
+    // truncation). The client sees the plain 413 (the №255 shape).
+    if body.len() as u64 > state.max_body_bytes {
+        return (
+            StatusCode::PAYLOAD_TOO_LARGE,
+            "413 Payload Too Large — the body exceeds the declared max_body_bytes (№1060)",
+        )
+            .into_response();
+    }
     // 0. Extract client IP for rate limiting (Наряд №263: peer-first semantics —
     //    XFF/X-Real-IP honored ONLY for direct peers in METALOGOS_TRUSTED_PROXIES).
     let client_ip = extract_client_ip(&headers, Some(peer.ip()), &state.trusted_proxies);
@@ -1795,11 +1847,27 @@ async fn route_handler(
         let mut response = match result {
             Ok(response) => response,
             Err(e) => {
-                // №818 (gh#1586): a handler error must be OBSERVABLE — the
-                // office webhook class (17 days silent). One stderr line,
-                // unconditional, no opt-in. №955: the CLIENT receives the
-                // generic id-body; the full text is the LOG's (masked).
-                handler_error_response_955(method.as_ref(), uri_path, &e)
+                // №1060 (ZG-12, issue #2208): a malformed multipart body is
+                // the CLIENT's fault, not a handler error — 400, and the
+                // masked id-body discipline still applies (the full text
+                // stays in the log). Everything else keeps the №818/№955
+                // 500 shape.
+                if e.starts_with(crate::multipart::MPART_MALFORMED)
+                    || e.contains("boundary must not contain CR/LF")
+                {
+                    handler_error_response_955_status(
+                        method.as_ref(),
+                        uri_path,
+                        &e,
+                        StatusCode::BAD_REQUEST,
+                    )
+                } else {
+                    // №818 (gh#1586): a handler error must be OBSERVABLE — the
+                    // office webhook class (17 days silent). One stderr line,
+                    // unconditional, no opt-in. №955: the CLIENT receives the
+                    // generic id-body; the full text is the LOG's (masked).
+                    handler_error_response_955(method.as_ref(), uri_path, &e)
+                }
             }
         };
 
@@ -2782,6 +2850,25 @@ pub(crate) async fn execute_route_body(
         }
     }
 
+    // №1060 (ZG-12, issue #2208): the multipart ingress — when the request
+    // is multipart/form-data, the parsed fields ride as the form_data()
+    // state (text fields as Strings, file fields as the FileField struct
+    // with the opaque Secret content). The JSON path stays untouched; a
+    // malformed multipart body is a LOUD MPART_MALFORMED refusal (the
+    // parser never truncates).
+    if let Some(ct) = headers
+        .get(header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+    {
+        if ct.to_ascii_lowercase().starts_with("multipart/form-data") {
+            let fields = crate::multipart::boundary_from_content_type(ct)
+                .and_then(|b| crate::multipart::parse_multipart(raw_body, &b))
+                .map(crate::multipart::parts_to_form_fields)
+                .map_err(|e| format!("{e} (route body rejected, no partial form state is set)"))?;
+            interp.set_server_form_data(fields);
+        }
+    }
+
     // Bug 2.1 fix: inject query string parameters so query_param() works
     if !query_params.is_empty() {
         interp.set_server_query_params(query_params.clone());
@@ -3191,6 +3278,24 @@ async fn execute_route_body_vm(
                     let value = json_value_to_value(&json);
                     vm.set_server_json_body(value);
                 }
+            }
+        }
+        // №1060 (ZG-12, issue #2208): the multipart ingress — the VM twin
+        // of the interpreter arm above (the same parser, the same loud
+        // refusal, the same FileField shape). The cloned request_headers
+        // ride the closure (the same lifetime requirement).
+        if let Some(ct) = request_headers
+            .get(header::CONTENT_TYPE)
+            .and_then(|v| v.to_str().ok())
+        {
+            if ct.to_ascii_lowercase().starts_with("multipart/form-data") {
+                let fields = crate::multipart::boundary_from_content_type(ct)
+                    .and_then(|b| crate::multipart::parse_multipart(&raw_body, &b))
+                    .map(crate::multipart::parts_to_form_fields)
+                    .map_err(|e| {
+                        format!("{e} (route body rejected, no partial form state is set)")
+                    })?;
+                vm.set_server_form_data(fields);
             }
         }
         if !query_params.is_empty() {
@@ -4464,6 +4569,9 @@ mlogserver {
             db: Arc::new(tokio::sync::Mutex::new(conn)),
             rate_limits: Arc::new(DashMap::new()),
             rate_limit_per_minute: DEFAULT_RATE_LIMIT_PER_MINUTE,
+            // №1060: the same loud default in the harness/secondary
+            // constructor (the declaration default is one constant).
+            max_body_bytes: REQUEST_BODY_LIMIT_BYTES as u64,
             trusted_proxies: Arc::new(TrustedProxies::default()),
             backend: ServeBackend::Interpreter,
             vm_program: None,

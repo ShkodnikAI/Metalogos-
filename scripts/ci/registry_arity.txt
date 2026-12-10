@@ -176,7 +176,7 @@ forecast_next|2|2
 forecast_points|1|1
 forecast_state|1|1
 forget|3|4
-form_data|1|1
+form_data|0|1
 format|0|*
 format_date|2|2
 fuzzy_find_best|2|2

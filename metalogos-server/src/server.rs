@@ -843,8 +843,17 @@ fn handler_error_response_955_status(
     );
     (
         status,
+        // №1060 (ZG-12): the body prefix stays STATUS-DEPENDENT — the 500
+        // shape keeps the №955 contract text VERBATIM (`Internal error (id:
+        // err-N)`, pinned by tests/naryad_955_serve_500.rs); the 400 class
+        // (a client's malformed multipart) says `Request error` honestly.
         format!(
-            "Request error (id: {}) — the full text is in the server log (№955)",
+            "{} (id: {}) — the full text is in the server log (№955)",
+            if status == StatusCode::INTERNAL_SERVER_ERROR {
+                "Internal error"
+            } else {
+                "Request error"
+            },
             id
         ),
     )

@@ -104,8 +104,7 @@ tool echo {
 }
 "#;
     let decls = metalogos::parser::parse(src).expect("parses");
-    let server =
-        McpServer::new(&decls, &["echo.say".to_string()]).expect("the server builds");
+    let server = McpServer::new(&decls, &["echo.say".to_string()]).expect("the server builds");
     let resp = server.handle_request("tools/list", &serde_json::json!({}), &serde_json::json!(1));
     let names: Vec<&str> = resp["result"]["tools"]
         .as_array()

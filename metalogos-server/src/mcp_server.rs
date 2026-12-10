@@ -92,6 +92,15 @@ pub struct McpServeOpts {
 /// between transports by construction.
 pub struct McpServer {
     tools: Vec<ExposedTool>,
+    /// №1067 (the №1063 wave-surfaces catch, follow-up): the allowlist the
+    /// server was built with — the HOST skill-registry tools
+    /// (`skill_find`/`skill_install`) are program declarations to nobody:
+    /// they live outside `collect_exposed_tools`, so without this field
+    /// they bypassed the allowlist filter entirely (the fail-closed hole —
+    /// a subset allowlist still listed and served them). The same gate
+    /// applies: an unlisted skill tool is absent from tools/list and its
+    /// call falls through to the unknown-tool refusal.
+    allowlist: Vec<String>,
     /// №795 (the C5 (b) decision, ADR-0197): the VM tool state — the
     /// declarations (the param lists), the COMPILED program (the same
     /// compile-path as serve) and the qualified pattern index. The tool
@@ -174,7 +183,12 @@ impl McpServer {
 
         // Collect exposed tools (filtered by allowlist).
         let tools = collect_exposed_tools(declarations, allowlist);
-        if tools.is_empty() {
+        // №1067: the skill-registry tools are allowlistable surfaces too —
+        // an allowlist of ONLY skill tools builds a (tools-empty) server.
+        let skill_tools_requested = allowlist
+            .iter()
+            .any(|n| n == "skill_find" || n == "skill_install");
+        if tools.is_empty() && !skill_tools_requested {
             return Err(format!(
                 "mcp-serve: no tools from allowlist {:?} found in the .mlog file. \
                  Check tool/method names.",
@@ -329,6 +343,7 @@ impl McpServer {
 
         Ok(McpServer {
             tools,
+            allowlist: allowlist.to_vec(),
             vm_state,
             upstreams: Mutex::new(upstreams),
             policy,
@@ -438,24 +453,28 @@ impl McpServer {
                 // declarations: the registry is the host's approval
                 // authority. The Bearer lane applies at the transport
                 // (check_auth on every network request, as everywhere).
-                tool_list.push(serde_json::json!({
-                    "name": "skill_find",
-                    "description": "Search the skill registry by a case-insensitive substring over name+description (an empty query lists everything). Returns the records: name, status (pending|approved), sha256, channel, provenance.",
-                    "inputSchema": {
-                        "type": "object",
-                        "properties": {"query": {"type": "string", "description": "The search substring (optional)"}},
-                        "required": []
-                    }
-                }));
-                tool_list.push(serde_json::json!({
-                    "name": "skill_install",
-                    "description": "Install a skill pack (a local path or a repo URL) into the registry as PENDING — it enters no agent context until explicitly approved. The response carries the provenance (kind, origin, commit) and the sha256.",
-                    "inputSchema": {
-                        "type": "object",
-                        "properties": {"source": {"type": "string", "description": "A local path or a repo URL"}},
-                        "required": ["source"]
-                    }
-                }));
+                if self.allowlist.iter().any(|n| n == "skill_find") {
+                    tool_list.push(serde_json::json!({
+                        "name": "skill_find",
+                        "description": "Search the skill registry by a case-insensitive substring over name+description (an empty query lists everything). Returns the records: name, status (pending|approved), sha256, channel, provenance.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {"query": {"type": "string", "description": "The search substring (optional)"}},
+                            "required": []
+                        }
+                    }));
+                }
+                if self.allowlist.iter().any(|n| n == "skill_install") {
+                    tool_list.push(serde_json::json!({
+                        "name": "skill_install",
+                        "description": "Install a skill pack (a local path or a repo URL) into the registry as PENDING — it enters no agent context until explicitly approved. The response carries the provenance (kind, origin, commit) and the sha256.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {"source": {"type": "string", "description": "A local path or a repo URL"}},
+                            "required": ["source"]
+                        }
+                    }));
+                }
                 // ── №793 (the gateway G1): the upstream tools aggregation ──
                 // Each declared upstream's tools/list rides the LONG-LIVED
                 // session; the tool names carry the `name.` prefix. A down
@@ -551,7 +570,9 @@ impl McpServer {
                 // the host seam (src/skills.rs); the refusals carry the
                 // named codes ([SKILL_*]) in the isError envelope — the
                 // loud form, never a silent empty list.
-                if tool_name == "skill_find" || tool_name == "skill_install" {
+                if (tool_name == "skill_find" || tool_name == "skill_install")
+                    && self.allowlist.iter().any(|n| n == tool_name)
+                {
                     let handled = if tool_name == "skill_find" {
                         let q = arguments
                             .get("query")

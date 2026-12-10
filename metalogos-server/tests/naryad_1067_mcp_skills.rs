@@ -29,7 +29,17 @@ tool echo {
 }
 "#;
     let decls = metalogos::parser::parse(src).expect("parses");
-    McpServer::new(&decls, &["echo.say".to_string()]).expect("server builds")
+    // The host skill tools are allowlistable surfaces like any other (the
+    // №1063 wave-surfaces catch): they list and serve ONLY when named.
+    McpServer::new(
+        &decls,
+        &[
+            "echo.say".to_string(),
+            "skill_find".to_string(),
+            "skill_install".to_string(),
+        ],
+    )
+    .expect("server builds")
 }
 
 fn set_registry_env(dir: &std::path::Path) {
@@ -77,6 +87,44 @@ fn n1067_mcp_tools_list_carries_host_skill_tools() {
     assert!(
         names.contains(&"echo.say"),
         "the program tools stay listed: {names:?}"
+    );
+}
+
+/// The №1063 wave-surfaces catch: the host skill tools obey the SAME
+/// fail-closed gate as the program tools — an allowlist that does not
+/// name them lists nothing and refuses the call loudly (the core
+/// unknown-tool form, code -32602, the ledger record rides).
+#[test]
+fn n1067_mcp_skill_tools_obey_the_allowlist() {
+    let src = r#"
+tool echo {
+  say(text: String) -> String {
+    return text
+  }
+}
+"#;
+    let decls = metalogos::parser::parse(src).expect("parses");
+    let server =
+        McpServer::new(&decls, &["echo.say".to_string()]).expect("the server builds");
+    let resp = server.handle_request("tools/list", &serde_json::json!({}), &serde_json::json!(1));
+    let names: Vec<&str> = resp["result"]["tools"]
+        .as_array()
+        .expect("tools array")
+        .iter()
+        .filter_map(|t| t["name"].as_str())
+        .collect();
+    assert!(
+        !names.contains(&"skill_find"),
+        "skill_find is NOT listed outside the allowlist: {names:?}"
+    );
+    assert!(
+        !names.contains(&"skill_install"),
+        "skill_install is NOT listed outside the allowlist: {names:?}"
+    );
+    let denied = call(&server, "skill_find", serde_json::json!({"query": ""}));
+    assert_eq!(
+        denied["error"]["code"], -32602,
+        "the unlisted skill call refuses loudly: {denied}"
     );
 }
 

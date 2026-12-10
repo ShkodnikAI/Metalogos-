@@ -26,7 +26,9 @@
 //! canonical path, the №455 file-ingest gate posture).
 
 use crate::bytecode::CompiledSkillIndex;
-use crate::interpreter::values::Value;
+use crate::interpreter::values::{
+    split_origin_stamp, Value, CODE_SANDBOX_SENSITIVE_PATH, CODE_SANDBOX_VIOLATION,
+};
 use std::collections::{BTreeMap, HashMap};
 
 pub const NAME_SKILL_INDEX_VERIFY: &str = "skill_index_verify";
@@ -160,9 +162,7 @@ pub fn skill_index_verify_dispatch(
     if !dir.is_dir() {
         return Err(crate::interpreter::values::coded_error(
             crate::interpreter::values::CODE_SKILLV_NO_CORPUS,
-            format!(
-                "{fn_name}: the corpus path '{corpus_dir}' is not a directory"
-            ),
+            format!("{fn_name}: the corpus path '{corpus_dir}' is not a directory"),
         ));
     }
 
@@ -188,7 +188,10 @@ pub fn skill_index_verify_dispatch(
                 name_tiers.entry(s.as_str()).or_default().push(tier.level);
             }
             for (skill, triggers) in &tier.rules {
-                name_tiers.entry(skill.as_str()).or_default().push(tier.level);
+                name_tiers
+                    .entry(skill.as_str())
+                    .or_default()
+                    .push(tier.level);
                 if triggers.is_empty() {
                     trigger_violations.push(format!(
                         "{}: skill '{}' has a when_matches rule with EMPTY triggers",
@@ -216,7 +219,7 @@ pub fn skill_index_verify_dispatch(
 
         // The corpus pass: every declared name must resolve to a file.
         let mut total_tokens: f64 = 0.0;
-        for (name, _tiers) in &name_tiers {
+        for name in name_tiers.keys() {
             checked_names += 1;
             if !is_safe_skill_name(name) {
                 return Err(crate::interpreter::values::coded_error(
@@ -232,11 +235,30 @@ pub fn skill_index_verify_dispatch(
             let content = match file_cache.get(*name) {
                 Some(c) => c.clone(),
                 None => {
-                    let read = match crate::builtins::io::sandbox_path(&format!(
-                        "{corpus_dir}/{name}.md"
-                    )) {
-                        Ok(canonical) => std::fs::read_to_string(canonical).ok(),
-                        Err(_) => None,
+                    // №475/№455/№873: the corpus read rides the read_file
+                    // facade — the sandbox, the file-ingest gate, the
+                    // fs_gate handle and the provenance record are the
+                    // EXISTING №131 lane, not a new one (a raw
+                    // std::fs::read here would bypass the fs_gate
+                    // ratchet and the №455 deny-list).
+                    let path = format!("{corpus_dir}/{name}.md");
+                    let read = match crate::builtins::io::builtin_read_file(&[Value::String(path)]) {
+                        Ok(Value::String(text)) => Some(text),
+                        Ok(_) => None,
+                        Err(e) => {
+                            // A sandbox/sensitive refusal stays LOUD
+                            // (the №254 class — read by the ORIGIN
+                            // stamp, never by the message prose): a
+                            // corpus name escaping the sandbox is a
+                            // program defect, never a "missing file".
+                            let stamped = split_origin_stamp(&e).map(|(c, _)| c);
+                            if stamped == Some(CODE_SANDBOX_VIOLATION)
+                                || stamped == Some(CODE_SANDBOX_SENSITIVE_PATH)
+                            {
+                                return Err(e);
+                            }
+                            None
+                        }
                     };
                     file_cache.insert((*name).to_string(), read.clone());
                     read
@@ -255,9 +277,7 @@ pub fn skill_index_verify_dispatch(
                 budget_violations.push(format!(
                     "{}: the resolved corpus is ~{} tokens (chars/4 estimate) \
                      over the declared budget of {} tokens",
-                    idx.name,
-                    total_tokens as u64,
-                    budget as u64
+                    idx.name, total_tokens as u64, budget as u64
                 ));
             }
         }

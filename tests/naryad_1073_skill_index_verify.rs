@@ -112,7 +112,10 @@ flow Main {{ input: String = Verify("") -> output }}
             err.contains("[SKILLV_MISSING]"),
             "{lane}: the typed code is gone: {err}"
         );
-        assert!(err.contains("ghost_skill"), "{lane}: the name is gone: {err}");
+        assert!(
+            err.contains("ghost_skill"),
+            "{lane}: the name is gone: {err}"
+        );
     }
 }
 

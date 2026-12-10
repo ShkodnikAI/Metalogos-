@@ -1048,9 +1048,7 @@ impl Interpreter {
                 .values()
                 .map(crate::builtins::skill_verify::VerifyIndex::from_ast)
                 .collect();
-            return crate::builtins::skill_verify::skill_index_verify_dispatch(
-                &indices, &args,
-            );
+            return crate::builtins::skill_verify::skill_index_verify_dispatch(&indices, &args);
         }
 
         // Problem A: resolve_skill_index(dept) — main invoke path

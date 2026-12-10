@@ -2799,11 +2799,11 @@ impl Vm {
                     // body is the single source of the refusals and the
                     // report).
                     if name == crate::builtins::skill_verify::NAME_SKILL_INDEX_VERIFY {
-                        let indices: Vec<crate::builtins::skill_verify::VerifyIndex> =
-                            self.skill_indices
-                                .iter()
-                                .map(crate::builtins::skill_verify::VerifyIndex::from_compiled)
-                                .collect();
+                        let indices: Vec<crate::builtins::skill_verify::VerifyIndex> = self
+                            .skill_indices
+                            .iter()
+                            .map(crate::builtins::skill_verify::VerifyIndex::from_compiled)
+                            .collect();
                         let report = crate::builtins::skill_verify::skill_index_verify_dispatch(
                             &indices, &args,
                         )?;

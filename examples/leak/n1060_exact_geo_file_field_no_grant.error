@@ -1,0 +1,1 @@
+EXPECTED: UNTRUSTED_EGRESS_NETWORK — an exact-geo file-field upload forwarded to an external host without the matrix string

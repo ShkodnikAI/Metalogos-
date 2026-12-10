@@ -1971,12 +1971,74 @@ pub(crate) fn builtin_http_post_multipart(args: &[Value]) -> Result<Value, Strin
         }
     }
 
+    // ── №1060 (ZG-12, issue #2208): the optional 4th argument — the egress
+    // opts, the CLOSED dictionary form (the owner's decision (b): NOT
+    // breaking — the limit is an opt-in, not a signature change; the
+    // dictionary is closed so a typo never silently becomes a no-op).
+    //   {max_bytes: N, timeout_ms: N}
+    // An absent 4th argument keeps the historical behavior verbatim (the
+    // 120 s timeout, no body cap) — the honest limitation lives in
+    // docs/limitations.md until the owner moves the default.
+    struct MultipartOpts {
+        max_bytes: Option<u64>,
+        timeout_ms: Option<u64>,
+    }
+    let opts = match args.get(3) {
+        None => MultipartOpts {
+            max_bytes: None,
+            timeout_ms: None,
+        },
+        Some(Value::Struct { fields: of, .. }) => {
+            let mut parsed = MultipartOpts {
+                max_bytes: None,
+                timeout_ms: None,
+            };
+            for (k, v) in of {
+                match (k.as_str(), v) {
+                    ("max_bytes", Value::Float(n)) if *n >= 1.0 && n.fract() == 0.0 => {
+                        parsed.max_bytes = Some(*n as u64);
+                    }
+                    ("timeout_ms", Value::Float(n)) if *n >= 1.0 && n.fract() == 0.0 => {
+                        parsed.timeout_ms = Some(*n as u64);
+                    }
+                    ("max_bytes", _) | ("timeout_ms", _) => {
+                        return Err(format!(
+                            "http_post_multipart(): [MPART_OPTS_BAD_VALUE] the opts value for '{}' must be a whole number ≥ 1, got {}",
+                            k,
+                            v.type_name()
+                        ));
+                    }
+                    _ => {
+                        return Err(format!(
+                            "http_post_multipart(): [MPART_OPTS_UNKNOWN_FIELD] the opts dictionary is CLOSED — the known fields are max_bytes and timeout_ms, got '{}'",
+                            k
+                        ));
+                    }
+                }
+            }
+            parsed
+        }
+        Some(other) => {
+            return Err(format!(
+                "http_post_multipart(): [MPART_OPTS_SHAPE] the optional 4th argument must be a Struct {{max_bytes, timeout_ms}}, got {}",
+                other.type_name()
+            ));
+        }
+    };
+    let total_cap = opts.max_bytes;
+
     // Наряд №261: redirect-политика none() — как у http_post (см. комментарий
     // там): редирект-хоп резолвился бы заново без повторного SSRF-пина.
     // Ответ 3xx возвращается как есть — решение за программой.
     let client = apply_ssrf_resolves(
         reqwest::blocking::Client::builder()
-            .timeout(std::time::Duration::from_secs(120))
+            .timeout(std::time::Duration::from_millis(
+                // №1060: the opts timeout_ms overrides the historical
+                // 120 s default; the whole-request timeout (the same
+                // semantics as №1040's stream gate — a loud local error,
+                // never a silent partial send).
+                opts.timeout_ms.unwrap_or(120_000),
+            ))
             .redirect(reqwest::redirect::Policy::none()),
         &url,
     )?
@@ -1996,6 +2058,8 @@ pub(crate) fn builtin_http_post_multipart(args: &[Value]) -> Result<Value, Strin
     // №475: the READ goes through the full ingest gate (deny-list +
     // allowlist crane + serve containment) — the remaining exfil
     // primitive (http_post_multipart("…", {}, {"f": ".env"})) closes.
+    let mut already_read: std::collections::HashMap<String, Vec<u8>> =
+        std::collections::HashMap::new();
     for (key, raw_path, file_name) in &file_parts {
         let file_bytes = crate::fs_gate::read_bytes(raw_path, "http_post_multipart file field")
             .map_err(|e| {
@@ -2004,8 +2068,25 @@ pub(crate) fn builtin_http_post_multipart(args: &[Value]) -> Result<Value, Strin
                     raw_path, e
                 )
             })?;
-        let part =
-            reqwest::blocking::multipart::Part::bytes(file_bytes).file_name(file_name.clone());
+        // №1060: the max_bytes cap — checked on the RAW bytes as they are
+        // read, cumulative over the file fields (a bytes cap is a loud
+        // refusal BEFORE any send: never a silent truncation of the part).
+        if let Some(cap) = total_cap {
+            let sent_so_far: u64 = file_parts
+                .iter()
+                .filter(|(k, _, _)| k != key)
+                .filter_map(|(k, _, _)| already_read.get(k).map(|b: &Vec<u8>| b.len() as u64))
+                .sum();
+            if (sent_so_far + file_bytes.len() as u64) > cap {
+                return Err(format!(
+                    "http_post_multipart(): [MPART_BODY_TOO_LARGE] the total payload exceeds max_bytes={} ({} bytes so far, file '{}' adds {}) — the request is refused before any send, no truncation",
+                    cap, sent_so_far, raw_path, file_bytes.len()
+                ));
+            }
+        }
+        let part = reqwest::blocking::multipart::Part::bytes(file_bytes.clone())
+            .file_name(file_name.clone());
+        already_read.insert(key.clone(), file_bytes);
         form = form.part(key.clone(), part);
     }
 
@@ -2947,6 +3028,89 @@ pub(crate) fn builtin_http_post_stream_close(args: &[Value]) -> Result<Value, St
             .collect(),
         }),
         None => Ok(Value::Unit),
+    }
+}
+
+#[cfg(test)]
+mod n1060_opts_tests {
+    //! №1060 (ZG-12, issue #2208): the egress opts — the CLOSED dictionary
+    //! form on the 4th argument of http_post_multipart. The refusals fire
+    //! BEFORE any client build or send (no network in these tests).
+
+    use super::*;
+
+    fn multipart_args(opts: Value) -> Vec<Value> {
+        vec![
+            Value::String("https://invalid.example/upload".to_string()),
+            Value::Struct {
+                type_name: "Dict".to_string(),
+                fields: std::collections::HashMap::new(),
+            },
+            Value::Struct {
+                type_name: "Dict".to_string(),
+                fields: std::collections::HashMap::new(),
+            },
+            opts,
+        ]
+    }
+
+    #[test]
+    fn unknown_opts_field_refuses_loudly() {
+        let mut fields = std::collections::HashMap::new();
+        fields.insert("bogus".to_string(), Value::Float(1.0));
+        let err = builtin_http_post_multipart(&multipart_args(Value::Struct {
+            type_name: "Opts".to_string(),
+            fields,
+        }))
+        .expect_err("the closed dictionary must refuse an unknown field");
+        assert!(
+            err.contains("MPART_OPTS_UNKNOWN_FIELD"),
+            "the stable code must name the refusal: {err}"
+        );
+    }
+
+    #[test]
+    fn bad_opts_value_refuses_loudly() {
+        let mut fields = std::collections::HashMap::new();
+        fields.insert("max_bytes".to_string(), Value::Float(0.5));
+        let err = builtin_http_post_multipart(&multipart_args(Value::Struct {
+            type_name: "Opts".to_string(),
+            fields,
+        }))
+        .expect_err("a fractional cap must refuse");
+        assert!(
+            err.contains("MPART_OPTS_BAD_VALUE"),
+            "the stable code must name the refusal: {err}"
+        );
+    }
+
+    #[test]
+    fn non_struct_opts_refuse_loudly() {
+        let err = builtin_http_post_multipart(&multipart_args(Value::String("512".to_string())))
+            .expect_err("a String opts must refuse");
+        assert!(
+            err.contains("MPART_OPTS_SHAPE"),
+            "the stable code must name the refusal: {err}"
+        );
+    }
+
+    #[test]
+    fn empty_opts_pass_validation() {
+        // The empty opts struct is a VALID (no-op) form — the refusal
+        // would only come from the network send, which this test never
+        // reaches (the URL is invalid-domain and the send is not made:
+        // the assertion pins the VALIDATION layer only).
+        let result = builtin_http_post_multipart(&multipart_args(Value::Struct {
+            type_name: "Opts".to_string(),
+            fields: std::collections::HashMap::new(),
+        }));
+        match result {
+            Err(e) => assert!(
+                !e.contains("MPART_OPTS"),
+                "the empty opts must pass the validation layer: {e}"
+            ),
+            Ok(_) => panic!("the send must not succeed in a test environment"),
+        }
     }
 }
 

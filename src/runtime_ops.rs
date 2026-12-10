@@ -46,6 +46,7 @@ use crate::interpreter::Value;
 pub const NAME_EXEC: &str = "exec";
 pub const NAME_FIND: &str = "find";
 pub const NAME_FIT_TO_BUDGET: &str = "fit_to_budget";
+pub const NAME_FORM_DATA: &str = "form_data";
 pub const NAME_INSPECT: &str = "inspect";
 pub const NAME_JSON_BODY: &str = "json_body";
 pub const NAME_REQUEST_HEADER: &str = "request_header";
@@ -62,6 +63,7 @@ pub fn handles(name: &str) -> bool {
         NAME_EXEC
             | NAME_FIND
             | NAME_FIT_TO_BUDGET
+            | NAME_FORM_DATA
             | NAME_INSPECT
             | NAME_JSON_BODY
             | NAME_REQUEST_HEADER
@@ -115,6 +117,81 @@ pub fn json_body(server_json_body: Option<&Value>) -> Value {
     Value::Struct {
         type_name: "JsonBody".to_string(),
         fields: HashMap::new(),
+    }
+}
+
+// ── form_data (№1060, ZG-12, issue #2208) ───────────────────────────
+
+/// The shared body over the identical `Option<HashMap<String, Value>>`
+/// form state the server injects per request: text fields arrive as
+/// plain `String` values (the historical form_data contract), file
+/// fields arrive as the typed `FileField` struct `{filename, size,
+/// sha256, content}` where `content` is an OPAQUE `Value::Secret` —
+/// the conservative secret floor (the №1033 rule: unlabeled bytes →
+/// Secret) implemented as the typed opaque contract so the variant
+/// floor `(private, trusted)` rides the value everywhere and a sink
+/// refuses unless the program legitimately lowers it through the
+/// №1032 matrix (a grant-covered deny row). The call form:
+/// `form_data()` → the whole `FormData` struct; `form_data("name")` →
+/// one field (the text value, or the whole FileField struct for a file
+/// field) or the empty string for an absent field (the query_param
+/// №40 fail-closed contract — an absent form field does not error the
+/// route). In a non-server context the state is None → the empty
+/// `FormData` struct (the historical stub both backends had).
+pub fn form_data(
+    server_form_data: Option<&HashMap<String, Value>>,
+    args: &[Value],
+) -> Result<Value, String> {
+    let state = match server_form_data {
+        Some(state) => state,
+        None => {
+            return Ok(Value::Struct {
+                type_name: "FormData".to_string(),
+                fields: HashMap::new(),
+            })
+        }
+    };
+    match args.first() {
+        None => Ok(Value::Struct {
+            type_name: "FormData".to_string(),
+            fields: state.clone(),
+        }),
+        Some(Value::String(name)) => Ok(state
+            .get(name)
+            .cloned()
+            .unwrap_or(Value::String(String::new()))),
+        Some(other) => Err(format!(
+            "[FORM_DATA_ARG] form_data: the optional argument must be a String field name, got {}",
+            other.type_name()
+        )),
+    }
+}
+
+/// Build ONE file field's value from the server-side parsed part (the
+/// SSOT shape both the parser and the tests consult): the typed
+/// FileField struct with the opaque Secret content. `bytes` are the
+/// RAW part bytes; `size`/`sha256` are taken over the raw bytes while
+/// `content` carries the lossy UTF-8 view — the honest limitation
+/// (ADR-0235 §content: the string-lane MVP; a base64 lane is a future
+/// decision, never a silent switch).
+pub fn form_file_field(filename: &str, bytes: &[u8]) -> Value {
+    use crate::interpreter::SecretString;
+    let mut fields = HashMap::new();
+    fields.insert("filename".to_string(), Value::String(filename.to_string()));
+    fields.insert("size".to_string(), Value::Float(bytes.len() as f64));
+    fields.insert(
+        "sha256".to_string(),
+        Value::String(crate::ledger::sha256_hex(bytes)),
+    );
+    fields.insert(
+        "content".to_string(),
+        Value::Secret(SecretString::new(
+            String::from_utf8_lossy(bytes).to_string(),
+        )),
+    );
+    Value::Struct {
+        type_name: "FileField".to_string(),
+        fields,
     }
 }
 
@@ -280,11 +357,12 @@ mod tests {
     }
 
     #[test]
-    fn handles_covers_exactly_the_eight_names() {
+    fn handles_covers_exactly_the_nine_names() {
         for name in [
             NAME_EXEC,
             NAME_FIND,
             NAME_FIT_TO_BUDGET,
+            NAME_FORM_DATA,
             NAME_INSPECT,
             NAME_JSON_BODY,
             NAME_REQUIRE,

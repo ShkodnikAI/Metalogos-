@@ -138,6 +138,37 @@ pub(super) fn parse_mlogserver_decl(pair: Pair<Rule>) -> Result<Declaration, Par
         None => None,
     };
 
+    // №1060 (ZG-12, issue #2208): explicit `max_body_bytes: N` — the
+    // request-body limit for the multipart ingress lane. Validated ≥ 1
+    // loudly at parse (MAX_BODY_BYTES_ARG); absent → the loud documented
+    // default (REQUEST_BODY_LIMIT_BYTES = 2 MiB, №255).
+    let max_body_bytes: Option<u64> = match body_children
+        .iter()
+        .find(|c| c.as_rule() == Rule::mlogserver_max_body_bytes)
+    {
+        Some(child) => {
+            let raw = find_child_str(&children_of(child), Rule::INT).unwrap_or_default();
+            let n: u64 = raw
+                .parse()
+                .map_err(|_| {
+                    pair_error(
+                        child,
+                        &format!(
+                            "[MAX_BODY_BYTES_ARG] mlogserver: the max_body_bytes value `{raw}` is not a whole number of bytes (u64)"
+                        ),
+                    )
+                })?;
+            if n == 0 {
+                return Err(pair_error(
+                    child,
+                    "[MAX_BODY_BYTES_ARG] mlogserver: max_body_bytes must be ≥ 1 — 0 would refuse every request including the tiny ones; lower the value consciously, not to zero",
+                ));
+            }
+            Some(n)
+        }
+        None => None,
+    };
+
     let parse_ws_body = |rule: Rule| -> Result<Option<Vec<Statement>>, ParseError> {
         match body_children.iter().find(|c| c.as_rule() == rule) {
             Some(child) => Ok(Some(
@@ -173,6 +204,7 @@ pub(super) fn parse_mlogserver_decl(pair: Pair<Rule>) -> Result<Declaration, Par
             // №1035: each WS handler and the path are single-occurrence.
             ("ws_path", &[Rule::mlogserver_ws_path]),
             ("jobs_backend", &[Rule::mlogserver_jobs_backend]),
+            ("max_body_bytes", &[Rule::mlogserver_max_body_bytes]),
             ("on_ws_open", &[Rule::mlogserver_on_ws_open]),
             ("on_ws_message", &[Rule::mlogserver_on_ws_message]),
             ("on_ws_close", &[Rule::mlogserver_on_ws_close]),
@@ -188,6 +220,7 @@ pub(super) fn parse_mlogserver_decl(pair: Pair<Rule>) -> Result<Declaration, Par
         redact_mode,
         ws_path,
         jobs_backend,
+        max_body_bytes,
         on_ws_open,
         on_ws_message,
         on_ws_close,

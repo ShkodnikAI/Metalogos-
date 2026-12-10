@@ -1,0 +1,20 @@
+// №1060 (ZG-12, issue #2208): the LEGAL media-file flow. The file field
+// is accepted in the pattern and inspected through its DIGEST and SIZE
+// only (the opaque Secret content never leaves the process — to_string
+// over it renders the typed [Secret] marker, never the bytes). The
+// grant(circle_media) matrix string is the row the issue names: an
+// egress of the media CONTENT itself needs a LIVE grant in the ADR-0155
+// ledger; absent one, the content egress refuses (the n1060 negative
+// pins the no-grant form). The digest receipt is the legal flow — the
+// №806 discipline: a fingerprint is not a content disclosure.
+pattern Receive(x: String) -> String {
+  let photo = form_data("photo")
+  let digest = json_get(photo, "sha256", "none")
+  let size = json_get(photo, "size", 0)
+  return "accepted:" + to_string(digest) + ":" + to_string(size)
+}
+flow Main {
+  input: String = "media"
+  -> Receive
+  -> output<public, untrusted>
+}

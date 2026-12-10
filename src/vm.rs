@@ -185,6 +185,11 @@ pub struct Vm {
     // ── Server context (per-request, set before execute_route_code) ──
     /// Parsed JSON request body (injected by server before route execution).
     server_json_body: Option<Value>,
+    /// Parsed multipart form fields (№1060, ZG-12, issue #2208): text
+    /// fields as Strings, file fields as the FileField struct with the
+    /// opaque Secret content. Injected by the server before route
+    /// execution; returned by the form_data() builtin.
+    server_form_data: Option<std::collections::HashMap<String, Value>>,
     /// Query string parameters (injected by server before route execution).
     server_query_params: Option<std::collections::HashMap<String, String>>,
     /// Path parameters extracted from a templated route (Наряд №283).
@@ -469,6 +474,7 @@ impl Vm {
             collections_loaded: false,
             server_json_body: None,
             server_query_params: None,
+            server_form_data: None,
             server_path_params: None,
             server_request_headers: None,
             server_user_roles: Vec::new(),
@@ -3921,11 +3927,12 @@ impl Vm {
             ));
         }
 
-        if name == "form_data" {
-            return Ok(Value::Struct {
-                type_name: "FormData".to_string(),
-                fields: std::collections::HashMap::new(),
-            });
+        if name == crate::runtime_ops::NAME_FORM_DATA {
+            // №1060 (ZG-12, issue #2208): the shared body over the parsed
+            // form state — text fields as Strings, file fields as the
+            // FileField struct with the opaque Secret content (the TW twin
+            // dispatches the same runtime_ops body).
+            return crate::runtime_ops::form_data(self.server_form_data.as_ref(), args);
         }
 
         if name == crate::runtime_ops::NAME_REQUIRE {
@@ -5524,6 +5531,12 @@ impl Vm {
         self.server_query_params = Some(params);
     }
 
+    /// №1060 (ZG-12, issue #2208): set the parsed multipart form fields for
+    /// the current request; returned by the form_data() builtin.
+    pub fn set_server_form_data(&mut self, fields: std::collections::HashMap<String, Value>) {
+        self.server_form_data = Some(fields);
+    }
+
     /// Set path parameters extracted from a templated route (Наряд №283).
     /// Parity with `set_server_query_params` — the `server_path_param(name)`
     /// builtin reads from this map.
@@ -5549,6 +5562,7 @@ impl Vm {
     /// Clear server context (reset per-request state for isolation).
     pub fn clear_server_context(&mut self) {
         self.server_json_body = None;
+        self.server_form_data = None;
         self.server_query_params = None;
         self.server_path_params = None;
         self.server_request_headers = None;

@@ -204,6 +204,12 @@ pub struct Interpreter {
     /// Server context: parsed JSON request body (Наряд №3).
     /// Set by execute_route_body, returned by json_body() builtin.
     server_json_body: Option<Value>,
+    /// Server context: parsed multipart form fields (№1060, ZG-12).
+    /// Set by execute_route_body when the request is multipart/form-data:
+    /// text fields ride as plain Strings, file fields ride as the typed
+    /// FileField struct with the opaque Secret content. Returned by the
+    /// form_data() builtin over the shared runtime_ops body.
+    server_form_data: Option<std::collections::HashMap<String, Value>>,
     /// Server context: parsed query string parameters (Bug 2.1 fix).
     /// Set by execute_route_body, returned by query_param() builtin.
     server_query_params: Option<std::collections::HashMap<String, String>>,
@@ -417,6 +423,7 @@ impl Interpreter {
             server_config: None,
             embedding_manager: EmbeddingManager::new(),
             server_json_body: None,
+            server_form_data: None,
             server_query_params: None,
             server_path_params: None,
             server_request_headers: None,
@@ -472,6 +479,12 @@ impl Interpreter {
     /// Used by execute_route_body; returned by json_body() builtin.
     pub fn set_server_json_body(&mut self, val: Value) {
         self.server_json_body = Some(val);
+    }
+
+    /// №1060 (ZG-12, issue #2208): set the parsed multipart form fields for
+    /// the current request; returned by the form_data() builtin.
+    pub fn set_server_form_data(&mut self, fields: std::collections::HashMap<String, Value>) {
+        self.server_form_data = Some(fields);
     }
 
     /// N2 (gh#1211): inject the per-request headers (names LOWERCASED by

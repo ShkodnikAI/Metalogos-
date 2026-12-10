@@ -42,6 +42,8 @@ pub mod mcp_server;
 /// the root crate gated it before the split; `--no-default-features`
 /// yields the mcp-stdio-only profile.
 #[cfg(feature = "server")]
+pub mod multipart;
+#[cfg(feature = "server")]
 pub mod server;
 pub mod ws;
 

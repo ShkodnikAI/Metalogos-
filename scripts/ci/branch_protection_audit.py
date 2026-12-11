@@ -87,9 +87,9 @@ GREEN, RED, INFRA = 'GREEN', 'RED', 'INFRA'
 
 def parse_checklist(path: str) -> dict:
     """Parse the maintainers.md checklist section: the required-set
-    names (backticked, `name (blocking)` form) — the document is the
-    SSOT; the boolean items' semantics are the prose above, mapped in
-    the module docstring."""
+    names (backticked, containing the `(blocking` marker) — the
+    document is the SSOT; the boolean items' semantics are the prose
+    above, mapped in the module docstring."""
     text = open(path, encoding='utf-8').read()
     m = re.search(r'^%s.*?$' % re.escape(CHECKLIST_HEADING), text, re.M)
     if not m:
@@ -100,8 +100,23 @@ def parse_checklist(path: str) -> dict:
     section = rest[:first_nl + 1 + nxt.start()] if nxt else rest
     # the FULL display names (the checklist's own rule: "the job display
     # names as the check-runs API reports them") — the backticked
-    # `name (blocking)` tokens verbatim
-    names = sorted(set(re.findall(r'`([^`]+?\(blocking\))`', section)))
+    # `name (blocking)` tokens verbatim. The end-anchored form
+    # (`\(blocking\))`) was a false-DOC-STALE generator: the №961
+    # long display name carries the class note INSIDE the backticks
+    # (`Red-team gate (blocking on the security class — №961)` — the
+    # API's own name), so the anchor must be the `(blocking` PREFIX,
+    # not a `(blocking)` suffix (the daily finding doc_stale_extra=1
+    # on a row the document actually has — run 48671743533,
+    # 2026-12-10; the gh#1892 discipline: the tool's own reading is
+    # prose too, verify it against the record before acting).
+    # A display name never carries a newline: the checklist prose
+    # wraps long rows, so the captured token is whitespace-normalized
+    # before the set — a wrapped occurrence must DEDUPE into the
+    # canonical single-line form, not become a phantom doc-only name
+    # (a phantom would flip the comparison into the RED
+    # under-protection direction, the worse false finding).
+    names = sorted({re.sub(r'\s+', ' ', n).strip()
+                    for n in re.findall(r'`([^`]+?\(blocking[^`]*?)`', section)})
     if not names:
         raise SystemExit('FATAL: no required-check names parsed from %s' % path)
     return {'names': names, 'path': path}
@@ -271,7 +286,23 @@ def self_test(expected: dict) -> int:
         ok = verdict == want
         bad += 0 if ok else 1
         print('  %-52s want=%-5s got=%-5s %s' % (name[:52], want, verdict, 'ok' if ok else 'TRAP DID NOT SPRING'))
-    print('self-test: %d/%d traps sprung correctly' % (len(cases) - bad, len(cases)))
+    # the parse-level trap: the №961 long display name must SURVIVE the
+    # extraction — its loss does not move the verdict (live set ⊇ doc
+    # set is a GREEN-with-warning shape), it silently degrades to a
+    # daily false DOC-STALE on a row the document actually has; only a
+    # names-content check catches it (run 48671743533, 2026-12-10).
+    long_name = 'Red-team gate (blocking on the security class — №961)'
+    parsed = long_name in expected['names']
+    bad += 0 if parsed else 1
+    print('  %-52s want=%-5s got=%-5s %s' % ('the №961 long display name parsed', 'present', 'present' if parsed else 'absent', 'ok' if parsed else 'TRAP DID NOT SPRING'))
+    # the whitespace-canonical trap: a wrapped backtick occurrence must
+    # dedupe into the single-line display name — a surviving newline
+    # (or double space) creates a phantom doc-only name that flips the
+    # comparison into the RED under-protection direction
+    canonical = all('\n' not in n and '  ' not in n for n in expected['names'])
+    bad += 0 if canonical else 1
+    print('  %-52s want=%-5s got=%-5s %s' % ('the parsed names are whitespace-canonical', 'clean', 'clean' if canonical else 'dirty', 'ok' if canonical else 'TRAP DID NOT SPRING'))
+    print('self-test: %d/%d traps sprung correctly' % (len(cases) + 2 - bad, len(cases) + 2))
     return 1 if bad else 0
 
 

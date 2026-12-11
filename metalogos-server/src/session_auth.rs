@@ -30,7 +30,7 @@
 //! HttpOnly — two distinct cookies, pinned by separate contract cases.
 
 use crate::server::{insert_session_capped, make_session_cookie_value, ServerState, SessionEntry};
-use axum::http::{header, HeaderValue, Method, StatusCode};
+use axum::http::{header, HeaderMap, HeaderValue, Method, StatusCode};
 use axum::response::{IntoResponse, Response};
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
@@ -112,6 +112,20 @@ fn verify_password(password: &str, phc_hash: &str) -> Result<bool, String> {
     }
 }
 
+/// The dummy PHC hash burned once on the FIRST unknown-user login — the
+/// unknown-user arm spends ~the same argon2id time as the wrong-password
+/// arm. The `same 401 body` contract is pinned by the test case; this is
+/// the honest TIMING half of the no-enumeration promise (an instant 401
+/// for a ghost user and a slow 401 for a real one would enumerate the
+/// user store through the clock even with identical bodies).
+static DUMMY_HASH: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+
+fn dummy_phc() -> &'static str {
+    DUMMY_HASH.get_or_init(|| {
+        hash_password("the-n1064-dummy-password-never-a-user").unwrap_or_default()
+    })
+}
+
 fn json_response(status: StatusCode, body: &str) -> Response {
     (
         status,
@@ -158,7 +172,9 @@ fn parse_json_object(body: &str) -> Result<serde_json::Value, Response> {
 }
 
 fn extract_string_field(json: &serde_json::Value, name: &str) -> Option<String> {
-    json.get(name).and_then(|v| v.as_str()).map(|s| s.to_string())
+    json.get(name)
+        .and_then(|v| v.as_str())
+        .map(|s| s.to_string())
 }
 
 /// `POST /_auth/register` {username, password, roles?} → 201.
@@ -199,12 +215,10 @@ async fn handle_register(state: &ServerState, body: &str) -> Response {
             "{\"error\":\"username must be 1..=64 chars of [a-zA-Z0-9_.@-]\"}",
         );
     }
-    if password.len() < MIN_PASSWORD_LEN {
+    if password.chars().count() < MIN_PASSWORD_LEN {
         return json_response(
             StatusCode::BAD_REQUEST,
-            &format!(
-                "{{\"error\":\"password must be at least {MIN_PASSWORD_LEN} chars\"}}"
-            ),
+            &format!("{{\"error\":\"password must be at least {MIN_PASSWORD_LEN} chars\"}}"),
         );
     }
     let roles: Vec<String> = match json.get("roles") {
@@ -341,9 +355,16 @@ async fn handle_login(state: &ServerState, body: &str) -> Response {
     let (password_hash, roles_json) = match row {
         Some(v) => v,
         None => {
+            // The timing half of the no-enumeration promise: burn the
+            // SAME argon2id cost on the ghost user before the identical
+            // 401 body (see `dummy_phc`).
+            let _ = verify_password(&password, dummy_phc());
             let mut log = state.audit_log.write().await;
             log.push("[AUTH] Rejected: unknown user (login)".to_string());
-            return json_response(StatusCode::UNAUTHORIZED, "{\"error\":\"invalid credentials\"}");
+            return json_response(
+                StatusCode::UNAUTHORIZED,
+                "{\"error\":\"invalid credentials\"}",
+            );
         }
     };
     match verify_password(&password, &password_hash) {
@@ -351,7 +372,10 @@ async fn handle_login(state: &ServerState, body: &str) -> Response {
         Ok(false) => {
             let mut log = state.audit_log.write().await;
             log.push("[AUTH] Rejected: wrong password".to_string());
-            return json_response(StatusCode::UNAUTHORIZED, "{\"error\":\"invalid credentials\"}");
+            return json_response(
+                StatusCode::UNAUTHORIZED,
+                "{\"error\":\"invalid credentials\"}",
+            );
         }
         Err(e) => {
             eprintln!("[session-auth] login verify: {e}");
@@ -361,8 +385,7 @@ async fn handle_login(state: &ServerState, body: &str) -> Response {
             );
         }
     }
-    let roles: Vec<String> =
-        serde_json::from_str(&roles_json).unwrap_or_else(|_| Vec::new());
+    let roles: Vec<String> = serde_json::from_str(&roles_json).unwrap_or_else(|_| Vec::new());
     let session_id = match crate::server::create_session_db(&state.db, &username).await {
         Ok(id) => id,
         Err(e) => {
@@ -384,11 +407,16 @@ async fn handle_login(state: &ServerState, body: &str) -> Response {
         if let Ok(conn) = state.db.try_lock() {
             let _ = conn.execute("DELETE FROM sessions WHERE id = ?1", [&session_id]);
         }
-        return json_response(StatusCode::SERVICE_UNAVAILABLE, &format!("{{\"error\":\"{text}\"}}"));
+        return json_response(
+            StatusCode::SERVICE_UNAVAILABLE,
+            &format!("{{\"error\":\"{text}\"}}"),
+        );
     }
     let cookie_value = make_session_cookie_value(&session_id, true, &state.hmac_key);
-    let mut response =
-        json_response(StatusCode::OK, &format!("{{\"ok\":true,\"username\":\"{username}\"}}"));
+    let mut response = json_response(
+        StatusCode::OK,
+        &format!("{{\"ok\":true,\"username\":\"{username}\"}}"),
+    );
     if let Ok(val) = HeaderValue::from_str(&cookie_value) {
         response.headers_mut().append(header::SET_COOKIE, val);
     }
@@ -419,8 +447,7 @@ async fn handle_logout(state: &ServerState, headers: &HeaderMap) -> Response {
         .await
         .unwrap_or_else(|e| eprintln!("[session-auth] logout delete: {e}"));
     state.sessions.remove(&raw_id);
-    let mut response =
-        json_response(StatusCode::OK, "{\"ok\":true,\"logged_out\":true}");
+    let mut response = json_response(StatusCode::OK, "{\"ok\":true,\"logged_out\":true}");
     let clear_cookie = "_mlog_session=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0";
     if let Ok(val) = HeaderValue::from_str(clear_cookie) {
         response.headers_mut().append(header::SET_COOKIE, val);

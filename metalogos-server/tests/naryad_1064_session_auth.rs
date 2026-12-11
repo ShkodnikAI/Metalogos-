@@ -128,7 +128,12 @@ fn csrf_pair(server: &TestServer) -> (String, String) {
     (csrf_cookie, token)
 }
 
-fn post_auth(server: &TestServer, path: &str, body: &str, csrf: Option<&(String, String)>) -> reqwest::blocking::Response {
+fn post_auth(
+    server: &TestServer,
+    path: &str,
+    body: &str,
+    csrf: Option<&(String, String)>,
+) -> reqwest::blocking::Response {
     let client = Client::new();
     let mut req = client
         .post(format!("http://127.0.0.1:{port}{path}", port = server.port))
@@ -184,10 +189,15 @@ fn n1064_register_then_login_then_requires_sees_roles() {
         200,
         "the login succeeds with the right password"
     );
-    let cookie = session_cookie_of(&resp)
-        .expect("the login issues the _mlog_session cookie");
-    assert!(cookie.contains("HttpOnly"), "the session cookie is HttpOnly");
-    assert!(cookie.contains("SameSite=Strict"), "the SameSite guard rides");
+    let cookie = session_cookie_of(&resp).expect("the login issues the _mlog_session cookie");
+    assert!(
+        cookie.contains("HttpOnly"),
+        "the session cookie is HttpOnly"
+    );
+    assert!(
+        cookie.contains("SameSite=Strict"),
+        "the SameSite guard rides"
+    );
 
     // the route `requires=[admin]` accepts the session (roles through
     // the login, the check_roles machinery unchanged)
@@ -250,7 +260,10 @@ fn n1064_unknown_user_and_wrong_password_are_the_same_401() {
         Some(&(csrf_cookie.clone(), token.clone())),
     );
     assert_eq!(wrong_pw.status(), 401, "a wrong password refuses");
-    assert_eq!(wrong_pw.text().unwrap(), "{\"error\":\"invalid credentials\"}");
+    assert_eq!(
+        wrong_pw.text().unwrap(),
+        "{\"error\":\"invalid credentials\"}"
+    );
 
     let unknown = post_auth(
         &server,
@@ -273,9 +286,19 @@ fn n1064_duplicate_register_is_409() {
     let server = spawn(ServeBackend::Vm);
     let (csrf_cookie, token) = csrf_pair(&server);
     let body = r#"{"username":"dupe","password":"a-valid-password"}"#;
-    let first = post_auth(&server, "/_auth/register", body, Some(&(csrf_cookie.clone(), token.clone())));
+    let first = post_auth(
+        &server,
+        "/_auth/register",
+        body,
+        Some(&(csrf_cookie.clone(), token.clone())),
+    );
     assert_eq!(first.status(), 201, "the first registration lands");
-    let second = post_auth(&server, "/_auth/register", body, Some(&(csrf_cookie, token)));
+    let second = post_auth(
+        &server,
+        "/_auth/register",
+        body,
+        Some(&(csrf_cookie, token)),
+    );
     assert_eq!(second.status(), 409, "the duplicate username is a loud 409");
 }
 
@@ -427,11 +450,7 @@ fn n1064_parity_both_backends_login() {
             r#"{"username":"parity","password":"a-valid-password"}"#,
             Some(&(csrf_cookie.clone(), token)),
         );
-        assert_eq!(
-            resp.status(),
-            200,
-            "{name}: the login issues the session"
-        );
+        assert_eq!(resp.status(), 200, "{name}: the login issues the session");
         let cookie = session_cookie_of(&resp).expect("{name}: the cookie");
         assert!(cookie.contains("HttpOnly"), "{name}: HttpOnly rides");
     }

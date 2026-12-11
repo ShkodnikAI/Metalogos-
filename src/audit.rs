@@ -7869,6 +7869,7 @@ mod tests {
             ws_path: None,
             jobs_backend: None, // №1058: the audit fixtures ride the deterministic KV rung
             max_body_bytes: None, // №1060: the loud default (2 MiB) rides
+            session_auth: None, // №1064: the fail-closed default — no /auth/* surface
             on_ws_open: None,
             on_ws_message: None,
             on_ws_close: None,
@@ -7898,6 +7899,7 @@ mod tests {
             ws_path: None,
             jobs_backend: None, // №1058: the audit fixtures ride the deterministic KV rung
             max_body_bytes: None, // №1060: the loud default (2 MiB) rides
+            session_auth: None, // №1064: the fail-closed default — no /auth/* surface
             on_ws_open: None,
             on_ws_message: None,
             on_ws_close: None,
@@ -7923,6 +7925,7 @@ mod tests {
             ws_path: None,
             jobs_backend: None, // №1058: the audit fixtures ride the deterministic KV rung
             max_body_bytes: None, // №1060: the loud default (2 MiB) rides
+            session_auth: None, // №1064: the fail-closed default — no /auth/* surface
             on_ws_open: None,
             on_ws_message: None,
             on_ws_close: None,
@@ -7954,6 +7957,7 @@ mod tests {
             ws_path: None,
             jobs_backend: None, // №1058: the audit fixtures ride the deterministic KV rung
             max_body_bytes: None, // №1060: the loud default (2 MiB) rides
+            session_auth: None, // №1064: the fail-closed default — no /auth/* surface
             on_ws_open: None,
             on_ws_message: None,
             on_ws_close: None,
@@ -8089,6 +8093,7 @@ mod tests {
             ws_path: None,
             jobs_backend: None, // №1058: the audit fixtures ride the deterministic KV rung
             max_body_bytes: None, // №1060: the loud default (2 MiB) rides
+            session_auth: None, // №1064: the fail-closed default — no /auth/* surface
             on_ws_open: None,
             on_ws_message: None,
             on_ws_close: None,
@@ -8483,6 +8488,7 @@ mod tests {
             ws_path: None,
             jobs_backend: None, // №1058: the audit fixtures ride the deterministic KV rung
             max_body_bytes: None, // №1060: the loud default (2 MiB) rides
+            session_auth: None, // №1064: the fail-closed default — no /auth/* surface
             on_ws_open: None,
             on_ws_message: None,
             on_ws_close: None,

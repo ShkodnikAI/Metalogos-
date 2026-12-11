@@ -413,3 +413,21 @@ edges:
 | LIM-SKV-1 | **The token estimate is chars/4, not a tokenizer**: a Cyrillic-heavy skill (2 bytes/char in UTF-8, ~1.3-2 tokens/char under real BPE) can be UNDER- or OVER-estimated by up to a factor; the budget verdict is an honest estimate, never an exact count — `read_file_tokens` (№485) rides the same heuristic | `src/builtins/skill_verify.rs` (`estimate_tokens` — `ceil(chars / 4)`) | **Documented boundary** — removal condition: a shared token estimator BPE lane wired into both the verifier and `read_file_tokens` in one naryad |
 | LIM-SKV-2 | **The corpus layout is FLAT**: every name resolves to exactly `<corpus_dir>/<name>.md` — no subdirectories, no extensions other than `.md`, no frontmatter parsing; a corpus organized by category (`<dir>/<category>/<skill>.md`) fails `[SKILLV_MISSING]` even though the files exist | `src/builtins/skill_verify.rs` (`is_safe_name` — the charset `[A-Za-z0-9_.-]` rejects `/` and `\` on purpose) | **Documented boundary** — removal condition: an owner decision on a corpus manifest (a `skills.toml` index form) instead of the filesystem-as-schema |
 | LIM-SKV-3 | **The verifier does not model `truncation`**: the budget check compares the FULL corpus estimate against `budget`, whatever the declared `truncation` mode is; a `truncate_at_boundary` index whose full corpus exceeds the budget refuses `[SKILLV_BUDGET]` even though the runtime injection would have trimmed it to fit — the verifier proves the DECLARED set, not the trimmed inject | `src/builtins/skill_verify.rs` (`skill_index_verify_dispatch` — the budget arm ignores `truncation`) | **Documented boundary** — removal condition: the truncation semantics landing on a live injection path (`fit_to_budget` consuming the mode), then the verifier mirroring it |
+
+## The Serve Session-Auth Boundary (№1064, MX-004)
+
+Naryad №1064 (issue #2214, the owner decision 09.12: «брать в Metalogos»)
+turns the session-auth surface into an opt-in server component:
+`session_auth: "true"` in the `mlogserver` block claims the reserved
+`/_auth/*` lane — registration (argon2id PHC hashes), login (the
+HttpOnly `_mlog_session` cookie), logout (the server-side deletion) —
+and the login seeds the EXISTING role machinery (the route `requires`
+clauses, `check_roles`). The middleware chain (rate limit, the №125
+CSRF double-submit) applies to the auth endpoints unchanged. The honest
+edges:
+
+| id | Limitation | Primary source | Status / condition for removal |
+|---|---|---|---|
+| LIM-SAUTH-1 | **The users store is in-memory SQLite**: `Connection::open_in_memory` — every restart forgets ALL users and sessions (the pre-existing sessions table rides the same connection, so this is the Phase 7.4 shape carried over, not a new gap); a deployment that survives restarts needs an external store | `metalogos-server/src/server.rs` (`build_state` — the in-memory connection, the same one `init_session_db` has always used) | **Documented boundary** — removal condition: a persistent store rung (the `jobs_backend` "kv"/"pg" selector form) for the users/sessions tables |
+| LIM-SAUTH-2 | **Registration is OPEN while the surface is on**: anyone who can reach the server can `POST /_auth/register` — there is no invite/admin-bootstrap gate on the first user; the trust volume is exactly the network reach of `mlog serve` (the loopback dev convenience remains the assumed deployment; the rate-limit middleware is the only flood brake beside the 10k-row cap) | `metalogos-server/src/session_auth.rs` (`handle_register` — no bootstrap gate) | **Documented boundary** — removal condition: an owner decision on a bootstrap form (the first-user-becomes-admin or an operator-minted invite capability) |
+| LIM-SAUTH-3 | **The cookie is `Secure`-flagged but serve is plain HTTP**: the flag asks the browser to send the cookie only over TLS, while `mlog serve` itself speaks HTTP — over plain HTTP a compliant browser DROPS the session cookie; the loopback test lane reads the Set-Cookie header directly, but a real multi-user deployment must front the server with TLS (a reverse proxy) for the cookie to work at all | `metalogos-server/src/server.rs` (`make_session_cookie_value` — the pre-existing flag form, unchanged by №1064) | **Documented boundary** — removal condition: a TLS termination lane in `mlog serve` itself (an owner-scoped product decision) |

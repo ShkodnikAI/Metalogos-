@@ -718,6 +718,13 @@ pub struct MlogServerDecl {
     /// over the limit is REFUSED with 413 and the connection closed — never
     /// silently truncated. Validated ≥ 1 loudly at parse time.
     pub max_body_bytes: Option<u64>,
+    /// №1064 (MX-004, issue #2214): `session_auth: "true"` — the opt-in
+    /// session-auth surface for `mlog serve` (registration, argon2id
+    /// password hashes, the HttpOnly `_mlog_session` cookie, the reserved
+    /// `/_auth/*` endpoints). `None` → the fail-closed default: NO auth
+    /// surface exists, the reserved prefix is not claimed, the program's
+    /// routes are the whole world (exactly the pre-№1064 behavior).
+    pub session_auth: Option<bool>,
     /// №1035: `on_ws_open { ... }` — runs once per accepted connection, in
     /// the serve-route context (ADR-0227 §3: the same exec-deny guard).
     pub on_ws_open: Option<Vec<Statement>>,

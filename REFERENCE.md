@@ -3909,7 +3909,7 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `recipe_list` | source | internal | pure | reads recipe state |
 | `dag_phases` | pure | public | pure | — |
 | `topo_sort` | pure | public | pure | — |
-| `skill_index_verify` | source | internal | pure | №1073: proves the declared skill_index names against the corpus files (read-only over the read_file lane; missing names, budget breaches and empty triggers refuse loudly); №1074: the contract pass of every resolved unit (the h1 + the required sections) rides the `contract` field and the warnings, permissive |
+| `skill_index_verify` | source | internal | pure | №1073: proves the declared skill_index names against the corpus files (read-only over the read_file lane; missing names, budget breaches and empty triggers refuse loudly) |
 | `resolve_skill_index` | source | internal | pure | VM-native skill resolver — state read |
 | `fit_to_budget` | pure | public | pure | — |
 | `map` | pure | public | pure | — |

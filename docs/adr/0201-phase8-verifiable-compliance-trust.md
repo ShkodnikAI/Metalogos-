@@ -94,6 +94,16 @@ code" rule would have nothing to point at.
 
    The train order is the owner's decision (R38) and is not re-litigated
    per wave. The train ends at 1.0 (the plan's terminal stop).
+
+   **Supersession note (naryad №1075, 2026-12-11):** the minor mapping in
+   this table is HISTORICAL — the calendar train (ADR-0189 §5, as amended
+   2026-11-05 by №899/gh#1793, the owner's calendar-train decision, the
+   plan-canon §13.13) replaced the «subphase = minor version» rule. The
+   subphase ORDER and the per-fact floors of this table stand. The minors
+   0.35–0.41 landed under the calendar train (0.37 unused — the
+   0.37-class skip the release_train_gate codifies; 0.38 combined 8F-1
+   and 8B-2; 0.39.0 carried eight subphases — all within the amended
+   rule, no deviation).
 3. **A subphase does not open until the previous one is GREEN** (the
    №630 pattern): the previous minor's machine facts are green on the
    live main before the next subphase's first naryad is issued.
@@ -112,6 +122,15 @@ code" rule would have nothing to point at.
 
    0216 stays the rollback-metric-registry record (outside the
    reservation, no collision — the ADR numbering gate holds).
+
+   **Closure note (naryad №1075, 2026-12-11):** 0212–0215 ended UNFILLED —
+   the records after the №899 amendment took the next free numbers
+   instead: 0217 the 8F-2 formal-guarantees line, 0218 the 8E-2
+   reproducible-build + signed-registry line, 0219 the 8H-1 legal shield,
+   0220 the 8H-2 vertical profiles, 0221 the terminal stop. The
+   reservation stands closed with the gap (the ADR-0216 booking-note
+   precedent). No Phase 8 record is missing an ADR: the C1–C13 chain is
+   0201–0211 + 0217–0221.
 
 ## §3. The owner gates — the constraints this record fixes (no market content)
 

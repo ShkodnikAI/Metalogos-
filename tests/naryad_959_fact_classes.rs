@@ -212,11 +212,13 @@ fn n959_the_generator_space_is_renamed_and_the_run_fact_stands_beside_it() {
     );
 }
 
-/// The ADR-0221 amendment exists and is **Proposed**, not Accepted: an
-/// agent never marks an ADR Accepted (канон §13.14 п.6). This test is the
-/// guard against a silent promotion.
+/// The ADR-0221 amendment is **Accepted**: the owner's explicit verbatim
+/// «Принято» (2026-12-11, the ACC-1 dispatch — naryad №1075). This test
+/// is the guard in BOTH directions: against a silent promotion (the
+/// канон §13.14 п.6 rule — an agent never marks an ADR Accepted without
+/// the verbatim) and against a silent demotion of the accepted status.
 #[test]
-fn n959_the_adr_amendment_is_proposed_not_accepted() {
+fn n959_the_adr_amendment_is_accepted_with_the_owner_verbatim() {
     let adr = std::fs::read_to_string(
         repo_root()
             .join("docs")
@@ -236,9 +238,15 @@ fn n959_the_adr_amendment_is_proposed_not_accepted() {
         .next()
         .expect("the amendment ends before §2.4");
     assert!(
-        amendment.contains("status **Proposed**"),
-        "the amendment must stand as Proposed until the owner's explicit \
-         acceptance — an agent never promotes an ADR"
+        amendment.contains("status **Accepted**"),
+        "the amendment was accepted by the owner's verbatim «Принято» \
+         (2026-12-11, naryad №1075) — the status must not silently revert \
+         to Proposed"
+    );
+    assert!(
+        amendment.contains("«Принято»"),
+        "the acceptance must carry the owner's verbatim in the record \
+         itself (канон §13.14 п.6 — the verbatim rides the flip)"
     );
     assert!(
         amendment.contains("break attempt"),

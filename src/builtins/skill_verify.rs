@@ -18,6 +18,15 @@
 //! `[SKILLV_TRIGGER]` — a when_matches rule with empty triggers;
 //! `[SKILLV_BUDGET]` — the resolved corpus exceeds the declared budget.
 //!
+//! №1074 (wave AN-1, issue #2242): the contract pass rides the SAME
+//! report — every RESOLVED unit is checked against the skill-unit
+//! contract (docs/skill-unit-contract.md: the h1 identity, the
+//! required `Описание`/`Description` and `Для агента`/`For the agent`
+//! sections — the bilingual header list is the recorded owner-acceptance
+//! default). The check is PERMISSIVE: violations ride the `contract`
+//! report field and the warnings list, never a refusal (the strict
+//! `[SKILLV_CONTRACT]` form is the recorded owner-acceptance question).
+//!
 //! The dispatch is ONE shared function on both lanes (the sim_env
 //! `run_core` shape): the TW and the VM intercepts pass their own
 //! compiled `skill_indices` in — the parity is by construction.
@@ -115,6 +124,68 @@ fn is_safe_skill_name(name: &str) -> bool {
             .all(|c| c.is_alphanumeric() || c == '_' || c == '-')
 }
 
+/// №1074 (wave AN-1, issue #2242): the REQUIRED section headers of the
+/// skill-unit contract (docs/skill-unit-contract.md) — the Russian
+/// canonical form and the English alias, matched case-insensitively on
+/// the h2 headers of the unit (the language of a unit's BODY is the
+/// author's choice; the HEADER forms are the contract — the recorded
+/// owner-acceptance default of №1074).
+pub const SKILL_UNIT_DESC_HEADERS: [&str; 2] = ["описание", "description"];
+pub const SKILL_UNIT_AGENT_HEADERS: [&str; 2] = ["для агента", "for the agent"];
+
+/// The h2 headers of a markdown document (lines of the form `## ...`,
+/// NOT `### ...` — `## x` does not start with `# ` either, so a single
+/// `## ` prefix check selects the level-2 set exactly), trimmed and
+/// lowercased for the contract match.
+fn markdown_h2_headers(text: &str) -> Vec<String> {
+    text.lines()
+        .map(|l| l.trim())
+        .filter(|l| l.starts_with("## "))
+        .map(|l| l[3..].trim().to_lowercase())
+        .collect()
+}
+
+/// The h1 title of a markdown document (the FIRST line of the form
+/// `# ...` — `## x` does not match the `# ` prefix, so the same single
+/// check is safe), trimmed.
+fn markdown_h1(text: &str) -> Option<&str> {
+    text.lines()
+        .map(|l| l.trim())
+        .find(|l| l.starts_with("# "))
+        .map(|l| l[2..].trim())
+}
+
+/// №1074: the contract check of ONE resolved unit (docs/skill-unit-
+/// contract.md). Returns the ordered missing list — `описание`,
+/// `для агента` (the required sections) and `h1` (the h1 title must be
+/// the skill name exactly: the host resolves by the FILE name, the
+/// agent sees the H1 — a mismatch is how drift starts). The check is
+/// PERMISSIVE in the MVP: the caller turns the result into report
+/// fields and warnings, never into a refusal (the strict
+/// `[SKILLV_CONTRACT]` form is the recorded owner-acceptance question
+/// of issue #2242).
+pub fn contract_missing_items(name: &str, text: &str) -> Vec<String> {
+    let mut missing = Vec::new();
+    let headers = markdown_h2_headers(text);
+    if !headers
+        .iter()
+        .any(|h| SKILL_UNIT_DESC_HEADERS.contains(&h.as_str()))
+    {
+        missing.push("описание".to_string());
+    }
+    if !headers
+        .iter()
+        .any(|h| SKILL_UNIT_AGENT_HEADERS.contains(&h.as_str()))
+    {
+        missing.push("для агента".to_string());
+    }
+    match markdown_h1(text) {
+        Some(h1) if h1 == name => {}
+        _ => missing.push("h1".to_string()),
+    }
+    missing
+}
+
 /// The ONE shared verifier body (both lanes call this with their own
 /// flat index view). Deterministic: indices and names are walked in
 /// sorted order, so the report and the refusal text are stable.
@@ -177,6 +248,10 @@ pub fn skill_index_verify_dispatch(
     let mut missing: Vec<String> = Vec::new();
     let mut trigger_violations: Vec<String> = Vec::new();
     let mut budget_violations: Vec<String> = Vec::new();
+    // №1074: the contract rows — ONE entry per RESOLVED unit (a unit
+    // that failed to resolve is already the missing-file lane), in the
+    // deterministic walk order.
+    let mut contract_rows: Vec<Value> = Vec::new();
 
     for idx in &sorted {
         // The duplicate pass: one name across several tiers (or twice in
@@ -266,7 +341,29 @@ pub fn skill_index_verify_dispatch(
                 }
             };
             match content {
-                Some(text) => total_tokens += estimate_tokens(&text),
+                Some(text) => {
+                    total_tokens += estimate_tokens(&text);
+                    // №1074: the contract pass (docs/skill-unit-contract.md)
+                    // — the required sections and the h1 identity. The
+                    // permissive MVP form: the violation rides the
+                    // `contract` report row AND the warnings list, never
+                    // a refusal (a pre-contract corpus degrades to
+                    // warnings, not to a broken program).
+                    let missing_items = contract_missing_items(name, &text);
+                    let row = if missing_items.is_empty() {
+                        format!("{name}: ok")
+                    } else {
+                        warnings.push(Value::String(format!(
+                            "{}: skill '{}' violates the skill-unit contract \
+                             (missing: [{}])",
+                            idx.name,
+                            name,
+                            missing_items.join(", ")
+                        )));
+                        format!("{name}: missing [{}]", missing_items.join(", "))
+                    };
+                    contract_rows.push(Value::String(row));
+                }
                 None => missing.push(format!("{}: '{}' (no {} .md)", idx.name, name, name)),
             }
         }
@@ -318,14 +415,17 @@ pub fn skill_index_verify_dispatch(
         ));
     }
 
-    // The report: the stable five-field shape (the missing/over_budget
+    // The report: the stable six-field shape (the missing/over_budget
     // lists are part of the CONTRACT for the future permissive mode —
-    // the strict №1073 form refuses instead of reporting them).
+    // the strict №1073 form refuses instead of reporting them; №1074
+    // adds `contract` — the per-resolved-unit contract rows, the
+    // permissive form of docs/skill-unit-contract.md).
     let mut fields = std::collections::HashMap::new();
     fields.insert("ok".to_string(), Value::Bool(true));
     fields.insert("checked".to_string(), Value::Float(checked_names as f64));
     fields.insert("missing".to_string(), Value::List(Vec::new()));
     fields.insert("over_budget".to_string(), Value::List(Vec::new()));
+    fields.insert("contract".to_string(), Value::List(contract_rows));
     fields.insert("warnings".to_string(), Value::List(warnings));
     Ok(Value::Struct {
         type_name: "SkillIndexVerifyReport".to_string(),

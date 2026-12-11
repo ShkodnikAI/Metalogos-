@@ -37,7 +37,7 @@ const SOURCE: &str = r#"
 mlogserver {
   port: 0
   session_auth: "true"
-  middleware: ["csrf", "session", "rate_limit"]
+  middleware: [csrf, session, rate_limit]
   route "/public" method=GET {
     return "public-area"
   }

@@ -77,10 +77,7 @@ pattern Verify(x: String) -> String {
 
 flow Main { input: String = Verify("") -> output }
 "#;
-    assert_both_lanes(
-        src,
-        "ok=true checked=3 warns=0 rows=3 c0=core_skill_a: ok",
-    );
+    assert_both_lanes(src, "ok=true checked=3 warns=0 rows=3 c0=core_skill_a: ok");
 }
 
 // ── 2. the no-sections unit: the permissive warning, never a refusal ─

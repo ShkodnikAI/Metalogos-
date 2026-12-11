@@ -2437,8 +2437,9 @@ def terminal_stop_gate_check(
     # real and the only-up floor over them stands. What changes is that the
     # number no longer travels alone: the behavioural and user-surface
     # counts print beside it, so «13/13» can never again be read as
-    # readiness. The ADR-0221 amendment (§2.4, Proposed) is what moves the
-    # 1.0 gate itself onto the behavioural count — on the owner's «принято».
+    # readiness. The ADR-0221 amendment (§2.3a) is ACCEPTED — the owner's
+    # verbatim «Принято», 2026-12-11 (naryad №1075): the 1.0 gate itself
+    # reads the behavioural ∧ user-surface count per the amended definition.
     problems = slot_class_problems()
     if problems:
         print(
@@ -3705,7 +3706,7 @@ def full_block() -> str:
         f"| INSTITUTIONAL_READY (the 8H-1/C13б machine fact, №918) | {institutional_ready()}/{t_inst} — the CHECKED items of the 12-item institutional roster over the live carriers: TRADEMARK.md + docs/SUCCESSION.md + the GOVERNANCE Phase-2 frame (ADR-0219 §2; the gate_044 floor 12, only-up; the documents ≠ the owner's acts — §5) |\n"
         f"| VERTICAL_PROFILES (the 8H-2/C13а machine fact, №921) | {vertical_profiles()}/{t_vert} — the CHECKED anchors of the 12-element vertical roster (2 profiles × 6 mandatory contours) over the live kernel src/vertical.rs (ADR-0220 §2; the gate_045 floor 12, only-up; the profile ≠ certification ≠ legal advice — §5) |\n"
         f"| TERMINAL_STOP (the W-T aggregate machine fact, №924) | {n_term}/{t_term} — the GREEN capability slots C1–C13 over the live Phase-8 fact machines, every slot answered by the registered live checker (ADR-0221 §2; the gate_046 floor 13, only-up; the 1.0 gate ≠ a service-quality guarantee ≠ a certification ≠ a legal advice — §5) |\n"
-        f"| TERMINAL_STOP by CLASS (the №959 honesty split) | structural {_cls['structural']}/{_cls['slots']} · behavioural {_cls['behavioural']}/{_cls['slots']} · user-surface {_cls['user_surface']}/{_cls['slots']} — a STRUCTURAL fact counts an anchor in the tree; a BEHAVIOURAL one is a number an executed test asserts against the fact itself; USER-SURFACE means the slot's capability is reachable through a builtin, the CLI or a declaration. Analyzer-only (runs on the check path, nothing in the language addresses it): {', '.join(_cls['analyzer_only']) or 'none'}. Kernel-only (library and tests only): {', '.join(_cls['kernel_only']) or 'none'}. The aggregate above counts the STRUCTURAL verdicts — the ADR-0221 §2.4 amendment (Proposed) is what moves the 1.0 gate onto the behavioural count |\n"
+        f"| TERMINAL_STOP by CLASS (the №959 honesty split) | structural {_cls['structural']}/{_cls['slots']} · behavioural {_cls['behavioural']}/{_cls['slots']} · user-surface {_cls['user_surface']}/{_cls['slots']} — a STRUCTURAL fact counts an anchor in the tree; a BEHAVIOURAL one is a number an executed test asserts against the fact itself; USER-SURFACE means the slot's capability is reachable through a builtin, the CLI or a declaration. Analyzer-only (runs on the check path, nothing in the language addresses it): {', '.join(_cls['analyzer_only']) or 'none'}. Kernel-only (library and tests only): {', '.join(_cls['kernel_only']) or 'none'}. The aggregate above counts the STRUCTURAL verdicts — the 1.0 gate reads the ADR-0221 §2.3a amended definition (Accepted 2026-12-11, the owner's verbatim «Принято»): a slot counts only when its fact is behavioural AND the capability has a user surface |\n"
     )
 
 

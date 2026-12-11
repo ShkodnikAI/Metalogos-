@@ -242,7 +242,8 @@ pub fn skill_index_verify_dispatch(
                     // std::fs::read here would bypass the fs_gate
                     // ratchet and the №455 deny-list).
                     let path = format!("{corpus_dir}/{name}.md");
-                    let read = match crate::builtins::io::builtin_read_file(&[Value::String(path)]) {
+                    let read = match crate::builtins::io::builtin_read_file(&[Value::String(path)])
+                    {
                         Ok(Value::String(text)) => Some(text),
                         Ok(_) => None,
                         Err(e) => {

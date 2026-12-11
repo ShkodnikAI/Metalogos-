@@ -1037,6 +1037,20 @@ impl Interpreter {
             return self.invoke_find(args);
         }
 
+        // №1073 (wave AN-1, issue #2241): skill_index_verify(corpus_dir) —
+        // the TW invoke path intercept: the AST declarations convert to the
+        // flat VerifyIndex form and ride the ONE shared dispatch (the VM
+        // CallBuiltin arm passes the compiled form — the parity by
+        // construction).
+        if name == crate::builtins::skill_verify::NAME_SKILL_INDEX_VERIFY {
+            let indices: Vec<crate::builtins::skill_verify::VerifyIndex> = self
+                .skill_indices
+                .values()
+                .map(crate::builtins::skill_verify::VerifyIndex::from_ast)
+                .collect();
+            return crate::builtins::skill_verify::skill_index_verify_dispatch(&indices, &args);
+        }
+
         // Problem A: resolve_skill_index(dept) — main invoke path
         if name == crate::runtime_ops::NAME_RESOLVE_SKILL_INDEX {
             // №466 group 7: the validation lives in the shared live module
@@ -2912,6 +2926,20 @@ impl Interpreter {
                     return crate::db_ops::db_insert(
                         &mut crate::db_ops::TwDbAccess::lock(&self.db_conn)?,
                         &eval_args,
+                    );
+                }
+
+                // №1073 (wave AN-1, issue #2241): skill_index_verify — the TW
+                // expression path intercept (the same shared dispatch as the
+                // invoke path above).
+                if name == crate::builtins::skill_verify::NAME_SKILL_INDEX_VERIFY {
+                    let indices: Vec<crate::builtins::skill_verify::VerifyIndex> = self
+                        .skill_indices
+                        .values()
+                        .map(crate::builtins::skill_verify::VerifyIndex::from_ast)
+                        .collect();
+                    return crate::builtins::skill_verify::skill_index_verify_dispatch(
+                        &indices, &eval_args,
                     );
                 }
 

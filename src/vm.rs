@@ -2790,6 +2790,30 @@ impl Vm {
                     // loop itself is the shared sim_env::run_core — the TW
                     // passes its own closure over invoke_pattern_with_hooks,
                     // and the two MUST produce identical reports.
+                    // №1073 (wave AN-1, issue #2241): skill_index_verify —
+                    // the VM CallBuiltin intercept: the COMPILED indices
+                    // convert to the flat VerifyIndex form and ride the ONE
+                    // shared dispatch the TW invoke/expression paths use
+                    // (the parity by construction; the AST lane never sees
+                    // the VM's compiled shape and vice versa — the verifier
+                    // body is the single source of the refusals and the
+                    // report).
+                    if name == crate::builtins::skill_verify::NAME_SKILL_INDEX_VERIFY {
+                        let indices: Vec<crate::builtins::skill_verify::VerifyIndex> = self
+                            .skill_indices
+                            .iter()
+                            .map(crate::builtins::skill_verify::VerifyIndex::from_compiled)
+                            .collect();
+                        let report = crate::builtins::skill_verify::skill_index_verify_dispatch(
+                            &indices, &args,
+                        )?;
+                        self.push_label(
+                            arg_labels.iter().fold(Self::bottom(), |acc, l| acc.join(l)),
+                        );
+                        stack.push(report);
+                        ip += 1;
+                        continue;
+                    }
                     if name == crate::builtins::sim_env::NAME_SIM_ENV_RUN {
                         let report = self.sim_env_run(&args, program)?;
                         self.push_label(

@@ -957,6 +957,7 @@ OVERRIDES = {
     "conv_context": ("Source", "Internal", "Pure", "intended conversation state read"),
     "conv_end": ("Sink", "Internal", "Reversible", "intended conversation state close"),
     "resolve_skill_index": ("Source", "Internal", "Pure", "VM-native skill resolver — state read"),
+    "skill_index_verify": ("Source", "Internal", "Pure", "№1073: proves the declared skill_index names against the corpus files (read-only over the read_file lane; missing names, budget breaches and empty triggers refuse loudly)"),
     "fit_to_budget": ("Pure", "Public", "Pure", "VM-native budget trimming — pure compute"),
     "map": ("Pure", "Public", "Pure", "intended mapping over values — pure compute"),
     # ── test / fluid / orchestration ──

@@ -1,7 +1,7 @@
 # METALOGOS — Language Reference
 
 > **Version:** 0.41.1
-> **Synced with code:** 2026-12-09 (naryad №1067) · 584 builtins · 225 ADR files
+> **Synced with code:** 2026-12-09 (naryad №1067) · 585 builtins · 225 ADR files
 > **Single source of truth** for developers writing in Metalogos.
 > Contains the full list of built-in functions with signatures, types, descriptions, and examples,
 > as well as a reference for syntax, data types, and the CLI.
@@ -716,7 +716,7 @@ pattern Приветствие(кто: String) -> String { ... }
 
 ## 4. Built-in Functions (Builtins)
 
-> **Coverage note (v0.41):** This section documents **100%** of the 584 registered builtins (580 of 580): curated rows where present, handler `///`-doc rows otherwise; §6 is the generated full index over the registry.
+> **Coverage note (v0.41):** This section documents **100%** of the 585 registered builtins (581 of 581): curated rows where present, handler `///`-doc rows otherwise; §6 is the generated full index over the registry.
 > The §6 index at the bottom is generated from `src/builtins/registry.rs` (the authoritative list)
 > and pinned by `tests/reference_consistency.rs` — adding an undocumented builtin fails CI.
 >
@@ -2687,11 +2687,11 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 
 <!-- BEGIN GENERATED BUILTIN INDEX (scripts/gen_reference.py — do not edit inside) -->
 
-## 6. Builtin Index — 584 registered builtins — the three maturity tiers: stable 527 / experimental 36 / parked 21 (№809: the C3(a) levels)
+## 6. Builtin Index — 585 registered builtins — the three maturity tiers: stable 528 / experimental 36 / parked 21 (№809: the C3(a) levels)
 
 > Generated from `BUILTIN_REGISTRY` (`src/builtins/registry.rs`) by `scripts/gen_reference.py` — the SSOT per `AGENTS.md` §5. Arity follows ADR-0095 (`variadic` = any count). Descriptions are imported from the curated sections above when present, otherwise from the handler's doc comment; `TODO(doc)` marks a description nobody has written yet — `tests/reference_consistency.rs` keeps the NAMES at 100%, humans keep the prose honest. The sections read by MATURITY TIER (№809): the `stable` tier is the primary reference; `experimental` and `parked` are explicitly separated so a reader never mistakes a gated builtin for an always-available one.
 
-### Tier `stable` — the primary reference (527)
+### Tier `stable` — the primary reference (528)
 
 #### `action` — 6 builtin(s)
 
@@ -3255,7 +3255,7 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `word_wrap(...)` | 2 | — | `word_wrap(s, width)` — reflows text to `width` columns without breaking words; errors on width 0. | stable |
 | `words(...)` | 1 | — | `words(s)` -- split string into list of words by whitespace. | stable |
 
-#### `stub` — 17 builtin(s)
+#### `stub` — 18 builtin(s)
 
 | Builtin | Arity | Signature (curated) | Description | Tier |
 |---|---|---|---|---|
@@ -3276,6 +3276,7 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `query_row(...)` | variadic | — | VM-native DB helper (handled inside `src/vm.rs`, no host handler): executes an SQL query and returns the first row as a Dict. | stable |
 | `query_scalar(...)` | variadic | — | VM-native DB helper (handled inside `src/vm.rs`, no host handler): executes an SQL query and returns the first column of the first row as a scalar. | stable |
 | `resolve_skill_index(...)` | 1 | — | VM-native skill resolver (handled inside `src/vm.rs`, no host handler): resolves a skill index entry for the VM execution path. | stable |
+| `skill_index_verify(...)` | 1 | — | №1073 (issue #2241) LIVE: `skill_index_verify(corpus_dir)` proves the program's `skill_index` declarations against the REAL corpus — every tier name (always skills + when_matches rules) must resolve to `<corpus_dir>/<name>.md` in the read sandbox (№131), the per-index chars/4 token estimate (the documented heuristic, LIM-SKV-1) must fit the declared `budget`, `when_matches` rules must carry non-empty triggers; a name in more than one tier is a warning, not a refusal. Returns the report Struct `{ok, checked, missing, over_budget, warnings}`. The typed refusals `[SKILLV_NO_CORPUS]` / `[SKILLV_NAME]` / `[SKILLV_MISSING]` / `[SKILLV_TRIGGER]` / `[SKILLV_BUDGET]` are branchable in `try` (the №1065 form). ONE shared dispatch on TW and VM (skill_verify.rs — parity by construction); the registry row is the fail-closed anchor (the №748 posture). | stable |
 
 #### `svg` — 13 builtin(s)
 
@@ -3906,6 +3907,7 @@ is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--ke
 | `recipe_list` | source | internal | pure | reads recipe state |
 | `dag_phases` | pure | public | pure | — |
 | `topo_sort` | pure | public | pure | — |
+| `skill_index_verify` | source | internal | pure | №1073: proves the declared skill_index names against the corpus files (read-only over the read_file lane; missing names, budget breaches and empty triggers refuse loudly) |
 | `resolve_skill_index` | source | internal | pure | VM-native skill resolver — state read |
 | `fit_to_budget` | pure | public | pure | — |
 | `map` | pure | public | pure | — |

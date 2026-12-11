@@ -1,0 +1,32 @@
+// Naryad №1073 (wave AN-1, issue #2241): the live skill-index verifier.
+//
+// The R57 principle in one runnable demo: a skill_index declaration is
+// PROVEN against the real corpus, not taken on metadata. The three names
+// the index declares (two always skills + one when_matches rule) must
+// resolve to <corpus_dir>/<name>.md in the read sandbox, and the chars/4
+// token estimate must fit the declared budget. The report carries the
+// checked count and the warnings (a cross-tier duplicate would be a
+// warning, not a refusal); a dead name or a budget breach would refuse
+// loudly with the typed [SKILLV_*] code, branchable inside `try`.
+//
+// The corpus is the №1073 test fixture set — the same files the parity
+// pins in tests/naryad_1073_skill_index_verify.rs walk on BOTH lanes.
+skill_index demo {
+  tier 1 always {
+    ["core_skill_a", "core_skill_b"]
+  }
+  tier 2 when_matches {
+    [{ skill: "market_skill", triggers: ["рынок", "актив"] }]
+  }
+  budget: 25000 tokens,
+  truncation: whole_skill_only
+}
+
+pattern Verify(x: String) -> String {
+  let r = skill_index_verify("tests/fixtures/n1073_corpus")
+  return "ok=" + str(r.ok) + " checked=" + str(r.checked) + " warns=" + str(len(r.warnings))
+}
+
+flow Main {
+  input: String = Verify("") -> output
+}

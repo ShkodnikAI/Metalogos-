@@ -811,6 +811,14 @@ pub const CODE_GRAPH_TYPE: &str = "GRAPH_TYPE";
 pub const CODE_GRAPH_VALUE: &str = "GRAPH_VALUE";
 pub const CODE_GRAPH_PARSE: &str = "GRAPH_PARSE";
 
+/// №1073 (wave AN-1, issue #2241): the live skill-index verifier's typed
+/// refusals — branchable inside the same `try` (the №1065 shape).
+pub const CODE_SKILLV_NO_CORPUS: &str = "SKILLV_NO_CORPUS";
+pub const CODE_SKILLV_NAME: &str = "SKILLV_NAME";
+pub const CODE_SKILLV_MISSING: &str = "SKILLV_MISSING";
+pub const CODE_SKILLV_TRIGGER: &str = "SKILLV_TRIGGER";
+pub const CODE_SKILLV_BUDGET: &str = "SKILLV_BUDGET";
+
 /// The whitelist of codes a subsystem may stamp onto the String error
 /// channel. `RUNTIME_ERROR` is deliberately NOT in this list: it is the
 /// fallback for unstamped errors, never an explicit stamp.
@@ -933,6 +941,14 @@ const ORIGIN_STAMPED_CODES: &[&str] = &[
     CODE_GRAPH_TYPE,
     CODE_GRAPH_VALUE,
     CODE_GRAPH_PARSE,
+    // №1073 (wave AN-1, issue #2241): the live skill-index verifier —
+    // branchable: the caller catches [SKILLV_MISSING]/[SKILLV_BUDGET] to
+    // fix the index or the corpus inside the same try (the №1065 shape).
+    CODE_SKILLV_NO_CORPUS,
+    CODE_SKILLV_NAME,
+    CODE_SKILLV_MISSING,
+    CODE_SKILLV_TRIGGER,
+    CODE_SKILLV_BUDGET,
 ];
 
 /// Stamp an error at its ORIGIN with a stable code (naryad №385, ADR-0169).

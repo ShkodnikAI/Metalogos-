@@ -45,15 +45,22 @@ Two sections are REQUIRED. The verifier looks for an h2 header (a
 line of the form `## ...`) whose title matches one of the accepted
 forms below, case-insensitively, surrounding whitespace ignored.
 
-| Section | Canonical (ru) | Accepted alias (en) | Content |
+| Section | Canonical header (ru) | Accepted alias (en) | Content |
 | --- | --- | --- | --- |
-| Description | `Описание` | `Description` | 2–3 sentences: what the unit gives the agent, when to load it. |
-| For the agent | `Для агента` | `For the agent` | Assumptions, inputs, outputs, failure modes — the ADR-0198/ADR-0169 vocabulary: the loud refusals, the coded errors, the side-effect statement. |
+| Description | Описание | `Description` | 2–3 sentences: what the unit gives the agent, when to load it. |
+| For the agent | Для агента | `For the agent` | Assumptions, inputs, outputs, failure modes — the ADR-0198/ADR-0169 vocabulary: the loud refusals, the coded errors, the side-effect statement. |
 
 The language of the BODY of a unit is the unit author's choice; the
 HEADER forms above are the contract (both the Russian canonical and
 the English alias are accepted — the bilingual header list is the
-recorded owner-acceptance default of №1074).
+recorded owner-acceptance default of №1074). The repository units
+below use the English aliases: the docs-language gate of the repo
+(tests/docs_language_lint.rs, the owner directive of 2026-09-17)
+is EN-only for the committed .md files, and growing its allowlist
+requires an owner decision (AGENTS.md §3). A unit that lives OUTSIDE
+the repository tree (a Stapel corpus, a future MX-006 registry
+entry) is free to use the Russian canonical headers — the verifier
+accepts both forms by construction.
 
 Everything else in the file is the unit's body — the actual context
 the agent is loaded with (the playbook, the commands, the examples).
@@ -64,19 +71,21 @@ The body is unconstrained.
 ```markdown
 # <skill_name>
 
-## Описание
+## Description
 
-<2–3 предложения: что юнит даёт агенту и когда его грузить.>
+<2-3 sentences: what the unit gives the agent and when to load it.>
 
-## Для агента
+## For the agent
 
-- Предположения: <что агент вправе считать данным>.
-- Входы: <что агент передаёт>.
-- Выходы: <что агент получает; типы — словарь REFERENCE.md>.
-- Режимы отказа: <громкий отказ и коды — ADR-0198/ADR-0169>;
-  side-effects: <есть/нет и какие>.
+- Assumptions: <what the agent may take as given>.
+- Inputs: <what the agent passes in>.
+- Outputs: <what the agent gets back; the types ride the REFERENCE.md
+  vocabulary>.
+- Failure modes: <the loud refusal and the codes — ADR-0198/ADR-0169>;
+  side effects: <yes/no and which>.
 
-<Тело юнита: сам контекст — playbook, команды, примеры.>
+<The unit body: the context itself — the playbook, the commands,
+the examples.>
 ```
 
 ## 4. The verifier integration (№1073 + №1074)
@@ -87,8 +96,10 @@ RESOLVED unit (a unit that fails to resolve is already the
 actually read):
 
 - the report field `contract` carries ONE line per resolved unit —
-  `"<name>: ok"` or `"<name>: missing [описание, для агента]"` (the
-  missing list is ordered: description, for-the-agent, h1);
+  `"<name>: ok"` or `"<name>: missing [description, for-the-agent]"`
+  (the missing list is ordered: description, for-the-agent, h1; the
+  verifier SPELLS the missing items with the Russian canonical names
+  — the report wording is stable, not a unit requirement);
 - every contract violation is ALSO a warning in the `warnings` list
   (the permissive MVP form): a missing section, an h1/name mismatch;
 - the check NEVER refuses in the MVP: an existing corpus that

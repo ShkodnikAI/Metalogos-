@@ -138,7 +138,7 @@ crc32fast = "1.4"
 pdf-inspector = "1.17"
 
 # Наряд MLG-2: PDF manipulation (pure Rust, zero Python IPC)
-lopdf = "0.47"
+lopdf = "0.48"
 
 # Наряд №54: Regular expressions (linear-time, no backtracking)
 regex = "1"

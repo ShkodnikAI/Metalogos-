@@ -1711,6 +1711,24 @@ fn build_router(state: ServerState) -> Router {
         );
     }
 
+    // №1064 (MX-004, issue #2214): the session-auth surface rides EXPLICIT
+    // routes. The program routes register their CONCRETE paths and the
+    // fallback owns everything else — so the /_auth/* dispatch inside
+    // route_handler is UNREACHABLE without an explicit registration (the
+    // coverage catch: a POST /_auth/register was answered by the fallback
+    // 404 with the surface ON, while the reserved-prefix boot test stayed
+    // green — the boot path and the HTTP path are different worlds).
+    // `any` keeps the 405 arm of handle_auth alive for the non-POST
+    // methods; the reserved-prefix boot guard in build_state guarantees
+    // no program route shadows these three paths, and the middleware
+    // chain (rate limit, CSRF) lives INSIDE route_handler — unchanged.
+    if state.session_auth {
+        app = app
+            .route("/_auth/register", any(route_handler))
+            .route("/_auth/login", any(route_handler))
+            .route("/_auth/logout", any(route_handler));
+    }
+
     // Наряд №250 (ADR-0122 #208 family — n206 VM-serve verification debt):
     // wire the DESIGNED 404 body into the router. The manual dispatch path
     // already returns ("404 Not Found") (the `else` branch below in this

@@ -121,9 +121,8 @@ fn verify_password(password: &str, phc_hash: &str) -> Result<bool, String> {
 static DUMMY_HASH: std::sync::OnceLock<String> = std::sync::OnceLock::new();
 
 fn dummy_phc() -> &'static str {
-    DUMMY_HASH.get_or_init(|| {
-        hash_password("the-n1064-dummy-password-never-a-user").unwrap_or_default()
-    })
+    DUMMY_HASH
+        .get_or_init(|| hash_password("the-n1064-dummy-password-never-a-user").unwrap_or_default())
 }
 
 fn json_response(status: StatusCode, body: &str) -> Response {
@@ -162,6 +161,10 @@ pub(crate) async fn handle_auth(
     }
 }
 
+/// The body reader of the auth endpoints — the `Err`-variant carries the
+/// axum `Response` (≥ 128 bytes — the intentional form of every handler
+/// in this crate, the same allow the №262 lane carries).
+#[allow(clippy::result_large_err)]
 fn parse_json_object(body: &str) -> Result<serde_json::Value, Response> {
     serde_json::from_str::<serde_json::Value>(body).map_err(|_| {
         json_response(

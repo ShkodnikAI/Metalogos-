@@ -2624,6 +2624,7 @@ dependencies = [
 name = "metalogos-server"
 version = "0.41.1"
 dependencies = [
+ "argon2",
  "axum",
  "bytes",
  "chrono",

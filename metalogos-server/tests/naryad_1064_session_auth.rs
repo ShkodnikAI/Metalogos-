@@ -343,12 +343,38 @@ fn n1064_logout_invalidates_the_session() {
     let cookie = session_cookie_of(&login).expect("the login cookie");
     let session_pair = cookie.split(';').next().unwrap().to_string();
 
-    // logout with the SAME cookie (the CSRF pair still fresh)
+    // the №262 binding: the logout token must be issued FOR the session —
+    // a fresh GET with the session cookie rebinds the CSRF store to
+    // raw_session_id (a pre-login token is bound to "" and the server
+    // refuses it with 403 — the correct negative, not a bug)
     let client = Client::new();
     let resp = client
+        .get(format!("http://127.0.0.1:{}/public", server.port))
+        .header("Cookie", &session_pair)
+        .send()
+        .expect("the sessioned GET");
+    assert_eq!(resp.status(), 200);
+    let bound_cookie: String = resp
+        .headers()
+        .get_all(SET_COOKIE)
+        .iter()
+        .filter_map(|v| v.to_str().ok())
+        .map(|s| s.to_string())
+        .find(|c| c.starts_with("_mlog_csrf="))
+        .expect("the sessioned GET issues the CSRF cookie");
+    let bound_token = bound_cookie
+        .split(';')
+        .next()
+        .unwrap()
+        .trim()
+        .trim_start_matches("_mlog_csrf=")
+        .to_string();
+
+    // logout with the session cookie + the session-bound CSRF pair
+    let resp = client
         .post(format!("http://127.0.0.1:{}/_auth/logout", server.port))
-        .header("Cookie", format!("{session_pair}; {csrf_cookie}"))
-        .header("x-csrf-token", token)
+        .header("Cookie", format!("{session_pair}; _mlog_csrf={bound_token}"))
+        .header("x-csrf-token", &bound_token)
         .send()
         .expect("logout sends");
     assert_eq!(resp.status(), 200, "the logout succeeds");

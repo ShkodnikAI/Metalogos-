@@ -169,6 +169,36 @@ pub(super) fn parse_mlogserver_decl(pair: Pair<Rule>) -> Result<Declaration, Par
         None => None,
     };
 
+    // №1064 (MX-004, issue #2214): the opt-in session-auth surface — the
+    // closed dict "true" | "false" (the loud SESSION_AUTH_ARG parse
+    // refusal naming the allowed values, the jobs_backend convention).
+    // Absent → None → the fail-closed default at serve: NO /_auth/*
+    // surface exists at all.
+    let session_auth: Option<bool> = match body_children
+        .iter()
+        .find(|c| c.as_rule() == Rule::mlogserver_session_auth)
+    {
+        Some(child) => {
+            let raw = find_child_str(&children_of(child), Rule::STRING_LITERAL)
+                .unwrap_or_default()
+                .trim_matches('"')
+                .to_string();
+            match raw.as_str() {
+                "true" => Some(true),
+                "false" => Some(false),
+                _ => {
+                    return Err(pair_error(
+                        child,
+                        &format!(
+                            "[SESSION_AUTH_ARG] mlogserver: the session_auth value `{raw}` is outside the closed dict — the allowed values are \"true\" | \"false\" (the fail-closed default is off: no /_auth/* surface; №1064)"
+                        ),
+                    ))
+                }
+            }
+        }
+        None => None,
+    };
+
     let parse_ws_body = |rule: Rule| -> Result<Option<Vec<Statement>>, ParseError> {
         match body_children.iter().find(|c| c.as_rule() == rule) {
             Some(child) => Ok(Some(
@@ -205,6 +235,7 @@ pub(super) fn parse_mlogserver_decl(pair: Pair<Rule>) -> Result<Declaration, Par
             ("ws_path", &[Rule::mlogserver_ws_path]),
             ("jobs_backend", &[Rule::mlogserver_jobs_backend]),
             ("max_body_bytes", &[Rule::mlogserver_max_body_bytes]),
+            ("session_auth", &[Rule::mlogserver_session_auth]),
             ("on_ws_open", &[Rule::mlogserver_on_ws_open]),
             ("on_ws_message", &[Rule::mlogserver_on_ws_message]),
             ("on_ws_close", &[Rule::mlogserver_on_ws_close]),
@@ -221,6 +252,7 @@ pub(super) fn parse_mlogserver_decl(pair: Pair<Rule>) -> Result<Declaration, Par
         ws_path,
         jobs_backend,
         max_body_bytes,
+        session_auth,
         on_ws_open,
         on_ws_message,
         on_ws_close,

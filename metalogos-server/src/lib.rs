@@ -45,6 +45,11 @@ pub mod mcp_server;
 pub mod multipart;
 #[cfg(feature = "server")]
 pub mod server;
+/// №1064 (MX-004, issue #2214): the opt-in session-auth component —
+/// the owner decision 09.12 («брать в Metalogos») made it a shared
+/// server-crate surface; the fail-closed default claims nothing.
+#[cfg(feature = "server")]
+pub mod session_auth;
 pub mod ws;
 
 /// Serve a .mlog program as an HTTP server.

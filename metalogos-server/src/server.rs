@@ -469,6 +469,11 @@ pub struct ServerState {
     /// route at all (fail-closed default; no declaration, no surface).
     pub ws_hub: Arc<crate::ws::WsHub>,
     pub ws_surface: Option<crate::ws::WsSurface>,
+    /// №1064 (MX-004, issue #2214): the opt-in session-auth surface.
+    /// `false` = NO /_auth/* lane exists (the fail-closed default: no
+    /// declaration, no surface — the program's routes are the whole
+    /// world, exactly the pre-№1064 behavior).
+    pub session_auth: bool,
     /// The VM-compiled WS handler codes (the VM boot fills them; the
     /// interpreter lane runs the AST statements directly).
     pub ws_vm: Option<crate::ws::WsSurfaceVm>,
@@ -1500,6 +1505,15 @@ pub(crate) async fn build_state(
         }
     }
 
+    // №1064 (MX-004, issue #2214): when the session-auth surface is ON,
+    // a program route under the reserved `/_auth/` prefix would be
+    // shadowed by the auth endpoints — the boot refuses LOUDLY (the
+    // fail-closed default claims NOTHING: with `session_auth` off the
+    // prefix is free for program routes, exactly the pre-№1064 shape).
+    if config.session_auth.unwrap_or(false) {
+        crate::session_auth::check_reserved_auth_paths(&config.routes)?;
+    }
+
     // №426 (ADR-0175 §3.4): the startup merge carries the program's
     // schema declarations AND the db connection from DIFFERENT
     // throwaway interpreters (each declaration runs isolated) — the
@@ -1519,6 +1533,11 @@ pub(crate) async fn build_state(
     let conn = rusqlite::Connection::open_in_memory()
         .map_err(|e| format!("Failed to open SQLite in-memory database: {}", e))?;
     init_session_db(&conn).map_err(|e| format!("Failed to create sessions table: {}", e))?;
+    // №1064 (MX-004, issue #2214): the users table rides the SAME
+    // connection (additive IF NOT EXISTS — the sessions table shape is
+    // untouched).
+    crate::session_auth::init_users_db(&conn)
+        .map_err(|e| format!("Failed to create users table: {}", e))?;
 
     Ok(ServerState {
         sessions: Arc::new(DashMap::new()),
@@ -1568,6 +1587,9 @@ pub(crate) async fn build_state(
             on_close: config.on_ws_close.clone(),
         }),
         ws_vm: None,
+        // №1064 (MX-004, issue #2214): the opt-in session-auth flag —
+        // the declaration default is the fail-closed off.
+        session_auth: config.session_auth.unwrap_or(false),
     })
 }
 
@@ -1689,6 +1711,24 @@ fn build_router(state: ServerState) -> Router {
         );
     }
 
+    // №1064 (MX-004, issue #2214): the session-auth surface rides EXPLICIT
+    // routes. The program routes register their CONCRETE paths and the
+    // fallback owns everything else — so the /_auth/* dispatch inside
+    // route_handler is UNREACHABLE without an explicit registration (the
+    // coverage catch: a POST /_auth/register was answered by the fallback
+    // 404 with the surface ON, while the reserved-prefix boot test stayed
+    // green — the boot path and the HTTP path are different worlds).
+    // `any` keeps the 405 arm of handle_auth alive for the non-POST
+    // methods; the reserved-prefix boot guard in build_state guarantees
+    // no program route shadows these three paths, and the middleware
+    // chain (rate limit, CSRF) lives INSIDE route_handler — unchanged.
+    if state.session_auth {
+        app = app
+            .route("/_auth/register", any(route_handler))
+            .route("/_auth/login", any(route_handler))
+            .route("/_auth/logout", any(route_handler));
+    }
+
     // Наряд №250 (ADR-0122 #208 family — n206 VM-serve verification debt):
     // wire the DESIGNED 404 body into the router. The manual dispatch path
     // already returns ("404 Not Found") (the `else` branch below in this
@@ -1791,6 +1831,19 @@ async fn route_handler(
                 raw_session_id = Some(raw_id);
             }
         }
+    }
+
+    // 3b. №1064 (MX-004, issue #2214): the opt-in session-auth surface —
+    // the reserved /_auth/* endpoints answer BEFORE the program route
+    // matching (they are not program routes; the surface exists only
+    // when `session_auth: "true"` — the fail-closed default claims
+    // nothing). The chain ABOVE (rate limit, the №125 CSRF double-submit)
+    // already applied — the mutating auth POSTs ride the SAME middleware,
+    // no special-casing.
+    if state.session_auth && uri.path().starts_with(crate::session_auth::AUTH_PREFIX) {
+        let body_str = String::from_utf8_lossy(&body).to_string();
+        return crate::session_auth::handle_auth(&state, &method, uri.path(), &headers, &body_str)
+            .await;
     }
 
     // 4. Find matching route by path AND method.
@@ -2150,7 +2203,10 @@ async fn check_csrf(state: &ServerState, headers: &HeaderMap) -> Result<(), Resp
     }
 }
 
-fn extract_cookie(cookie_header: &str, name: &str) -> Option<String> {
+/// №1064: `pub(crate)` — the session-auth component (session_auth.rs)
+/// reads the same cookie-walk for the logout lane; the logic is the ONE
+/// walk, no copy.
+pub(crate) fn extract_cookie(cookie_header: &str, name: &str) -> Option<String> {
     for pair in cookie_header.split(';') {
         let pair = pair.trim();
         if let Some(eq_pos) = pair.find('=') {
@@ -4581,6 +4637,9 @@ mlogserver {
             ws_hub: Arc::new(crate::ws::WsHub::new()),
             ws_surface: None,
             ws_vm: None,
+            // №1064: the unit harness rides the fail-closed off (the
+            // live-surface contract is pinned by the HTTP-level tests).
+            session_auth: false,
         }
     }
 

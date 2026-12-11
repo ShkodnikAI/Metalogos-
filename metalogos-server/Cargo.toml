@@ -31,6 +31,13 @@ path = "src/bin/mlog.rs"
 # metalogos-server -> metalogos, never back.
 metalogos = { path = ".." }
 
+# №1064 (MX-004, issue #2214): the session-auth component hashes/verifies
+# the user passwords with the SAME argon2id 0.6 the root crate's
+# `hash_password` builtin rides (the MX-004 correction (2): no second
+# algorithm; the version is pinned to the same minor the workspace root
+# uses — one argon2 graph).
+argon2 = "0.6"
+
 # The heavy transport stack — NON-optional here (the crate IS the
 # transport; the root crate no longer carries any of these, so
 # `cargo build --no-default-features` in the root pulls neither axum

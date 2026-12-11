@@ -337,7 +337,7 @@ fn n1064_logout_invalidates_the_session() {
         &server,
         "/_auth/login",
         r#"{"username":"leaver","password":"a-valid-password"}"#,
-        Some(&(csrf_cookie.clone(), token)),
+        Some(&(csrf_cookie.clone(), token.clone())),
     );
     assert_eq!(login.status(), 200);
     let cookie = session_cookie_of(&login).expect("the login cookie");
@@ -402,8 +402,12 @@ fn n1064_no_declaration_no_auth_surface() {
 
 #[test]
 fn n1064_reserved_prefix_boot_refuses_loudly() {
-    let booted = spawn_source(RESERVED_SOURCE, ServeBackend::Vm);
-    let err = booted.expect_err("the shadowed route must refuse the boot");
+    // the Err arm FIRST (the boot refusal is a String) — the match form
+    // avoids a Debug bound on the server handle (expect_err wants one)
+    let err = match spawn_source(RESERVED_SOURCE, ServeBackend::Vm) {
+        Err(text) => text,
+        Ok(_) => panic!("the shadowed route must refuse the boot"),
+    };
     assert!(
         err.contains("reserved"),
         "the boot refusal names the reserved prefix: {err}"

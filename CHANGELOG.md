@@ -1,5 +1,19 @@
 ## [Unreleased]
 
+## [0.42.0] - 2026-12-14
+
+The release cut of the 0.42.0 window (the calendar train, ADR-0189 §5 — the
+amended cycle; the owner's cut directive of 2026-12-11): the candidate tag
+`v0.42.0-rc.1` sits on THIS commit (the SHA the Monday final must repeat —
+the release_train_gate.py rule 2, the rc↔final SHA equality). The rows below
+are the rows merged to main since v0.41.0, kept verbatim (the 0.40.0-rc.1
+transfer form); the section rides the lockstep PR (0.41.1 → 0.42.0, the five
+workspace-inherited lock members, the badge + the generated Version line).
+
+Вошедшие подфазы: ZG-2 (№1058–№1060 — the std/jobs pg lease reclaim, the std/telemetry metric read seam, the std/http binary multipart ingress + ADR-0237); the red-team DB pass (№1055+№1057, №1056 — the destructive-SQL query gate, the position-uniform CONTENT gate); MX-001–MX-005 (№1061–№1065 — the Markdown memory provider, the LLM 403/failover events, the wave runtime + ADR-0235, the mlog serve session auth, graph_compile + ADR-0236); the MX skill line (№1067 — the skill registry, the MCP skill_find/skill_install allowlist fix, the approved-only injection gate); DR-1 (№1069–№1072 — std/eval graders, sim_search/sim_page, dt_cost, sim_env); AN-1 (№1073–№1074 — skill_index_verify, the skill-unit contract); ACC-1 (№1075 — ADR-0221 §2.3a → Accepted on the owner verbatim + the train-docs reconciliation); the CI/process line (№1068, the branch-protection parser fix gh#2258, the В111 dependabot-wave form gh#2259); the security/lock line (the lettre RUSTSEC-2026-0665..0669 bump; the dependabot patch wave 11.12 — axum/hyper/postgres/postgres-types/pdf-inspector).
+
+Проверено на стенде офиса: not verified — the Sunday stand (2026-12-13; the verdict is the owner's act at the draft pinning; RED → rc.2).
+
 ### Security
 
 - security hygiene (the date 2026-12-10, lock-only): **the dependency bump `lettre` 0.11.24 → 0.11.26** — the RUSTSEC-2026-0665..0669 advisory set (dated 2026-12-09; the CR/LF-in-custom-header-names injection class among them) fires on the locked 0.11.24 and the patch release closes all five. The semver-compatible 0.11.x bump (no API change), no code diff beyond Cargo.lock (`email-encoding` rises transitively 0.4.3 → 0.4.4); caught by the cargo-audit/cargo-deny (blocking) post-merge drift on main 86386162 — the advisory DB moved, the code did not. security: no — the row CLOSES the fired advisories (the patched version), no new surface, no egress change.

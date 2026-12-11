@@ -1,6 +1,6 @@
 ## [Unreleased]
 
-## [0.42.0] - 2026-12-14
+## [0.42.0] - 2026-12-11
 
 The release cut of the 0.42.0 window (the calendar train, ADR-0189 §5 — the
 amended cycle; the owner's cut directive of 2026-12-11): the candidate tag
@@ -12,7 +12,9 @@ workspace-inherited lock members, the badge + the generated Version line).
 
 Вошедшие подфазы: ZG-2 (№1058–№1060 — the std/jobs pg lease reclaim, the std/telemetry metric read seam, the std/http binary multipart ingress + ADR-0237); the red-team DB pass (№1055+№1057, №1056 — the destructive-SQL query gate, the position-uniform CONTENT gate); MX-001–MX-005 (№1061–№1065 — the Markdown memory provider, the LLM 403/failover events, the wave runtime + ADR-0235, the mlog serve session auth, graph_compile + ADR-0236); the MX skill line (№1067 — the skill registry, the MCP skill_find/skill_install allowlist fix, the approved-only injection gate); DR-1 (№1069–№1072 — std/eval graders, sim_search/sim_page, dt_cost, sim_env); AN-1 (№1073–№1074 — skill_index_verify, the skill-unit contract); ACC-1 (№1075 — ADR-0221 §2.3a → Accepted on the owner verbatim + the train-docs reconciliation); the CI/process line (№1068, the branch-protection parser fix gh#2258, the В111 dependabot-wave form gh#2259); the security/lock line (the lettre RUSTSEC-2026-0665..0669 bump; the dependabot patch wave 11.12 — axum/hyper/postgres/postgres-types/pdf-inspector).
 
-Проверено на стенде офиса: not verified — the Sunday stand (2026-12-13; the verdict is the owner's act at the draft pinning; RED → rc.2).
+Проверено на стенде офиса: стенд 2026-12-13 не проводился — поезд отошёл досрочно, в день среза, по прямой директиве владельца 2026-12-11 («Не будем ждать понедельника выполняй всю процедуру сейчас»); вердикт — акт публикации владельца (ADR-0186 §4.5), rc.1-драфт остаётся запиненным для отложенного стенда. Машинная сторона среза `4b1eadbd`: CI — 64 success, blocking зелёные (attempt-3 ре-ран после №976-отказа на очереди джоб), breaking_change_gate — GREEN, release_train_gate.py — exit 0 (правила 1–4, dry-run `--final-tag v0.42.0` до тэга), открытых `release-block` — 0; записанные отказы срез-коммита — того же класса, что на срезе v0.41.0 `d60c341e`: release-commit-gate REFUSED (branch-freshness skipped by design на тэг-пуше — present 26/26, not-green 1) и release-version-gate (транзит окна «main 0.42.0 < v0.42.0-rc.1», закрыт бампом 0.42.1 — PR #2261, шаг 11).
+
+Публикация: 2026-12-11 15:50Z — акт владельца; тег `v0.42.0` на том же коммите `4b1eadbd` (rc↔final SHA-равенство, release_train_gate.py правило 2); релиз — <https://github.com/ShkodnikAI/Metalogos-/releases/tag/v0.42.0>. Активы (4) верифицированы синком: SHA256SUMS — mlog-linux-x86_64 `9fba6295…` (байт-в-байт), SBOM `74f0439c…` (`mlog 0.42.0`), BUILD-INFO `9986da72…` — `prerelease: false`, source commit `4b1eadbd`, rustc 1.100.1, `cargo build --release --locked`; строка mlog-linux-arm64 без ассета + три закомментированных own-run-строки — форма v0.41.0. Прогон release.yml (release: published, run 48826103334) — success. Вердикт входит в этот блок пост-релизным синком (форма №646, п.10) — затегированный rc-коммит остаётся запиненным.
 
 ### Security
 

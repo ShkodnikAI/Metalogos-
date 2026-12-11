@@ -373,7 +373,10 @@ fn n1064_logout_invalidates_the_session() {
     // logout with the session cookie + the session-bound CSRF pair
     let resp = client
         .post(format!("http://127.0.0.1:{}/_auth/logout", server.port))
-        .header("Cookie", format!("{session_pair}; _mlog_csrf={bound_token}"))
+        .header(
+            "Cookie",
+            format!("{session_pair}; _mlog_csrf={bound_token}"),
+        )
         .header("x-csrf-token", &bound_token)
         .send()
         .expect("logout sends");

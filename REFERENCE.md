@@ -2705,7 +2705,9 @@ sets: the C1 attest-bundle format and the rule-mapping registry —
 [docs/spec/forensic-ledger.md](docs/spec/forensic-ledger.md)
 (№1082, ADR-0210); the C9 non-permeability property —
 [docs/spec/non-permeability.md](docs/spec/non-permeability.md)
-(№1083, ADR-0217); the index of the niche layer —
+(№1083, ADR-0217); the C10 policy-pack format —
+[docs/spec/policy-pack.md](docs/spec/policy-pack.md)
+(№1084, ADR-0209); the index of the niche layer —
 [docs/spec/README.md](docs/spec/README.md).
 
 <!-- BEGIN GENERATED BUILTIN INDEX (scripts/gen_reference.py — do not edit inside) -->

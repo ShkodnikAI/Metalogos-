@@ -2691,7 +2691,9 @@ The niche format specs (the N-1 wave, ADR-0201) publish the artifact
 formats of these slots as Proposed standards before the conformance
 sets: the C1 attest-bundle format and the rule-mapping registry —
 [docs/spec/compliance-evidence.md](docs/spec/compliance-evidence.md)
-(№1076, ADR-0206); the index of the niche layer —
+(№1076, ADR-0206); the C2 capability-grant format —
+[docs/spec/capability-grant.md](docs/spec/capability-grant.md)
+(№1077, ADR-0203); the index of the niche layer —
 [docs/spec/README.md](docs/spec/README.md).
 
 <!-- BEGIN GENERATED BUILTIN INDEX (scripts/gen_reference.py — do not edit inside) -->

@@ -2697,7 +2697,9 @@ sets: the C1 attest-bundle format and the rule-mapping registry —
 [docs/spec/artifact-provenance.md](docs/spec/artifact-provenance.md)
 (№1078, ADR-0207/0222); the C4 model-passport format —
 [docs/spec/model-passport.md](docs/spec/model-passport.md)
-(№1079, ADR-0202); the index of the niche layer —
+(№1079, ADR-0202); the C5 provider-contract format —
+[docs/spec/provider-contract.md](docs/spec/provider-contract.md)
+(№1080, ADR-0208); the index of the niche layer —
 [docs/spec/README.md](docs/spec/README.md).
 
 <!-- BEGIN GENERATED BUILTIN INDEX (scripts/gen_reference.py — do not edit inside) -->

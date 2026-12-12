@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Added — №1076 (issue #2265, волна N-1, P1, [docs][compliance]): the N1 niche spec C1 — docs/spec/compliance-evidence.md
+
+- №1076 (issue #2265, волна N-1, P1, [docs][compliance]): **the C1 niche spec lands as a Proposed standard** («Proposed standard — ниша C1, формат v0.1 (2026-12-12)») — the attest-bundle format (the eight-field canonical row, the closed six-kind evidence set, the append-only map, the determinism contract of the digest-pinned package) + the rule-mapping registry onto EU AI Act (Art. 12/13/15/26) / ISO/IEC 42001 / NIST RMF + the UNMAPPED_RULE fail-closed consumer verdict (defined by the spec; the SARIF converter — the N3 artifact — honestly ABSENT — вне спеки v0.1). Docs-only: every section rides a live anchor (ADR-0206, `src/compliance.rs` 521 / `src/compliance_pack.rs` 348, the 46-row export `docs/compliance/attestation-map-v1.txt`, the №867/№868 pins, ATTEST_MAP floor 30 gate_037); the docs/spec niche-layer index + llms.txt (the spec row, the naryad range №1076) + the REFERENCE link from the kernel-only section. No code surface, no grammar, no builtins, no goldens (NO DRIFT: gen_metrics untouched). The conformance set N2 C1 (№1088) versions against this spec.
+
 ## [0.42.0] - 2026-12-11
 
 The release cut of the 0.42.0 window (the calendar train, ADR-0189 §5 — the

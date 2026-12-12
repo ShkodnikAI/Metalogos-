@@ -2701,7 +2701,9 @@ sets: the C1 attest-bundle format and the rule-mapping registry —
 [docs/spec/provider-contract.md](docs/spec/provider-contract.md)
 (№1080, ADR-0208); the C7 reproducible-build format —
 [docs/spec/reproducible-build.md](docs/spec/reproducible-build.md)
-(№1081, ADR-0218); the index of the niche layer —
+(№1081, ADR-0218); the C8 forensic-ledger format —
+[docs/spec/forensic-ledger.md](docs/spec/forensic-ledger.md)
+(№1082, ADR-0210); the index of the niche layer —
 [docs/spec/README.md](docs/spec/README.md).
 
 <!-- BEGIN GENERATED BUILTIN INDEX (scripts/gen_reference.py — do not edit inside) -->

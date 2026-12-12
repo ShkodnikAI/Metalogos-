@@ -76,6 +76,7 @@ to any external standard.
 |---|---|---|---|
 | C1 | [compliance-evidence.md](compliance-evidence.md) | the attest-bundle + the norms-mapping registry (№1076) | ADR-0206 |
 | C2 | [capability-grant.md](capability-grant.md) | the typed carrier of a grant — issue/attenuation/revocation/consumption (№1077) | ADR-0203 |
+| C3 | [artifact-provenance.md](artifact-provenance.md) | the boundary record + the sidecar C2PA profile (the hash→data→sidecar order) (№1078) | ADR-0207/0222 |
 
 **The normative core: 51 norms** (13 value-semantics + 14 blocks/control
 flow + 6 errors/try + 6 routes/HTTP-egress + 3 state/memory + 7 tools

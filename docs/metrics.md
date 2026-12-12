@@ -19,8 +19,8 @@ construction.
 | Grammar | 380 rules |
 | Architecture Decisions | 225 ADRs |
 | Example Programs | 277 .mlog programs |
-| Reference | REFERENCE.md (~416 KB) — 100% registry coverage |
-| Changelog | CHANGELOG.md (~583 KB) — every wave documented |
+| Reference | REFERENCE.md (~417 KB) — 100% registry coverage |
+| Changelog | CHANGELOG.md (~584 KB) — every wave documented |
 | LICENSED_FLOOR (the 8D-1 machine fact, №841) | 10000 bp (19/19) — the license class explicit + the license_note filled over the backend registry (ADR-0163/ADR-0202 terms; №900: the denominator rides the fact) |
 | PASSPORT_FRESH (the 8D-1 machine fact, №841) | 10000 bp (19/19) — the passports fresh within the 180-day verification window (the №842 rule) |
 | GRANT_COVERAGE (the 8B-1 machine fact, №846) | 10000 bp (57/57) — the irreversible carriers whose rights decision passes the capability layer (ADR-0203 §2.7; the gate_034 floor) |

@@ -2703,7 +2703,9 @@ sets: the C1 attest-bundle format and the rule-mapping registry —
 [docs/spec/reproducible-build.md](docs/spec/reproducible-build.md)
 (№1081, ADR-0218); the C8 forensic-ledger format —
 [docs/spec/forensic-ledger.md](docs/spec/forensic-ledger.md)
-(№1082, ADR-0210); the index of the niche layer —
+(№1082, ADR-0210); the C9 non-permeability property —
+[docs/spec/non-permeability.md](docs/spec/non-permeability.md)
+(№1083, ADR-0217); the index of the niche layer —
 [docs/spec/README.md](docs/spec/README.md).
 
 <!-- BEGIN GENERATED BUILTIN INDEX (scripts/gen_reference.py — do not edit inside) -->

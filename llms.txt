@@ -21,6 +21,7 @@
 - [docs/spec/provider-contract.md](docs/spec/provider-contract.md): the niche C5 spec — the provider-agnostic LLM contract: capabilities/limits/health, the explicit local-first selection (the №898 amendment), the degradation ladder, the offline guarantee OFFLINE_SUITE (Proposed standard v0.1, №1080).
 - [docs/spec/reproducible-build.md](docs/spec/reproducible-build.md): the niche C7 spec — the reproduction definition (REPRO_BITFORBIT, the roster form) + the ≤10-command release-verify instruction from the live contour (Proposed standard v0.1, №1081).
 - [docs/spec/forensic-ledger.md](docs/spec/forensic-ledger.md): the niche C8 spec — the forensic ledger: the typed decision trace, the Ed25519 hash chain (обрыв/подмена detection), the REPLAY_MATCH comparison contract, the incident-report export (Proposed standard v0.1, №1082).
+- [docs/spec/non-permeability.md](docs/spec/non-permeability.md): the niche C9 spec — the formal non-permeability property (the label lattice, the join/branch/call propagation rules), the saturation methodology, the bypass taxonomy of the break attempt (Proposed standard v0.1, №1083).
 - [docs/limitations.md](docs/limitations.md): the index of the known limitations — the truth lives in the primary sources (ADRs, the sources, the naryad reports).
 - [src/grammar.pest](src/grammar.pest): the formal PEG grammar (530+ lines) — the exhaustive specification of the .mlog syntax. It is the compiler's source, not documentation — if it diverges from REFERENCE.md, the grammar is authoritative.
 - [tree-sitter-mlog/grammar.js](tree-sitter-mlog/grammar.js): the parallel tree-sitter grammar for the external tools (Zed/Helix/treesitter-index). Not part of the .mlog compilation.
@@ -34,7 +35,7 @@
 - [README.md](README.md): the general overview — features, project structure, milestones, roadmap, quickstart, links.
 - [docs/PLAN-SUMMARY.md](docs/PLAN-SUMMARY.md): the public digest of the wave plan (a derived artifact, the access mode §16.0-7).
 
-- [CHANGELOG.md](CHANGELOG.md): the full change history (naryads №1-№1082), the SSOT for "what's new".
+- [CHANGELOG.md](CHANGELOG.md): the full change history (naryads №1-№1083), the SSOT for "what's new".
 
 - [docs/upgrade.md](docs/upgrade.md): the migration recipes between the versions (the 0.34 → 0.38 form: the capability sharp set, the `cron_run` mandate, the model passport) — the inventory, the minimal and the strict paths.
 - [docs/adr/](docs/adr/): 225 ADR (Architecture Decision Records) — every architectural decision with the context, the alternatives and the consequences. The index in `docs/adr/README.md`.

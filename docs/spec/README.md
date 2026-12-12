@@ -79,6 +79,7 @@ to any external standard.
 | C3 | [artifact-provenance.md](artifact-provenance.md) | the boundary record + the sidecar C2PA profile (the hash→data→sidecar order) (№1078) | ADR-0207/0222 |
 | C4 | [model-passport.md](model-passport.md) | the license-typed weights artifact — fields, rights vocabulary, fail-closed (№1079) | ADR-0202 |
 | C5 | [provider-contract.md](provider-contract.md) | the provider-agnostic LLM contract + the degradation ladder (№1080) | ADR-0208 |
+| C7 | [reproducible-build.md](reproducible-build.md) | the reproduction definition + the ≤10-command verify instruction (№1081) | ADR-0218 |
 
 **The normative core: 51 norms** (13 value-semantics + 14 blocks/control
 flow + 6 errors/try + 6 routes/HTTP-egress + 3 state/memory + 7 tools

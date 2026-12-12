@@ -60,6 +60,22 @@ Each norm's test is a pair `<id>.mlog` + `<id>.expected` in
 | 6. Tools and the abstraction | [tools.md](tools.md) | S-TOOL-001 … S-TOOL-007 |
 | 7. The Portable Refusal Algebra | [refusal-algebra.md](refusal-algebra.md) | S-RA-001 … S-RA-002 |
 
+## The niche layer — the Proposed standards (wave N-1)
+
+The N-1 wave of the strategy plan (ADR-0201; the R62 audit
+recommendation №3 — the niche line is specs-first) publishes the
+FORMAT of the artifacts the Phase-8 capability slots carry, BEFORE the
+conformance sets that will version against them (the N1→N2 protocol:
+the conformance set of a niche executes only after its spec is
+published). These pages are format specs with the status «Proposed
+standard» — they reference the live ADR/code anchors, mark what is
+absent honestly («ABSENT — вне спеки v0.1») and claim no conformance
+to any external standard.
+
+| Niche | File | Format | ADR |
+|---|---|---|---|
+| C1 | [compliance-evidence.md](compliance-evidence.md) | the attest-bundle + the norms-mapping registry (№1076) | ADR-0206 |
+
 **The normative core: 51 norms** (13 value-semantics + 14 blocks/control
 flow + 6 errors/try + 6 routes/HTTP-egress + 3 state/memory + 7 tools
 + 2 refusal-algebra),

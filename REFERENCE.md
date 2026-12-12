@@ -2687,6 +2687,13 @@ anchors in the tree; they are simply not part of the language a program
 can speak. The per-slot table, with the measurement behind each verdict,
 is in [docs/limitations.md](docs/limitations.md#the-phase-8-capability-slots--kernel--surface-959-the-audit-1211).
 
+The niche format specs (the N-1 wave, ADR-0201) publish the artifact
+formats of these slots as Proposed standards before the conformance
+sets: the C1 attest-bundle format and the rule-mapping registry —
+[docs/spec/compliance-evidence.md](docs/spec/compliance-evidence.md)
+(№1076, ADR-0206); the index of the niche layer —
+[docs/spec/README.md](docs/spec/README.md).
+
 <!-- BEGIN GENERATED BUILTIN INDEX (scripts/gen_reference.py — do not edit inside) -->
 
 ## 6. Builtin Index — 585 registered builtins — the three maturity tiers: stable 528 / experimental 36 / parked 21 (№809: the C3(a) levels)

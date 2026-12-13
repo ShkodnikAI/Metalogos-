@@ -26,6 +26,7 @@
 - [docs/spec/typed-approval.md](docs/spec/typed-approval.md): the niche C11 spec — the human mandate: the typed consent carrier (actor + target digest + window + revocation + the verified mark), the fail-closed approval gate over the human-oversight roster, the consent ledger, the host CLI `mlog approve` seam (Proposed standard v0.1, №1085).
 - [docs/spec/registry.md](docs/spec/registry.md): the niche C12 spec — the signed package registry: the manifest, the canonical digest document + the HMAC signature chain, the consumer pins (digest + verify_key), the yank norm, the mirror-shard protocol, the typosquatting name norm (Proposed standard v0.1, №1086).
 - [docs/spec/vertical-profiles.md](docs/spec/vertical-profiles.md): the niche C13 spec — the vertical profile: the typed configuration of limits over the six mandatory contours (the by-reference composition — no profile-scoped labels/sinks), the fail-closed consumption with no default attach, the carrier digest pin, the ADR-0219 legal-shield boundary (Proposed standard v0.1, №1087).
+- [conformance/attest/](conformance/attest/README.md): the N2 conformance set of niche C1 — 40 machine-readable cases on the attestation-bundle FORMAT (20 positive + 20 negative, the expectations live in the YAML, a silent pass of a negative fails the runner), the runner tests/conformance_attest.rs, the C1 compliance kernel as the reference implementation (v1, only-up counter, №1088).
 - [docs/limitations.md](docs/limitations.md): the index of the known limitations — the truth lives in the primary sources (ADRs, the sources, the naryad reports).
 - [src/grammar.pest](src/grammar.pest): the formal PEG grammar (530+ lines) — the exhaustive specification of the .mlog syntax. It is the compiler's source, not documentation — if it diverges from REFERENCE.md, the grammar is authoritative.
 - [tree-sitter-mlog/grammar.js](tree-sitter-mlog/grammar.js): the parallel tree-sitter grammar for the external tools (Zed/Helix/treesitter-index). Not part of the .mlog compilation.
@@ -39,7 +40,7 @@
 - [README.md](README.md): the general overview — features, project structure, milestones, roadmap, quickstart, links.
 - [docs/PLAN-SUMMARY.md](docs/PLAN-SUMMARY.md): the public digest of the wave plan (a derived artifact, the access mode §16.0-7).
 
-- [CHANGELOG.md](CHANGELOG.md): the full change history (naryads №1-№1087), the SSOT for "what's new".
+- [CHANGELOG.md](CHANGELOG.md): the full change history (naryads №1-№1088), the SSOT for "what's new".
 
 - [docs/upgrade.md](docs/upgrade.md): the migration recipes between the versions (the 0.34 → 0.38 form: the capability sharp set, the `cron_run` mandate, the model passport) — the inventory, the minimal and the strict paths.
 - [docs/adr/](docs/adr/): 225 ADR (Architecture Decision Records) — every architectural decision with the context, the alternatives and the consequences. The index in `docs/adr/README.md`.

@@ -1,0 +1,6 @@
+id: attest-021-consumer-parent-adr
+spec_norm: "docs/spec/compliance-evidence.md v0.1 §The rule-mapping registry"
+op: consumer_verdict
+claim: parent.adr-0167-ledger
+expect:
+  verdict: ok

@@ -1,0 +1,7 @@
+id: attest-039-neg-consumer-unmapped-doc-upgrade
+spec_norm: "docs/spec/compliance-evidence.md v0.1 §UNMAPPED_RULE (a live family with no mapping row)"
+op: consumer_verdict
+claim: doc.upgrade-0.40.0
+expect:
+  verdict: error
+  code: "UNMAPPED_RULE"

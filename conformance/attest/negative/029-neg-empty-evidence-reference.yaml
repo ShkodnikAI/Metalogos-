@@ -1,0 +1,17 @@
+id: attest-029-neg-empty-evidence-reference
+spec_norm: "docs/spec/compliance-evidence.md v0.1 §The refusal set (constructor)"
+op: issue
+rows:
+- actor: office-machine
+  subject: vocab-pin-sandbox
+  parts: [frozen, SANDBOX_SENSITIVE_PATH]
+  claim: vocabulary.frozen.SANDBOX_SENSITIVE_PATH
+  kind: artifact
+  reference: 
+  digest: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  verifier: gen_metrics--check
+  issued_at: 1000
+  ttl: 0
+expect:
+  verdict: error
+  code: "the evidence reference must be non-empty"

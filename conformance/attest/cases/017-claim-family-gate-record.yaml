@@ -1,0 +1,18 @@
+id: attest-017-claim-family-gate-record
+spec_norm: "docs/spec/compliance-evidence.md v0.1 §The bundle (the claim families)"
+op: compile
+now: 2000
+rows:
+- actor: office-machine
+  subject: gate-goal-pin
+  parts: [gate, goal]
+  claim: gate.record.goal_approval_coverage_bp
+  kind: artifact
+  reference: scripts/ci/gate_036_goals.txt
+  digest: "6952eb1c53d50d09da8fffb84f3402bae160ee4ee1dc32c0bad69100c6d13695"
+  verifier: gen_metrics--check
+  issued_at: 1000
+  ttl: 0
+expect:
+  verdict: ok
+  contains: "claim=gate.record.goal_approval_coverage_bp"

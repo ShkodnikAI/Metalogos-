@@ -1,0 +1,17 @@
+id: attest-028-neg-empty-subject-parts
+spec_norm: "docs/spec/compliance-evidence.md v0.1 §The refusal set (constructor)"
+op: issue
+rows:
+- actor: office-machine
+  subject: vocab-pin-no-parts
+  parts: []
+  claim: vocabulary.frozen.SANDBOX_SENSITIVE_PATH
+  kind: artifact
+  reference: src/audit.rs
+  digest: "a9254fa2fe18c0d76997524ea2297a56015e0b73f76039b680073e767adc98ef"
+  verifier: gen_metrics--check
+  issued_at: 1000
+  ttl: 0
+expect:
+  verdict: error
+  code: "the subject parts must be non-empty"

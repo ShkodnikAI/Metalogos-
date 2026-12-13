@@ -1,0 +1,6 @@
+id: attest-019-consumer-vocabulary-frozen
+spec_norm: "docs/spec/compliance-evidence.md v0.1 §The rule-mapping registry"
+op: consumer_verdict
+claim: vocabulary.frozen.SANDBOX_SENSITIVE_PATH
+expect:
+  verdict: ok

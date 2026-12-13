@@ -1,0 +1,19 @@
+id: attest-034-neg-compile-evidence-mismatch
+spec_norm: "docs/spec/compliance-evidence.md v0.1 §The refusal set (the map never lies)"
+op: compile
+now: 2000
+rows:
+- actor: office-machine
+  subject: vocab-pin-sandbox
+  parts: [frozen, SANDBOX_SENSITIVE_PATH]
+  claim: vocabulary.frozen.SANDBOX_SENSITIVE_PATH
+  kind: artifact
+  reference: src/audit.rs
+  digest: "a9254fa2fe18c0d76997524ea2297a56015e0b73f76039b680073e767adc98ef"
+  live_digest: "25e4a8b4235b9eb87928e6bef70ea8d318e31ec5f0be0b8665c95c94cfefe8dd"
+  verifier: gen_metrics--check
+  issued_at: 1000
+  ttl: 0
+expect:
+  verdict: error
+  code: "does not match the source"

@@ -1,0 +1,21 @@
+id: attest-035-neg-package-tamper
+spec_norm: "docs/spec/compliance-evidence.md v0.1 §The determinism contract (the stamp)"
+op: package_digest
+now: 2000
+mutate:
+  find: "verifier=gen_metrics--check"
+  replace: "verifier=tampered--check"
+rows:
+- actor: office-machine
+  subject: vocab-pin-sandbox
+  parts: [frozen, SANDBOX_SENSITIVE_PATH]
+  claim: vocabulary.frozen.SANDBOX_SENSITIVE_PATH
+  kind: artifact
+  reference: src/audit.rs
+  digest: "a9254fa2fe18c0d76997524ea2297a56015e0b73f76039b680073e767adc98ef"
+  verifier: gen_metrics--check
+  issued_at: 1000
+  ttl: 0
+expect:
+  verdict: error
+  code: "diverges"

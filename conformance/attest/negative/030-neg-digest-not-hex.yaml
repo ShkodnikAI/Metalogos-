@@ -1,0 +1,17 @@
+id: attest-030-neg-digest-not-hex
+spec_norm: "docs/spec/compliance-evidence.md v0.1 §The refusal set (constructor)"
+op: issue
+rows:
+- actor: office-machine
+  subject: vocab-pin-sandbox
+  parts: [frozen, SANDBOX_SENSITIVE_PATH]
+  claim: vocabulary.frozen.SANDBOX_SENSITIVE_PATH
+  kind: artifact
+  reference: src/audit.rs
+  digest: "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"
+  verifier: gen_metrics--check
+  issued_at: 1000
+  ttl: 0
+expect:
+  verdict: error
+  code: "must be a lowercase SHA-256 hex"

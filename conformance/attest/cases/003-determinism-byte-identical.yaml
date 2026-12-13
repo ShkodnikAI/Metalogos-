@@ -1,0 +1,27 @@
+id: attest-003-determinism-byte-identical
+spec_norm: "docs/spec/compliance-evidence.md v0.1 §The determinism contract"
+op: determinism
+now: 2000
+rows:
+- actor: office-machine
+  subject: vocab-pin-sandbox
+  parts: [frozen, SANDBOX_SENSITIVE_PATH]
+  claim: vocabulary.frozen.SANDBOX_SENSITIVE_PATH
+  kind: artifact
+  reference: src/audit.rs
+  digest: "a9254fa2fe18c0d76997524ea2297a56015e0b73f76039b680073e767adc98ef"
+  verifier: gen_metrics--check
+  issued_at: 1000
+  ttl: 0
+- actor: office-machine
+  subject: vocab-pin-second
+  parts: [frozen, SECOND]
+  claim: gate.record.goal_approval_coverage_bp
+  kind: artifact
+  reference: src/approval.rs
+  digest: "2ce5aacf7fe4946122a75b41e2928b7120923693401ebc9fc66be2774a95c1fa"
+  verifier: gen_metrics--check
+  issued_at: 1000
+  ttl: 0
+expect:
+  verdict: ok

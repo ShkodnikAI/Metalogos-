@@ -84,6 +84,7 @@ to any external standard.
 | C9 | [non-permeability.md](non-permeability.md) | the formal property + the counter-example methodology + the bypass taxonomy (№1083) | ADR-0217 |
 | C10 | [policy-pack.md](policy-pack.md) | the jurisdiction rule DSL + the strictest-wins conflict semantics (№1084) | ADR-0209 |
 | C11 | [typed-approval.md](typed-approval.md) | the human mandate — the typed consent carrier, the digest binding, the verified class, the fail-closed gate (№1085) | ADR-0205/0211 |
+| C12 | [registry.md](registry.md) | the signed package registry — the manifest, the digest/signature chain, the yank form, the mirror shards, the name norm (№1086) | ADR-0218/0019 |
 
 **The normative core: 51 norms** (13 value-semantics + 14 blocks/control
 flow + 6 errors/try + 6 routes/HTTP-egress + 3 state/memory + 7 tools

@@ -2707,7 +2707,9 @@ sets: the C1 attest-bundle format and the rule-mapping registry —
 [docs/spec/non-permeability.md](docs/spec/non-permeability.md)
 (№1083, ADR-0217); the C10 policy-pack format —
 [docs/spec/policy-pack.md](docs/spec/policy-pack.md)
-(№1084, ADR-0209); the index of the niche layer —
+(№1084, ADR-0209); the C11 typed-approval mandate —
+[docs/spec/typed-approval.md](docs/spec/typed-approval.md)
+(№1085, ADR-0205/0211); the index of the niche layer —
 [docs/spec/README.md](docs/spec/README.md).
 
 <!-- BEGIN GENERATED BUILTIN INDEX (scripts/gen_reference.py — do not edit inside) -->

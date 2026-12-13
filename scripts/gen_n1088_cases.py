@@ -16,7 +16,8 @@ def row(actor="office-machine", subject="vocab-pin-sandbox",
         kind="artifact", reference="src/audit.rs", digest=None,
         resolves=True, live_digest=None, verifier="gen_metrics--check",
         issued_at=1000, ttl=0):
-    parts = parts or ["frozen", "SANDBOX_SENSITIVE_PATH"]
+    if parts is None:
+        parts = ["frozen", "SANDBOX_SENSITIVE_PATH"]
     lines = [
         f"- actor: {actor}",
         f"  subject: {subject}",
@@ -94,7 +95,7 @@ cases.append(("009-neg-verify-before-issued.yaml", case(
     {"verdict": "error", "code": "deny"},
     "verify_now: 500\nrows:\n" + row(ttl=900) + "\n")))
 cases.append(("010-neg-verify-revoked.yaml", case(
-    "attest-010-neg-verify-revoked", f"{N} §The refusal set (revoked)", "verify",
+    "attest-010-neg-verify-revoked", f"{N} §The refusal set (revoked)", "revoke_and_verify",
     {"verdict": "error", "code": "deny"},
     "verify_now: 1500\nrows:\n" + row(ttl=900) + "\n")))
 cases.append(("011-bundle-revoked-stays.yaml", case(
@@ -262,7 +263,7 @@ for sub in ("cases", "negative"):
         assert doc["expect"]["verdict"] in ("ok", "error"), fname
         assert doc["op"] in ("issue", "compile", "determinism", "package_digest",
                              "row_digest_tamper", "verify", "consumer_verdict",
-                             "parse_row", "parse_garbage", "revoke_and_compile",
+                             "parse_row", "parse_garbage", "revoke_and_compile", "revoke_and_verify",
                              "subject_digest_compare", "row_digest_compare"), fname
         count[sub] += 1
 print("generated:", count, "total:", sum(count.values()))

@@ -75,7 +75,9 @@ expect:
 
 Ops: `issue`, `compile`, `determinism`, `package_digest` (with the
 optional `mutate: {find, replace}` tamper), `row_digest_tamper`,
-`verify` (needs `verify_now`), `consumer_verdict` (needs `claim` —
+`verify` (needs `verify_now`), `revoke_and_verify` (the revocation
+then the window check — the revoked row never revives),
+`consumer_verdict` (needs `claim` —
 the runner implements the spec's mapping table as the reference
 consumer), `parse_row`, `parse_garbage` (needs `garbage`),
 `revoke_and_compile`, `subject_digest_compare`, `row_digest_compare`.

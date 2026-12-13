@@ -1,6 +1,6 @@
 id: attest-010-neg-verify-revoked
 spec_norm: "docs/spec/compliance-evidence.md v0.1 §The refusal set (revoked)"
-op: verify
+op: revoke_and_verify
 verify_now: 1500
 rows:
 - actor: office-machine

@@ -305,6 +305,21 @@ fn run_case(case: &Case) -> Result<Outcome, String> {
                 Verdict::Deny { code, .. } => Err(format!("deny: {code}")),
             }
         }
+        "revoke_and_verify" => {
+            let rs = case
+                .rows
+                .first()
+                .ok_or_else(|| "case bug: op revoke_and_verify needs one row".to_string())?;
+            let mut att = build_row(rs)?;
+            att.revoke();
+            let now = case
+                .verify_now
+                .ok_or_else(|| "case bug: op revoke_and_verify needs verify_now".to_string())?;
+            match att.verify(now) {
+                Verdict::Allow => ok("allow"),
+                Verdict::Deny { code, .. } => Err(format!("deny: {code}")),
+            }
+        }
         "consumer_verdict" => {
             let claim = case
                 .claim

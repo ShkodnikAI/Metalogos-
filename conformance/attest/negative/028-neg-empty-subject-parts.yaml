@@ -4,7 +4,7 @@ op: issue
 rows:
 - actor: office-machine
   subject: vocab-pin-no-parts
-  parts: [frozen, SANDBOX_SENSITIVE_PATH]
+  parts: []
   claim: vocabulary.frozen.SANDBOX_SENSITIVE_PATH
   kind: artifact
   reference: src/audit.rs

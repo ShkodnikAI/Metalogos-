@@ -1,0 +1,7 @@
+id: grant-033-neg-forged-handle-fabricated
+spec_norm: "docs/spec/capability-grant.md v0.1 §The token (the ledger is the truth)"
+op: forged_handle
+fabricated_id: "c2-forged-no-such-row"
+expect:
+  verdict: error
+  code: "GRANT_MISSING"

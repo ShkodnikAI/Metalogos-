@@ -1,0 +1,16 @@
+id: grant-028-neg-subgrant-ttl-escalation
+spec_norm: "docs/spec/capability-grant.md v0.1 §The refusal set (GRANT_ESCALATION)"
+op: subgrant
+parent_scope: c2-esc3:action
+parent_ttl: 60
+parent_class: n
+parent_uses: 5
+child_scope: c2-esc3:action.narrow
+child_ttl: 3600
+child_class: n
+child_uses: 2
+expect:
+  verdict: error
+  stage: "subgrant"
+  code: "GRANT_ESCALATION"
+  contains: "would outlive"

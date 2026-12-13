@@ -1,0 +1,7 @@
+id: grant-016-authorize-baseline-standard
+spec_norm: "docs/spec/capability-grant.md v0.1 §The consumption contract"
+op: authorize_gate
+carrier: db_execute
+mode: baseline
+expect:
+  verdict: ok

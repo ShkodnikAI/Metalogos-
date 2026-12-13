@@ -1,0 +1,17 @@
+id: grant-032-neg-revoke-cascade
+spec_norm: "docs/spec/capability-grant.md v0.1 §The verb vocabulary (grant_revoke)"
+op: revoke_cascade
+parent_scope: c2-casc:action
+parent_ttl: 3600
+parent_class: n
+parent_uses: 5
+child_scope: c2-casc:action.narrow
+child_ttl: 3590
+child_class: n
+child_uses: 2
+expect:
+  verdict: error
+  stage: "child_use"
+  code: "GRANT_REVOKED"
+  revoked_count: 2
+  re_revoke_count: 0

@@ -1,0 +1,14 @@
+id: grant-006-use-n-metered
+spec_norm: "docs/spec/capability-grant.md v0.1 §The consumption contract"
+op: use_sequence
+scope: c2-meter:action
+ttl: 60
+class: n
+uses: 3
+issuer: conformance-c2
+steps: ["ok", "ok", "ok"]
+expect:
+  verdict: ok
+  state: "active"
+  remaining: 0
+  events: 4

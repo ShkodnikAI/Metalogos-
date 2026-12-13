@@ -1,0 +1,13 @@
+id: grant-017-authorize-via-grant-consumes
+spec_norm: "docs/spec/capability-grant.md v0.1 §The consumption contract"
+op: authorize_gate
+carrier: http_post
+mode: granted
+scope: builtin:http_post
+ttl: 60
+class: n
+uses: 2
+issuer: conformance-c2
+expect:
+  verdict: ok
+  gate_remaining: 1

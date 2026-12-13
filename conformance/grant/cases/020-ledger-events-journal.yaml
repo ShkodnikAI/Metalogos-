@@ -1,0 +1,11 @@
+id: grant-020-ledger-events-journal
+spec_norm: "docs/spec/capability-grant.md v0.1 §The Ledger binding"
+op: ledger_events
+scope: c2-journal:action
+ttl: 60
+class: n
+uses: 5
+issuer: conformance-c2
+expect:
+  verdict: ok
+  events: 3

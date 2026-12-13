@@ -1,0 +1,11 @@
+id: grant-015-scope-algebra-case-insensitive
+spec_norm: "docs/spec/capability-grant.md v0.1 §The refusal set (the scope algebra)"
+op: scope_algebra
+attenuates_parent: "C2-SCOPE3:*"
+attenuates_child: "c2-scope3:mail"
+grant_scope: "c2-scope3:*"
+op_name: drop
+table: users
+expect:
+  verdict: ok
+  attenuates: true

@@ -34,8 +34,8 @@ use metalogos::capability::{
     authorize_call, grant_from_value, is_capability, mint_view, state_view, CapabilityPermits,
 };
 use metalogos::grants::{
-    events_for, grant_use, issue, record_of, revoke, scope_attenuates, scope_covers, subgrant,
-    GrantClass, GrantHandle,
+    events_for, grant_use, issue, record_of, revoke, scope_attenuates, scope_covers, state_of,
+    subgrant, GrantClass, GrantHandle,
 };
 use metalogos::interpreter::values::Value;
 use serde::Deserialize;
@@ -186,7 +186,9 @@ fn assert_state(
     }
     if let Some(want) = expect_remaining {
         if remaining != want {
-            return Err(format!("the remaining is {remaining}, the case expects {want}"));
+            return Err(format!(
+                "the remaining is {remaining}, the case expects {want}"
+            ));
         }
     }
     Ok(())
@@ -290,8 +292,8 @@ fn run_case(case: &Case) -> Result<String, String> {
                 }
                 Err(e) => return Err(format!("the scenario diverged at issue: {e}")),
             };
-            let outcome = grant_use(&handle, "conformance use")
-                .map(|r| format!("used, remaining {r}"));
+            let outcome =
+                grant_use(&handle, "conformance use").map(|r| format!("used, remaining {r}"));
             let outcome = match outcome {
                 Err(e) if case.expect.stage.as_deref() == Some("use") => Err(e),
                 Err(e) => return Err(format!("the scenario diverged at use: {e}")),
@@ -306,7 +308,9 @@ fn run_case(case: &Case) -> Result<String, String> {
             if let Some(want) = case.expect.events {
                 let got = events_for(&handle.grant_id);
                 if got != want {
-                    return Err(format!("the ledger events are {got}, the case expects {want}"));
+                    return Err(format!(
+                        "the ledger events are {got}, the case expects {want}"
+                    ));
                 }
             }
             Ok(report)
@@ -317,8 +321,8 @@ fn run_case(case: &Case) -> Result<String, String> {
             let mut final_report = String::new();
             for (i, step) in case.steps.iter().enumerate() {
                 let stage = format!("use_{}", i + 1);
-                let outcome = grant_use(&handle, "conformance use")
-                    .map(|r| format!("used, remaining {r}"));
+                let outcome =
+                    grant_use(&handle, "conformance use").map(|r| format!("used, remaining {r}"));
                 let planned_err = step.strip_prefix("error:");
                 match (&outcome, planned_err) {
                     (Ok(_), Some(code)) => {
@@ -350,7 +354,9 @@ fn run_case(case: &Case) -> Result<String, String> {
             if let Some(want) = case.expect.events {
                 let got = events_for(&handle.grant_id);
                 if got != want {
-                    return Err(format!("the ledger events are {got}, the case expects {want}"));
+                    return Err(format!(
+                        "the ledger events are {got}, the case expects {want}"
+                    ));
                 }
             }
             Ok(final_report)
@@ -409,13 +415,16 @@ fn run_case(case: &Case) -> Result<String, String> {
             }
             if let Some(want) = case.expect.state {
                 let got = record_of(&parent.grant_id).map(|r| r.state);
-                if got.as_deref() != Some(want.as_str()) {
+                if got.as_deref() != Ok(want.as_str()) {
                     return Err(format!(
                         "the parent state is {got:?}, the case expects {want:?}"
                     ));
                 }
             }
-            Ok(format!("derived {} from {}", child.grant_id, parent.grant_id))
+            Ok(format!(
+                "derived {} from {}",
+                child.grant_id, parent.grant_id
+            ))
         }
         "revoke_cascade" => {
             let parent = do_issue(
@@ -433,7 +442,9 @@ fn run_case(case: &Case) -> Result<String, String> {
                 .map_err(|e| format!("the scenario diverged at revoke: {e}"))?;
             if let Some(want) = case.expect.revoked_count {
                 if count != want {
-                    return Err(format!("the cascade revoked {count}, the case expects {want}"));
+                    return Err(format!(
+                        "the cascade revoked {count}, the case expects {want}"
+                    ));
                 }
             }
             // the designated refusal: the descendant never revives
@@ -483,8 +494,8 @@ fn run_case(case: &Case) -> Result<String, String> {
             }
             let tombstone: GrantHandle = serde_json::from_str(&wire)
                 .map_err(|e| format!("the scenario diverged at deserialize: {e}"))?;
-            let outcome = grant_use(&tombstone, "the tombstone use")
-                .map(|r| format!("used, remaining {r}"));
+            let outcome =
+                grant_use(&tombstone, "the tombstone use").map(|r| format!("used, remaining {r}"));
             stage_check(case, "use", outcome)
         }
         "scope_algebra" => {
@@ -536,8 +547,8 @@ fn run_case(case: &Case) -> Result<String, String> {
                     Ok("the gate authorized and consumed".to_string())
                 }
                 "refused" => {
-                    let outcome = authorize_call(&case.carrier, &permits)
-                        .map(|_| "authorized".to_string());
+                    let outcome =
+                        authorize_call(&case.carrier, &permits).map(|_| "authorized".to_string());
                     stage_check(case, "authorize", outcome)
                 }
                 other => Err(format!("case bug: the unknown authorize mode {other}")),
@@ -557,7 +568,9 @@ fn run_case(case: &Case) -> Result<String, String> {
             let field_str = |k: &str| -> Result<String, String> {
                 match fields.get(k) {
                     Some(Value::String(s)) => Ok(s.clone()),
-                    other => Err(format!("the view field {k} is {other:?}, a String expected")),
+                    other => Err(format!(
+                        "the view field {k} is {other:?}, a String expected"
+                    )),
                 }
             };
             let field_bool = |k: &str| -> Result<bool, String> {
@@ -615,7 +628,8 @@ fn run_case(case: &Case) -> Result<String, String> {
             }
             if is_capability(&Value::String("a plain string".to_string())) {
                 return Err(
-                    "a String occupies a capability position — the opacity posture broken".to_string(),
+                    "a String occupies a capability position — the opacity posture broken"
+                        .to_string(),
                 );
             }
             let back = grant_from_value(&view)
@@ -647,7 +661,9 @@ fn run_case(case: &Case) -> Result<String, String> {
             if let Some(want) = case.expect.events {
                 let got = events_for(&handle.grant_id);
                 if got != want {
-                    return Err(format!("the ledger events are {got}, the case expects {want}"));
+                    return Err(format!(
+                        "the ledger events are {got}, the case expects {want}"
+                    ));
                 }
             }
             Ok("the lifecycle journaled".to_string())

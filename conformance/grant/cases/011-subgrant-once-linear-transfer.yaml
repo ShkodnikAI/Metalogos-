@@ -5,7 +5,7 @@ parent_scope: c2-lin:action
 parent_ttl: 3600
 parent_class: once
 parent_uses: 0
-child_scope: c2-lin:action.narrow
+child_scope: c2-lin
 child_ttl: 3590
 child_class: once
 child_uses: 0

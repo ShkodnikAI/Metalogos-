@@ -5,7 +5,7 @@ parent_scope: c2-esc5:action
 parent_ttl: 3600
 parent_class: n
 parent_uses: 2
-child_scope: c2-esc5:action.narrow
+child_scope: c2-esc5
 child_ttl: 3590
 child_class: n
 child_uses: 5

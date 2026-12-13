@@ -5,7 +5,7 @@ parent_scope: c2-debit:action
 parent_ttl: 3600
 parent_class: n
 parent_uses: 10
-child_scope: c2-debit:action.narrow
+child_scope: c2-debit
 child_ttl: 3590
 child_class: n
 child_uses: 4

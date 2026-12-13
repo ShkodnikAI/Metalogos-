@@ -5,7 +5,7 @@ parent_scope: c2-casc:action
 parent_ttl: 3600
 parent_class: n
 parent_uses: 5
-child_scope: c2-casc:action.narrow
+child_scope: c2-casc
 child_ttl: 3590
 child_class: n
 child_uses: 2

@@ -52,6 +52,17 @@ ledger is the truth; a forged handle or a serialized tombstone
 refuses). The battery tests THOSE contours; the Ed25519 ledger chain
 is the C8 forensic contour (ADR-0210).
 
+## The attenuation direction (what «narrower» means in the algebra)
+
+`scope_attenuates(parent, child)` is true only when the child scope is
+a PREFIX of the parent's colon segments — the child is SHORTER (a
+shorter scope covers fewer actions: it matches no action path with
+more segments), or a parent `*` segment narrows to one concrete
+segment (`mcp:* → mcp:mail.send`). A child scope LONGER than the
+parent (a longer path) is by law an ESCALATION — the first battery
+draft had eight cases that added a `.narrow` segment and CI refused
+every one of them; the fix is in the cases, never in the algebra.
+
 ## How to run
 
 ```bash

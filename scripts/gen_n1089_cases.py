@@ -74,17 +74,17 @@ cases.append(("009-subgrant-n-quota-debit.yaml", case(
     "grant-009-subgrant-n-quota-debit", f"{N} §The verb vocabulary (grant_subgrant)", "subgrant",
     {"verdict": "ok", "parent_remaining": 6, "child_remaining": 4},
     row("parent_", "c2-debit:action", 3600, "n", 10) +
-    row("child_", "c2-debit:action.narrow", 3590, "n", 4))))
+    row("child_", "c2-debit", 3590, "n", 4))))
 cases.append(("010-subgrant-ttl-bound.yaml", case(
     "grant-010-subgrant-ttl-bound", f"{N} §The verb vocabulary (grant_subgrant)", "subgrant",
     {"verdict": "ok", "child_remaining": 2},
     row("parent_", "c2-ttl:action", 3600, "n", 5) +
-    row("child_", "c2-ttl:action.short", 3590, "n", 2))))
+    row("child_", "c2-ttl", 3590, "n", 2))))
 cases.append(("011-subgrant-once-linear-transfer.yaml", case(
     "grant-011-subgrant-once-linear-transfer", f"{N} §The verb vocabulary (grant_subgrant)", "subgrant",
     {"verdict": "ok", "state": "consumed", "parent_remaining": 0, "child_remaining": 1},
     row("parent_", "c2-lin:action", 3600, "once", 0) +
-    row("child_", "c2-lin:action.narrow", 3590, "once", 0))))
+    row("child_", "c2-lin", 3590, "once", 0))))
 cases.append(("012-subgrant-unlimited-from-unlimited.yaml", case(
     "grant-012-subgrant-unlimited-from-unlimited", f"{N} §The verb vocabulary (grant_subgrant)", "subgrant",
     {"verdict": "ok", "parent_remaining": -1, "child_remaining": -1},
@@ -168,31 +168,31 @@ cases.append(("028-neg-subgrant-ttl-escalation.yaml", case(
     {"verdict": "error", "stage": "subgrant", "code": "GRANT_ESCALATION",
      "contains": "would outlive"},
     row("parent_", "c2-esc3:action", 60, "n", 5) +
-    row("child_", "c2-esc3:action.narrow", 3600, "n", 2))))
+    row("child_", "c2-esc3", 3600, "n", 2))))
 cases.append(("029-neg-subgrant-class-escalation.yaml", case(
     "grant-029-neg-subgrant-class-escalation", f"{N} §The refusal set (GRANT_ESCALATION)", "subgrant",
     {"verdict": "error", "stage": "subgrant", "code": "GRANT_ESCALATION",
      "contains": "outranks"},
     row("parent_", "c2-esc4:action", 3600, "once", 0) +
-    row("child_", "c2-esc4:action.narrow", 3590, "n", 2))))
+    row("child_", "c2-esc4", 3590, "n", 2))))
 cases.append(("030-neg-subgrant-quota-overdebit.yaml", case(
     "grant-030-neg-subgrant-quota-overdebit", f"{N} §The verb vocabulary (the quota conservation)", "subgrant",
     {"verdict": "error", "stage": "subgrant", "code": "GRANT_ESCALATION",
      "contains": "exceeds parent"},
     row("parent_", "c2-esc5:action", 3600, "n", 2) +
-    row("child_", "c2-esc5:action.narrow", 3590, "n", 5))))
+    row("child_", "c2-esc5", 3590, "n", 5))))
 cases.append(("031-neg-subgrant-twice-once-parent.yaml", case(
     "grant-031-neg-subgrant-twice-once-parent", f"{N} §The verb vocabulary (the linear transfer)", "subgrant_twice",
     {"verdict": "error", "stage": "subgrant_2", "code": "GRANT_REUSED"},
     row("parent_", "c2-amp:action", 3600, "once", 0) +
-    row("child_", "c2-amp:child.one", 3590, "once", 0) +
-    row("child2_", "c2-amp:child.two", 3590, "once", 0))))
+    row("child_", "c2-amp", 3590, "once", 0) +
+    row("child2_", "c2-amp", 3590, "once", 0))))
 cases.append(("032-neg-revoke-cascade.yaml", case(
     "grant-032-neg-revoke-cascade", f"{N} §The verb vocabulary (grant_revoke)", "revoke_cascade",
     {"verdict": "error", "stage": "child_use", "code": "GRANT_REVOKED",
      "revoked_count": 2, "re_revoke_count": 0},
     row("parent_", "c2-casc:action", 3600, "n", 5) +
-    row("child_", "c2-casc:action.narrow", 3590, "n", 2))))
+    row("child_", "c2-casc", 3590, "n", 2))))
 cases.append(("033-neg-forged-handle-fabricated.yaml", case(
     "grant-033-neg-forged-handle-fabricated", f"{N} §The token (the ledger is the truth)", "forged_handle",
     {"verdict": "error", "code": "GRANT_MISSING"},

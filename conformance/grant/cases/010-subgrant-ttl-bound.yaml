@@ -5,7 +5,7 @@ parent_scope: c2-ttl:action
 parent_ttl: 3600
 parent_class: n
 parent_uses: 5
-child_scope: c2-ttl:action.short
+child_scope: c2-ttl
 child_ttl: 3590
 child_class: n
 child_uses: 2

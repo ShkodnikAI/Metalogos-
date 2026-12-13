@@ -2711,7 +2711,9 @@ sets: the C1 attest-bundle format and the rule-mapping registry —
 [docs/spec/typed-approval.md](docs/spec/typed-approval.md)
 (№1085, ADR-0205/0211); the C12 signed package registry —
 [docs/spec/registry.md](docs/spec/registry.md)
-(№1086, ADR-0218/0019); the index of the niche layer —
+(№1086, ADR-0218/0019); the C13 vertical profile —
+[docs/spec/vertical-profiles.md](docs/spec/vertical-profiles.md)
+(№1087, ADR-0220/0219); the index of the niche layer —
 [docs/spec/README.md](docs/spec/README.md).
 
 <!-- BEGIN GENERATED BUILTIN INDEX (scripts/gen_reference.py — do not edit inside) -->

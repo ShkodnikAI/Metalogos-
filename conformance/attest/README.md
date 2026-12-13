@@ -1,7 +1,7 @@
 # conformance/attest — the N2 conformance set of niche C1
 
 **The spec under test:** [docs/spec/compliance-evidence.md](../../docs/spec/compliance-evidence.md)
-— «Proposed standard — ниша C1, формат v0.1 (2026-12-12)» (the
+— the niche-C1 Proposed standard, format v0.1 (2026-12-12) (the
 attestation-bundle format + the rule-mapping registry; ADR-0206).
 **The set version:** v1 — **40 cases** (20 positive/boundary in
 `cases/`, 20 negative in `negative/`). The counter is ONLY-UP: a case
@@ -96,10 +96,8 @@ consumer), `parse_row`, `parse_garbage` (needs `garbage`),
 - The consumer's mapping registry (the six COVERED prefixes) is the
   spec's rule-mapping table read as code; an in-repo production
   consumer (the SARIF → bundle converter) is the N3 artifact — ABSENT
-  — вне спеки v0.1.
-- An external implementation passing this battery is the plan's N2
-  year-scale metric (≥1 external implementation за год) — outside this
-  naryad.
+  outside spec v0.1.
 - The plan's ≥50-cases-per-set metric: this first battery records 40
   (the issue's own target); the counter grows with the niche, never
-  shrinks.
+  shrinks. An external implementation passing this battery is the
+  plan's year-scale N2 metric (≥1 per year) — outside this naryad.

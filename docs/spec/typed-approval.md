@@ -179,6 +179,16 @@ tests-only (ADR-0205 §3 — the «2 negative controls» standard); the
 N2 case battery (№1098, `conformance/approval/` — 20 cases) versions
 against THIS spec.
 
+**The pins.** The regression pair rides the live tests, not this
+page's prose: `tests/naryad_957_verified_mandate.rs` (the c05 flip on
+both lanes — a program cannot approve itself; the migration window;
+the verified path; the marking visibility; the store isolation) and
+`metalogos-server/tests/naryad_957_cli_approve.rs` (the REAL binary
+e2e: refuse → `mlog approve` → pass on a fresh process); the mutation
+harness `scripts/mutation_verify_957.sh` (M1: counting a
+program-issued mandate reds the c05 pin; M2: the same mutation drops
+the gate_036 machine fact and reds `gen_metrics --check`).
+
 ## Vocabulary
 
 - **mandate (the typed approval)** — the pure typed carrier of the

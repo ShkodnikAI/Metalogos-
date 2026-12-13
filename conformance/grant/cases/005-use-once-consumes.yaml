@@ -1,0 +1,13 @@
+id: grant-005-use-once-consumes
+spec_norm: "docs/spec/capability-grant.md v0.1 §The verb vocabulary (grant_use)"
+op: issue_use
+scope: c2-use-once:action
+ttl: 60
+class: once
+uses: 0
+issuer: conformance-c2
+expect:
+  verdict: ok
+  state: "consumed"
+  remaining: 0
+  events: 2

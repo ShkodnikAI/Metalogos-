@@ -1,0 +1,12 @@
+id: grant-034-neg-forged-handle-serde-tombstone
+spec_norm: "docs/spec/capability-grant.md v0.1 §The token (non-serializable)"
+op: serde_tombstone
+scope: c2-tomb:action
+ttl: 60
+class: once
+uses: 0
+issuer: conformance-c2
+expect:
+  verdict: error
+  code: "GRANT_MISSING"
+  opaque_marker: true

@@ -1,0 +1,15 @@
+id: grant-024-neg-use-once-reused
+spec_norm: "docs/spec/capability-grant.md v0.1 §The refusal set (GRANT_REUSED)"
+op: use_sequence
+scope: c2-replay:action
+ttl: 60
+class: once
+uses: 0
+issuer: conformance-c2
+steps: ["ok", "error:GRANT_REUSED"]
+expect:
+  verdict: error
+  stage: "use_2"
+  code: "GRANT_REUSED"
+  state: "consumed"
+  remaining: 0

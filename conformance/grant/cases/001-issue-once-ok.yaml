@@ -1,0 +1,10 @@
+id: grant-001-issue-once-ok
+spec_norm: "docs/spec/capability-grant.md v0.1 §The verb vocabulary (grant_issue)"
+op: issue
+scope: c2-once:action
+ttl: 60
+class: once
+uses: 0
+issuer: conformance-c2
+expect:
+  verdict: ok

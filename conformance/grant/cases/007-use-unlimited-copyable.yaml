@@ -1,0 +1,13 @@
+id: grant-007-use-unlimited-copyable
+spec_norm: "docs/spec/capability-grant.md v0.1 §The verb vocabulary (the classes)"
+op: use_sequence
+scope: c2-copy:action
+ttl: 60
+class: unlimited
+uses: 0
+issuer: conformance-c2
+steps: ["ok", "ok", "ok"]
+expect:
+  verdict: ok
+  remaining: -1
+  events: 4

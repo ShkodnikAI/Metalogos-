@@ -1,0 +1,12 @@
+id: grant-014-scope-algebra-shorter-narrows
+spec_norm: "docs/spec/capability-grant.md v0.1 §The refusal set (the scope algebra)"
+op: scope_algebra
+attenuates_parent: "c2-scope2:drop:users"
+attenuates_child: "c2-scope2:drop"
+grant_scope: "c2-scope2:drop"
+op_name: drop
+table: users
+expect:
+  verdict: ok
+  attenuates: true
+  covers: false

@@ -1,0 +1,11 @@
+id: grant-019-mint-view-typed
+spec_norm: "docs/spec/capability-grant.md v0.1 §The token (non-printable, non-serializable)"
+op: mint_view
+scope: c2-typed:action
+ttl: 60
+class: once
+uses: 0
+issuer: conformance-c2
+expect:
+  verdict: ok
+  opaque_marker: true

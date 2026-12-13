@@ -1,0 +1,8 @@
+id: grant-004-class-dsl-roundtrip
+spec_norm: "docs/spec/capability-grant.md v0.1 §The verb vocabulary (the classes)"
+op: class_dsl
+class_words: ["once", "n", "unlimited"]
+uses: 7
+ledger_forms: ["once", "n:7", "unlimited"]
+expect:
+  verdict: ok

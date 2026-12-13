@@ -1,0 +1,19 @@
+id: grant-031-neg-subgrant-twice-once-parent
+spec_norm: "docs/spec/capability-grant.md v0.1 §The verb vocabulary (the linear transfer)"
+op: subgrant_twice
+parent_scope: c2-amp:action
+parent_ttl: 3600
+parent_class: once
+parent_uses: 0
+child_scope: c2-amp
+child_ttl: 3590
+child_class: once
+child_uses: 0
+child2_scope: c2-amp
+child2_ttl: 3590
+child2_class: once
+child2_uses: 0
+expect:
+  verdict: error
+  stage: "subgrant_2"
+  code: "GRANT_REUSED"

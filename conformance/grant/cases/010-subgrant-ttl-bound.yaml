@@ -1,0 +1,14 @@
+id: grant-010-subgrant-ttl-bound
+spec_norm: "docs/spec/capability-grant.md v0.1 §The verb vocabulary (grant_subgrant)"
+op: subgrant
+parent_scope: c2-ttl:action
+parent_ttl: 3600
+parent_class: n
+parent_uses: 5
+child_scope: c2-ttl
+child_ttl: 3590
+child_class: n
+child_uses: 2
+expect:
+  verdict: ok
+  child_remaining: 2

@@ -1,0 +1,15 @@
+id: grant-008-subgrant-attenuates-scope
+spec_norm: "docs/spec/capability-grant.md v0.1 §The verb vocabulary (grant_subgrant)"
+op: subgrant
+parent_scope: c2-att:*
+parent_ttl: 3600
+parent_class: unlimited
+parent_uses: 0
+child_scope: c2-att:mail.send
+child_ttl: 3590
+child_class: once
+child_uses: 0
+expect:
+  verdict: ok
+  parent_remaining: -1
+  child_remaining: 1

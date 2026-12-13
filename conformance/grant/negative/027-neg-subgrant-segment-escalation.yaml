@@ -1,0 +1,16 @@
+id: grant-027-neg-subgrant-segment-escalation
+spec_norm: "docs/spec/capability-grant.md v0.1 §The refusal set (GRANT_ESCALATION)"
+op: subgrant
+parent_scope: c2-esc2:drop
+parent_ttl: 3600
+parent_class: n
+parent_uses: 5
+child_scope: c2-esc2:drop:users
+child_ttl: 3590
+child_class: n
+child_uses: 2
+expect:
+  verdict: error
+  stage: "subgrant"
+  code: "GRANT_ESCALATION"
+  contains: "does not attenuate"

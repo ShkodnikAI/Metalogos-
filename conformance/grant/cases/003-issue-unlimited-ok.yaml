@@ -1,0 +1,11 @@
+id: grant-003-issue-unlimited-ok
+spec_norm: "docs/spec/capability-grant.md v0.1 §The verb vocabulary (grant_issue)"
+op: issue
+scope: c2-unl:action
+ttl: 60
+class: unlimited
+uses: 0
+issuer: conformance-c2
+expect:
+  verdict: ok
+  remaining: -1

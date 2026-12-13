@@ -1,0 +1,10 @@
+id: grant-002-issue-n-quota-ok
+spec_norm: "docs/spec/capability-grant.md v0.1 §The verb vocabulary (grant_issue)"
+op: issue
+scope: c2-n:action
+ttl: 60
+class: n
+uses: 5
+issuer: conformance-c2
+expect:
+  verdict: ok

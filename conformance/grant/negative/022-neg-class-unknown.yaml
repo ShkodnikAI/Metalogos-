@@ -1,0 +1,9 @@
+id: grant-022-neg-class-unknown
+spec_norm: "docs/spec/capability-grant.md v0.1 §The verb vocabulary (the classes)"
+op: class_dsl
+class_words: ["forever"]
+uses: 0
+ledger_forms: []
+expect:
+  verdict: error
+  code: "unknown class"

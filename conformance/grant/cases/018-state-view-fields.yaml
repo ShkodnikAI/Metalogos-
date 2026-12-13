@@ -1,0 +1,16 @@
+id: grant-018-state-view-fields
+spec_norm: "docs/spec/capability-grant.md v0.1 §The token (the typed view)"
+op: state_view
+scope: c2-view:action
+ttl: 60
+class: n
+uses: 5
+issuer: conformance-c2
+view_asserts:
+  scope: "c2-view:action"
+  class: "n:5"
+  revoked: false
+  state: active
+  quota: 5
+expect:
+  verdict: ok

@@ -1,0 +1,16 @@
+id: grant-030-neg-subgrant-quota-overdebit
+spec_norm: "docs/spec/capability-grant.md v0.1 §The verb vocabulary (the quota conservation)"
+op: subgrant
+parent_scope: c2-esc5:action
+parent_ttl: 3600
+parent_class: n
+parent_uses: 2
+child_scope: c2-esc5
+child_ttl: 3590
+child_class: n
+child_uses: 5
+expect:
+  verdict: error
+  stage: "subgrant"
+  code: "GRANT_ESCALATION"
+  contains: "exceeds parent"

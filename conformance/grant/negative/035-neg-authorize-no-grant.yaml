@@ -1,0 +1,8 @@
+id: grant-035-neg-authorize-no-grant
+spec_norm: "docs/spec/capability-grant.md v0.1 §The refusal set (IRREVERSIBLE_NO_GRANT)"
+op: authorize_gate
+carrier: smtp_send
+mode: refused
+expect:
+  verdict: error
+  code: "IRREVERSIBLE_NO_GRANT"

@@ -1,0 +1,15 @@
+id: grant-025-neg-use-n-exhausted
+spec_norm: "docs/spec/capability-grant.md v0.1 §The refusal set (GRANT_EXHAUSTED)"
+op: use_sequence
+scope: c2-budget:action
+ttl: 60
+class: n
+uses: 2
+issuer: conformance-c2
+steps: ["ok", "ok", "error:GRANT_EXHAUSTED"]
+expect:
+  verdict: error
+  stage: "use_3"
+  code: "GRANT_EXHAUSTED"
+  state: "active"
+  remaining: 0

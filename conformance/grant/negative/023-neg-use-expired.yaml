@@ -1,0 +1,12 @@
+id: grant-023-neg-use-expired
+spec_norm: "docs/spec/capability-grant.md v0.1 §The refusal set (GRANT_EXPIRED)"
+op: issue_use
+scope: c2-exp:action
+ttl: 0
+class: once
+uses: 0
+issuer: conformance-c2
+expect:
+  verdict: error
+  stage: "use"
+  code: "GRANT_EXPIRED"

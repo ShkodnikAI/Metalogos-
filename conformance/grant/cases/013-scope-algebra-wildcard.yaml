@@ -1,0 +1,12 @@
+id: grant-013-scope-algebra-wildcard
+spec_norm: "docs/spec/capability-grant.md v0.1 §The refusal set (the scope algebra)"
+op: scope_algebra
+attenuates_parent: "c2-scope:*"
+attenuates_child: "c2-scope:mail.send"
+grant_scope: "db:drop:*"
+op_name: drop
+table: Users
+expect:
+  verdict: ok
+  attenuates: true
+  covers: true

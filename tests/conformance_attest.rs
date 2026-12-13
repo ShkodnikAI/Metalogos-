@@ -22,9 +22,7 @@
 
 #![allow(clippy::disallowed_methods)]
 
-use metalogos::compliance::{
-    subject_digest, Attestation, AttestationMap, Evidence, EvidenceKind,
-};
+use metalogos::compliance::{subject_digest, Attestation, AttestationMap, Evidence, EvidenceKind};
 use metalogos::compliance_pack::{
     compile_package, count_live_rows, count_raw_rows, package_digest_of, parse_row_line,
     verify_row_digests,
@@ -38,8 +36,9 @@ use std::path::Path;
 #[derive(Deserialize, Debug)]
 struct Case {
     id: String,
-    #[allow(dead_code)]
-    spec_norm: String,
+    // the case's spec_norm citation (docs/spec/… §…) stays YAML-ONLY:
+    // the runner never reads it, and the debt gate counts every
+    // `allow(dead_code)` — an unused field would move the fact up
     op: String,
     #[serde(default)]
     now: u64,
@@ -183,14 +182,16 @@ fn build_map(rows: &[RowSpec]) -> Result<AttestationMap, String> {
 /// «the map never lies» negative).
 fn live_resolver(rows: &[RowSpec]) -> impl Fn(&str, &str) -> Result<String, String> + '_ {
     move |kind: &str, reference: &str| {
-        let rs = rows.iter().find(|r| {
-            kind_of(&r.kind).map(|k| k.as_str()) == Ok(kind) && r.reference == reference
-        });
+        let rs = rows
+            .iter()
+            .find(|r| kind_of(&r.kind).map(|k| k.as_str()) == Ok(kind) && r.reference == reference);
         match rs {
-            None => Err(format!("the live source {kind}:{reference} is absent (stub)")),
-            Some(r) if !r.resolves => {
-                Err(format!("the live source {kind}:{reference} is absent (stub)"))
-            }
+            None => Err(format!(
+                "the live source {kind}:{reference} is absent (stub)"
+            )),
+            Some(r) if !r.resolves => Err(format!(
+                "the live source {kind}:{reference} is absent (stub)"
+            )),
             Some(r) => Ok(r.live_digest.clone().unwrap_or_else(|| r.digest.clone())),
         }
     }
@@ -235,17 +236,15 @@ fn run_case(case: &Case) -> Result<Outcome, String> {
         }
         "compile" => {
             let pkg = compile(&case.rows, case.now)?;
-            ok_pkg(
-                format!("compiled {} rows", count_raw_rows(&pkg)),
-                pkg,
-            )
+            ok_pkg(format!("compiled {} rows", count_raw_rows(&pkg)), pkg)
         }
         "determinism" => {
             let a = compile(&case.rows, case.now)?;
             let b = compile(&case.rows, case.now)?;
             if a != b {
-                return Err("the two compilations diverge — the determinism contract is broken"
-                    .to_string());
+                return Err(
+                    "the two compilations diverge — the determinism contract is broken".to_string(),
+                );
             }
             // the sorted-by-row_digest check over the compiled block
             let mut digests: Vec<&str> = a
@@ -344,7 +343,7 @@ fn run_case(case: &Case) -> Result<Outcome, String> {
             att.revoke();
             let mut map = AttestationMap::new();
             map.issue(att)?;
-            let pkg = compile_package(&map, case.now, &live_resolver(&[rs.clone()]))?;
+            let pkg = compile_package(&map, case.now, &live_resolver(std::slice::from_ref(rs)))?;
             ok_pkg("compiled with the revoked row kept", pkg)
         }
         "subject_digest_compare" => {

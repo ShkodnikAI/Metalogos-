@@ -38,7 +38,7 @@ struct Case {
     id: String,
     // the case's spec_norm citation (docs/spec/… §…) stays YAML-ONLY:
     // the runner never reads it, and the debt gate counts every
-    // `allow(dead_code)` — an unused field would move the fact up
+    // dead-code allow attribute — an unused field would move the fact up
     op: String,
     #[serde(default)]
     now: u64,

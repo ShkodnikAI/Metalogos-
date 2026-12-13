@@ -413,9 +413,9 @@ fn run_case(case: &Case) -> Result<String, String> {
                     ));
                 }
             }
-            if let Some(want) = case.expect.state {
+            if let Some(want) = case.expect.state.as_deref() {
                 let got = record_of(&parent.grant_id).map(|r| r.state);
-                if got.as_deref() != Ok(want.as_str()) {
+                if got.as_deref() != Ok(want) {
                     return Err(format!(
                         "the parent state is {got:?}, the case expects {want:?}"
                     ));

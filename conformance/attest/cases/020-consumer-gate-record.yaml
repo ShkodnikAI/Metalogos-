@@ -1,0 +1,6 @@
+id: attest-020-consumer-gate-record
+spec_norm: "docs/spec/compliance-evidence.md v0.1 §The rule-mapping registry"
+op: consumer_verdict
+claim: gate.record.goal_approval_coverage_bp
+expect:
+  verdict: ok

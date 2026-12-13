@@ -1,0 +1,6 @@
+id: attest-022-consumer-baseline-record
+spec_norm: "docs/spec/compliance-evidence.md v0.1 §The rule-mapping registry"
+op: consumer_verdict
+claim: baseline.record.1
+expect:
+  verdict: ok

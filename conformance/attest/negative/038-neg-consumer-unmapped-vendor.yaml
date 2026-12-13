@@ -1,0 +1,7 @@
+id: attest-038-neg-consumer-unmapped-vendor
+spec_norm: "docs/spec/compliance-evidence.md v0.1 §UNMAPPED_RULE"
+op: consumer_verdict
+claim: vendor.magic.claim
+expect:
+  verdict: error
+  code: "UNMAPPED_RULE"

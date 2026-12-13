@@ -1,0 +1,7 @@
+id: attest-040-neg-parse-garbage
+spec_norm: "docs/spec/compliance-evidence.md v0.1 §The refusal set (the parser)"
+op: parse_garbage
+garbage: "not a row line at all"
+expect:
+  verdict: error
+  code: "not a v1 row"

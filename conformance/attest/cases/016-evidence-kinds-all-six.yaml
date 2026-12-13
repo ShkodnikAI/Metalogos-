@@ -1,0 +1,69 @@
+id: attest-016-evidence-kinds-all-six
+spec_norm: "docs/spec/compliance-evidence.md v0.1 §The evidence kinds (the closed set)"
+op: compile
+now: 2000
+rows:
+- actor: office-machine
+  subject: kind-check-0
+  parts: [kind, 0]
+  claim: gate.record.kind-0
+  kind: ledger
+  reference: ledger-seq-42
+  digest: "9af034f11b8c4ac5a81eae3eb27310030128fe36f7ac4d12f2f6b808e5dc2452"
+  verifier: gen_metrics--check
+  issued_at: 1000
+  ttl: 0
+- actor: office-machine
+  subject: kind-check-1
+  parts: [kind, 1]
+  claim: gate.record.kind-1
+  kind: mandate
+  reference: carrier:cron_run
+  digest: "94aec09ef10d33dbadde4314d7189aa9a7f6163f61717b7ca8671bc2e3ca98d0"
+  verifier: gen_metrics--check
+  issued_at: 1000
+  ttl: 0
+- actor: office-machine
+  subject: kind-check-2
+  parts: [kind, 2]
+  claim: gate.record.kind-2
+  kind: passport
+  reference: passport-model-1
+  digest: "6b2cc0fefcd8d5bbac7be51bab52aa796321199d55a51b508832c324a6e85dcf"
+  verifier: gen_metrics--check
+  issued_at: 1000
+  ttl: 0
+- actor: office-machine
+  subject: kind-check-3
+  parts: [kind, 3]
+  claim: gate.record.kind-3
+  kind: capability
+  reference: builtin:file_write
+  digest: "915bc09b1e914420a0fe4c8ff92fbbce25f1b50bf3ee0dbc5f4319284b5a4abd"
+  verifier: gen_metrics--check
+  issued_at: 1000
+  ttl: 0
+- actor: office-machine
+  subject: kind-check-4
+  parts: [kind, 4]
+  claim: gate.record.kind-4
+  kind: gateway
+  reference: gateway-policy-1
+  digest: "0755153cc8c3099ccae8cf06857a0e3d2cba44ca71c21222f7acab3ed60800a2"
+  verifier: gen_metrics--check
+  issued_at: 1000
+  ttl: 0
+- actor: office-machine
+  subject: kind-check-5
+  parts: [kind, 5]
+  claim: gate.record.kind-5
+  kind: artifact
+  reference: src/audit.rs
+  digest: "a9254fa2fe18c0d76997524ea2297a56015e0b73f76039b680073e767adc98ef"
+  verifier: gen_metrics--check
+  issued_at: 1000
+  ttl: 0
+expect:
+  verdict: ok
+  rows_total: 6
+  rows_live: 6

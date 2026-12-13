@@ -1,0 +1,27 @@
+id: attest-013-subject-digest-equal-parts
+spec_norm: "docs/spec/compliance-evidence.md v0.1 §The bundle (subject_digest)"
+op: subject_digest_compare
+rows:
+- actor: office-machine
+  subject: vocab-pin-sandbox
+  parts: [frozen, SANDBOX_SENSITIVE_PATH]
+  claim: vocabulary.frozen.SANDBOX_SENSITIVE_PATH
+  kind: artifact
+  reference: src/audit.rs
+  digest: "a9254fa2fe18c0d76997524ea2297a56015e0b73f76039b680073e767adc98ef"
+  verifier: gen_metrics--check
+  issued_at: 1000
+  ttl: 0
+- actor: office-machine
+  subject: vocab-pin-other
+  parts: [frozen, SANDBOX_SENSITIVE_PATH]
+  claim: vocabulary.frozen.SANDBOX_SENSITIVE_PATH
+  kind: artifact
+  reference: src/audit.rs
+  digest: "a9254fa2fe18c0d76997524ea2297a56015e0b73f76039b680073e767adc98ef"
+  verifier: gen_metrics--check
+  issued_at: 1000
+  ttl: 0
+expect:
+  verdict: ok
+  contains: "equal"

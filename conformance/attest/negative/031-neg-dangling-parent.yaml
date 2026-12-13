@@ -1,0 +1,18 @@
+id: attest-031-neg-dangling-parent
+spec_norm: "docs/spec/compliance-evidence.md v0.1 §The refusal set (dangling parent)"
+op: issue
+rows:
+- actor: office-machine
+  subject: vocab-pin-sandbox
+  parts: [frozen, SANDBOX_SENSITIVE_PATH]
+  claim: vocabulary.frozen.SANDBOX_SENSITIVE_PATH
+  kind: artifact
+  reference: src/absent.rs
+  digest: "86742fd2cb52b539fffcc5313e2c0ed58485bb60997bc653c4434f4dbe3ae374"
+  resolves: false
+  verifier: gen_metrics--check
+  issued_at: 1000
+  ttl: 0
+expect:
+  verdict: error
+  code: "absent"

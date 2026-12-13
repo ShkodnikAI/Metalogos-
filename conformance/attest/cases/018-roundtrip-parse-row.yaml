@@ -1,0 +1,18 @@
+id: attest-018-roundtrip-parse-row
+spec_norm: "docs/spec/compliance-evidence.md v0.1 §The refusal set (the roundtrip guard)"
+op: parse_row
+now: 2000
+rows:
+- actor: office-machine
+  subject: vocab-pin-sandbox
+  parts: [frozen, SANDBOX_SENSITIVE_PATH]
+  claim: vocabulary.frozen.SANDBOX_SENSITIVE_PATH
+  kind: artifact
+  reference: src/audit.rs
+  digest: "a9254fa2fe18c0d76997524ea2297a56015e0b73f76039b680073e767adc98ef"
+  verifier: gen_metrics--check
+  issued_at: 1000
+  ttl: 0
+expect:
+  verdict: ok
+  contains: "vocabulary.frozen.SANDBOX_SENSITIVE_PATH"

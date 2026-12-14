@@ -37,7 +37,7 @@ not №319. The plan's original block 0151–0158 shifted +3: 0151–0153 were t
 real ADRs (№309/№320/№412) before the booking.
 
 | # | File | Theme | Filling naryad |
-|---|---|---|---|
+|---|------|-------|----------------|
 | 0155 | `0155-grant-algebra.md` | Grant algebra — permissions for irreversible operations | №339 — filled 2026-09-17 by naryad #389 (issue #483) |
 | 0156 | `0156-tw-vm-jit-parity.md` | TW/VM/JIT parity contract | №328 |
 | 0157 | `0157-ledger-profile-prov-intoto.md` | Ledger profile — PROV/in-toto alignment | №343 |
@@ -277,3 +277,4 @@ real ADRs (№309/№320/№412) before the booking.
 | 0237 | the binary multipart ingress — form_data FileField with the opaque Secret content | Accepted (executed within naryad №1060, gh#2208, ZG-12 out-of-queue, P2 |
 | 0238 | the machine-graph canvas dialect — the Stapel schema extension (the owner's decision B «Металогос расширен») | Proposed (executed within naryad №1106, gh#2310, MX-007 out-of-queue, P1 |
 | 0239 | the cron_add dispatch-target guard — the check-time refusal (the variant (а), the Kamerton defect class) | Proposed (executed within naryad №1108, gh#2312, MX-009 out-of-queue, P2 |
+| 0241 | the local inference lane — Colibri as an external runtime engine (the license fact-base verified 2026-12-15, the disambiguation rule, wave COL-1 «Локальный учитель»; 0240 is booked by the RSI-1 wave «Субстрат») | Proposed (executed within naryad №1130, gh#2344, wave COL-1, P1 |

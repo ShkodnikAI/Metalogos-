@@ -1,0 +1,8 @@
+id: passport-021-teacher-declaration-llama
+spec_norm: "docs/spec/model-passport.md v0.1 §The distill teacher rule (the declaration, not a fact-check)"
+op: teacher_declaration
+backend: "llama3"
+expect:
+  verdict: ok
+  license: "non-osi"
+  allows: false

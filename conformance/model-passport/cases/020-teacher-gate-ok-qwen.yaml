@@ -1,0 +1,6 @@
+id: passport-020-teacher-gate-ok-qwen
+spec_norm: "docs/spec/model-passport.md v0.1 §The distill teacher rule"
+op: teacher_gate
+backend: "qwen25-vl-7b"
+expect:
+  verdict: ok

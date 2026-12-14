@@ -1,0 +1,7 @@
+id: passport-017-profile-restrictive-permit
+spec_norm: "docs/spec/model-passport.md v0.1 §The profile binding (№839)"
+op: profile_permit
+profile_mode: restrictive
+class: "restrictive"
+expect:
+  verdict: ok

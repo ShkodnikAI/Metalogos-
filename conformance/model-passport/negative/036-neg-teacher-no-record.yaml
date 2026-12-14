@@ -1,0 +1,7 @@
+id: passport-036-neg-teacher-no-record
+spec_norm: "docs/spec/model-passport.md v0.1 §The distill teacher rule (default-deny)"
+op: teacher_gate
+backend: "unsanctioned-c4-teacher"
+expect:
+  verdict: error
+  code: "DISTILL_TEACHER_UNLICENSED"

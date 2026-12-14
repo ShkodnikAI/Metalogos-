@@ -1,0 +1,6 @@
+id: passport-019-teacher-gate-ok
+spec_norm: "docs/spec/model-passport.md v0.1 §The distill teacher rule"
+op: teacher_gate
+backend: "mock"
+expect:
+  verdict: ok

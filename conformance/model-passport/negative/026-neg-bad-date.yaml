@@ -1,0 +1,15 @@
+id: passport-026-neg-bad-date
+spec_norm: "docs/spec/model-passport.md v0.1 §The passport (the verification date)"
+op: construct
+identity: "c4-conformance-model"
+license: "osi"
+license_note: "MIT — osi"
+digest: "abababababababababababababababababababababababababababababababab"
+pin_kind: artifact
+version: "v1"
+source: "conformance-c4"
+verified_at: "2026-13-40"
+origin: "conformance-c4: the case-provided origin link"
+expect:
+  verdict: error
+  code: "must be a YYYY-MM-DD date"

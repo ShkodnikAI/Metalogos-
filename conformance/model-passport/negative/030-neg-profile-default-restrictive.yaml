@@ -1,0 +1,8 @@
+id: passport-030-neg-profile-default-restrictive
+spec_norm: "docs/spec/model-passport.md v0.1 §The profile binding (the default-deny)"
+op: profile_permit
+profile_mode: default
+class: "restrictive"
+expect:
+  verdict: error
+  code: "LICENSE_CLASS_NOT_ALLOWED"

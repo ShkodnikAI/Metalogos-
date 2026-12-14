@@ -1,0 +1,8 @@
+id: passport-007-registry-license-custom-commercial
+spec_norm: "docs/spec/model-passport.md v0.1 §The license-rights vocabulary (the default-deny)"
+op: registry_license
+weights_id: "gpt-4o"
+expect:
+  verdict: ok
+  license: "restrictive"
+  note_contains: "closed commercial API model"

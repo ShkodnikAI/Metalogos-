@@ -1,0 +1,9 @@
+id: passport-003-registry-license-mit
+spec_norm: "docs/spec/model-passport.md v0.1 §The license-rights vocabulary"
+op: registry_license
+weights_id: "whisper-large-v3-turbo"
+expect:
+  verdict: ok
+  license: "osi"
+  note_contains: "MIT"
+  pin_kind: "artifact-pin"

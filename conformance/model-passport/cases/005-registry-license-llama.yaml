@@ -1,0 +1,9 @@
+id: passport-005-registry-license-llama
+spec_norm: "docs/spec/model-passport.md v0.1 §The license-rights vocabulary"
+op: registry_license
+weights_id: "llama3"
+expect:
+  verdict: ok
+  license: "non-osi"
+  note_contains: "Llama Community License"
+  pin_kind: "record-digest"

@@ -1,0 +1,7 @@
+id: passport-018-profile-bridge-implies-nonosi
+spec_norm: "docs/spec/model-passport.md v0.1 §The profile binding (№839, the advisory bridge)"
+op: profile_permit
+profile_mode: bridge
+class: "non-osi"
+expect:
+  verdict: ok

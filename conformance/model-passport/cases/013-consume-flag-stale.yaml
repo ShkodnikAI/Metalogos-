@@ -1,0 +1,15 @@
+id: passport-013-consume-flag-stale
+spec_norm: "docs/spec/model-passport.md v0.1 §The refusal set (the stale row)"
+op: consume_flag_stale
+identity: "c4-conformance-model"
+license: "osi"
+license_note: "MIT — osi (the stale-in-flag-mode construct)"
+digest: "abababababababababababababababababababababababababababababababab"
+pin_kind: artifact
+version: "v1"
+source: "conformance-c4"
+verified_at: "today"
+origin: "conformance-c4: the case-provided origin link"
+age_days: 181
+expect:
+  verdict: ok

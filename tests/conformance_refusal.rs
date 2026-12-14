@@ -313,8 +313,11 @@ fn run_case(case: &Case) -> Result<String, String> {
             check_law(lhs, rhs, &case.expect, "commutativity")
         }
         "law_associative" => {
-            if case.words.len() < 3 {
-                return Err("case bug: law_associative needs ≥3 words".into());
+            // the generator samples pairs too — at 2 words the fold-vs-
+            // reversed check degenerates to commutativity, which is still
+            // a true law and still kills an order-sensitive mutant.
+            if case.words.len() < 2 {
+                return Err("case bug: law_associative needs ≥2 words".into());
             }
             let ws = parse_words(&case.words)?;
             let lhs = fold_reasons(&ws, fold_reasons_join).word().to_string();

@@ -210,7 +210,11 @@ fn construct_min(case: &Case) -> Result<NewPassport, String> {
         } else {
             case.digest.clone()
         },
-        pin_kind: PassportPinKind::Artifact,
+        pin_kind: if case.pin_kind.is_empty() {
+            PassportPinKind::Artifact
+        } else {
+            pin_kind_of(&case.pin_kind)?
+        },
         license: class_of(&case.license)?,
         license_note: if case.license_note.is_empty() {
             "MIT — osi (the conformance construct)".to_string()

@@ -51,8 +51,8 @@ use metalogos::media::{
     MediaManifest, MediaStore,
 };
 use metalogos::provenance::{
-    canonical_row, carrier_spec, emit, gate_emit, ingest, origin_digest, record_digest_of,
-    require, store_reset, verify_origin, ProvenanceManifest, ProvenanceMap, PROVENANCE_CARRIERS,
+    canonical_row, carrier_spec, emit, gate_emit, ingest, origin_digest, record_digest_of, require,
+    store_reset, verify_origin, ProvenanceManifest, ProvenanceMap, PROVENANCE_CARRIERS,
 };
 use serde::Deserialize;
 use serde_json::Value as Json;

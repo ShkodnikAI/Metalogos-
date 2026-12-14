@@ -1,0 +1,8 @@
+id: prov-024-neg-require-unrecorded
+spec_norm: "docs/spec/artifact-provenance.md v0.1 §The refusal set"
+op: require_unrecorded
+bytes: "c3-neg-require-never-crossed-sentinel"
+expect:
+  verdict: error
+  code: "SINK_CLEARANCE"
+  contains: "provenance missing"

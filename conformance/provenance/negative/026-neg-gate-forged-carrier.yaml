@@ -1,0 +1,9 @@
+id: prov-026-neg-gate-forged-carrier
+spec_norm: "docs/spec/artifact-provenance.md v0.1 §The refusal set (№874)"
+op: gate_emit
+carrier: "forged_carrier_c3"
+bytes: "the c3 gate-refused bytes"
+expect:
+  verdict: error
+  code: "SINK_CLEARANCE"
+  contains: "provenance missing"

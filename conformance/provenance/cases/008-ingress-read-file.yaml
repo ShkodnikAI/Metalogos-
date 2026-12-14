@@ -1,0 +1,9 @@
+id: prov-008-ingress-read-file
+spec_norm: "docs/spec/artifact-provenance.md v0.1 §The boundary record"
+op: ingress_records
+carrier: "read_file"
+bytes: "the c3 read_file ingress crossing"
+expect:
+  verdict: ok
+  channel: "file"
+  direction: "ingress"

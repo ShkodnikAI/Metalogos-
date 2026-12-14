@@ -1,0 +1,7 @@
+id: prov-018-consistency-agree
+spec_norm: "docs/spec/artifact-provenance.md v0.1 §The refusal set (№873)"
+op: consistency_agree
+kind: "audio"
+bytes: "the c3 consistency payload — одинаковые байты"
+expect:
+  verdict: ok

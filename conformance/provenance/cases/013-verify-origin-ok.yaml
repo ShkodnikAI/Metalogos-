@@ -1,0 +1,7 @@
+id: prov-013-verify-origin-ok
+spec_norm: "docs/spec/artifact-provenance.md v0.1 §The freshness rule"
+op: verify_origin_ok
+carrier: "respond"
+bytes: "the c3 verify-origin agreement payload"
+expect:
+  verdict: ok

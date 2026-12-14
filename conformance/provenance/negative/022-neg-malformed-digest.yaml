@@ -1,0 +1,8 @@
+id: prov-022-neg-malformed-digest
+spec_norm: "docs/spec/artifact-provenance.md v0.1 §The boundary record (record_digest)"
+op: malformed_digest
+carrier: "read_file"
+bad_digests: ["", "zz", "AAAA", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg"]
+expect:
+  verdict: error
+  code: "SHA-256"

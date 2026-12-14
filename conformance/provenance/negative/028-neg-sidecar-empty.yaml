@@ -1,0 +1,7 @@
+id: prov-028-neg-sidecar-empty
+spec_norm: "docs/spec/artifact-provenance.md v0.1 §The write order (the loud refusal)"
+op: sidecar_parse
+manifest_json: ""
+expect:
+  verdict: error
+  code: "EMPTY"

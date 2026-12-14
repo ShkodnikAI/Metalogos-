@@ -1,0 +1,9 @@
+id: prov-019-write-order-ok
+spec_norm: "docs/spec/artifact-provenance.md v0.1 §The write order"
+op: write_order
+bytes: "the c3 ordered artifact bytes"
+provider: "conformance-provider"
+model: "conformance-model"
+voice: "conformance-voice"
+expect:
+  verdict: ok

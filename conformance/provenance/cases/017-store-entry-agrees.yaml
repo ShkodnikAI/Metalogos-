@@ -1,0 +1,10 @@
+id: prov-017-store-entry-agrees
+spec_norm: "docs/spec/artifact-provenance.md v0.1 §The refusal set (the consistency posture)"
+op: store_entry_sha
+kind: "image"
+bytes: "the c3 store-entry plaintext bytes"
+origin_name: "c3-generation-source"
+origin_kind: "generation"
+expect:
+  verdict: ok
+  digest_hex: b0a61ef4416a1d8dffb3ae1531c45c678c67d33798e981235dfe3569d218fdf8

@@ -1,0 +1,9 @@
+id: prov-009-ingress-http-get
+spec_norm: "docs/spec/artifact-provenance.md v0.1 §The boundary record"
+op: ingress_records
+carrier: "http_get"
+bytes: "the c3 http_get ingress crossing"
+expect:
+  verdict: ok
+  channel: "network"
+  direction: "ingress"

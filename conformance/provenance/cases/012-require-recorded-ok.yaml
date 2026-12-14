@@ -1,0 +1,7 @@
+id: prov-012-require-recorded-ok
+spec_norm: "docs/spec/artifact-provenance.md v0.1 §The refusal set"
+op: require_recorded
+carrier: "print"
+bytes: "the c3 recorded crossing vouches for its digest"
+expect:
+  verdict: ok

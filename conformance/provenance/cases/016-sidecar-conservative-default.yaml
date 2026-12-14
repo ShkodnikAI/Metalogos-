@@ -1,0 +1,7 @@
+id: prov-016-sidecar-conservative-default
+spec_norm: "docs/spec/artifact-provenance.md v0.1 §The C2PA profile (the conservative posture)"
+op: sidecar_conservative_default
+manifest_json: "{ \"kind\": \"image\", \"origin\": \"pre-337-store\", \"conf\": \"public\", \"bytes_sha256\": \"b360a58151dba05a515c216e4816190243e43d0afa1eda44c9dc6136e7efb75e\", \"timestamp\": \"2026-12-12T00:00:00Z\" }"
+expect:
+  verdict: ok
+  synthetic: true

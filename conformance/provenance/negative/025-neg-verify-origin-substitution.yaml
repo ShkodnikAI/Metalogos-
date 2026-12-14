@@ -1,0 +1,9 @@
+id: prov-025-neg-verify-origin-substitution
+spec_norm: "docs/spec/artifact-provenance.md v0.1 §The freshness rule"
+op: verify_origin_ok
+carrier: "respond"
+bytes: "the c3 recorded row bytes"
+bytes_other: "the c3 observed-but-different bytes"
+expect:
+  verdict: error
+  code: "digest mismatch"

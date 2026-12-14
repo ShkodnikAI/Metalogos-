@@ -1,0 +1,9 @@
+id: prov-031-neg-sidecar-digest-swap
+spec_norm: "docs/spec/artifact-provenance.md v0.1 §The refusal set (№873)"
+op: sidecar_digest_swap
+kind: "image"
+bytes: "the c3 true store bytes"
+bytes_other: "the c3 swapped digest bytes"
+expect:
+  verdict: error
+  code: "does not agree"

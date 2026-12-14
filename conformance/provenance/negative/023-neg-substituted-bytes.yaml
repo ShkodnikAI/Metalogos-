@@ -1,0 +1,9 @@
+id: prov-023-neg-substituted-bytes
+spec_norm: "docs/spec/artifact-provenance.md v0.1 §The freshness rule"
+op: verify_fresh
+carrier: "read_file"
+bytes: "the c3 original payload"
+bytes_other: "the c3 SUBSTITUTED payload"
+expect:
+  verdict: error
+  code: "digest mismatch"

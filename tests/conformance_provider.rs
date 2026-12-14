@@ -1,0 +1,675 @@
+// ── Naryad №1092 (issue #2281, wave N-1, P2): the N2 conformance set ──
+//
+// conformance/provider/ — the machine-readable case battery of niche C5
+// (the provider-agnostic LLM layer + the degradation ladder,
+// docs/spec/provider-contract.md v0.1). The cases are DATA: this runner
+// knows NO expectations outside the case files — every `expect` lives in
+// the YAML, and a silent pass of a negative is the RUNNER'S failure
+// (SILENT PASS — the fail-closed posture of the spec's refusal set).
+//
+// The reference implementation driven here: the provider layer
+// `src/llm.rs` (Provider — the closed roster, the mock lane, the
+// local-first predicate, the error taxonomy classifiers, LlmUsageTracker
+// — the one health SSOT, SmartRouter — the ladder loop's SSOT) and the
+// backend registry `src/backends.rs` (BACKEND_REGISTRY, the LLM-class
+// entries with their license classes), plus the OFFLINE_SUITE registry
+// `scripts/ci/gate_039_goals.txt` (№881 — the machine fact the spec's
+// offline guarantee reads). The live ladder pin is
+// `tests/naryad_336_backend_ladder.rs` — this battery pins the FORMAT
+// contract seams, not the loop.
+//
+// The battery: 20 cases (10 positive/boundary + 10 negative) — the case
+// count is only-up (the conformance/provider/README.md contract; the
+// plan's ≥50-per-set metric is the year-scale N2 line, not this first
+// battery).
+
+#![allow(clippy::disallowed_methods)]
+
+use metalogos::ast::Declaration;
+use metalogos::backends::{find_by_name, BackendClass, BACKEND_REGISTRY};
+use metalogos::llm::{
+    external_llm_declared, is_client_error, is_forbidden, mock_llm_requested, mock_response,
+    LlmUsageTracker, Provider, SmartRouter,
+};
+use metalogos::parser;
+use serde::Deserialize;
+use serde_yaml::Value as Yaml;
+use std::path::{Path, PathBuf};
+
+/// The recorded only-up floor of the set (README v1: 20 cases).
+const CASE_FLOOR: usize = 20;
+
+// ── the case schema (the YAML contract) ────────────────────────────────
+
+#[derive(Deserialize, Debug)]
+struct Case {
+    id: String,
+    // the spec_norm citation stays YAML-ONLY: the runner never reads it
+    op: String,
+    #[serde(default)]
+    prompt: Option<String>,
+    #[serde(default)]
+    prompt_a: Option<String>,
+    #[serde(default)]
+    prompt_b: Option<String>,
+    #[serde(default)]
+    word: Option<String>,
+    #[serde(default)]
+    name: Option<String>,
+    #[serde(default)]
+    provider: Option<String>,
+    #[serde(default)]
+    mlog: Option<String>,
+    #[serde(default)]
+    registry: Option<String>,
+    #[serde(default)]
+    threshold: Option<u32>,
+    #[serde(default)]
+    failures: Option<u32>,
+    #[serde(default)]
+    claimed_floor_bp: Option<u32>,
+    #[serde(default)]
+    error: Option<String>,
+    #[serde(default)]
+    env: Vec<EnvVar>,
+    #[serde(default)]
+    probes: Vec<Yaml>,
+    expect: Expect,
+}
+
+#[derive(Deserialize, Debug)]
+struct EnvVar {
+    name: String,
+    value: String,
+}
+
+#[derive(Deserialize, Debug)]
+struct Expect {
+    verdict: String,
+    #[serde(default)]
+    llm_count: Option<usize>,
+    #[serde(default)]
+    entries: Vec<Yaml>,
+    #[serde(default)]
+    contains: Vec<String>,
+    #[serde(default)]
+    deterministic: Option<bool>,
+    #[serde(default)]
+    marker_prefix: Option<String>,
+    #[serde(default)]
+    hex_body: Option<bool>,
+    #[serde(default)]
+    available_below_threshold: Option<bool>,
+    #[serde(default)]
+    available_at_threshold: Option<bool>,
+    #[serde(default)]
+    checks: Option<usize>,
+    #[serde(default)]
+    offline_rows: Option<usize>,
+    #[serde(default)]
+    floor_bp: Option<u32>,
+    #[serde(default)]
+    covered: Option<bool>,
+}
+
+// ── the env seam (each case pins its own surface, then restores) ───────
+
+fn set_env(name: &str, value: Option<&str>) {
+    match value {
+        Some(v) => std::env::set_var(name, v),
+        None => std::env::remove_var(name),
+    }
+}
+
+fn with_env_vars<T>(vars: &[EnvVar], f: impl FnOnce() -> T) -> T {
+    let mut saved: Vec<(String, Option<String>)> = Vec::new();
+    for v in vars {
+        saved.push((v.name.clone(), std::env::var(&v.name).ok()));
+        set_env(&v.name, Some(&v.value));
+    }
+    let out = f();
+    for (name, prev) in saved {
+        set_env(&name, prev.as_deref());
+    }
+    out
+}
+
+// ── the probe extraction (the ops carry their own shapes) ──────────────
+
+fn probe_str(p: &Yaml, key: &str) -> String {
+    p.get(key)
+        .and_then(|v| v.as_str())
+        .unwrap_or_else(|| panic!("probe bug: the probe needs `{}`", key))
+        .to_string()
+}
+
+fn probe_bool(p: &Yaml, key: &str) -> bool {
+    p.get(key)
+        .and_then(|v| v.as_bool())
+        .unwrap_or_else(|| panic!("probe bug: the probe needs `{}`", key))
+}
+
+// ── the registry file reader (the OFFLINE_SUITE machine fact, №881) ────
+
+fn read_offline_registry(path: &str) -> Result<(usize, usize, u32), String> {
+    let text = std::fs::read_to_string(path)
+        .map_err(|e| format!("the offline registry {} is unreadable: {}", path, e))?;
+    let checks = text.lines().filter(|l| l.starts_with("check ")).count();
+    let offline = text
+        .lines()
+        .filter(|l| l.starts_with("check ") && l.contains("offline=yes"))
+        .count();
+    // the floor record: the only-up floor lives on the OFFLINE_SUITE line
+    let floor = text
+        .lines()
+        .find(|l| l.contains("OFFLINE_SUITE") && l.contains("bp"))
+        .and_then(|l| {
+            l.split(|c: char| !c.is_ascii_digit())
+                .find(|tok| tok.len() == 4 && tok.starts_with('8'))
+        })
+        .and_then(|tok| tok.parse::<u32>().ok())
+        .ok_or_else(|| "the offline registry carries no 8000 bp floor record".to_string())?;
+    Ok((checks, offline, floor))
+}
+
+// ── the ladder seam (the parsed `llm {}` block drives SmartRouter) ─────
+
+fn router_from_mlog(mlog: &str) -> Result<SmartRouter, String> {
+    let declarations = parser::parse(mlog).map_err(|e| format!("parse error: {}", e))?;
+    let decl = declarations
+        .iter()
+        .find_map(|d| match d {
+            Declaration::LlmConfig(cfg) => Some(cfg),
+            _ => None,
+        })
+        .ok_or_else(|| "the snippet carries no `llm {}` block".to_string())?;
+    Ok(SmartRouter::from_config(decl))
+}
+
+/// The three declaration surfaces the local-first predicate reads —
+/// cleared before each probe so a probe answers for ITSELF only.
+const LOCAL_FIRST_SURFACES: [&str; 3] = [
+    "METALOGOS_LLM_PROVIDER",
+    "METALOGOS_API_KEY",
+    "METALOGOS_OPENAI_BASE_URL",
+];
+
+// ── the op dispatch: Ok(detail) = the format answered as the case
+// expects, Err(msg) = the format refused (or diverged). The VERDICT
+// MATRIX at the bottom decides pass/fail. ──────────────────────────────
+
+fn run_case(case: &Case) -> Result<String, String> {
+    match case.op.as_str() {
+        // ── the positives ──────────────────────────────────────────────
+        "roster" => {
+            for p in &case.probes {
+                let word = probe_str(p, "provider_word");
+                let out = with_env_vars(
+                    &[EnvVar {
+                        name: "METALOGOS_LLM_PROVIDER".into(),
+                        value: word.clone(),
+                    }],
+                    || {
+                        let prov = Provider::from_env();
+                        let member = format!("{:?}", prov);
+                        if member != probe_str(p, "member") {
+                            return Err(format!("the roster member diverged: {}", member));
+                        }
+                        if prov.default_model() != probe_str(p, "default_model") {
+                            return Err(format!(
+                                "the default model diverged: {}",
+                                prov.default_model()
+                            ));
+                        }
+                        if !prov
+                            .endpoint()
+                            .starts_with(&probe_str(p, "endpoint_prefix"))
+                        {
+                            return Err(format!("the endpoint diverged: {}", prov.endpoint()));
+                        }
+                        if prov.requires_api_key() != probe_bool(p, "requires_api_key") {
+                            return Err("the api-key requirement diverged".into());
+                        }
+                        Ok(())
+                    },
+                );
+                out?;
+            }
+            Ok("the roster members answer per the contract".into())
+        }
+        "registry_llm_entries" => {
+            let llm: Vec<_> = BACKEND_REGISTRY
+                .iter()
+                .filter(|e| e.class == BackendClass::Llm)
+                .collect();
+            let want = case.expect.llm_count.ok_or_else(|| {
+                "case bug: registry_llm_entries needs expect.llm_count".to_string()
+            })?;
+            if llm.len() != want {
+                return Err(format!("the LLM-entry count diverged: {}", llm.len()));
+            }
+            for (entry, want_entry) in llm.iter().zip(case.expect.entries.iter()) {
+                if entry.name != probe_str(want_entry, "name") {
+                    return Err(format!(
+                        "the LLM entry name diverged: {} vs {}",
+                        entry.name,
+                        probe_str(want_entry, "name")
+                    ));
+                }
+                let lic = format!("{:?}", entry.license);
+                if lic != probe_str(want_entry, "license") {
+                    return Err(format!(
+                        "the license class diverged: {} carries {}",
+                        entry.name, lic
+                    ));
+                }
+            }
+            Ok(format!(
+                "the registry carries {} LLM entries with the license classes",
+                llm.len()
+            ))
+        }
+        "mock_determinism" => {
+            let prompt = case
+                .prompt
+                .as_ref()
+                .ok_or_else(|| "case bug: mock_determinism needs prompt".to_string())?;
+            let a = mock_response(prompt);
+            let b = mock_response(prompt);
+            let deterministic = a == b;
+            if deterministic != case.expect.deterministic.unwrap_or(true) {
+                return Err(format!(
+                    "the cache determinism diverged: same request → {} then {}",
+                    a, b
+                ));
+            }
+            Ok(format!("the same request answered {}", a))
+        }
+        "mock_marker" => {
+            let prompt = case
+                .prompt
+                .as_ref()
+                .ok_or_else(|| "case bug: mock_marker needs prompt".to_string())?;
+            let answer = mock_response(prompt);
+            let prefix =
+                case.expect.marker_prefix.as_deref().ok_or_else(|| {
+                    "case bug: mock_marker needs expect.marker_prefix".to_string()
+                })?;
+            if !answer.starts_with(prefix) {
+                return Err(format!(
+                    "the local answer is not VISIBLE as local: {}",
+                    answer
+                ));
+            }
+            if case.expect.hex_body.unwrap_or(false) {
+                let body = answer.trim_start_matches(prefix).trim_end_matches(']');
+                if body.is_empty() || !body.chars().all(|c| c.is_ascii_hexdigit()) {
+                    return Err(format!(
+                        "the marker body is not the stable hash form: {}",
+                        answer
+                    ));
+                }
+            }
+            Ok(format!("the marker rides in the value: {}", answer))
+        }
+        "unconfigured_refusal" => {
+            let text = metalogos::llm::unconfigured_llm_error();
+            for surface in &case.expect.contains {
+                if !text.contains(surface.as_str()) {
+                    return Err(format!(
+                        "the configuration refusal does not name `{}`: {}",
+                        surface, text
+                    ));
+                }
+            }
+            Ok("the refusal names every configuration surface".into())
+        }
+        "local_first" => {
+            for p in &case.probes {
+                let declared_expected = probe_bool(p, "declared");
+                // clear the three surfaces so the probe answers for itself
+                for surface in LOCAL_FIRST_SURFACES {
+                    set_env(surface, None);
+                }
+                if let Some(map) = p.get("set").and_then(|m| m.as_mapping()) {
+                    for (k, v) in map.iter() {
+                        let key = k.as_str().ok_or_else(|| {
+                            "case bug: the probe set key is not a string".to_string()
+                        })?;
+                        let val = v.as_str().ok_or_else(|| {
+                            "case bug: the probe set value is not a string".to_string()
+                        })?;
+                        set_env(key, Some(val));
+                    }
+                }
+                let out = external_llm_declared();
+                if out != declared_expected {
+                    return Err(format!(
+                        "the local-first predicate diverged: declared = {}",
+                        out
+                    ));
+                }
+            }
+            Ok("the explicit-declaration predicate answers per the №898 form".into())
+        }
+        "taxonomy" => {
+            for p in &case.probes {
+                let error = probe_str(p, "error");
+                let client = is_client_error(&error);
+                if client != probe_bool(p, "client") {
+                    return Err(format!("the client-error class diverged for: {}", error));
+                }
+                if let Some(forbidden) = p.get("forbidden").and_then(|v| v.as_bool()) {
+                    if is_forbidden(&error) != forbidden {
+                        return Err(format!("the forbidden class diverged for: {}", error));
+                    }
+                }
+            }
+            Ok("the taxonomy classes stay distinct".into())
+        }
+        "health_threshold" => {
+            let provider = case
+                .provider
+                .as_deref()
+                .ok_or_else(|| "case bug: health_threshold needs provider".to_string())?;
+            let threshold = case
+                .threshold
+                .ok_or_else(|| "case bug: health_threshold needs threshold".to_string())?;
+            let health = LlmUsageTracker::new(vec![provider.to_string()], threshold);
+            let below = threshold.saturating_sub(1);
+            for _ in 0..below {
+                health.record_call(0, false, 10, 1);
+            }
+            let avail_below = health.is_provider_available(0);
+            health.record_call(0, false, 10, 1);
+            let avail_at = health.is_provider_available(0);
+            if Some(avail_below) != case.expect.available_below_threshold {
+                return Err(format!(
+                    "the availability below the threshold diverged: {}",
+                    avail_below
+                ));
+            }
+            if Some(avail_at) != case.expect.available_at_threshold {
+                return Err(format!(
+                    "the availability at the threshold diverged: {}",
+                    avail_at
+                ));
+            }
+            Ok(format!(
+                "the circuit opens exactly at the threshold {} (the one health SSOT)",
+                threshold
+            ))
+        }
+        "offline_registry" => {
+            let path = case
+                .registry
+                .as_deref()
+                .ok_or_else(|| "case bug: offline_registry needs registry".to_string())?;
+            let (checks, offline, floor) = read_offline_registry(path)?;
+            if Some(checks) != case.expect.checks {
+                return Err(format!("the registered-check count diverged: {}", checks));
+            }
+            if Some(offline) != case.expect.offline_rows {
+                return Err(format!("the offline-row count diverged: {}", offline));
+            }
+            if Some(floor) != case.expect.floor_bp {
+                return Err(format!("the floor record diverged: {} bp", floor));
+            }
+            Ok(format!(
+                "the registry: {}/{} checks offline, the floor {} bp",
+                offline, checks, floor
+            ))
+        }
+        "ladder_coverage" => {
+            let mlog = case
+                .mlog
+                .as_ref()
+                .ok_or_else(|| "case bug: ladder_coverage needs mlog".to_string())?;
+            let router = router_from_mlog(mlog)?;
+            let covered = router.has_covered_local_fallback();
+            if Some(covered) != case.expect.covered {
+                return Err(format!(
+                    "the №880 coverage rule diverged: covered = {}",
+                    covered
+                ));
+            }
+            Ok(format!(
+                "the ladder coverage answers {} for the config",
+                covered
+            ))
+        }
+        // ── the negatives: the claim MUST be refused; the impl matching
+        // the claim means the impl DIVERGES from the spec → the runner
+        // reports it as Ok (→ SILENT PASS by the matrix). ──────────────
+        "backend_class_word" => {
+            let word = case
+                .word
+                .as_deref()
+                .ok_or_else(|| "case bug: backend_class_word needs word".to_string())?;
+            if BackendClass::parse(word).is_some() {
+                return Ok(format!(
+                    "the claim holds — the unknown class word `{}` resolved",
+                    word
+                ));
+            }
+            Err(format!(
+                "refused: the class word `{}` is not a member",
+                word
+            ))
+        }
+        "backend_name" => {
+            let name = case
+                .name
+                .as_deref()
+                .ok_or_else(|| "case bug: backend_name needs name".to_string())?;
+            if find_by_name(name).is_some() {
+                return Ok(format!("the claim holds — `{}` resolved", name));
+            }
+            Err(format!(
+                "refused: the backend name `{}` is not registered",
+                name
+            ))
+        }
+        "cache_global" => {
+            let (a_p, b_p) = match (case.prompt_a.as_deref(), case.prompt_b.as_deref()) {
+                (Some(a), Some(b)) => (a, b),
+                _ => return Err("case bug: cache_global needs prompt_a and prompt_b".into()),
+            };
+            if mock_response(a_p) == mock_response(b_p) {
+                return Ok("the claim holds — two different requests answered the same".to_string());
+            }
+            Err("refused: the determinism is per-request, not global".into())
+        }
+        "mock_mode" => {
+            if mock_llm_requested() {
+                return Ok(
+                    "the claim holds — the mock lane activated without the explicit opt-in"
+                        .to_string(),
+                );
+            }
+            Err("refused: the mock mode stays off without the explicit flag".into())
+        }
+        "taxonomy_claim_client" => {
+            let err = case
+                .error
+                .as_deref()
+                .ok_or_else(|| "case bug: taxonomy_claim_client needs error".to_string())?;
+            if is_client_error(err) {
+                return Ok(format!("the claim holds — {} classified client-fatal", err));
+            }
+            Err(format!("refused: {} is NOT the client-fatal class", err))
+        }
+        "taxonomy_claim_forbidden" => {
+            let err = case
+                .error
+                .as_deref()
+                .ok_or_else(|| "case bug: taxonomy_claim_forbidden needs error".to_string())?;
+            if is_forbidden(err) {
+                return Ok(format!("the claim holds — {} classified forbidden", err));
+            }
+            Err(format!(
+                "refused: {} does not carry the exact (403): token",
+                err
+            ))
+        }
+        "health_revival" => {
+            let provider = case
+                .provider
+                .as_deref()
+                .ok_or_else(|| "case bug: health_revival needs provider".to_string())?;
+            let threshold = case
+                .threshold
+                .ok_or_else(|| "case bug: health_revival needs threshold".to_string())?;
+            let failures = case.failures.unwrap_or(threshold).max(threshold);
+            let health = LlmUsageTracker::new(vec![provider.to_string()], threshold);
+            for _ in 0..failures {
+                health.record_call(0, false, 10, 1);
+            }
+            if health.is_provider_available(0) {
+                return Ok(
+                    "the claim holds — the provider revived without a single success".to_string(),
+                );
+            }
+            Err("refused: no silent revival without a successful call".into())
+        }
+        "health_premature" => {
+            let provider = case
+                .provider
+                .as_deref()
+                .ok_or_else(|| "case bug: health_premature needs provider".to_string())?;
+            let threshold = case
+                .threshold
+                .ok_or_else(|| "case bug: health_premature needs threshold".to_string())?;
+            let failures = case
+                .failures
+                .ok_or_else(|| "case bug: health_premature needs failures".to_string())?;
+            if failures >= threshold {
+                return Err("case bug: health_premature needs failures < threshold".into());
+            }
+            let health = LlmUsageTracker::new(vec![provider.to_string()], threshold);
+            for _ in 0..failures {
+                health.record_call(0, false, 10, 1);
+            }
+            if !health.is_provider_available(0) {
+                return Ok(format!(
+                    "the claim holds — the circuit opened at {} < {} failures",
+                    failures, threshold
+                ));
+            }
+            Err(format!(
+                "refused: the circuit stays open-bound below the threshold ({}/{})",
+                failures, threshold
+            ))
+        }
+        "ladder_claim_covered" => {
+            let mlog = case
+                .mlog
+                .as_ref()
+                .ok_or_else(|| "case bug: ladder_claim_covered needs mlog".to_string())?;
+            let router = router_from_mlog(mlog)?;
+            if router.has_covered_local_fallback() {
+                return Ok(
+                    "the claim holds — the external-only manual ladder counted as covered"
+                        .to_string(),
+                );
+            }
+            Err("refused: the uncovered ladder does not pass the №880 rule".into())
+        }
+        "offline_floor_claim" => {
+            let path = case
+                .registry
+                .as_deref()
+                .ok_or_else(|| "case bug: offline_floor_claim needs registry".to_string())?;
+            let claimed = case.claimed_floor_bp.ok_or_else(|| {
+                "case bug: offline_floor_claim needs claimed_floor_bp".to_string()
+            })?;
+            let (_, _, floor) = read_offline_registry(path)?;
+            if floor >= claimed {
+                return Ok(format!(
+                    "the claim holds — the registry's floor {} covers {} bp",
+                    floor, claimed
+                ));
+            }
+            Err(format!(
+                "refused: the recorded floor is {} bp, not {} bp",
+                floor, claimed
+            ))
+        }
+        other => Err(format!("case bug: unknown op {}", other)),
+    }
+}
+
+// ── the walk + the verdict matrix ──────────────────────────────────────
+
+fn load_cases(dir: &Path) -> Vec<(PathBuf, Case)> {
+    let mut out = Vec::new();
+    let mut entries: Vec<_> = std::fs::read_dir(dir)
+        .unwrap_or_else(|e| panic!("the conformance dir {} is unreadable: {}", dir.display(), e))
+        .filter_map(|e| e.ok())
+        .filter(|e| e.path().extension().map(|x| x == "yaml").unwrap_or(false))
+        .collect();
+    entries.sort_by_key(|e| e.file_name());
+    for e in entries {
+        let text = std::fs::read_to_string(e.path())
+            .unwrap_or_else(|err| panic!("{} is unreadable: {}", e.path().display(), err));
+        let case: Case = serde_yaml::from_str(&text)
+            .unwrap_or_else(|err| panic!("{} is not a valid case: {}", e.path().display(), err));
+        out.push((e.path(), case));
+    }
+    out
+}
+
+#[test]
+fn n1092_the_provider_conformance_battery() {
+    let base = Path::new("conformance/provider");
+    let positives = load_cases(&base.join("cases"));
+    let negatives = load_cases(&base.join("negative"));
+    assert!(
+        positives.len() + negatives.len() >= CASE_FLOOR,
+        "the only-up floor: the set carries {} cases, the recorded floor is {}",
+        positives.len() + negatives.len(),
+        CASE_FLOOR
+    );
+
+    let mut failures: Vec<String> = Vec::new();
+    for (path, case) in &positives {
+        let outcome = with_env_vars(&case.env, || run_case(case));
+        match (outcome, case.expect.verdict.as_str()) {
+            (Ok(detail), "ok") => println!("ok   {} — {}", case.id, detail),
+            (Err(msg), "ok") => failures.push(format!(
+                "{}: DIVERGED (the format refused a conforming input): {}",
+                path.display(),
+                msg
+            )),
+            (outcome, verdict) => failures.push(format!(
+                "{}: case bug (the outcome {:?} against the expect verdict `{}`)",
+                path.display(),
+                outcome,
+                verdict
+            )),
+        }
+    }
+    for (path, case) in &negatives {
+        let outcome = with_env_vars(&case.env, || run_case(case));
+        match (outcome, case.expect.verdict.as_str()) {
+            (Err(detail), "error") => println!("ref  {} — {}", case.id, detail),
+            (Ok(_detail), "error") => failures.push(format!(
+                "{}: SILENT PASS (the negative was accepted — the format must refuse)",
+                path.display()
+            )),
+            (outcome, verdict) => failures.push(format!(
+                "{}: case bug (the outcome {:?} against the expect verdict `{}`)",
+                path.display(),
+                outcome,
+                verdict
+            )),
+        }
+    }
+
+    assert!(
+        failures.is_empty(),
+        "the conformance battery failed ({} divergences):\n{}",
+        failures.len(),
+        failures.join("\n")
+    );
+}

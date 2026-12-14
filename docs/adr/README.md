@@ -275,4 +275,5 @@ real ADRs (№309/№320/№412) before the booking.
 | 0235 | the wave runtime — the pure planner over the caller's ticket document | Proposed (executed within naryad №1063, gh#2213, MX-003 out-of-queue, P1 |
 | 0236 | the machine-graph-v1 export — the canvas graph to .mlog flows | Proposed (executed within naryad №1065, gh#2215, MX-005 out-of-queue, P1 |
 | 0237 | the binary multipart ingress — form_data FileField with the opaque Secret content | Accepted (executed within naryad №1060, gh#2208, ZG-12 out-of-queue, P2 |
+| 0238 | the machine-graph canvas dialect — the Stapel schema extension (the owner's decision B «Металогос расширен») | Proposed (executed within naryad №1106, gh#2310, MX-007 out-of-queue, P1 |
 | 0239 | the cron_add dispatch-target guard — the check-time refusal (the variant (а), the Kamerton defect class) | Proposed (executed within naryad №1108, gh#2312, MX-009 out-of-queue, P2 |

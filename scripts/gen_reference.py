@@ -116,7 +116,7 @@ MANUAL_DESCRIPTIONS = {
     "is_string_token": "Registry-only stub — no handler on TW or VM; calling the name errors on both backends (entry kept for registry/opcode indexing completeness).",
     # №1065: the graph_compile handler carries no /// doc in src/graph_compile.rs
     # (the module header documents the contract; the §4.26 row pins the text).
-    "graph_compile": "`graph_compile(spec)` — the machine-graph-v1 export (ADR-0236): the machine spec — pattern nodes whose id IS the pattern name, the canonical `source`/`output` terminals, ONE linear chain of edges — into the .mlog flows text that passes `mlog check` verbatim; the parse-back (`graph_parse_text`) is the identity on the library types. Refusals: `[GRAPH_ID]` names the id, `[GRAPH_SHAPE]` names the node, `[GRAPH_BODY]`, `[GRAPH_VERSION]`. Pure: a text transform, no sink.",
+    "graph_compile": "`graph_compile(spec)` — the machine-graph export (ADR-0236 + ADR-0238): two dialects on one Pure transform — the core `machine-graph-v1` (pattern nodes whose id IS the pattern name, the canonical `source`/`output` terminals, ONE linear chain) and the canvas dialect `1.0.0` (the Stapel canvas schema: the kebab `node-*` ids mapped reversibly to the pattern names, the closed nine-role roster, `position`/`data.{config,label}` carried back via the structural canvas header, branching → one flow per entry→terminal path, `input_type` String|Int|Float|Bool) — into the .mlog flows text that passes `mlog check` verbatim; the parse-back (`graph_parse_text`) restores the document, the editor fields included. Refusals: `[GRAPH_ID]` names the id, `[GRAPH_SHAPE]` names the node, `[GRAPH_BODY]`, `[GRAPH_VALUE]`, `[GRAPH_TYPE]`, `[GRAPH_VERSION]`. Pure: a text transform, no sink.",
 }
 
 

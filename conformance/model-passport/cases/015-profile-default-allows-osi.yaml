@@ -1,0 +1,7 @@
+id: passport-015-profile-default-allows-osi
+spec_norm: "docs/spec/model-passport.md v0.1 §The profile binding (№839)"
+op: profile_permit
+profile_mode: default
+class: "osi"
+expect:
+  verdict: ok

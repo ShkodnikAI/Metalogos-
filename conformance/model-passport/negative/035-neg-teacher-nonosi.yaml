@@ -1,0 +1,7 @@
+id: passport-035-neg-teacher-nonosi
+spec_norm: "docs/spec/model-passport.md v0.1 §The distill teacher rule (decision 3, the conservative read)"
+op: teacher_gate
+backend: "llama3"
+expect:
+  verdict: error
+  code: "DISTILL_TEACHER_UNLICENSED"

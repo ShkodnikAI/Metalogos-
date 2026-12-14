@@ -1,0 +1,5 @@
+id: passport-009-registry-self-consistent
+spec_norm: "docs/spec/model-passport.md v0.1 §The passport (the integrity anchor)"
+op: registry_self_consistent
+expect:
+  verdict: ok

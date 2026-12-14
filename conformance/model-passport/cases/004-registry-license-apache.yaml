@@ -1,0 +1,9 @@
+id: passport-004-registry-license-apache
+spec_norm: "docs/spec/model-passport.md v0.1 §The license-rights vocabulary"
+op: registry_license
+weights_id: "qwen2.5-vl-7b-instruct"
+expect:
+  verdict: ok
+  license: "osi"
+  note_contains: "Apache-2.0"
+  pin_kind: "artifact-pin"

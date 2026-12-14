@@ -1,0 +1,8 @@
+id: passport-022-teacher-declaration-qwen
+spec_norm: "docs/spec/model-passport.md v0.1 §The distill teacher rule (the declaration, not a fact-check)"
+op: teacher_declaration
+backend: "qwen25-vl-7b"
+expect:
+  verdict: ok
+  license: "osi"
+  allows: true

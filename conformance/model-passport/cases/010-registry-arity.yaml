@@ -1,0 +1,5 @@
+id: passport-010-registry-arity
+spec_norm: "docs/spec/model-passport.md v0.1 §The passport (the single source of truth)"
+op: registry_arity
+expect:
+  verdict: ok

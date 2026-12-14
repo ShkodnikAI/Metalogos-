@@ -1,0 +1,7 @@
+id: passport-034-neg-teacher-restrictive
+spec_norm: "docs/spec/model-passport.md v0.1 §The distill teacher rule (decision 3)"
+op: teacher_gate
+backend: "claude-sonnet-4-20250514"
+expect:
+  verdict: error
+  code: "DISTILL_TEACHER_UNLICENSED"

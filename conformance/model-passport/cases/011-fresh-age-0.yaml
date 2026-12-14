@@ -1,0 +1,16 @@
+id: passport-011-fresh-age-0
+spec_norm: "docs/spec/model-passport.md v0.1 §The freshness window"
+op: freshness
+identity: "c4-conformance-model"
+license: "osi"
+license_note: "MIT — osi (the fresh construct)"
+digest: "abababababababababababababababababababababababababababababababab"
+pin_kind: artifact
+version: "v1"
+source: "conformance-c4"
+verified_at: "today"
+origin: "conformance-c4: the case-provided origin link"
+age_days: 0
+expect:
+  verdict: ok
+  fresh: true

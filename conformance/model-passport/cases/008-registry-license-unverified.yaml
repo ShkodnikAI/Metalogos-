@@ -1,0 +1,8 @@
+id: passport-008-registry-license-unverified
+spec_norm: "docs/spec/model-passport.md v0.1 §The fail-closed posture"
+op: registry_license
+weights_id: "wall-oss-0.5"
+expect:
+  verdict: ok
+  license: "restrictive"
+  note_contains: "NOT verified in-tree"

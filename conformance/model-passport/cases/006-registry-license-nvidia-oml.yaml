@@ -1,0 +1,8 @@
+id: passport-006-registry-license-nvidia-oml
+spec_norm: "docs/spec/model-passport.md v0.1 §The license-rights vocabulary"
+op: registry_license
+weights_id: "nemotron-3-nano-omni-30b-a3b"
+expect:
+  verdict: ok
+  license: "non-osi"
+  note_contains: "NVIDIA Open Model License"

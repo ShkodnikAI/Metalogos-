@@ -201,9 +201,14 @@ pub(crate) fn plan_value(plan: &WavePlan) -> Value {
 /// budget_limit?}` is recorded FIRST: a failed attempt that reaches
 /// `max_attempts` or `budget_limit` pauses the ticket and raises the
 /// escalation (the anti-heroism contract — the owner's decision, not another
-/// retry). Refusals: `[WAVE_CYCLE]` (the requires cycle, the path named),
-/// `[WAVE_CONTRACT]` (the closed ticket schema), `[WAVE_ATTEMPT]` (a
-/// blocked, paused or done ticket; a resume that changes nothing).
+/// retry). The attempt's `evidence` is a STRING — one fact link or the
+/// joined text of one attempt's facts; the ticket's own `evidence` stays
+/// the accumulated list (the asymmetry is deliberate, ADR-0235 §2.2) —
+/// the sequence form refuses `[WAVE_CONTRACT] … invalid type: sequence,
+/// expected a string`. Refusals: `[WAVE_CYCLE]` (the requires cycle, the
+/// path named), `[WAVE_CONTRACT]` (the closed ticket schema),
+/// `[WAVE_ATTEMPT]` (a blocked, paused or done ticket; a resume that
+/// changes nothing).
 pub(crate) fn builtin_wave_plan(args: &[Value]) -> Result<Value, String> {
     let doc = doc_from_arg("wave_plan", args)?;
     let attempt = attempt_from_arg(args)?;

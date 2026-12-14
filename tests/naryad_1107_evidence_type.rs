@@ -40,8 +40,7 @@ fn n1107_sequence_evidence_refuses_with_the_named_type() {
         "evidence": ["a", "b"]
     });
     let err = WaveAttempt::from_json_value(&attempt)
-        .err()
-        .expect("the sequence evidence refuses");
+        .expect_err("the sequence evidence refuses");
     assert!(err.starts_with("[WAVE_CONTRACT] "), "{}", err);
     assert!(
         err.contains("the attempt is an object"),
@@ -114,8 +113,10 @@ fn n1107_the_refusal_is_identical_on_both_lanes() {
 }
 
 fn vm_run(source: &str) -> Result<Option<String>, String> {
-    let declarations = metalogos::parser::parse(source).map_err(|e| format!("parse error: {}", e))?;
-    let mut comp = metalogos::compiler::Compiler::with_std_root(Path::new("examples").to_path_buf());
+    let declarations =
+        metalogos::parser::parse(source).map_err(|e| format!("parse error: {}", e))?;
+    let mut comp =
+        metalogos::compiler::Compiler::with_std_root(Path::new("examples").to_path_buf());
     let program = comp.compile(declarations)?;
     let mut vm = metalogos::vm::Vm::new();
     vm.run(program)

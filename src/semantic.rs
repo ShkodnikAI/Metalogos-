@@ -10592,6 +10592,213 @@ fn schema_ddl_dryrun(declarations: &[Declaration], errors: &mut Vec<SpannedError
 ///   - Template return type is Html (Phase 6.2)
 ///   - Opaque types used in correct contexts (Phase 6.2–6.5)
 #[allow(clippy::wildcard_enum_match_arm)] // №532 tail: report/parse-only catch-all, no security decision reads this arm (docs/wildcard-tail-ledger.md)
+// ── №1108 (MX-009, issue #2312, ADR-0239): the cron_add dispatch-target ──
+// ── guard — the walker collecting the cron_add registrations from a    ──
+// ── pattern body (best-effort over the container statements; the       ──
+// ── direct call and the nested-let forms are the pinned cases)         ──
+
+/// The identifier-form predicate for the prompt literal (the same
+/// alphabet the language identifiers carry — «a builtin or pattern
+/// NAME»).
+fn cron_prompt_is_identifier_form(s: &str) -> bool {
+    !s.is_empty()
+        && s.chars()
+            .next()
+            .map(|c| c == '_' || c.is_ascii_alphabetic())
+            .unwrap_or(false)
+        && s.chars().all(|c| c == '_' || c.is_ascii_alphanumeric())
+}
+
+/// Collect the `cron_add(expr, prompt)` registrations from an
+/// expression: (cron_expr, prompt, in_try). The `try` wrapper marks the
+/// declared failure path.
+fn collect_cron_add_registrations(
+    expr: &Expr,
+    in_try: bool,
+    found: &mut Vec<(String, String, bool)>,
+) {
+    match expr {
+        Expr::FnCall { name, args, .. } => {
+            if name == "cron_add" && args.len() >= 2 {
+                if let (
+                    Expr::StringLit { value: cron_expr, .. },
+                    Expr::StringLit { value: prompt, .. },
+                ) = (&args[0], &args[1])
+                {
+                    found.push((cron_expr.clone(), prompt.clone(), in_try));
+                }
+            }
+            for a in args {
+                collect_cron_add_registrations(a, in_try, found);
+            }
+        }
+        Expr::QualifiedCall { args, .. } => {
+            for a in args {
+                collect_cron_add_registrations(a, in_try, found);
+            }
+        }
+        Expr::Try { expr, .. } => collect_cron_add_registrations(expr, true, found),
+        Expr::BinaryOp { left, right, .. } => {
+            collect_cron_add_registrations(left, in_try, found);
+            collect_cron_add_registrations(right, in_try, found);
+        }
+        Expr::IfElse {
+            condition,
+            then_branch,
+            else_branch,
+            ..
+        } => {
+            collect_cron_add_registrations(condition, in_try, found);
+            collect_cron_add_registrations(then_branch, in_try, found);
+            collect_cron_add_registrations(else_branch, in_try, found);
+        }
+        Expr::List { items, .. } => {
+            for i in items {
+                collect_cron_add_registrations(i, in_try, found);
+            }
+        }
+        Expr::IndexAccess { object, index, .. } => {
+            collect_cron_add_registrations(object, in_try, found);
+            collect_cron_add_registrations(index, in_try, found);
+        }
+        Expr::FieldAccess { object, .. } => {
+            collect_cron_add_registrations(object, in_try, found);
+        }
+        Expr::StructLit { fields, .. } => {
+            for f in fields.values() {
+                collect_cron_add_registrations(f, in_try, found);
+            }
+        }
+        Expr::BlockIfElse {
+            condition,
+            then_body,
+            else_ifs,
+            else_body,
+            ..
+        } => {
+            collect_cron_add_registrations(condition, in_try, found);
+            for s in then_body {
+                collect_cron_add_registrations_stmt(s, in_try, found);
+            }
+            for (cond, body) in else_ifs {
+                collect_cron_add_registrations(cond, in_try, found);
+                for s in body {
+                    collect_cron_add_registrations_stmt(s, in_try, found);
+                }
+            }
+            if let Some(eb) = else_body {
+                for s in eb {
+                    collect_cron_add_registrations_stmt(s, in_try, found);
+                }
+            }
+        }
+        Expr::MatchExpr {
+            scrutinee, arms, ..
+        } => {
+            collect_cron_add_registrations(scrutinee, in_try, found);
+            for arm in arms {
+                for s in arm.body() {
+                    collect_cron_add_registrations_stmt(s, in_try, found);
+                }
+            }
+        }
+        _ => {}
+    }
+}
+
+/// The statement-level walker (the pattern/tool body form).
+fn collect_cron_add_registrations_stmt(
+    stmt: &Statement,
+    in_try: bool,
+    found: &mut Vec<(String, String, bool)>,
+) {
+    match stmt {
+        Statement::LetBinding { value, .. } => {
+            collect_cron_add_registrations(value, in_try, found);
+        }
+        Statement::Assign { value, .. } => {
+            collect_cron_add_registrations(value, in_try, found);
+        }
+        Statement::Each { iterable, body, .. } => {
+            collect_cron_add_registrations(iterable, in_try, found);
+            for s in body {
+                collect_cron_add_registrations_stmt(s, in_try, found);
+            }
+        }
+        Statement::EachWithIndex { iterable, body, .. } => {
+            collect_cron_add_registrations(iterable, in_try, found);
+            for s in body {
+                collect_cron_add_registrations_stmt(s, in_try, found);
+            }
+        }
+        Statement::While { condition, body, .. } => {
+            collect_cron_add_registrations(condition, in_try, found);
+            for s in body {
+                collect_cron_add_registrations_stmt(s, in_try, found);
+            }
+        }
+        Statement::IfElseBlock {
+            condition,
+            then_body,
+            else_ifs,
+            else_body,
+            ..
+        } => {
+            collect_cron_add_registrations(condition, in_try, found);
+            for s in then_body {
+                collect_cron_add_registrations_stmt(s, in_try, found);
+            }
+            for (cond, body) in else_ifs {
+                collect_cron_add_registrations(cond, in_try, found);
+                for s in body {
+                    collect_cron_add_registrations_stmt(s, in_try, found);
+                }
+            }
+            if let Some(eb) = else_body {
+                for s in eb {
+                    collect_cron_add_registrations_stmt(s, in_try, found);
+                }
+            }
+        }
+        Statement::IfThen { condition, body, .. } => {
+            collect_cron_add_registrations(condition, in_try, found);
+            for s in body {
+                collect_cron_add_registrations_stmt(s, in_try, found);
+            }
+        }
+        Statement::Return { value, .. } => {
+            collect_cron_add_registrations(value, in_try, found);
+        }
+        Statement::ExprStmt { expr, .. } => {
+            collect_cron_add_registrations(expr, in_try, found);
+        }
+        Statement::Match {
+            scrutinee,
+            arms,
+            else_body,
+            ..
+        } => {
+            collect_cron_add_registrations(scrutinee, in_try, found);
+            for arm in arms {
+                for s in arm.body() {
+                    collect_cron_add_registrations_stmt(s, in_try, found);
+                }
+            }
+            if let Some(eb) = else_body {
+                for s in eb {
+                    collect_cron_add_registrations_stmt(s, in_try, found);
+                }
+            }
+        }
+        Statement::Break | Statement::Continue => {}
+        // №266 statements carry their payload exprs inside their decl
+        // shapes — the direct cron_add call sites (the pinned class) do
+        // not live there in the corpus; the walker extends mechanically
+        // if a case appears.
+        Statement::Memorize(_) | Statement::Forget(_) | Statement::Relate(_) => {}
+    }
+}
+
 pub fn check_program(declarations: &[Declaration]) -> AnalysisResult {
     // №958 (the audit 12.11 M-1): the ENTRY depth guard — the iterative
     // measurement refuses the pathological AST before ANY recursive
@@ -11275,6 +11482,49 @@ pub fn check_program(declarations: &[Declaration]) -> AnalysisResult {
                         &learnable_names,
                         &mut result.errors,
                     );
+                }
+                // №1108 (MX-009, issue #2312, ADR-0239): the cron_add
+                // dispatch-target guard — the registered prompt IS a
+                // dispatch-target name (CronJobSpec, src/builtins/cron.rs:
+                // «a builtin or pattern NAME»), and a registration whose
+                // prompt is an identifier-form literal resolving to NOTHING
+                // whose cron expression would let the registration SUCCEED
+                // is the Kamerton defect class: the job fails
+                // [CRON_JOB_FAILED] on every tick. The ADR-0009 class
+                // point (the unknown-name check the flow steps carry)
+                // refuses it loudly — with two declared boundaries: a
+                // `try`-wrapped registration is the program's DECLARED
+                // failure path (the runtime handles the refusal), and a
+                // non-identifier-form literal (free text) or a
+                // runtime-known name stays outside the guard — the №418
+                // contract is byte-for-byte unchanged.
+                let mut cron_registrations: Vec<(String, String, bool)> = Vec::new();
+                for stmt in &p.body {
+                    collect_cron_add_registrations_stmt(stmt, false, &mut cron_registrations);
+                }
+                for (cron_expr, prompt, in_try) in &cron_registrations {
+                    if *in_try {
+                        continue; // the declared failure path — the runtime owns it
+                    }
+                    if !crate::builtins::cron::is_valid_cron_expr(cron_expr) {
+                        continue; // the registration fails on the expression anyway
+                    }
+                    if !cron_prompt_is_identifier_form(prompt) {
+                        continue; // free text or the runtime-known name — not the guard's class
+                    }
+                    if pattern_names.contains(prompt)
+                        || learnable_names.contains(prompt)
+                        || builtin_names.contains(prompt)
+                    {
+                        continue; // the dispatch target resolves
+                    }
+                    result.errors.push(with_line_prefix(
+                        decl,
+                        format!(
+                            "cron_add: the prompt '{}' is not a known pattern, builtin, or learnable — the job would fail [CRON_JOB_FAILED] on every fire (ADR-0239); declare the pattern, resolve the name, or wrap the registration in try",
+                            prompt
+                        ),
+                    ));
                 }
                 // Наряд №264: static immutability enforcement — assignment to
                 // a variable not bound with `let mut` is an error here, so

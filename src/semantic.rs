@@ -10577,21 +10577,6 @@ fn schema_ddl_dryrun(declarations: &[Declaration], errors: &mut Vec<SpannedError
     }
 }
 
-/// Perform semantic analysis on a list of declarations (without executing them).
-/// Validates:
-///   - Entity types referenced in records exist
-///   - Field initializers reference valid fields
-///   - Patterns/learnables invoked in flows exist
-///   - Flow branch targets are known patterns
-///   - Duplicate entity/pattern/flow names
-///   - Rule targets reference existing entities
-///   - Adapt/mutate targets reference existing learnable patterns
-///   - Relate/sandbox declarations are well-formed
-///   - MlogServer middleware names are valid (Phase 6.1)
-///   - Route methods are valid HTTP methods (Phase 6.1)
-///   - Template return type is Html (Phase 6.2)
-///   - Opaque types used in correct contexts (Phase 6.2–6.5)
-#[allow(clippy::wildcard_enum_match_arm)] // №532 tail: report/parse-only catch-all, no security decision reads this arm (docs/wildcard-tail-ledger.md)
 // ── №1108 (MX-009, issue #2312, ADR-0239): the cron_add dispatch-target ──
 // ── guard — the walker collecting the cron_add registrations from a    ──
 // ── pattern body (best-effort over the container statements; the       ──
@@ -10702,7 +10687,13 @@ fn collect_cron_add_registrations(
                 }
             }
         }
-        _ => {}
+        // the leaf variants carry no nested registrations
+        Expr::StringLit { .. }
+        | Expr::FloatLit { .. }
+        | Expr::BoolLit { .. }
+        | Expr::Ident { .. }
+        | Expr::HandleSource { .. }
+        | Expr::ProvBind { .. } => {}
     }
 }
 
@@ -10799,6 +10790,21 @@ fn collect_cron_add_registrations_stmt(
     }
 }
 
+/// Perform semantic analysis on a list of declarations (without executing them).
+/// Validates:
+///   - Entity types referenced in records exist
+///   - Field initializers reference valid fields
+///   - Patterns/learnables invoked in flows exist
+///   - Flow branch targets are known patterns
+///   - Duplicate entity/pattern/flow names
+///   - Rule targets reference existing entities
+///   - Adapt/mutate targets reference existing learnable patterns
+///   - Relate/sandbox declarations are well-formed
+///   - MlogServer middleware names are valid (Phase 6.1)
+///   - Route methods are valid HTTP methods (Phase 6.1)
+///   - Template return type is Html (Phase 6.2)
+///   - Opaque types used in correct contexts (Phase 6.2–6.5)
+#[allow(clippy::wildcard_enum_match_arm)] // №532 tail: report/parse-only catch-all, no security decision reads this arm (docs/wildcard-tail-ledger.md)
 pub fn check_program(declarations: &[Declaration]) -> AnalysisResult {
     // №958 (the audit 12.11 M-1): the ENTRY depth guard — the iterative
     // measurement refuses the pathological AST before ANY recursive

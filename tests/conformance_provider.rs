@@ -9,7 +9,7 @@
 //
 // The reference implementation driven here: the provider layer
 // `src/llm.rs` (Provider — the closed roster, the mock lane, the
-// local-first predicate, the error taxonomy classifiers, ProviderHealth
+// local-first predicate, the error taxonomy classifiers, LlmUsageTracker
 // — the one health SSOT, SmartRouter — the ladder loop's SSOT) and the
 // backend registry `src/backends.rs` (BACKEND_REGISTRY, the LLM-class
 // entries with their license classes), plus the OFFLINE_SUITE registry
@@ -29,7 +29,7 @@ use metalogos::ast::Declaration;
 use metalogos::backends::{find_by_name, BackendClass, BACKEND_REGISTRY};
 use metalogos::llm::{
     external_llm_declared, is_client_error, is_forbidden, mock_llm_requested, mock_response,
-    Provider, ProviderHealth, SmartRouter,
+    Provider, LlmUsageTracker, SmartRouter,
 };
 use metalogos::parser;
 use serde::Deserialize;
@@ -154,10 +154,7 @@ fn probe_bool(p: &Yaml, key: &str) -> bool {
 fn read_offline_registry(path: &str) -> Result<(usize, usize, u32), String> {
     let text = std::fs::read_to_string(path)
         .map_err(|e| format!("the offline registry {} is unreadable: {}", path, e))?;
-    let checks = text
-        .lines()
-        .filter(|l| l.starts_with("check "))
-        .count();
+    let checks = text.lines().filter(|l| l.starts_with("check ")).count();
     let offline = text
         .lines()
         .filter(|l| l.starts_with("check ") && l.contains("offline=yes"))
@@ -186,7 +183,7 @@ fn router_from_mlog(mlog: &str) -> Result<SmartRouter, String> {
             _ => None,
         })
         .ok_or_else(|| "the snippet carries no `llm {}` block".to_string())?;
-    SmartRouter::from_config(decl)
+    Ok(SmartRouter::from_config(decl))
 }
 
 /// The three declaration surfaces the local-first predicate reads —
@@ -224,7 +221,10 @@ fn run_case(case: &Case) -> Result<String, String> {
                                 prov.default_model()
                             ));
                         }
-                        if !prov.endpoint().starts_with(&probe_str(p, "endpoint_prefix")) {
+                        if !prov
+                            .endpoint()
+                            .starts_with(&probe_str(p, "endpoint_prefix"))
+                        {
                             return Err(format!("the endpoint diverged: {}", prov.endpoint()));
                         }
                         if prov.requires_api_key() != probe_bool(p, "requires_api_key") {
@@ -291,11 +291,10 @@ fn run_case(case: &Case) -> Result<String, String> {
                 .as_ref()
                 .ok_or_else(|| "case bug: mock_marker needs prompt".to_string())?;
             let answer = mock_response(prompt);
-            let prefix = case
-                .expect
-                .marker_prefix
-                .as_deref()
-                .ok_or_else(|| "case bug: mock_marker needs expect.marker_prefix".to_string())?;
+            let prefix =
+                case.expect.marker_prefix.as_deref().ok_or_else(|| {
+                    "case bug: mock_marker needs expect.marker_prefix".to_string()
+                })?;
             if !answer.starts_with(prefix) {
                 return Err(format!(
                     "the local answer is not VISIBLE as local: {}",
@@ -303,11 +302,12 @@ fn run_case(case: &Case) -> Result<String, String> {
                 ));
             }
             if case.expect.hex_body.unwrap_or(false) {
-                let body = answer
-                    .trim_start_matches(prefix)
-                    .trim_end_matches(']');
+                let body = answer.trim_start_matches(prefix).trim_end_matches(']');
                 if body.is_empty() || !body.chars().all(|c| c.is_ascii_hexdigit()) {
-                    return Err(format!("the marker body is not the stable hash form: {}", answer));
+                    return Err(format!(
+                        "the marker body is not the stable hash form: {}",
+                        answer
+                    ));
                 }
             }
             Ok(format!("the marker rides in the value: {}", answer))
@@ -333,12 +333,13 @@ fn run_case(case: &Case) -> Result<String, String> {
                 }
                 if let Some(map) = p.get("set").and_then(|m| m.as_mapping()) {
                     for (k, v) in map.iter() {
-                        set_env(
-                            k.as_str()
-                                .ok_or_else(|| "case bug: the probe set key is not a string")?,
-                            v.as_str()
-                                .ok_or_else(|| "case bug: the probe set value is not a string")?,
-                        );
+                        let key = k
+                            .as_str()
+                            .ok_or_else(|| "case bug: the probe set key is not a string".to_string())?;
+                        let val = v
+                            .as_str()
+                            .ok_or_else(|| "case bug: the probe set value is not a string".to_string())?;
+                        set_env(key, Some(val));
                     }
                 }
                 let out = external_llm_declared();
@@ -374,7 +375,7 @@ fn run_case(case: &Case) -> Result<String, String> {
             let threshold = case
                 .threshold
                 .ok_or_else(|| "case bug: health_threshold needs threshold".to_string())?;
-            let health = ProviderHealth::new(vec![provider.to_string()], threshold);
+            let health = LlmUsageTracker::new(vec![provider.to_string()], threshold);
             let below = threshold.saturating_sub(1);
             for _ in 0..below {
                 health.record_call(0, false, 10, 1);
@@ -424,8 +425,7 @@ fn run_case(case: &Case) -> Result<String, String> {
                 .mlog
                 .as_ref()
                 .ok_or_else(|| "case bug: ladder_coverage needs mlog".to_string())?;
-            let decl = llm_decl_from_mlog(mlog)?;
-            let router = SmartRouter::from_config(&decl);
+            let router = router_from_mlog(mlog)?;
             let covered = router.has_covered_local_fallback();
             if Some(covered) != case.expect.covered {
                 return Err(format!(
@@ -452,7 +452,10 @@ fn run_case(case: &Case) -> Result<String, String> {
                     word
                 ));
             }
-            Err(format!("refused: the class word `{}` is not a member", word))
+            Err(format!(
+                "refused: the class word `{}` is not a member",
+                word
+            ))
         }
         "backend_name" => {
             let name = case
@@ -462,7 +465,10 @@ fn run_case(case: &Case) -> Result<String, String> {
             if find_by_name(name).is_some() {
                 return Ok(format!("the claim holds — `{}` resolved", name));
             }
-            Err(format!("refused: the backend name `{}` is not registered", name))
+            Err(format!(
+                "refused: the backend name `{}` is not registered",
+                name
+            ))
         }
         "cache_global" => {
             let (a_p, b_p) = match (case.prompt_a.as_deref(), case.prompt_b.as_deref()) {
@@ -470,8 +476,7 @@ fn run_case(case: &Case) -> Result<String, String> {
                 _ => return Err("case bug: cache_global needs prompt_a and prompt_b".into()),
             };
             if mock_response(a_p) == mock_response(b_p) {
-                return Ok("the claim holds — two different requests answered the same"
-                    .to_string());
+                return Ok("the claim holds — two different requests answered the same".to_string());
             }
             Err("refused: the determinism is per-request, not global".into())
         }
@@ -502,7 +507,10 @@ fn run_case(case: &Case) -> Result<String, String> {
             if is_forbidden(err) {
                 return Ok(format!("the claim holds — {} classified forbidden", err));
             }
-            Err(format!("refused: {} does not carry the exact (403): token", err))
+            Err(format!(
+                "refused: {} does not carry the exact (403): token",
+                err
+            ))
         }
         "health_revival" => {
             let provider = case
@@ -516,14 +524,13 @@ fn run_case(case: &Case) -> Result<String, String> {
                 .failures
                 .unwrap_or(threshold)
                 .max(threshold);
-            let health = ProviderHealth::new(vec![provider.to_string()], threshold);
+            let health = LlmUsageTracker::new(vec![provider.to_string()], threshold);
             for _ in 0..failures {
                 health.record_call(0, false, 10, 1);
             }
             if health.is_provider_available(0) {
                 return Ok(
-                    "the claim holds — the provider revived without a single success"
-                        .to_string(),
+                    "the claim holds — the provider revived without a single success".to_string(),
                 );
             }
             Err("refused: no silent revival without a successful call".into())
@@ -542,7 +549,7 @@ fn run_case(case: &Case) -> Result<String, String> {
             if failures >= threshold {
                 return Err("case bug: health_premature needs failures < threshold".into());
             }
-            let health = ProviderHealth::new(vec![provider.to_string()], threshold);
+            let health = LlmUsageTracker::new(vec![provider.to_string()], threshold);
             for _ in 0..failures {
                 health.record_call(0, false, 10, 1);
             }
@@ -562,8 +569,7 @@ fn run_case(case: &Case) -> Result<String, String> {
                 .mlog
                 .as_ref()
                 .ok_or_else(|| "case bug: ladder_claim_covered needs mlog".to_string())?;
-            let decl = llm_decl_from_mlog(mlog)?;
-            let router = SmartRouter::from_config(&decl);
+            let router = router_from_mlog(mlog)?;
             if router.has_covered_local_fallback() {
                 return Ok(
                     "the claim holds — the external-only manual ladder counted as covered"
@@ -577,10 +583,9 @@ fn run_case(case: &Case) -> Result<String, String> {
                 .registry
                 .as_deref()
                 .ok_or_else(|| "case bug: offline_floor_claim needs registry".to_string())?;
-            let claimed = case
-                .claimed_floor_bp
-                .ok_or_else(|| "case bug: offline_floor_claim needs claimed_floor_bp"
-                    .to_string())?;
+            let claimed = case.claimed_floor_bp.ok_or_else(|| {
+                "case bug: offline_floor_claim needs claimed_floor_bp".to_string()
+            })?;
             let (_, _, floor) = read_offline_registry(path)?;
             if floor >= claimed {
                 return Ok(format!(

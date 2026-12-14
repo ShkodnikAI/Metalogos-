@@ -1,0 +1,18 @@
+id: prov-014-sidecar-golden
+spec_norm: "docs/spec/artifact-provenance.md v0.1 §The C2PA profile"
+op: sidecar_golden
+bytes: "the c3 generated audio bytes"
+provider: "conformance-provider"
+model: "conformance-model"
+voice: "conformance-voice"
+expect:
+  verdict: ok
+  kind: "tts_generate"
+  origin: ""
+  conf: "unspecified"
+  provider: "conformance-provider"
+  model: "conformance-model"
+  voice: "conformance-voice"
+  digest_hex: bde5711e2700354fe425861d39563aa99cdec831237571f117a25b3fdb948cd6
+  synthetic: true
+  pretty: true

@@ -1,0 +1,8 @@
+id: prov-027-neg-map-duplicate
+spec_norm: "docs/spec/artifact-provenance.md v0.1 §The boundary record (the append-only map)"
+op: map_duplicate
+carrier: "read_file"
+bytes: "the c3 duplicated row bytes"
+expect:
+  verdict: error
+  code: "already in the map"

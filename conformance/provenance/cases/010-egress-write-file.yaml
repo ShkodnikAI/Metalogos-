@@ -1,0 +1,9 @@
+id: prov-010-egress-write-file
+spec_norm: "docs/spec/artifact-provenance.md v0.1 §The boundary record"
+op: egress_records
+carrier: "write_file"
+bytes: "the c3 write_file egress crossing"
+expect:
+  verdict: ok
+  channel: "file"
+  direction: "egress"

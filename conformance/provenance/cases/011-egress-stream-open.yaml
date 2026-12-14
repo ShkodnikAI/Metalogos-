@@ -1,0 +1,9 @@
+id: prov-011-egress-stream-open
+spec_norm: "docs/spec/artifact-provenance.md v0.1 §The boundary record (the carrier registry)"
+op: egress_records
+carrier: "http_post_stream_open"
+bytes: "the c3 streaming-open egress crossing"
+expect:
+  verdict: ok
+  channel: "network"
+  direction: "egress"

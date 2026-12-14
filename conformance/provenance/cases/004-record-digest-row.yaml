@@ -1,0 +1,11 @@
+id: prov-004-record-digest-row
+spec_norm: "docs/spec/artifact-provenance.md v0.1 §The boundary record (record_digest)"
+op: record_digest
+carrier: "respond"
+bytes: "the c3 row-pinning body"
+revision: 7
+recorded_at: 123
+revision2: 8
+recorded_at2: 123
+expect:
+  verdict: ok

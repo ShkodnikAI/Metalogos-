@@ -1,0 +1,10 @@
+id: prov-021-neg-forged-carrier
+spec_norm: "docs/spec/artifact-provenance.md v0.1 §The refusal set"
+op: boundary_record
+carrier: "media_save"
+bytes: "the c3 forged-carrier bytes"
+revision: 0
+recorded_at: 100
+expect:
+  verdict: error
+  code: "not a registered I/O carrier"

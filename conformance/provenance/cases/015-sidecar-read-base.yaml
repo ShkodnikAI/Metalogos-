@@ -1,0 +1,11 @@
+id: prov-015-sidecar-read-base
+spec_norm: "docs/spec/artifact-provenance.md v0.1 §The C2PA profile (media_manifest_read)"
+op: sidecar_read_base
+bytes: "the c3 additive-fields audio bytes"
+provider: "conformance-provider"
+model: "conformance-model"
+voice: "conformance-voice"
+expect:
+  verdict: ok
+  digest_hex: b8a1b7e0cf0520f23023371139856a2e5cdea7cc629c1021f0e1fc103c285a15
+  synthetic: true

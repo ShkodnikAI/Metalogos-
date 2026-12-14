@@ -1,0 +1,29 @@
+id: prov-003-registry-closed
+spec_norm: "docs/spec/artifact-provenance.md v0.1 §The boundary record (the carrier registry)"
+op: registry_closed
+carriers:
+  - name: read_file
+    channel: file
+    direction: ingress
+  - name: write_file
+    channel: file
+    direction: egress
+  - name: http_get
+    channel: network
+    direction: ingress
+  - name: http_post
+    channel: network
+    direction: egress
+  - name: http_post_stream_open
+    channel: network
+    direction: egress
+  - name: respond
+    channel: respond
+    direction: egress
+  - name: print
+    channel: print
+    direction: egress
+absent: ["media_save", "vision_export"]
+expect:
+  verdict: ok
+  registry_size: 7

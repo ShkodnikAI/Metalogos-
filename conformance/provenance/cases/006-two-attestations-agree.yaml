@@ -1,0 +1,9 @@
+id: prov-006-two-attestations-agree
+spec_norm: "docs/spec/artifact-provenance.md v0.1 §The boundary record (the append-only map)"
+op: map_two_attestations
+carrier_a: "read_file"
+carrier_b: "write_file"
+bytes: "the c3 bytes attested twice — neither contradicts"
+expect:
+  verdict: ok
+  attestations: 2

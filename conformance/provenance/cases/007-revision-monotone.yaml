@@ -1,0 +1,8 @@
+id: prov-007-revision-monotone
+spec_norm: "docs/spec/artifact-provenance.md v0.1 §The boundary record (revision)"
+op: revision_monotone
+carrier_ingress: "read_file"
+carrier_egress: "write_file"
+bytes: "the c3 monotone sequence bytes"
+expect:
+  verdict: ok

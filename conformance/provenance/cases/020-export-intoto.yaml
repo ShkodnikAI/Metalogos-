@@ -1,0 +1,16 @@
+id: prov-020-export-intoto
+spec_norm: "docs/spec/artifact-provenance.md v0.1 §The export form"
+op: export_intoto
+record:
+  seq: 7
+  ts: 1765700000
+  kind: "action"
+  actor: "conformance-c3"
+  action: "deny.SINK_CLEARANCE"
+  scope: "provenance"
+  args_hash: "56d5837370a23105aa1d03c4937e243084d20263c7b2abe78adbb738fc617292"
+expect:
+  verdict: ok
+  statement_type: "https://in-toto.io/Statement/v0.1"
+  predicate_type: "https://metalogos.dev/attestations/action-ledger/v1"
+  native_fields: [seq, ts, kind, actor, action, scope, prevHash, recordHash, keyId, signature]

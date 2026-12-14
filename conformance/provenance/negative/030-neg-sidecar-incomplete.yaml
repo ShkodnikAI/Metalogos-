@@ -1,0 +1,7 @@
+id: prov-030-neg-sidecar-incomplete
+spec_norm: "docs/spec/artifact-provenance.md v0.1 §The C2PA profile"
+op: sidecar_parse
+manifest_json: "{ \"kind\": \"image\", \"origin\": \"incomplete\", \"conf\": \"public\", \"timestamp\": \"2026-12-12T00:00:00Z\" }"
+expect:
+  verdict: error
+  code: "missing field"

@@ -1,0 +1,11 @@
+id: prov-001-boundary-record
+spec_norm: "docs/spec/artifact-provenance.md v0.1 §The boundary record"
+op: boundary_record
+carrier: "read_file"
+bytes: "the c3 boundary record bytes"
+revision: 0
+recorded_at: 100
+expect:
+  verdict: ok
+  channel: "file"
+  direction: "ingress"

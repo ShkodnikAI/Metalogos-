@@ -1,0 +1,7 @@
+id: prov-005-verify-fresh-ok
+spec_norm: "docs/spec/artifact-provenance.md v0.1 §The freshness rule"
+op: verify_fresh
+carrier: "read_file"
+bytes: "the c3 fresh payload re-hashes to its pin"
+expect:
+  verdict: ok

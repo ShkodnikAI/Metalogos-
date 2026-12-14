@@ -1,0 +1,8 @@
+id: prov-002-origin-digest-pinned
+spec_norm: "docs/spec/artifact-provenance.md v0.1 §The boundary record (origin_digest)"
+op: digest_form
+bytes: "the c3 digest pin bytes"
+bytes_other: "the OTHER bytes the digest must not equal"
+expect:
+  verdict: ok
+  digest_hex: bcd305d547ebd604c197e3649bf143506314f9009df699975bff3f37e58ce773

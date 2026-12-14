@@ -1,0 +1,11 @@
+id: prov-032-neg-write-order-hash-mismatch
+spec_norm: "docs/spec/artifact-provenance.md v0.1 §The write order"
+op: write_order_hash_mismatch
+bytes: "the c3 disk bytes"
+bytes_other: "the c3 hash-source bytes — NOT what landed on disk"
+provider: "conformance-provider"
+model: "conformance-model"
+voice: "conformance-voice"
+expect:
+  verdict: error
+  code: "on disk"

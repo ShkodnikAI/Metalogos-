@@ -268,8 +268,8 @@ fn run_op(case: &Case) -> Result<String, String> {
     match case.op.as_str() {
         "construct" => {
             let fields = construct_min(case)?;
-            let p = ModelPassport::new(fields.clone())?;
-            let p2 = ModelPassport::new(fields)?;
+            let p = ModelPassport::new(fields.clone()).map_err(|e| e.to_string())?;
+            let p2 = ModelPassport::new(fields).map_err(|e| e.to_string())?;
             // the record digest is deterministic over the same fields
             if p.record_digest() != p2.record_digest() {
                 return Err("the record digest is not deterministic over the same fields".into());
@@ -277,7 +277,11 @@ fn run_op(case: &Case) -> Result<String, String> {
             if p.revoked {
                 return Err("a fresh passport is born revoked".into());
             }
-            Ok(format!("constructed {} ({})", p.identity, p.license.as_str()))
+            Ok(format!(
+                "constructed {} ({})",
+                p.identity,
+                p.license.as_str()
+            ))
         }
         "registry_license" => {
             let p = passport_for(&case.weights_id)
@@ -313,7 +317,10 @@ fn run_op(case: &Case) -> Result<String, String> {
                     ));
                 }
             }
-            Ok(format!("{} passports self-consistent", all_passports().len()))
+            Ok(format!(
+                "{} passports self-consistent",
+                all_passports().len()
+            ))
         }
         "registry_arity" => {
             let n = all_passports().len();
@@ -331,19 +338,25 @@ fn run_op(case: &Case) -> Result<String, String> {
                     ));
                 }
             }
-            Ok(format!("1:1 — {n} passports over {} registry rows", BACKEND_REGISTRY.len()))
+            Ok(format!(
+                "1:1 — {n} passports over {} registry rows",
+                BACKEND_REGISTRY.len()
+            ))
         }
         "freshness" => {
             let verified = date_minus(case.age_days);
             let mut fields = construct_min(case)?;
             fields.verified_at = verified.clone();
-            let p = ModelPassport::new(fields)?;
+            let p = ModelPassport::new(fields).map_err(|e| e.to_string())?;
             let today = today_utc();
             let age = p
                 .age_days(&today)
                 .ok_or("the age arithmetic failed (the fail-closed reading)")?;
             if age != case.age_days {
-                return Err(format!("the age is {age}, the case expects {}", case.age_days));
+                return Err(format!(
+                    "the age is {age}, the case expects {}",
+                    case.age_days
+                ));
             }
             let fresh = p.is_fresh(&today);
             if let Some(want) = case.expect.fresh {
@@ -360,7 +373,8 @@ fn run_op(case: &Case) -> Result<String, String> {
             }
             if case.expect.verdict == "error" && fresh {
                 return Err(
-                    "SILENT PASS of the negative — the passport inside the window reads fresh".into(),
+                    "SILENT PASS of the negative — the passport inside the window reads fresh"
+                        .into(),
                 );
             }
             Ok(format!("age {age} — fresh {fresh}"))
@@ -369,7 +383,7 @@ fn run_op(case: &Case) -> Result<String, String> {
             let verified = date_minus(case.age_days);
             let mut fields = construct_min(case)?;
             fields.verified_at = verified;
-            let p = ModelPassport::new(fields)?;
+            let p = ModelPassport::new(fields).map_err(|e| e.to_string())?;
             let digest_self = p.digest.clone();
             let verdict = p.consume(&digest_self, &today_utc());
             match verdict {
@@ -386,7 +400,7 @@ fn run_op(case: &Case) -> Result<String, String> {
             // in ONE act and clears the revocation
             let mut fields = construct_min(case)?;
             fields.verified_at = date_minus(200);
-            let mut p = ModelPassport::new(fields)?;
+            let mut p = ModelPassport::new(fields).map_err(|e| e.to_string())?;
             p.revoke("the conformance revocation".to_string());
             let digest_self = p.digest.clone();
             let refused = p.consume(&digest_self, &today_utc());
@@ -398,10 +412,12 @@ fn run_op(case: &Case) -> Result<String, String> {
             } else {
                 case.new_digest.clone()
             };
-            p.re_pin(new_digest.clone(), resolve_date(&case.verified_at))?;
+            p.re_pin(new_digest.clone(), resolve_date(&case.verified_at))
+                .map_err(|e| e.to_string())?;
             if p.revoked {
                 return Err(
-                    "the re-pin did not clear the revocation (the explicit-transaction contract)".into(),
+                    "the re-pin did not clear the revocation (the explicit-transaction contract)"
+                        .into(),
                 );
             }
             if p.digest != new_digest {
@@ -486,7 +502,7 @@ fn run_op(case: &Case) -> Result<String, String> {
             ))
         }
         "consume_mismatch" => {
-            let p = ModelPassport::new(construct_min(case)?)?;
+            let p = ModelPassport::new(construct_min(case)?).map_err(|e| e.to_string())?;
             let wrong = if case.new_digest.is_empty() {
                 "0".repeat(64)
             } else {
@@ -497,7 +513,7 @@ fn run_op(case: &Case) -> Result<String, String> {
                 .map_err(|e| e.to_string())
         }
         "consume_revoked" => {
-            let mut p = ModelPassport::new(construct_min(case)?)?;
+            let mut p = ModelPassport::new(construct_min(case)?).map_err(|e| e.to_string())?;
             p.revoke("the conformance revocation".to_string());
             let digest_self = p.digest.clone();
             p.consume(&digest_self, &today_utc())
@@ -505,7 +521,7 @@ fn run_op(case: &Case) -> Result<String, String> {
                 .map_err(|e| e.to_string())
         }
         "tampered" => {
-            let mut p = ModelPassport::new(construct_min(case)?)?;
+            let mut p = ModelPassport::new(construct_min(case)?).map_err(|e| e.to_string())?;
             // the post-construction mutation of a record field — the
             // detempo-guard's fail-closed class
             p.license_note = format!("{} (tampered)", p.license_note);

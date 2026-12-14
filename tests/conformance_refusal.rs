@@ -30,7 +30,7 @@
 // would be an invention, and building one would leave the NO-DRIFT
 // domain).
 //
-// The battery: 120 cases (110 positive/boundary + 10 negative) — the
+// The battery: 124 cases (114 positive/boundary + 10 negative) — the
 // case count is only-up (the conformance/refusal/README.md contract;
 // the plan's ≥50-per-set metric and this niche's ≥60 goal are both
 // exceeded by this first battery).
@@ -42,15 +42,15 @@ use metalogos::builtins::sig_types::Type;
 use metalogos::html_label::{
     binding_label, is_untrusted_labeled, llm_source_type, sink_arg_is_untrusted, user_input_type,
 };
-use metalogos::refusal_algebra::{Reason, Verdict, join as kernel_join, meet as kernel_meet};
+use metalogos::refusal_algebra::{join as kernel_join, meet as kernel_meet, Reason, Verdict};
 use serde::Deserialize;
 use serde_yaml::Value as Yaml;
 use std::collections::HashMap;
 use std::path::Path;
 
-/// The recorded only-up floor of the set (README v1: 120 cases; the
+/// The recorded only-up floor of the set (README v1: 124 cases; the
 /// niche's ≥60 goal lives under it).
-const CASE_FLOOR: usize = 120;
+const CASE_FLOOR: usize = 124;
 
 // ── the case schema (the YAML contract) ────────────────────────────────
 
@@ -102,10 +102,7 @@ fn eval_contract(req: &Yaml) -> ContractResponse {
     let reasons = req.get("reasons");
     let reasons: Vec<&str> = match reasons {
         None => vec![],
-        Some(Yaml::Sequence(seq)) => seq
-            .iter()
-            .map(|v| v.as_str().unwrap_or(""))
-            .collect(),
+        Some(Yaml::Sequence(seq)) => seq.iter().map(|v| v.as_str().unwrap_or("")).collect(),
         Some(_) => {
             return ContractResponse::Error {
                 detail: "the reasons must be a sequence of vocabulary words".into(),
@@ -218,9 +215,7 @@ fn run_case(case: &Case) -> Result<String, String> {
                 .as_ref()
                 .ok_or_else(|| "case bug: contract_request needs request".to_string())?;
             match eval_contract(req) {
-                ContractResponse::Error { detail } => {
-                    Err(format!("refused: {}", detail))
-                }
+                ContractResponse::Error { detail } => Err(format!("refused: {}", detail)),
                 other => Ok(format!(
                     "the claim holds — the malformed request answered {:?}",
                     other
@@ -400,10 +395,9 @@ fn run_case(case: &Case) -> Result<String, String> {
                 .source
                 .as_deref()
                 .ok_or_else(|| "case bug: html_claim_untrusted needs source".to_string())?;
-            let claimed = case
-                .claimed_untrusted
-                .ok_or_else(|| "case bug: html_claim_untrusted needs claimed_untrusted"
-                    .to_string())?;
+            let claimed = case.claimed_untrusted.ok_or_else(|| {
+                "case bug: html_claim_untrusted needs claimed_untrusted".to_string()
+            })?;
             let actual = is_untrusted_labeled(&source_type(source));
             if actual == claimed {
                 return Ok(format!(
@@ -433,18 +427,10 @@ fn meet_reasons(a: Reason, b: Reason) -> Reason {
     kernel_meet(a, b)
 }
 
-fn check_law(
-    lhs: String,
-    rhs: String,
-    expect: &Expect,
-    law: &str,
-) -> Result<String, String> {
+fn check_law(lhs: String, rhs: String, expect: &Expect, law: &str) -> Result<String, String> {
     let equal = lhs == rhs;
     if Some(equal) != expect.equal {
-        return Err(format!(
-            "the {} law diverged: {} vs {}",
-            law, lhs, rhs
-        ));
+        return Err(format!("the {} law diverged: {} vs {}", law, lhs, rhs));
     }
     Ok(format!("{} holds: {} = {}", law, lhs, rhs))
 }

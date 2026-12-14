@@ -170,6 +170,39 @@ def main():
             "expect": {"verdict": "ok", "untrusted": untrusted},
         })
 
+    # ── the ≥3-reason fold + the reversed-order pair (the red-team
+    # m13 survivor, 2026-12-14: the battery never pinned the ARITY — a
+    # mutant answering allow for any request with ≥3 reasons passed all
+    # 120 cases — and every pair rode most-severe-first) ─────────────
+    for words in (
+        ["VOICE_EGRESS_UNCONSENTED", "SECRET_TO_EXEC", "SECRET_LEAK"],
+        ["SINK_CLEARANCE", "VOICE_EGRESS_UNCONSENTED", "SECRET_TO_EXEC"],
+    ):
+        positives.append({
+            "id": f"refusal-5{len(positives):03d}-join-ternary-fold",
+            "spec_norm": f"{SPEC} §The portable surface — the consumption contract (ADR-0204 §2–§5)",
+            "op": "join",
+            "request": {"op": "join", "reasons": words},
+            "expect": {"verdict": "ok", "answer": "deny", "code": join_word(words), "cause": join_word(words)},
+        })
+    for words in (
+        ["VOICE_EGRESS_UNCONSENTED", "SECRET_TO_EXEC", "SECRET_LEAK"],
+    ):
+        positives.append({
+            "id": f"refusal-5{len(positives):03d}-meet-ternary-fold",
+            "spec_norm": f"{SPEC} §The portable surface — the consumption contract (ADR-0204 §2–§5)",
+            "op": "meet",
+            "request": {"op": "meet", "reasons": words},
+            "expect": {"verdict": "ok", "answer": "deny", "code": meet_word(words), "cause": meet_word(words)},
+        })
+    positives.append({
+        "id": "refusal-5000-join-reversed-pair",
+        "spec_norm": f"{SPEC} §The portable surface — the consumption contract (ADR-0204 §2–§5)",
+        "op": "join",
+        "request": {"op": "join", "reasons": ["SECRET_LEAK", "VOICE_EGRESS_UNCONSENTED"]},
+        "expect": {"verdict": "ok", "answer": "deny", "code": "VOICE_EGRESS_UNCONSENTED", "cause": "VOICE_EGRESS_UNCONSENTED"},
+    })
+
     # ── the negatives: every claim MUST be refused ────────────────────
     negatives.extend([
         {

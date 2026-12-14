@@ -2,7 +2,7 @@
 
 **The spec under test:** [docs/spec/refusal-algebra.md](../../docs/spec/refusal-algebra.md)
 — Topic 7, the Portable Refusal Algebra (normative per the №645
-protocol; ADR-0204). **The set version:** v1 — **120 cases** (110
+protocol; ADR-0204). **The set version:** v1 — **124 cases** (114
 positive/boundary in `cases/`, 10 negative in `negative/`). The counter
 is ONLY-UP: a case is added, never removed or merged away; a shrink is
 a red (the runner asserts the recorded floor). The niche's ≥60 goal and

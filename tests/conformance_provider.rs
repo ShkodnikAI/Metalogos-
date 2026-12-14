@@ -447,12 +447,12 @@ fn run_case(case: &Case) -> Result<String, String> {
                 .as_deref()
                 .ok_or_else(|| "case bug: backend_class_word needs word".to_string())?;
             if BackendClass::parse(word).is_some() {
-                return Err(format!(
+                return Ok(format!(
                     "the claim holds — the unknown class word `{}` resolved",
                     word
                 ));
             }
-            Ok(format!("refused: the class word `{}` is not a member", word))
+            Err(format!("refused: the class word `{}` is not a member", word))
         }
         "backend_name" => {
             let name = case
@@ -460,9 +460,9 @@ fn run_case(case: &Case) -> Result<String, String> {
                 .as_deref()
                 .ok_or_else(|| "case bug: backend_name needs name".to_string())?;
             if find_by_name(name).is_some() {
-                return Err(format!("the claim holds — `{}` resolved", name));
+                return Ok(format!("the claim holds — `{}` resolved", name));
             }
-            Ok(format!("refused: the backend name `{}` is not registered", name))
+            Err(format!("refused: the backend name `{}` is not registered", name))
         }
         "cache_global" => {
             let (a_p, b_p) = match (case.prompt_a.as_deref(), case.prompt_b.as_deref()) {
@@ -470,19 +470,19 @@ fn run_case(case: &Case) -> Result<String, String> {
                 _ => return Err("case bug: cache_global needs prompt_a and prompt_b".into()),
             };
             if mock_response(a_p) == mock_response(b_p) {
-                return Err("the claim holds — two different requests answered the same"
+                return Ok("the claim holds — two different requests answered the same"
                     .to_string());
             }
-            Ok("refused: the determinism is per-request, not global".into())
+            Err("refused: the determinism is per-request, not global".into())
         }
         "mock_mode" => {
             if mock_llm_requested() {
-                return Err(
+                return Ok(
                     "the claim holds — the mock lane activated without the explicit opt-in"
                         .to_string(),
                 );
             }
-            Ok("refused: the mock mode stays off without the explicit flag".into())
+            Err("refused: the mock mode stays off without the explicit flag".into())
         }
         "taxonomy_claim_client" => {
             let err = case
@@ -490,9 +490,9 @@ fn run_case(case: &Case) -> Result<String, String> {
                 .as_deref()
                 .ok_or_else(|| "case bug: taxonomy_claim_client needs error".to_string())?;
             if is_client_error(err) {
-                return Err(format!("the claim holds — {} classified client-fatal", err));
+                return Ok(format!("the claim holds — {} classified client-fatal", err));
             }
-            Ok(format!("refused: {} is NOT the client-fatal class", err))
+            Err(format!("refused: {} is NOT the client-fatal class", err))
         }
         "taxonomy_claim_forbidden" => {
             let err = case
@@ -500,9 +500,9 @@ fn run_case(case: &Case) -> Result<String, String> {
                 .as_deref()
                 .ok_or_else(|| "case bug: taxonomy_claim_forbidden needs error".to_string())?;
             if is_forbidden(err) {
-                return Err(format!("the claim holds — {} classified forbidden", err));
+                return Ok(format!("the claim holds — {} classified forbidden", err));
             }
-            Ok(format!("refused: {} does not carry the exact (403): token", err))
+            Err(format!("refused: {} does not carry the exact (403): token", err))
         }
         "health_revival" => {
             let provider = case
@@ -521,12 +521,12 @@ fn run_case(case: &Case) -> Result<String, String> {
                 health.record_call(0, false, 10, 1);
             }
             if health.is_provider_available(0) {
-                return Err(
+                return Ok(
                     "the claim holds — the provider revived without a single success"
                         .to_string(),
                 );
             }
-            Ok("refused: no silent revival without a successful call".into())
+            Err("refused: no silent revival without a successful call".into())
         }
         "health_premature" => {
             let provider = case
@@ -547,12 +547,12 @@ fn run_case(case: &Case) -> Result<String, String> {
                 health.record_call(0, false, 10, 1);
             }
             if !health.is_provider_available(0) {
-                return Err(format!(
+                return Ok(format!(
                     "the claim holds — the circuit opened at {} < {} failures",
                     failures, threshold
                 ));
             }
-            Ok(format!(
+            Err(format!(
                 "refused: the circuit stays open-bound below the threshold ({}/{})",
                 failures, threshold
             ))
@@ -565,12 +565,12 @@ fn run_case(case: &Case) -> Result<String, String> {
             let decl = llm_decl_from_mlog(mlog)?;
             let router = SmartRouter::from_config(&decl);
             if router.has_covered_local_fallback() {
-                return Err(
+                return Ok(
                     "the claim holds — the external-only manual ladder counted as covered"
                         .to_string(),
                 );
             }
-            Ok("refused: the uncovered ladder does not pass the №880 rule".into())
+            Err("refused: the uncovered ladder does not pass the №880 rule".into())
         }
         "offline_floor_claim" => {
             let path = case
@@ -583,12 +583,12 @@ fn run_case(case: &Case) -> Result<String, String> {
                     .to_string())?;
             let (_, _, floor) = read_offline_registry(path)?;
             if floor >= claimed {
-                return Err(format!(
+                return Ok(format!(
                     "the claim holds — the registry's floor {} covers {} bp",
                     floor, claimed
                 ));
             }
-            Ok(format!(
+            Err(format!(
                 "refused: the recorded floor is {} bp, not {} bp",
                 floor, claimed
             ))

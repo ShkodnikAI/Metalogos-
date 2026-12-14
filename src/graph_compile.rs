@@ -1001,7 +1001,10 @@ impl CanvasGraph {
         let root: Json = serde_json::from_str(text).map_err(|e| {
             coded_error(
                 CODE_GRAPH_SHAPE,
-                format!("machine-graph-canvas: the document is not valid JSON: {}", e),
+                format!(
+                    "machine-graph-canvas: the document is not valid JSON: {}",
+                    e
+                ),
             )
         })?;
         let obj = expect_object(&root, "the document")?;
@@ -1055,7 +1058,10 @@ impl CanvasGraph {
                         if v.parse::<i64>().is_err() {
                             return Err(coded_error(
                                 CODE_GRAPH_VALUE,
-                                format!("machine-graph-canvas: input_value {:?} is not an Int literal", v),
+                                format!(
+                                    "machine-graph-canvas: input_value {:?} is not an Int literal",
+                                    v
+                                ),
                             ));
                         }
                     }
@@ -1063,7 +1069,10 @@ impl CanvasGraph {
                         if v.parse::<f64>().is_err() {
                             return Err(coded_error(
                                 CODE_GRAPH_VALUE,
-                                format!("machine-graph-canvas: input_value {:?} is not a Float literal", v),
+                                format!(
+                                    "machine-graph-canvas: input_value {:?} is not a Float literal",
+                                    v
+                                ),
                             ));
                         }
                     }
@@ -1071,7 +1080,10 @@ impl CanvasGraph {
                         if v != "true" && v != "false" {
                             return Err(coded_error(
                                 CODE_GRAPH_VALUE,
-                                format!("machine-graph-canvas: input_value {:?} is not a Bool literal", v),
+                                format!(
+                                    "machine-graph-canvas: input_value {:?} is not a Bool literal",
+                                    v
+                                ),
                             ));
                         }
                     }
@@ -1131,7 +1143,10 @@ impl CanvasGraph {
             let role = str_field(nobj, "type").ok_or_else(|| {
                 coded_error(
                     CODE_GRAPH_SHAPE,
-                    format!("machine-graph-canvas: node {:?} carries no type (the canvas role)", id),
+                    format!(
+                        "machine-graph-canvas: node {:?} carries no type (the canvas role)",
+                        id
+                    ),
                 )
             })?;
             if !CANVAS_ROLES.contains(&role) {
@@ -1148,7 +1163,10 @@ impl CanvasGraph {
                 canvas_json_line_guard(p, "the position")?;
             }
             let data = nobj.get("data").and_then(|v| v.as_object());
-            let config = data.and_then(|d| d.get("config")).cloned().filter(|v| !v.is_null());
+            let config = data
+                .and_then(|d| d.get("config"))
+                .cloned()
+                .filter(|v| !v.is_null());
             if let Some(c) = &config {
                 canvas_json_line_guard(c, "the config")?;
             }
@@ -1191,12 +1209,18 @@ impl CanvasGraph {
         for e in edges_json {
             let eobj = expect_object(e, "an edge")?;
             let id = str_field(eobj, "id").ok_or_else(|| {
-                coded_error(CODE_GRAPH_SHAPE, "machine-graph-canvas: an edge carries no id")
+                coded_error(
+                    CODE_GRAPH_SHAPE,
+                    "machine-graph-canvas: an edge carries no id",
+                )
             })?;
             if edge_ids.contains_key(id) {
                 return Err(coded_error(
                     CODE_GRAPH_ID,
-                    format!("machine-graph-canvas: the edge id {:?} is declared twice", id),
+                    format!(
+                        "machine-graph-canvas: the edge id {:?} is declared twice",
+                        id
+                    ),
                 ));
             }
             edge_ids.insert(id, ());
@@ -1241,7 +1265,10 @@ impl CanvasGraph {
         let mut out_adj: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
         let mut in_deg: BTreeMap<&str, usize> = BTreeMap::new();
         for (_, source, target) in &edges {
-            out_adj.entry(source.as_str()).or_default().push(target.as_str());
+            out_adj
+                .entry(source.as_str())
+                .or_default()
+                .push(target.as_str());
             *in_deg.entry(target.as_str()).or_insert(0) += 1;
         }
         let entries: Vec<&str> = ids
@@ -1261,7 +1288,7 @@ impl CanvasGraph {
         let terminals: Vec<&str> = ids
             .iter()
             .copied()
-            .filter(|id| out_adj.get(*id).map_or(true, |v| v.is_empty()))
+            .filter(|id| out_adj.get(*id).is_none_or(|v| v.is_empty()))
             .collect();
         if terminals.is_empty() {
             return Err(coded_error(
@@ -1286,7 +1313,10 @@ impl CanvasGraph {
         let mut backward: BTreeMap<&str, ()> = BTreeMap::new();
         let mut rev_adj: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
         for (_, source, target) in &edges {
-            rev_adj.entry(target.as_str()).or_default().push(source.as_str());
+            rev_adj
+                .entry(target.as_str())
+                .or_default()
+                .push(source.as_str());
         }
         stack = terminals.clone();
         while let Some(cur) = stack.pop() {
@@ -1401,11 +1431,7 @@ pub fn canvas_emit(graph: &CanvasGraph) -> String {
     if let Some(m) = &graph.metadata {
         header.insert("metadata".to_string(), m.clone());
     }
-    let mut out = format!(
-        "// {} doc={}\n",
-        CANVAS_MARKER,
-        Json::Object(header)
-    );
+    let mut out = format!("// {} doc={}\n", CANVAS_MARKER, Json::Object(header));
     // the canonical pattern order (sorted by id): the emitted text must
     // not depend on the document's node order — the round-trip is stable
     let mut ordered: Vec<&CanvasNode> = graph.nodes.iter().collect();
@@ -1469,7 +1495,10 @@ fn canvas_parse_text(mlog_source: &str) -> Result<String, String> {
     let header: Json = serde_json::from_str(header_json).map_err(|e| {
         coded_error(
             CODE_GRAPH_PARSE,
-            format!("machine-graph-canvas: the export header does not parse: {}", e),
+            format!(
+                "machine-graph-canvas: the export header does not parse: {}",
+                e
+            ),
         )
     })?;
     let mut header_edge_ids: BTreeMap<(String, String), String> = BTreeMap::new();
@@ -1477,10 +1506,7 @@ fn canvas_parse_text(mlog_source: &str) -> Result<String, String> {
         for (id, pair) in map {
             if let Some(pair) = pair.as_array() {
                 if pair.len() == 2 {
-                    if let (Some(s), Some(t)) = (
-                        pair[0].as_str(),
-                        pair[1].as_str(),
-                    ) {
+                    if let (Some(s), Some(t)) = (pair[0].as_str(), pair[1].as_str()) {
                         header_edge_ids.insert((s.to_string(), t.to_string()), id.clone());
                     }
                 }
@@ -1588,13 +1614,19 @@ fn canvas_parse_text(mlog_source: &str) -> Result<String, String> {
         let meta: Json = serde_json::from_str(meta_json).map_err(|e| {
             coded_error(
                 CODE_GRAPH_PARSE,
-                format!("machine-graph-canvas: the canvas header of {:?} does not parse: {}", name, e),
+                format!(
+                    "machine-graph-canvas: the canvas header of {:?} does not parse: {}",
+                    name, e
+                ),
             )
         })?;
         let role = meta.get("type").and_then(Json::as_str).ok_or_else(|| {
             coded_error(
                 CODE_GRAPH_PARSE,
-                format!("machine-graph-canvas: the canvas header of {:?} carries no type", name),
+                format!(
+                    "machine-graph-canvas: the canvas header of {:?} carries no type",
+                    name
+                ),
             )
         })?;
         if !CANVAS_ROLES.contains(&role) {
@@ -1625,7 +1657,10 @@ fn canvas_parse_text(mlog_source: &str) -> Result<String, String> {
             role: role.to_string(),
             position: meta.get("position").cloned().filter(|v| !v.is_null()),
             config: meta.get("config").cloned().filter(|v| !v.is_null()),
-            label: meta.get("label").and_then(Json::as_str).map(|s| s.to_string()),
+            label: meta
+                .get("label")
+                .and_then(Json::as_str)
+                .map(|s| s.to_string()),
             body: node_body,
         });
     }
@@ -1675,9 +1710,7 @@ fn canvas_parse_text(mlog_source: &str) -> Result<String, String> {
     // every declared pattern must ride some flow (an orphan is a node
     // the rebuild would lose).
     for name in patterns.keys() {
-        let rides = flows
-            .iter()
-            .any(|f| f.pipeline.iter().any(|s| s == name));
+        let rides = flows.iter().any(|f| f.pipeline.iter().any(|s| s == name));
         if !rides {
             return Err(coded_error(
                 CODE_GRAPH_PARSE,
@@ -1692,7 +1725,10 @@ fn canvas_parse_text(mlog_source: &str) -> Result<String, String> {
     // 5. The rebuilt document (the same sorted-key shape the canvas
     // editor writes).
     let mut doc = serde_json::Map::new();
-    doc.insert("version".to_string(), Json::String(CANVAS_VERSION.to_string()));
+    doc.insert(
+        "version".to_string(),
+        Json::String(CANVAS_VERSION.to_string()),
+    );
     if let Some(id) = &doc_id {
         doc.insert("id".to_string(), id.clone());
     }

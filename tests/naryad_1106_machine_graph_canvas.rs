@@ -156,10 +156,21 @@ fn n1106_stapel_instance_exports_and_round_trips_without_canvas_changes() {
             id,
             mlog
         );
-        assert!(mlog.contains(role), "the role {} rides the canvas header", role);
+        assert!(
+            mlog.contains(role),
+            "the role {} rides the canvas header",
+            role
+        );
     }
-    assert!(mlog.contains("flow Main {"), "one linear path → one flow:\n{}", mlog);
-    assert!(mlog.contains("machine-graph-canvas export"), "the dialect marker");
+    assert!(
+        mlog.contains("flow Main {"),
+        "one linear path → one flow:\n{}",
+        mlog
+    );
+    assert!(
+        mlog.contains("machine-graph-canvas export"),
+        "the dialect marker"
+    );
     // the parse-back rebuilds the canvas document
     let back = graph_parse_text(&mlog).expect("the parse-back rebuilds the canvas doc");
     let doc: serde_json::Value = serde_json::from_str(&back).expect("valid JSON");
@@ -188,7 +199,11 @@ fn n1106_stapel_instance_exports_and_round_trips_without_canvas_changes() {
             "{}: the config is restored",
             id
         );
-        assert!(n["data"]["label"].is_string(), "{}: the label is restored", id);
+        assert!(
+            n["data"]["label"].is_string(),
+            "{}: the label is restored",
+            id
+        );
         // no body was declared → the rebuilt doc fabricates none
         assert!(
             n["data"].get("body").is_none(),
@@ -250,11 +265,19 @@ fn n1106_branching_exports_validly_one_flow_per_path() {
         "two paths → two flows:\n{}",
         mlog
     );
-    assert_eq!(mlog.matches("pattern node_").count(), 3, "patterns declared once");
+    assert_eq!(
+        mlog.matches("pattern node_").count(),
+        3,
+        "patterns declared once"
+    );
     let back = graph_parse_text(&mlog).expect("the branching parse-back");
     let doc: serde_json::Value = serde_json::from_str(&back).expect("valid JSON");
     let edges = doc["edges"].as_array().expect("the edges");
-    assert_eq!(edges.len(), 2, "the union of the paths is the branch structure");
+    assert_eq!(
+        edges.len(),
+        2,
+        "the union of the paths is the branch structure"
+    );
     let pairs: Vec<(String, String)> = edges
         .iter()
         .map(|e| {
@@ -291,7 +314,11 @@ fn n1106_input_type_int_flows_through_the_typed_signature() {
         "the typed pattern signature:\n{}",
         mlog
     );
-    assert!(mlog.contains("input: Int = 42"), "the typed source literal:\n{}", mlog);
+    assert!(
+        mlog.contains("input: Int = 42"),
+        "the typed source literal:\n{}",
+        mlog
+    );
     let back = graph_parse_text(&mlog).expect("the parse-back");
     let doc: serde_json::Value = serde_json::from_str(&back).expect("valid JSON");
     assert_eq!(doc["input_type"], "Int", "the input type round-trips");
@@ -308,7 +335,11 @@ fn n1106_explicit_body_rides_the_machine_verbatim() {
         serde_json::json!([]),
     );
     let mlog = graph_compile_text(&doc).expect("the body-carrying node exports");
-    assert!(mlog.contains("return upper(input)"), "the body is verbatim:\n{}", mlog);
+    assert!(
+        mlog.contains("return upper(input)"),
+        "the body is verbatim:\n{}",
+        mlog
+    );
     let back = graph_parse_text(&mlog).expect("the parse-back");
     let doc: serde_json::Value = serde_json::from_str(&back).expect("valid JSON");
     assert_eq!(
@@ -328,7 +359,11 @@ fn n1106_unknown_role_refuses_by_name() {
     let err = graph_compile_text(&doc).expect_err("the roster is closed");
     assert!(err.starts_with("[GRAPH_SHAPE]"), "{}", err);
     assert!(err.contains("marketing_wizard"), "names the role: {}", err);
-    assert!(err.contains("registry transaction"), "names the extension path: {}", err);
+    assert!(
+        err.contains("registry transaction"),
+        "names the extension path: {}",
+        err
+    );
 }
 
 #[test]
@@ -367,7 +402,11 @@ fn n1106_multi_entry_and_cycle_refuse() {
         serde_json::json!([]),
     );
     let err = graph_compile_text(&doc).expect_err("exactly one entry");
-    assert!(err.starts_with("[GRAPH_SHAPE]") && err.contains("entry"), "{}", err);
+    assert!(
+        err.starts_with("[GRAPH_SHAPE]") && err.contains("entry"),
+        "{}",
+        err
+    );
     // a cycle: router → writer → router (the terminal is missing too)
     let doc = canvas_doc(
         serde_json::json!([
@@ -402,7 +441,11 @@ fn n1106_dangling_island_refuses() {
         ]),
     );
     let err = graph_compile_text(&doc).expect_err("no dangling islands");
-    assert!(err.starts_with("[GRAPH_SHAPE]") && err.contains("island"), "{}", err);
+    assert!(
+        err.starts_with("[GRAPH_SHAPE]") && err.contains("island"),
+        "{}",
+        err
+    );
 }
 
 #[test]

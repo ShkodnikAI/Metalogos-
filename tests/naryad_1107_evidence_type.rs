@@ -39,8 +39,7 @@ fn n1107_sequence_evidence_refuses_with_the_named_type() {
         "outcome": "ok",
         "evidence": ["a", "b"]
     });
-    let err = WaveAttempt::from_json_value(&attempt)
-        .expect_err("the sequence evidence refuses");
+    let err = WaveAttempt::from_json_value(&attempt).expect_err("the sequence evidence refuses");
     assert!(err.starts_with("[WAVE_CONTRACT] "), "{}", err);
     assert!(
         err.contains("the attempt is an object"),

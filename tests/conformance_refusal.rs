@@ -42,7 +42,7 @@ use metalogos::builtins::sig_types::Type;
 use metalogos::html_label::{
     binding_label, is_untrusted_labeled, llm_source_type, sink_arg_is_untrusted, user_input_type,
 };
-use metalogos::refusal_algebra::{Reason, Verdict};
+use metalogos::refusal_algebra::{Reason, Verdict, join as kernel_join, meet as kernel_meet};
 use serde::Deserialize;
 use serde_yaml::Value as Yaml;
 use std::collections::HashMap;
@@ -311,8 +311,8 @@ fn run_case(case: &Case) -> Result<String, String> {
                 .ok_or_else(|| "case bug: the law word is outside the vocabulary".to_string())?;
             let b = Reason::parse(&case.words[1])
                 .ok_or_else(|| "case bug: the law word is outside the vocabulary".to_string())?;
-            let lhs = join_reasons(a, b);
-            let rhs = join_reasons(b, a);
+            let lhs = join_reasons(a, b).word().to_string();
+            let rhs = join_reasons(b, a).word().to_string();
             check_law(lhs, rhs, &case.expect, "commutativity")
         }
         "law_associative" => {
@@ -322,8 +322,8 @@ fn run_case(case: &Case) -> Result<String, String> {
             let a = parse_word(&case.words[0])?;
             let b = parse_word(&case.words[1])?;
             let c = parse_word(&case.words[2])?;
-            let lhs = join_reasons(join_reasons(a, b), c);
-            let rhs = join_reasons(a, join_reasons(b, c));
+            let lhs = join_reasons(join_reasons(a, b), c).word().to_string();
+            let rhs = join_reasons(a, join_reasons(b, c)).word().to_string();
             check_law(lhs, rhs, &case.expect, "associativity")
         }
         "law_idempotent" => {
@@ -331,7 +331,7 @@ fn run_case(case: &Case) -> Result<String, String> {
                 return Err("case bug: law_idempotent needs exactly 1 word".into());
             }
             let a = parse_word(&case.words[0])?;
-            let lhs = join_reasons(a, a);
+            let lhs = join_reasons(a, a).word().to_string();
             check_law(lhs, a.word().to_string(), &case.expect, "idempotence")
         }
         "law_absorption" => {
@@ -340,7 +340,7 @@ fn run_case(case: &Case) -> Result<String, String> {
             }
             let a = parse_word(&case.words[0])?;
             let b = parse_word(&case.words[1])?;
-            let lhs = join_reasons(a, meet_reasons(a, b));
+            let lhs = join_reasons(a, meet_reasons(a, b)).word().to_string();
             check_law(lhs, a.word().to_string(), &case.expect, "absorption")
         }
         // ── the html-lane protocol swings ─────────────────────────────
@@ -376,6 +376,14 @@ fn run_case(case: &Case) -> Result<String, String> {
             };
             let labeled = binding_label(&expr, &vars, &std::collections::HashSet::new());
             let untrusted = is_untrusted_labeled(&labeled);
+            let sink_refuses =
+                sink_arg_is_untrusted(&expr, &vars, &std::collections::HashSet::new());
+            if sink_refuses != untrusted {
+                return Err(format!(
+                    "the ONE walk diverged for the {} source: binding {} vs sink {}",
+                    source, untrusted, sink_refuses
+                ));
+            }
             if Some(untrusted) != case.expect.untrusted {
                 return Err(format!(
                     "the binding walk diverged for the {} source: untrusted = {}",
@@ -417,28 +425,12 @@ fn parse_word(word: &str) -> Result<Reason, String> {
         .ok_or_else(|| format!("case bug: `{}` is outside the frozen vocabulary", word))
 }
 
-fn join_reasons(a: Reason, b: Reason) -> String {
-    let verdict = Verdict::Deny {
-        code: a.word().to_string(),
-        cause: a,
-    }
-    .join(Verdict::Deny {
-        code: b.word().to_string(),
-        cause: b,
-    });
-    verdict.code().unwrap_or("allow").to_string()
+fn join_reasons(a: Reason, b: Reason) -> Reason {
+    kernel_join(a, b)
 }
 
-fn meet_reasons(a: Reason, b: Reason) -> String {
-    let verdict = Verdict::Deny {
-        code: a.word().to_string(),
-        cause: a,
-    }
-    .meet(Verdict::Deny {
-        code: b.word().to_string(),
-        cause: b,
-    });
-    verdict.code().unwrap_or("allow").to_string()
+fn meet_reasons(a: Reason, b: Reason) -> Reason {
+    kernel_meet(a, b)
 }
 
 fn check_law(

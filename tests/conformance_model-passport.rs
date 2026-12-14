@@ -169,7 +169,7 @@ fn days_from_civil(y: i32, m: i32, d: i32) -> i64 {
     let yoe = y - era * 400;
     let doy = (153 * (m - 3) + 2) / 5 + d - 1;
     let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-    era * 146_097 + doe
+    era * 146_097 + doe - 719_468
 }
 
 fn civil_from_days(z: i64) -> (i32, i32, i32) {
@@ -240,6 +240,28 @@ fn construct_min(case: &Case) -> Result<NewPassport, String> {
     })
 }
 
+/// The STRICT field pass-through for the `construct` op: the case
+/// fields go to the constructor VERBATIM — the negative cases carry
+/// their empty/malformed field on purpose (a defaulted field would
+/// silently repair the negative — the SILENT PASS class).
+fn construct_strict(case: &Case) -> Result<NewPassport, String> {
+    Ok(NewPassport {
+        identity: case.identity.clone(),
+        digest: case.digest.clone(),
+        pin_kind: if case.pin_kind.is_empty() {
+            PassportPinKind::Artifact
+        } else {
+            pin_kind_of(&case.pin_kind)?
+        },
+        license: class_of(&case.license)?,
+        license_note: case.license_note.clone(),
+        version: case.version.clone(),
+        source: case.source.clone(),
+        verified_at: resolve_date(&case.verified_at),
+        origin: case.origin.clone(),
+    })
+}
+
 /// The negative verdict check: the step must refuse, the refusal must
 /// name the pinned code/word. A silent pass of the negative is the
 /// RUNNER'S failure (`SILENT PASS` — the fail-closed posture).
@@ -271,7 +293,7 @@ fn refusal_check(case: &Case, outcome: Result<String, String>) -> Result<String,
 fn run_op(case: &Case) -> Result<String, String> {
     match case.op.as_str() {
         "construct" => {
-            let fields = construct_min(case)?;
+            let fields = construct_strict(case)?;
             let p = ModelPassport::new(fields.clone()).map_err(|e| e.to_string())?;
             let p2 = ModelPassport::new(fields).map_err(|e| e.to_string())?;
             // the record digest is deterministic over the same fields

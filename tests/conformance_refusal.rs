@@ -298,44 +298,51 @@ fn run_case(case: &Case) -> Result<String, String> {
             }
         }
         // ── the lattice laws (sampled; the full proof = №854) ─────────
+        // The law ops read the GENERAL list forms (the fold is order- and
+        // arity-independent over a chain lattice, so the general form pins
+        // the same law at every arity the generator samples).
         "law_commutative" => {
-            if case.words.len() != 2 {
-                return Err("case bug: law_commutative needs exactly 2 words".into());
+            if case.words.len() < 2 {
+                return Err("case bug: law_commutative needs ≥2 words".into());
             }
-            let a = Reason::parse(&case.words[0])
-                .ok_or_else(|| "case bug: the law word is outside the vocabulary".to_string())?;
-            let b = Reason::parse(&case.words[1])
-                .ok_or_else(|| "case bug: the law word is outside the vocabulary".to_string())?;
-            let lhs = join_reasons(a, b).word().to_string();
-            let rhs = join_reasons(b, a).word().to_string();
+            let ws = parse_words(&case.words)?;
+            let lhs = fold_reasons(&ws, fold_reasons_join).word().to_string();
+            let mut rev = ws.clone();
+            rev.reverse();
+            let rhs = fold_reasons(&rev, fold_reasons_join).word().to_string();
             check_law(lhs, rhs, &case.expect, "commutativity")
         }
         "law_associative" => {
-            if case.words.len() != 3 {
-                return Err("case bug: law_associative needs exactly 3 words".into());
+            if case.words.len() < 3 {
+                return Err("case bug: law_associative needs ≥3 words".into());
             }
-            let a = parse_word(&case.words[0])?;
-            let b = parse_word(&case.words[1])?;
-            let c = parse_word(&case.words[2])?;
-            let lhs = join_reasons(join_reasons(a, b), c).word().to_string();
-            let rhs = join_reasons(a, join_reasons(b, c)).word().to_string();
+            let ws = parse_words(&case.words)?;
+            let lhs = fold_reasons(&ws, fold_reasons_join).word().to_string();
+            let mut rev = ws.clone();
+            rev.reverse();
+            let rhs = fold_reasons(&rev, fold_reasons_join).word().to_string();
             check_law(lhs, rhs, &case.expect, "associativity")
         }
         "law_idempotent" => {
-            if case.words.len() != 1 {
-                return Err("case bug: law_idempotent needs exactly 1 word".into());
+            if case.words.is_empty() {
+                return Err("case bug: law_idempotent needs ≥1 word".into());
             }
-            let a = parse_word(&case.words[0])?;
-            let lhs = join_reasons(a, a).word().to_string();
-            check_law(lhs, a.word().to_string(), &case.expect, "idempotence")
+            let ws = parse_words(&case.words)?;
+            let lhs = fold_reasons(&ws, fold_reasons_join).word().to_string();
+            let mut doubled = ws.clone();
+            doubled.extend_from_slice(&ws);
+            let rhs = fold_reasons(&doubled, fold_reasons_join).word().to_string();
+            check_law(lhs, rhs, &case.expect, "idempotence")
         }
         "law_absorption" => {
-            if case.words.len() != 2 {
-                return Err("case bug: law_absorption needs exactly 2 words".into());
+            if case.words.len() < 2 {
+                return Err("case bug: law_absorption needs ≥2 words".into());
             }
-            let a = parse_word(&case.words[0])?;
-            let b = parse_word(&case.words[1])?;
-            let lhs = join_reasons(a, meet_reasons(a, b)).word().to_string();
+            let ws = parse_words(&case.words)?;
+            let a = ws[0];
+            let lhs = join_reasons(a, fold_reasons(&ws[1..], fold_reasons_meet))
+                .word()
+                .to_string();
             check_law(lhs, a.word().to_string(), &case.expect, "absorption")
         }
         // ── the html-lane protocol swings ─────────────────────────────
@@ -425,6 +432,28 @@ fn join_reasons(a: Reason, b: Reason) -> Reason {
 
 fn meet_reasons(a: Reason, b: Reason) -> Reason {
     kernel_meet(a, b)
+}
+
+fn parse_words(words: &[String]) -> Result<Vec<Reason>, String> {
+    words.iter().map(|w| parse_word(w)).collect()
+}
+
+type FoldFn = fn(Reason, Reason) -> Reason;
+
+fn fold_reasons_join(a: Reason, b: Reason) -> Reason {
+    join_reasons(a, b)
+}
+
+fn fold_reasons_meet(a: Reason, b: Reason) -> Reason {
+    meet_reasons(a, b)
+}
+
+fn fold_reasons(ws: &[Reason], f: FoldFn) -> Reason {
+    let mut acc = ws[0];
+    for w in &ws[1..] {
+        acc = f(acc, *w);
+    }
+    acc
 }
 
 fn check_law(lhs: String, rhs: String, expect: &Expect, law: &str) -> Result<String, String> {

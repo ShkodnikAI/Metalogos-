@@ -29,7 +29,7 @@ use metalogos::ast::Declaration;
 use metalogos::backends::{find_by_name, BackendClass, BACKEND_REGISTRY};
 use metalogos::llm::{
     external_llm_declared, is_client_error, is_forbidden, mock_llm_requested, mock_response,
-    Provider, LlmUsageTracker, SmartRouter,
+    LlmUsageTracker, Provider, SmartRouter,
 };
 use metalogos::parser;
 use serde::Deserialize;
@@ -333,12 +333,12 @@ fn run_case(case: &Case) -> Result<String, String> {
                 }
                 if let Some(map) = p.get("set").and_then(|m| m.as_mapping()) {
                     for (k, v) in map.iter() {
-                        let key = k
-                            .as_str()
-                            .ok_or_else(|| "case bug: the probe set key is not a string".to_string())?;
-                        let val = v
-                            .as_str()
-                            .ok_or_else(|| "case bug: the probe set value is not a string".to_string())?;
+                        let key = k.as_str().ok_or_else(|| {
+                            "case bug: the probe set key is not a string".to_string()
+                        })?;
+                        let val = v.as_str().ok_or_else(|| {
+                            "case bug: the probe set value is not a string".to_string()
+                        })?;
                         set_env(key, Some(val));
                     }
                 }
@@ -520,10 +520,7 @@ fn run_case(case: &Case) -> Result<String, String> {
             let threshold = case
                 .threshold
                 .ok_or_else(|| "case bug: health_revival needs threshold".to_string())?;
-            let failures = case
-                .failures
-                .unwrap_or(threshold)
-                .max(threshold);
+            let failures = case.failures.unwrap_or(threshold).max(threshold);
             let health = LlmUsageTracker::new(vec![provider.to_string()], threshold);
             for _ in 0..failures {
                 health.record_call(0, false, 10, 1);

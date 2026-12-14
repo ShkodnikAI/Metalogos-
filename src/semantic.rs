@@ -10606,7 +10606,9 @@ fn collect_cron_add_registrations(
         Expr::FnCall { name, args, .. } => {
             if name == "cron_add" && args.len() >= 2 {
                 if let (
-                    Expr::StringLit { value: cron_expr, .. },
+                    Expr::StringLit {
+                        value: cron_expr, ..
+                    },
                     Expr::StringLit { value: prompt, .. },
                 ) = (&args[0], &args[1])
                 {
@@ -10722,7 +10724,9 @@ fn collect_cron_add_registrations_stmt(
                 collect_cron_add_registrations_stmt(s, in_try, found);
             }
         }
-        Statement::While { condition, body, .. } => {
+        Statement::While {
+            condition, body, ..
+        } => {
             collect_cron_add_registrations(condition, in_try, found);
             for s in body {
                 collect_cron_add_registrations_stmt(s, in_try, found);
@@ -10751,7 +10755,9 @@ fn collect_cron_add_registrations_stmt(
                 }
             }
         }
-        Statement::IfThen { condition, body, .. } => {
+        Statement::IfThen {
+            condition, body, ..
+        } => {
             collect_cron_add_registrations(condition, in_try, found);
             for s in body {
                 collect_cron_add_registrations_stmt(s, in_try, found);

@@ -426,7 +426,7 @@ fn run_op(case: &Case) -> Result<String, String> {
             if !p.is_fresh(&today_utc()) {
                 return Err("the re-pin did not refresh the verification window".into());
             }
-            p.verify_integrity()?;
+            p.verify_integrity().map_err(|e| e.to_string())?;
             p.consume(&new_digest, &today_utc())
                 .map(|_| "re-pinned and consumed — one act, anchors re-captured".to_string())
                 .map_err(|e| e.to_string())

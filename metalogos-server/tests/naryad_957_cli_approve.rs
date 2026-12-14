@@ -25,7 +25,13 @@ fn mlog() -> PathBuf {
 
 /// The c05 program (the audit 12.11 probe `4_capability/c05`): the
 /// program issues its own mandate naming any human it can spell.
-const C05_WITHOUT_KEY: &str = r#"pattern T(_t: String) -> String {
+const C05_WITHOUT_KEY: &str = r#"pattern N957CliC05(_x: String) -> String {
+  // №1108: the dispatch target the registration below names — declared
+  // so the check-time guard (ADR-0239) sees a resolvable prompt; the
+  // pinned CLI-approve behavior is unchanged.
+  return ""
+}
+pattern T(_t: String) -> String {
   let _m = approval_issue("owner", "carrier:cron_run", 60)
   let job = cron_add("0 0 * * *", "N957CliC05")
   let r = cron_run(job.id)

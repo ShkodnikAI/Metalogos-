@@ -304,8 +304,8 @@ fn write_order_body(case: &Case, sidecar_digest: &str) -> Result<(String, String
     Ok((verdict?, sidecar_path.display().to_string()))
 }
 
-fn run_case(case: &Case) -> Result<String, String> {
-    let outcome: Result<String, String> = match case.op.as_str() {
+fn run_op(case: &Case) -> Result<String, String> {
+    match case.op.as_str() {
         "boundary_record" => {
             let digest = origin_digest(case.bytes.as_bytes());
             let m =
@@ -690,7 +690,15 @@ fn run_case(case: &Case) -> Result<String, String> {
             Ok("the in-toto statement layout holds".into())
         }
         other => Err(format!("case bug: the unknown op {other}")),
-    };
+    }
+}
+
+fn run_case(case: &Case) -> Result<String, String> {
+    // The op body's refusals — INCLUDING the early `?` returns inside an
+    // arm — land in `outcome`: the negative-verdict tail must see EVERY
+    // refusal to check the pinned code (an early function return would
+    // bypass the SILENT PASS check and mark the correct refusal a fail).
+    let outcome = run_op(case);
     // The error-verdict cases flow through the refusal check; the
     // malformed_digest op is the multi-refusal exception — it checks
     // EVERY digest inline (a per-digest SILENT PASS returns Err inside

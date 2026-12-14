@@ -1565,7 +1565,32 @@ fn canvas_parse_text(mlog_source: &str) -> Result<String, String> {
     }
     let input_value = match &flows[0].source {
         crate::ast::Expr::StringLit { value, .. } => value.clone(),
-        lit => span_text(mlog_source, lit.span()),
+        // the scalar literals reconstruct from the VALUE, not the span —
+        // the Int literal carries no reliable span in the flow source
+        // rule (the №1106 battery pinned the empty round-trip)
+        crate::ast::Expr::FloatLit { value, .. } => format!("{}", value),
+        crate::ast::Expr::BoolLit { value, .. } => value.to_string(),
+        // the non-literal sources are outside the dialect (a loud refusal,
+        // never a guess — the exhaustive tail, no wildcard)
+        crate::ast::Expr::Ident { .. }
+        | crate::ast::Expr::FieldAccess { .. }
+        | crate::ast::Expr::FnCall { .. }
+        | crate::ast::Expr::QualifiedCall { .. }
+        | crate::ast::Expr::BinaryOp { .. }
+        | crate::ast::Expr::IfElse { .. }
+        | crate::ast::Expr::List { .. }
+        | crate::ast::Expr::IndexAccess { .. }
+        | crate::ast::Expr::StructLit { .. }
+        | crate::ast::Expr::BlockIfElse { .. }
+        | crate::ast::Expr::MatchExpr { .. }
+        | crate::ast::Expr::Try { .. }
+        | crate::ast::Expr::HandleSource { .. }
+        | crate::ast::Expr::ProvBind { .. } => {
+            return Err(coded_error(
+                CODE_GRAPH_PARSE,
+                "machine-graph-canvas: the flow source is not a literal — the canvas machine starts from one literal value",
+            ))
+        }
     };
 
     // 3. The patterns: the reversible names, the signature, the canvas

@@ -488,6 +488,7 @@ fn n1106_v1_documents_stay_verbatim() {
     let spec = serde_json::json!({
         "version": "machine-graph-v1",
         "name": "Demo",
+        "input_type": "String",
         "nodes": [
             {"id": "source", "kind": "source", "value": "hello machine graph", "type": "String"},
             {"id": "shout", "kind": "pattern", "body": "return upper(input)"},

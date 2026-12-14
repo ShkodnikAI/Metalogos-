@@ -51,8 +51,8 @@ use metalogos::media::{
     MediaManifest, MediaStore,
 };
 use metalogos::provenance::{
-    canonical_row, carrier_spec, emit, gate_emit, ingest, origin_digest, require, store_reset,
-    verify_origin, ProvenanceManifest, ProvenanceMap, PROVENANCE_CARRIERS,
+    canonical_row, carrier_spec, emit, gate_emit, ingest, origin_digest, record_digest_of,
+    require, store_reset, verify_origin, ProvenanceManifest, ProvenanceMap, PROVENANCE_CARRIERS,
 };
 use serde::Deserialize;
 use serde_json::Value as Json;
@@ -240,10 +240,7 @@ fn refusal_check(case: &Case, outcome: Result<String, String>) -> Result<String,
 
 // ── the op interpreter ─────────────────────────────────────────────────
 
-fn record_crossing(
-    case: &Case,
-    egress: bool,
-) -> Result<String, String> {
+fn record_crossing(case: &Case, egress: bool) -> Result<String, String> {
     let m = if egress {
         emit(&case.carrier, case.bytes.as_bytes())?
     } else {
@@ -254,7 +251,11 @@ fn record_crossing(
         case.expect.direction.as_deref(),
         "direction",
     )?;
-    check_str(m.channel.as_str(), case.expect.channel.as_deref(), "channel")?;
+    check_str(
+        m.channel.as_str(),
+        case.expect.channel.as_deref(),
+        "channel",
+    )?;
     Ok(format!(
         "recorded {} rev {} over {}",
         m.carrier,
@@ -280,7 +281,8 @@ fn write_order_body(case: &Case, sidecar_digest: &str) -> Result<(String, String
     };
     std::fs::write(&data_path, case.bytes.as_bytes())
         .map_err(|e| format!("the data write failed: {e}"))?;
-    let json = tts_generation_sidecar_json(sidecar_digest, &case.provider, &case.model, &case.voice)?;
+    let json =
+        tts_generation_sidecar_json(sidecar_digest, &case.provider, &case.model, &case.voice)?;
     std::fs::write(&sidecar_path, json.as_bytes())
         .map_err(|e| format!("the sidecar write failed: {e}"))?;
     let disk = std::fs::read(&data_path).map_err(|e| format!("the disk read failed: {e}"))?;
@@ -306,9 +308,18 @@ fn run_case(case: &Case) -> Result<String, String> {
     let outcome: Result<String, String> = match case.op.as_str() {
         "boundary_record" => {
             let digest = origin_digest(case.bytes.as_bytes());
-            let m = ProvenanceManifest::build(&case.carrier, &digest, case.revision, case.recorded_at)?;
-            check_str(m.channel.as_str(), case.expect.channel.as_deref(), "channel")?;
-            check_str(m.direction.as_str(), case.expect.direction.as_deref(), "direction")?;
+            let m =
+                ProvenanceManifest::build(&case.carrier, &digest, case.revision, case.recorded_at)?;
+            check_str(
+                m.channel.as_str(),
+                case.expect.channel.as_deref(),
+                "channel",
+            )?;
+            check_str(
+                m.direction.as_str(),
+                case.expect.direction.as_deref(),
+                "direction",
+            )?;
             // the row digest pins the row; the rebuild is deterministic
             let again =
                 ProvenanceManifest::build(&case.carrier, &digest, case.revision, case.recorded_at)?;
@@ -329,20 +340,28 @@ fn run_case(case: &Case) -> Result<String, String> {
                     ));
                 }
             }
-            if !case.bytes_other.is_empty()
-                && origin_digest(case.bytes_other.as_bytes()) == digest
+            if !case.bytes_other.is_empty() && origin_digest(case.bytes_other.as_bytes()) == digest
             {
-                return Err("the digest collided with different bytes — the byte identity is broken".into());
+                return Err(
+                    "the digest collided with different bytes — the byte identity is broken".into(),
+                );
             }
             Ok(format!("digest {}", &digest[..12]))
         }
         "registry_closed" => {
             for pin in &case.carriers {
                 let spec = carrier_spec(&pin.name).ok_or_else(|| {
-                    format!("the registered carrier {} is missing from the registry", pin.name)
+                    format!(
+                        "the registered carrier {} is missing from the registry",
+                        pin.name
+                    )
                 })?;
                 check_str(spec.channel.as_str(), Some(pin.channel.as_str()), "channel")?;
-                check_str(spec.direction.as_str(), Some(pin.direction.as_str()), "direction")?;
+                check_str(
+                    spec.direction.as_str(),
+                    Some(pin.direction.as_str()),
+                    "direction",
+                )?;
             }
             for name in &case.absent {
                 if carrier_spec(name).is_some() {
@@ -363,15 +382,22 @@ fn run_case(case: &Case) -> Result<String, String> {
         }
         "record_digest" => {
             let digest = origin_digest(case.bytes.as_bytes());
-            let m = ProvenanceManifest::build(&case.carrier, &digest, case.revision, case.recorded_at)?;
-            let m2 =
-                ProvenanceManifest::build(&case.carrier, &digest, case.revision2, case.recorded_at2)?;
+            let m =
+                ProvenanceManifest::build(&case.carrier, &digest, case.revision, case.recorded_at)?;
+            let m2 = ProvenanceManifest::build(
+                &case.carrier,
+                &digest,
+                case.revision2,
+                case.recorded_at2,
+            )?;
             if m.record_digest == m2.record_digest {
                 return Err("the changed revision/recorded_at did not move the row digest".into());
             }
             let row = canonical_row(&m);
             if !row.starts_with("v1\u{1f}") {
-                return Err(format!("the canonical row lost the v1 prefix/separator: {row:?}"));
+                return Err(format!(
+                    "the canonical row lost the v1 prefix/separator: {row:?}"
+                ));
             }
             if m.record_digest != record_digest_of(&m) {
                 return Err("the row digest is not the digest over the canonical row".into());
@@ -380,7 +406,8 @@ fn run_case(case: &Case) -> Result<String, String> {
         }
         "verify_fresh" => {
             let digest = origin_digest(case.bytes.as_bytes());
-            let m = ProvenanceManifest::build(&case.carrier, &digest, case.revision, case.recorded_at)?;
+            let m =
+                ProvenanceManifest::build(&case.carrier, &digest, case.revision, case.recorded_at)?;
             let observed = if case.bytes_other.is_empty() {
                 case.bytes.as_bytes()
             } else {
@@ -540,9 +567,16 @@ fn run_case(case: &Case) -> Result<String, String> {
                 }
             }
             if entry_sha != origin_digest(case.bytes.as_bytes()) {
-                return Err("the store's insert-time hash is not the shared SHA-256 vocabulary".into());
+                return Err(
+                    "the store's insert-time hash is not the shared SHA-256 vocabulary".into(),
+                );
             }
-            store.bind_origin(handle, case.origin_name.clone(), Conf::Public, &case.origin_kind)?;
+            store.bind_origin(
+                handle,
+                case.origin_name.clone(),
+                Conf::Public,
+                &case.origin_kind,
+            )?;
             let entry = store.entry(handle)?;
             if !entry.synthetic {
                 return Err("the generation bind did not force the Art. 50 marking".into());
@@ -600,8 +634,9 @@ fn run_case(case: &Case) -> Result<String, String> {
                 ))
             }
         }
-        "sidecar_parse" => sidecar_parse_manifest(&case.manifest_json)
-            .map(|m| format!("parsed kind {}", m.kind)),
+        "sidecar_parse" => {
+            sidecar_parse_manifest(&case.manifest_json).map(|m| format!("parsed kind {}", m.kind))
+        }
         "export_intoto" => {
             let pin = case
                 .record

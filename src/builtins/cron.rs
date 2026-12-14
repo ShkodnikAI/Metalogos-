@@ -337,6 +337,16 @@ fn save_cron_jobs(jobs: &[serde_json::Value]) {
     }
 }
 
+/// The 5-field cron-expression shape — the SAME registration contract
+/// `builtin_cron_add` enforces (the count check at the add). The №1108
+/// check-time guard's scoping predicate: the guard refuses only the
+/// calls whose registration would otherwise SUCCEED (a valid expr) and
+/// whose dispatch target would then fail on every fire — a call doomed
+/// on the expression itself is not the defect class.
+pub fn is_valid_cron_expr(expr: &str) -> bool {
+    expr.split_whitespace().count() == 5
+}
+
 /// `cron_add(cron_expr, prompt)` — register a recurring cron job.
 /// Returns Struct { id, cron_expr, prompt, enabled, next_run, status }.
 /// cron_expr: "0 9 * * 1-5" (standard 5-field cron: min hour dom month dow)

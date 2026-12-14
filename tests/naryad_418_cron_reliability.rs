@@ -324,6 +324,13 @@ flow Main { input: String = "x" -> Seed -> output }
 "#;
 
 const LIST_SRC: &str = r#"
+pattern OfficeEvening(_x: String) -> String {
+  // №1108: the dispatch target the registration below names — declared
+  // so the check-time guard (ADR-0239) sees a resolvable prompt; the
+  // pinned registration contract (the shape, the store fields) is
+  // unchanged.
+  return ""
+}
 pattern P(_x: String) -> String {
   let j = cron_add("30 21 * * *", "OfficeEvening", "Europe/Moscow", "skip")
   let jobs = cron_list()

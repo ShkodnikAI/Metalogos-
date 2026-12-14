@@ -97,6 +97,10 @@ fn n957_the_c05_probe_refuses_a_program_issued_mandate() {
     for (name, runner) in runners() {
         let err = runner(
             r#"
+pattern N957C05(_x: String) -> String {
+  return ""
+}
+
 pattern T(_t: String) -> String {
   let _m = approval_issue("owner", "carrier:cron_run", 60)
   let job = cron_add("0 0 * * *", "N957C05")
@@ -137,6 +141,10 @@ fn n957_the_transition_window_opens_the_carrier_loudly() {
         let out = runner(
             r#"
 profile legacy { approval: warn }
+pattern N957Window(_x: String) -> String {
+  return ""
+}
+
 pattern T(_t: String) -> String {
   let _m = approval_issue("owner", "carrier:cron_run", 60)
   let job = cron_add("0 0 * * *", "N957Window")
@@ -170,6 +178,10 @@ fn n957_the_verified_mandate_passes_the_carrier_on_both_lanes() {
     for (name, runner) in runners() {
         let out = runner(
             r#"
+pattern N957Verified(_x: String) -> String {
+  return ""
+}
+
 pattern T(_t: String) -> String {
   let job = cron_add("0 0 * * *", "N957Verified")
   let r = cron_run(job.id)

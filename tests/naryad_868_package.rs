@@ -344,6 +344,10 @@ fn the_e2e_trace_action_ledger_attestation_row_package() {
     // here is the Ledger trace, not the mandate origin.
     let arc = r#"
 profile legacy { approval: warn }
+pattern N868Archive(_x: String) -> String {
+  return ""
+}
+
 pattern T(_t: String) -> String {
   let job = cron_add("0 0 * * *", "N868Archive")
   let _m = approval_issue("owner", "carrier:cron_run", 600)

@@ -58,7 +58,11 @@ fn test_cron_add_list_remove() {
             let jobs = cron_list()
             assert_contains(jobs, "MorningBrief488")
         }
-    "#,
+    
+pattern MorningBrief488(_x: String) -> String {
+  return ""
+}
+"#,
     );
 }
 
@@ -73,7 +77,11 @@ fn test_cron_remove() {
             let removed = cron_remove(job.id)
             assert_contains(removed.status, "removed")
         }
-    "#,
+    
+pattern TestJob488(_x: String) -> String {
+  return ""
+}
+"#,
     );
 }
 
@@ -92,7 +100,11 @@ fn test_cron_mark_fired_resets_force_run() {
             let after = cron_list()
             assert_contains(after, "TestJobMF488")
         }
-    "#,
+    
+pattern TestJobMF488(_x: String) -> String {
+  return ""
+}
+"#,
     );
 }
 

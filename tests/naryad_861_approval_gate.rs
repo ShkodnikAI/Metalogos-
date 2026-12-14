@@ -80,6 +80,10 @@ fn the_full_consent_arc_passes_then_denies_on_both_lanes() {
         let out = runner(
             r#"
 profile legacy { approval: warn }
+pattern N861Archive(_x: String) -> String {
+  return ""
+}
+
 pattern T(_t: String) -> String {
   let job = cron_add("0 0 * * *", "N861Archive")
   let m = approval_issue("owner", "carrier:cron_run", 600)
@@ -102,6 +106,10 @@ flow Main { input: String = "t" -> T -> output }
     for (name, runner) in runners() {
         let err = runner(
             r#"
+pattern N861Revoked(_x: String) -> String {
+  return ""
+}
+
 pattern T(_t: String) -> String {
   let _m = approval_issue("owner", "carrier:cron_run", 600)
   let _r1 = approval_revoke("carrier:cron_run")
@@ -137,6 +145,10 @@ fn execution_without_a_mandate_refuses_before_the_action_on_both_lanes() {
         // execution side effect (the job is never queued).
         let err = runner(
             r#"
+pattern N861NeverRuns(_x: String) -> String {
+  return ""
+}
+
 pattern T(_t: String) -> String {
   let job = cron_add("0 0 * * *", "N861NeverRuns")
   let r = cron_run(job.id)
@@ -160,6 +172,10 @@ on_deny(network) {
     else { print("deny:OTHER") }
   }
 }
+pattern N861Degrades(_x: String) -> String {
+  return ""
+}
+
 pattern T(_t: String) -> String {
   let job = cron_add("0 0 * * *", "N861Degrades")
   let r = cron_run(job.id)
@@ -215,6 +231,10 @@ fn a_revoked_mandate_stops_covering_the_carrier_on_both_lanes() {
         // refuses after both.
         let err = runner(
             r#"
+pattern N861Idempotent(_x: String) -> String {
+  return ""
+}
+
 pattern T(_t: String) -> String {
   let _m = approval_issue("owner", "carrier:cron_run", 600)
   let _r1 = approval_revoke("carrier:cron_run")
@@ -246,6 +266,10 @@ fn an_expired_mandate_stops_covering_the_carrier_on_both_lanes() {
         // phase23 harness form — the 1.1s sleep is the house pattern).
         let err = runner(
             r#"
+pattern N861Expired(_x: String) -> String {
+  return ""
+}
+
 pattern T(_t: String) -> String {
   let _m = approval_issue("owner", "carrier:cron_run", 1)
   let job = cron_add("0 0 * * *", "N861Expired")
@@ -274,6 +298,10 @@ fn a_mandate_over_a_foreign_target_never_covers_the_carrier() {
     for (name, runner) in runners() {
         let err = runner(
             r#"
+pattern N861Foreign(_x: String) -> String {
+  return ""
+}
+
 pattern T(_t: String) -> String {
   let _m = approval_issue("owner", "carrier:other_carrier", 600)
   let job = cron_add("0 0 * * *", "N861Foreign")

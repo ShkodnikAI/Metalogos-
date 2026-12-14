@@ -64,6 +64,10 @@ fn reset() {
 /// downstream repositories (127 http_post, 37 send_message, 6 exec,
 /// 2 cron_run; no allow_carrier anywhere).
 const UNMIGRATED: &str = r#"
+pattern N865Legacy(_x: String) -> String {
+  return ""
+}
+
 pattern T(_t: String) -> String {
   let job = cron_add("0 0 * * *", "N865Legacy")
   let _m = cron_run(job.id)
@@ -82,6 +86,10 @@ flow Main { input: String = "t" -> T -> output }
 const MIGRATED_MINIMAL: &str = r#"
 profile capability { allow_carrier: "http_post" allow_carrier: "send_message" }
 profile legacy { approval: warn }
+pattern N865Migrated(_x: String) -> String {
+  return ""
+}
+
 pattern T(_t: String) -> String {
   let job = cron_add("0 0 * * *", "N865Migrated")
   let _m = approval_issue("owner", "carrier:cron_run", 600)
@@ -141,6 +149,10 @@ fn cron_run_refusal_names_the_mandate_recipe() {
     for (name, runner) in runners() {
         let err = runner(
             r#"
+pattern N865NoMandate(_x: String) -> String {
+  return ""
+}
+
 pattern T(_t: String) -> String {
   let job = cron_add("0 0 * * *", "N865NoMandate")
   let r = cron_run(job.id)
@@ -195,6 +207,10 @@ fn migrated_program_executes_the_autonomous_trigger_and_passes_the_delivery_gate
         let out = runner(
             r#"
 profile legacy { approval: warn }
+pattern N865FullPass(_x: String) -> String {
+  return ""
+}
+
 pattern T(_t: String) -> String {
   let job = cron_add("0 0 * * *", "N865FullPass")
   let _m = approval_issue("owner", "carrier:cron_run", 600)

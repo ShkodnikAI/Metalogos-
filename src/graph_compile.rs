@@ -138,20 +138,16 @@ impl MachineGraph {
         })?;
         let obj = expect_object(&root, "the document")?;
 
-        // 1. Version — exact per dialect. The canvas dialect (№1106,
-        // MX-007, the owner's decision B, ADR-0238) dispatches on the
-        // same field: "1.0.0" is the canvas machine, "machine-graph-v1"
-        // the core dialect (§2.2, unchanged).
+        // 1. Version — exact.
         match str_field(obj, "version") {
-            Some(CANVAS_VERSION) => return CanvasGraph::from_json(obj),
             Some(v) if v == GRAPH_VERSION => {}
             Some(other) => {
                 return Err(coded_error(
                     CODE_GRAPH_VERSION,
                     format!(
-                        "machine-graph: the document declares version {:?}, this export speaks {:?} (the core dialect) or {:?} (the canvas dialect, ADR-0238)",
-                        other, GRAPH_VERSION, CANVAS_VERSION
-                    ),
+                    "machine-graph-v1: the document declares version {:?}, this export speaks {:?}",
+                    other, GRAPH_VERSION
+                ),
                 ))
             }
             None => {
@@ -549,9 +545,25 @@ pub fn emit(graph: &MachineGraph) -> String {
     out
 }
 
-/// The export entry: machine-graph-v1 JSON text → .mlog source text.
+/// The export entry: the machine-graph JSON text → the .mlog source
+/// text. The dialect dispatch (№1106, MX-007, ADR-0238) reads the
+/// version field: `1.0.0` routes to the canvas path, everything else
+/// goes through the core path (whose own version check stays the loud
+/// `[GRAPH_VERSION]` — the №1065 pins unchanged).
 pub fn graph_compile_text(spec_json: &str) -> Result<String, String> {
-    MachineGraph::from_json_str(spec_json).map(|graph| emit(&graph))
+    let is_canvas = serde_json::from_str::<Json>(spec_json)
+        .ok()
+        .and_then(|root| {
+            root.get("version")
+                .and_then(Json::as_str)
+                .map(|v| v == CANVAS_VERSION)
+        })
+        .unwrap_or(false);
+    if is_canvas {
+        CanvasGraph::from_json_str(spec_json).map(|graph| canvas_emit(&graph))
+    } else {
+        MachineGraph::from_json_str(spec_json).map(|graph| emit(&graph))
+    }
 }
 
 /// Slice the span text out of the source. pest's `line_col` end position
@@ -983,6 +995,19 @@ fn canvas_json_line_guard(v: &Json, what: &str) -> Result<(), String> {
 }
 
 impl CanvasGraph {
+    /// Parse the canvas document text — the canvas entry point behind
+    /// the `graph_compile_text` dialect dispatch.
+    pub fn from_json_str(text: &str) -> Result<Self, String> {
+        let root: Json = serde_json::from_str(text).map_err(|e| {
+            coded_error(
+                CODE_GRAPH_SHAPE,
+                format!("machine-graph-canvas: the document is not valid JSON: {}", e),
+            )
+        })?;
+        let obj = expect_object(&root, "the document")?;
+        CanvasGraph::from_json(obj)
+    }
+
     /// Parse and validate the canvas document (version "1.0.0"). Every
     /// violation is a loud coded refusal naming the offending node/edge.
     pub fn from_json(obj: &serde_json::Map<String, Json>) -> Result<Self, String> {
@@ -1196,7 +1221,7 @@ impl CanvasGraph {
                     ),
                 ));
             }
-            if pairs.contains_key((source, target)) {
+            if pairs.contains_key(&(source, target)) {
                 return Err(coded_error(
                     CODE_GRAPH_SHAPE,
                     format!(

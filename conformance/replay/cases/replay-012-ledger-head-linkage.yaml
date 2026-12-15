@@ -1,0 +1,5 @@
+id: replay-012-ledger-head-linkage
+spec_norm: "docs/spec/forensic-ledger.md v0.1 §The hash chain — the integrity layer (every Ledger record chained by prev-hash, signed with Ed25519 — №393, ADR-0167) (the linkage re-derived: record N.prev_hash == record N-1.hash)"
+op: ledger_head_linkage
+expect:
+  verdict: ok

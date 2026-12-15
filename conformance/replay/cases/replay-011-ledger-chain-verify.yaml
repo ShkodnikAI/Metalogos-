@@ -1,0 +1,5 @@
+id: replay-011-ledger-chain-verify
+spec_norm: "docs/spec/forensic-ledger.md v0.1 §The hash chain — the integrity layer (every Ledger record chained by prev-hash, signed with Ed25519 — №393, ADR-0167)"
+op: ledger_chain_verify
+expect:
+  verdict: ok

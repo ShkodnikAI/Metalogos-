@@ -341,6 +341,21 @@ pub fn lift_return_label(fn_name: &str, arg_labels: &[Label]) -> Label {
     }
 }
 
+/// №462 (F2, №1115): the ONE spelling of the redact name lives in this
+/// shared module — the TW oracle (`interpreter/labels.rs`) and the VM
+/// executor (`vm.rs`) both compare through `is_redact_call`, so the
+/// name never appears as a per-lane literal and the TW/VM
+/// duplicated-name ratchet stays at zero (ADR-0177 §4: the threshold
+/// moves ONLY down; F2 makes the runtime mirror two-lane WITHOUT a new
+/// duplicate).
+pub const REDACT_NAME: &str = "redact";
+
+/// F2 (№1115, issue #2326, the owner's verdict B): is this the redact
+/// call whose runtime mirror is TWO-LANE? Both lanes ask here.
+pub fn is_redact_call(fn_name: &str) -> bool {
+    fn_name == REDACT_NAME
+}
+
 /// `redact(value, policy)` — the result's conf is the policy's
 /// target_conf (the REDACT_POLICIES row the handler actually applied).
 pub fn redact_return_label(policy_arg: Option<&str>, arg_labels: &[Label]) -> Label {

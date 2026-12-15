@@ -293,6 +293,14 @@ Every application is an unconditional audit event (`REDACT_APPLIED`,
 `[REDACT][audit-event]`): what was processed, which policy, which target.
 Unknown policy words are loud runtime errors; dynamic (non-literal)
 policies pass the label through — no silent downward moves.
+**The conservative policies do not declassify at RUNTIME either** (F2,
+№1115, ADR-0156 §5.4 — one rule, two lanes): `print(redact(private,
+"pii"))` refuses in BOTH lanes (`[SINK_CLEARANCE_RUNTIME]`, deny reason
+`PII_EGRESS_OUTPUT`, label `private, trusted`) — the registry's
+target-conf floor (`max(joined, Private)`) is applied by the VM lane and
+by the TW runtime walk (the verbatim mirror arm) alike. The legal
+«mask before sink» move is a declassifying policy: `all`, `secrets` or
+`hash_keyed`.
 
 ### 2.5. Integrity axis & anti-injection (№327)
 

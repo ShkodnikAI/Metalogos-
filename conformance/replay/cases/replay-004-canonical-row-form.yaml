@@ -1,0 +1,17 @@
+id: replay-004-canonical-row-form
+spec_norm: "docs/spec/forensic-ledger.md v0.1 §Vocabulary (the canonical row — the fixed field order, the \\x1f separator, pure and deterministic)"
+op: canonical_row_form
+probes:
+  - decision: "invoke_db_execute_with_grant"
+    carrier: "language"
+    inputs: ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]
+    contract_name: "local-roster"
+    model_version: "mock-1"
+    provider_version: "provider-1"
+    grants: ["grant-1"]
+    refusals: []
+    degradations: []
+    outputs: ["bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"]
+    ts: 1700000000
+expect:
+  verdict: ok

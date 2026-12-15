@@ -1,0 +1,18 @@
+id: replay-006-degradation-markers-recorded
+spec_norm: "docs/spec/forensic-ledger.md v0.1 §The record (the degradations — the Degraded(t) markers of the ladder rungs, typed, loud, inspectable)"
+op: construct_trace
+probes:
+  - decision: "invoke_db_execute_with_grant"
+    carrier: "language"
+    inputs: ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]
+    contract_name: "local-roster"
+    model_version: "mock-1"
+    provider_version: "provider-1"
+    grants: ["grant-1"]
+    refusals: []
+    degradations: ["Degraded(llm-cold)"]
+    outputs: ["bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"]
+    ts: 1700000000
+  - expect_degradations: ["Degraded(llm-cold)"]
+expect:
+  verdict: ok

@@ -1,0 +1,17 @@
+id: replay-010-replay-gate-happy
+spec_norm: "docs/spec/forensic-ledger.md v0.1 §The replay contract (the coverage is fail-closed at the consumption site; the happy path journals NOTHING — the record-on-refusal-only posture)"
+op: replay_gate_ok
+probes:
+  - decision: "invoke_db_execute_with_grant"
+    carrier: "language"
+    inputs: ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]
+    contract_name: "local-roster"
+    model_version: "mock-1"
+    provider_version: "provider-1"
+    grants: ["grant-1"]
+    refusals: []
+    degradations: []
+    outputs: ["bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"]
+    ts: 1700000000
+expect:
+  verdict: ok

@@ -1,0 +1,5 @@
+id: replay-neg-017-foreign-anchor-detected
+spec_norm: "docs/spec/forensic-ledger.md v0.1 §The hash chain (the out-of-band anchor — a self-consistent chain verified against the WRONG head refuses)"
+op: ledger_foreign_anchor
+expect:
+  verdict: error

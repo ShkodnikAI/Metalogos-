@@ -1,0 +1,17 @@
+id: replay-neg-012-replay-no-outputs-refused
+spec_norm: "docs/spec/forensic-ledger.md v0.1 §The refusal set (a trace without a verifiable output — the reconciliation refuses at verify; №893 б)"
+op: replay_no_outputs
+probes:
+  - decision: "outputless_decision"
+    carrier: "language"
+    inputs: ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]
+    contract_name: "local-roster"
+    model_version: "mock-1"
+    provider_version: "provider-1"
+    grants: ["grant-1"]
+    refusals: []
+    degradations: []
+    outputs: []
+    ts: 1700000000
+expect:
+  verdict: error

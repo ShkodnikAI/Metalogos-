@@ -1,10 +1,17 @@
 // Наряд №274 (ADR-0136): redact — PII/секреты как taint-санитайзер.
 // Контракт: детерминированные типизированные маски, TW/VM parity.
+// F2 (№1115, issue #2326, the owner's verdict B): c/d ride `all`, not
+// `pii` — №326 §10.1: `pii` keeps the source conf, so the PII-masked
+// segments would carry `private, trusted` to the output sink and refuse
+// in BOTH lanes (the redact runtime mirror is two-lane since F2). The
+// mask SHAPES the n274 record pins (email/phone/card) are unchanged:
+// `all` runs the same redact_pii_patterns stage (plus the secrets set,
+// a no-op on these low-entropy segments).
 pattern Main(_input: String) -> String {
   let a = redact("key sk-proj-abcdefghij1234567890abcd end", "secrets")
   let b = redact("AKIAIOSFODNN7EXAMPLE", "secrets")
-  let c = redact("mail john.doe@acme.io, +7 926 123-45-67", "pii")
-  let d = redact("card 4111111111111111", "pii")
+  let c = redact("mail john.doe@acme.io, +7 926 123-45-67", "all")
+  let d = redact("card 4111111111111111", "all")
   let e = redact("Bearer abcdefgh12345678 now", "all")
   return a + "|" + b + "|" + c + "|" + d + "|" + e
 }

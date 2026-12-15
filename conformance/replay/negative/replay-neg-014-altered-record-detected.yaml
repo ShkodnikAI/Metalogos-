@@ -1,0 +1,7 @@
+id: replay-neg-014-altered-record-detected
+spec_norm: "docs/spec/forensic-ledger.md v0.1 §The hash chain (an altered record → the chain verification REFUSES loudly; a truncated chain → the head-vs-anchor verification REFUSES; a substituted record → the per-record digest + signature REFUSE)"
+op: ledger_altered_record
+probes:
+  - expect_fault_position: 1
+expect:
+  verdict: error

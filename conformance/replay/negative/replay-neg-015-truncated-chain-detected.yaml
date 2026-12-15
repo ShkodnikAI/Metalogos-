@@ -1,0 +1,5 @@
+id: replay-neg-015-truncated-chain-detected
+spec_norm: "docs/spec/forensic-ledger.md v0.1 §The hash chain (an altered record → the chain verification REFUSES loudly; a truncated chain → the head-vs-anchor verification REFUSES; a substituted record → the per-record digest + signature REFUSE)"
+op: ledger_truncated_chain
+expect:
+  verdict: error

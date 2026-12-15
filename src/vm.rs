@@ -1085,7 +1085,7 @@ impl Vm {
                 joined
             }
             Some(Role::Lift) => {
-                if name == "redact" {
+                if crate::runtime_labels::is_redact_call(name) {
                     #[allow(clippy::wildcard_enum_match_arm)]
                     // №952: the policy word is a String or nothing — any other variant keeps the conservative join (redact_return_label's «private» fallback)
                     let policy = args.get(1).and_then(|v| match v {

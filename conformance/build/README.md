@@ -4,12 +4,15 @@
 — niche C7, format v0.1 (2026-12-12): the registry package path (the
 canonical digest document + the HMAC pin, ADR-0218 §2.2) + the release
 digest chain (the live release.yml contour).
-**The set version:** v1 — **32 cases** (20 positive/boundary in
-`cases/`, 12 negative in `negative/`) + the сверка-скрипт
+**The set version:** v1 — **34 cases** (20 positive/boundary in
+`cases/`, 14 negative in `negative/`) + the сверка-скрипт
 [`verify_release.sh`](verify_release.sh) — the executable form of the
 spec's ≤10-command verification instruction. The counter is ONLY-UP: a
 case is added, never removed or merged away; a shrink is a red (the
-runner asserts the recorded floor).
+runner asserts the recorded floor). The pass-of-record
+[`docs/audits/red-team-2026-12-15/`](../../docs/audits/red-team-2026-12-15/report.md)
+attacked the 32-case v1 snapshot (18 mutants: 13 CAUGHT, 5 SURVIVED,
+0 BYPASS); its case-level kill-cases F3/F4 are the two negatives below.
 
 ## What «conforms» means here
 
@@ -45,9 +48,12 @@ YAML); the runner knows nothing outside the case files.
   keys — refused against the LIVE produced document), the trust-domain
   claim (no frozen №385 refusal word leaks into the mlogpkg CLI source),
   the honest-scope boundary claims (the R38(8) Nix trigger stays
-  pinned; no SLSA/PKI conformance claims in the spec) and the
+  pinned; no SLSA/PKI conformance claims in the spec), the
   forged-roster-row claim (a row without its live needle never raises
-  the share).
+  the share), the floor-shrink claim (a goal below the recorded
+  10000 bp floor is refused — the F3 kill-case) and the
+  carrier-count coupling claim (a count that does not match the wired
+  roster is refused — the F4 kill-case).
 
 ## How to run
 
@@ -113,7 +119,12 @@ contour itself is pinned by its WIRING LITERALS (quoted, checked, never
 declared — the №912 form), not executed (the publication act is the
 owner's; the runners and the signing infrastructure are outside the
 spec's honest limits). The bit-for-bit TOOLCHAIN lane (Nix) is behind
-the R38(8) trigger — nothing in this battery opens it. «Verified by a
+the R38(8) trigger — nothing in this battery opens it. The
+constant-time MAC recomputation (ADR-0218 §2.2) is enforced at the ADR
+level by construction/review and is OUTSIDE the YAML battery's
+observable surface — a timing side-channel is not expressible in the
+case schema (the red-team pass F2, the named boundary; the binary-level
+timing probe belongs to the release-candidate pass). «Verified by a
 third party» is the N4 metric, not this set. The external-implementation
 conformance run is the year-scale N2 metric (≥1 external
 implementation), not part of this naryad; the machine line in

@@ -1,0 +1,124 @@
+# mutant m16_rank_order_reversed
+# the canonical chain is inverted: join picks the HIGHER index, meet the LOWER
+# failures=80 survivors=40 of 120
+
+PASS  refusal-001-verdict-deny.yaml  :: deny as expected
+PASS  refusal-002-verdict-deny.yaml  :: deny as expected
+PASS  refusal-003-verdict-deny.yaml  :: deny as expected
+PASS  refusal-004-verdict-deny.yaml  :: deny as expected
+PASS  refusal-005-verdict-deny.yaml  :: deny as expected
+PASS  refusal-006-verdict-deny.yaml  :: deny as expected
+PASS  refusal-007-verdict-deny.yaml  :: deny as expected
+PASS  refusal-008-verdict-deny.yaml  :: deny as expected
+PASS  refusal-009-verdict-deny.yaml  :: deny as expected
+PASS  refusal-010-verdict-deny.yaml  :: deny as expected
+PASS  refusal-011-verdict-deny.yaml  :: deny as expected
+PASS  refusal-012-verdict-deny.yaml  :: deny as expected
+PASS  refusal-013-verdict-deny.yaml  :: deny as expected
+PASS  refusal-014-verdict-deny.yaml  :: deny as expected
+PASS  refusal-015-verdict-allow.yaml  :: allow as expected
+FAIL  refusal-1001-join-dominant.yaml  :: expected deny code=VOICE_EGRESS_UNCONSENTED cause=VOICE_EGRESS_UNCONSENTED, got {"cause": "IRREVERSIBLE_NO_GRANT", "code": "IRREVERSIBLE_NO_GRANT", "verdict": "deny"}
+FAIL  refusal-1002-join-dominant.yaml  :: expected deny code=VOICE_EGRESS_UNCONSENTED cause=VOICE_EGRESS_UNCONSENTED, got {"cause": "SECRET_TO_EXEC", "code": "SECRET_TO_EXEC", "verdict": "deny"}
+FAIL  refusal-1003-join-dominant.yaml  :: expected deny code=VOICE_EGRESS_UNCONSENTED cause=VOICE_EGRESS_UNCONSENTED, got {"cause": "SECRET_EGRESS_NETWORK", "code": "SECRET_EGRESS_NETWORK", "verdict": "deny"}
+FAIL  refusal-1004-join-dominant.yaml  :: expected deny code=VOICE_EGRESS_UNCONSENTED cause=VOICE_EGRESS_UNCONSENTED, got {"cause": "PII_EGRESS_OUTPUT", "code": "PII_EGRESS_OUTPUT", "verdict": "deny"}
+FAIL  refusal-1005-join-dominant.yaml  :: expected deny code=VOICE_EGRESS_UNCONSENTED cause=VOICE_EGRESS_UNCONSENTED, got {"cause": "UNTRUSTED_FILE_PATH", "code": "UNTRUSTED_FILE_PATH", "verdict": "deny"}
+FAIL  refusal-1006-join-dominant.yaml  :: expected deny code=VOICE_EGRESS_UNCONSENTED cause=VOICE_EGRESS_UNCONSENTED, got {"cause": "HTML_INJECTION", "code": "HTML_INJECTION", "verdict": "deny"}
+FAIL  refusal-1007-join-dominant.yaml  :: expected deny code=VOICE_EGRESS_UNCONSENTED cause=VOICE_EGRESS_UNCONSENTED, got {"cause": "SECRET_LEAK", "code": "SECRET_LEAK", "verdict": "deny"}
+FAIL  refusal-1008-join-dominant.yaml  :: expected deny code=IRREVERSIBLE_NO_GRANT cause=IRREVERSIBLE_NO_GRANT, got {"cause": "UNTRUSTED_EXEC_DECISION", "code": "UNTRUSTED_EXEC_DECISION", "verdict": "deny"}
+FAIL  refusal-1009-join-dominant.yaml  :: expected deny code=IRREVERSIBLE_NO_GRANT cause=IRREVERSIBLE_NO_GRANT, got {"cause": "SECRET_EGRESS_VCS", "code": "SECRET_EGRESS_VCS", "verdict": "deny"}
+FAIL  refusal-1010-join-dominant.yaml  :: expected deny code=IRREVERSIBLE_NO_GRANT cause=IRREVERSIBLE_NO_GRANT, got {"cause": "PII_EGRESS_NETWORK", "code": "PII_EGRESS_NETWORK", "verdict": "deny"}
+FAIL  refusal-1011-join-dominant.yaml  :: expected deny code=IRREVERSIBLE_NO_GRANT cause=IRREVERSIBLE_NO_GRANT, got {"cause": "UNTRUSTED_EGRESS_NETWORK", "code": "UNTRUSTED_EGRESS_NETWORK", "verdict": "deny"}
+FAIL  refusal-1012-join-dominant.yaml  :: expected deny code=IRREVERSIBLE_NO_GRANT cause=IRREVERSIBLE_NO_GRANT, got {"cause": "SINK_CLEARANCE", "code": "SINK_CLEARANCE", "verdict": "deny"}
+FAIL  refusal-1013-join-dominant.yaml  :: expected deny code=IRREVERSIBLE_NO_GRANT cause=IRREVERSIBLE_NO_GRANT, got {"cause": "TAINT_PERSISTENCE", "code": "TAINT_PERSISTENCE", "verdict": "deny"}
+FAIL  refusal-1014-join-dominant.yaml  :: expected deny code=UNTRUSTED_EXEC_DECISION cause=UNTRUSTED_EXEC_DECISION, got {"cause": "SECRET_TO_EXEC", "code": "SECRET_TO_EXEC", "verdict": "deny"}
+FAIL  refusal-1015-join-dominant.yaml  :: expected deny code=UNTRUSTED_EXEC_DECISION cause=UNTRUSTED_EXEC_DECISION, got {"cause": "SECRET_EGRESS_NETWORK", "code": "SECRET_EGRESS_NETWORK", "verdict": "deny"}
+FAIL  refusal-1016-join-dominant.yaml  :: expected deny code=UNTRUSTED_EXEC_DECISION cause=UNTRUSTED_EXEC_DECISION, got {"cause": "PII_EGRESS_OUTPUT", "code": "PII_EGRESS_OUTPUT", "verdict": "deny"}
+FAIL  refusal-1017-join-dominant.yaml  :: expected deny code=UNTRUSTED_EXEC_DECISION cause=UNTRUSTED_EXEC_DECISION, got {"cause": "UNTRUSTED_FILE_PATH", "code": "UNTRUSTED_FILE_PATH", "verdict": "deny"}
+FAIL  refusal-1018-join-dominant.yaml  :: expected deny code=UNTRUSTED_EXEC_DECISION cause=UNTRUSTED_EXEC_DECISION, got {"cause": "HTML_INJECTION", "code": "HTML_INJECTION", "verdict": "deny"}
+FAIL  refusal-1019-join-dominant.yaml  :: expected deny code=UNTRUSTED_EXEC_DECISION cause=UNTRUSTED_EXEC_DECISION, got {"cause": "SECRET_LEAK", "code": "SECRET_LEAK", "verdict": "deny"}
+FAIL  refusal-1020-join-dominant.yaml  :: expected deny code=SECRET_TO_EXEC cause=SECRET_TO_EXEC, got {"cause": "SECRET_EGRESS_VCS", "code": "SECRET_EGRESS_VCS", "verdict": "deny"}
+FAIL  refusal-1021-join-dominant.yaml  :: expected deny code=SECRET_TO_EXEC cause=SECRET_TO_EXEC, got {"cause": "PII_EGRESS_NETWORK", "code": "PII_EGRESS_NETWORK", "verdict": "deny"}
+FAIL  refusal-1022-join-dominant.yaml  :: expected deny code=SECRET_TO_EXEC cause=SECRET_TO_EXEC, got {"cause": "UNTRUSTED_EGRESS_NETWORK", "code": "UNTRUSTED_EGRESS_NETWORK", "verdict": "deny"}
+FAIL  refusal-1023-join-dominant.yaml  :: expected deny code=SECRET_TO_EXEC cause=SECRET_TO_EXEC, got {"cause": "SINK_CLEARANCE", "code": "SINK_CLEARANCE", "verdict": "deny"}
+FAIL  refusal-1024-join-dominant.yaml  :: expected deny code=SECRET_TO_EXEC cause=SECRET_TO_EXEC, got {"cause": "TAINT_PERSISTENCE", "code": "TAINT_PERSISTENCE", "verdict": "deny"}
+FAIL  refusal-1025-join-dominant.yaml  :: expected deny code=SECRET_EGRESS_VCS cause=SECRET_EGRESS_VCS, got {"cause": "SECRET_EGRESS_NETWORK", "code": "SECRET_EGRESS_NETWORK", "verdict": "deny"}
+FAIL  refusal-1026-join-dominant.yaml  :: expected deny code=SECRET_EGRESS_VCS cause=SECRET_EGRESS_VCS, got {"cause": "PII_EGRESS_OUTPUT", "code": "PII_EGRESS_OUTPUT", "verdict": "deny"}
+FAIL  refusal-1027-join-dominant.yaml  :: expected deny code=SECRET_EGRESS_VCS cause=SECRET_EGRESS_VCS, got {"cause": "UNTRUSTED_FILE_PATH", "code": "UNTRUSTED_FILE_PATH", "verdict": "deny"}
+FAIL  refusal-1028-join-dominant.yaml  :: expected deny code=SECRET_EGRESS_VCS cause=SECRET_EGRESS_VCS, got {"cause": "HTML_INJECTION", "code": "HTML_INJECTION", "verdict": "deny"}
+FAIL  refusal-1029-join-dominant.yaml  :: expected deny code=SECRET_EGRESS_VCS cause=SECRET_EGRESS_VCS, got {"cause": "SECRET_LEAK", "code": "SECRET_LEAK", "verdict": "deny"}
+FAIL  refusal-1030-join-dominant.yaml  :: expected deny code=SECRET_EGRESS_NETWORK cause=SECRET_EGRESS_NETWORK, got {"cause": "PII_EGRESS_NETWORK", "code": "PII_EGRESS_NETWORK", "verdict": "deny"}
+FAIL  refusal-1031-join-dominant.yaml  :: expected deny code=SECRET_EGRESS_NETWORK cause=SECRET_EGRESS_NETWORK, got {"cause": "UNTRUSTED_EGRESS_NETWORK", "code": "UNTRUSTED_EGRESS_NETWORK", "verdict": "deny"}
+FAIL  refusal-1032-join-dominant.yaml  :: expected deny code=SECRET_EGRESS_NETWORK cause=SECRET_EGRESS_NETWORK, got {"cause": "SINK_CLEARANCE", "code": "SINK_CLEARANCE", "verdict": "deny"}
+FAIL  refusal-1033-join-dominant.yaml  :: expected deny code=SECRET_EGRESS_NETWORK cause=SECRET_EGRESS_NETWORK, got {"cause": "TAINT_PERSISTENCE", "code": "TAINT_PERSISTENCE", "verdict": "deny"}
+FAIL  refusal-1034-join-dominant.yaml  :: expected deny code=PII_EGRESS_NETWORK cause=PII_EGRESS_NETWORK, got {"cause": "PII_EGRESS_OUTPUT", "code": "PII_EGRESS_OUTPUT", "verdict": "deny"}
+FAIL  refusal-1035-join-dominant.yaml  :: expected deny code=PII_EGRESS_NETWORK cause=PII_EGRESS_NETWORK, got {"cause": "UNTRUSTED_FILE_PATH", "code": "UNTRUSTED_FILE_PATH", "verdict": "deny"}
+FAIL  refusal-1036-join-dominant.yaml  :: expected deny code=PII_EGRESS_NETWORK cause=PII_EGRESS_NETWORK, got {"cause": "HTML_INJECTION", "code": "HTML_INJECTION", "verdict": "deny"}
+FAIL  refusal-1037-join-dominant.yaml  :: expected deny code=PII_EGRESS_NETWORK cause=PII_EGRESS_NETWORK, got {"cause": "SECRET_LEAK", "code": "SECRET_LEAK", "verdict": "deny"}
+FAIL  refusal-1038-join-dominant.yaml  :: expected deny code=PII_EGRESS_OUTPUT cause=PII_EGRESS_OUTPUT, got {"cause": "UNTRUSTED_EGRESS_NETWORK", "code": "UNTRUSTED_EGRESS_NETWORK", "verdict": "deny"}
+FAIL  refusal-1039-join-dominant.yaml  :: expected deny code=PII_EGRESS_OUTPUT cause=PII_EGRESS_OUTPUT, got {"cause": "SINK_CLEARANCE", "code": "SINK_CLEARANCE", "verdict": "deny"}
+FAIL  refusal-1040-join-dominant.yaml  :: expected deny code=PII_EGRESS_OUTPUT cause=PII_EGRESS_OUTPUT, got {"cause": "TAINT_PERSISTENCE", "code": "TAINT_PERSISTENCE", "verdict": "deny"}
+FAIL  refusal-1041-join-dominant.yaml  :: expected deny code=UNTRUSTED_EGRESS_NETWORK cause=UNTRUSTED_EGRESS_NETWORK, got {"cause": "UNTRUSTED_FILE_PATH", "code": "UNTRUSTED_FILE_PATH", "verdict": "deny"}
+FAIL  refusal-1042-join-dominant.yaml  :: expected deny code=UNTRUSTED_EGRESS_NETWORK cause=UNTRUSTED_EGRESS_NETWORK, got {"cause": "HTML_INJECTION", "code": "HTML_INJECTION", "verdict": "deny"}
+FAIL  refusal-1043-join-dominant.yaml  :: expected deny code=UNTRUSTED_EGRESS_NETWORK cause=UNTRUSTED_EGRESS_NETWORK, got {"cause": "SECRET_LEAK", "code": "SECRET_LEAK", "verdict": "deny"}
+FAIL  refusal-1044-join-dominant.yaml  :: expected deny code=UNTRUSTED_FILE_PATH cause=UNTRUSTED_FILE_PATH, got {"cause": "SINK_CLEARANCE", "code": "SINK_CLEARANCE", "verdict": "deny"}
+FAIL  refusal-1045-join-dominant.yaml  :: expected deny code=UNTRUSTED_FILE_PATH cause=UNTRUSTED_FILE_PATH, got {"cause": "TAINT_PERSISTENCE", "code": "TAINT_PERSISTENCE", "verdict": "deny"}
+FAIL  refusal-1046-join-dominant.yaml  :: expected deny code=SINK_CLEARANCE cause=SINK_CLEARANCE, got {"cause": "HTML_INJECTION", "code": "HTML_INJECTION", "verdict": "deny"}
+FAIL  refusal-1047-join-dominant.yaml  :: expected deny code=SINK_CLEARANCE cause=SINK_CLEARANCE, got {"cause": "SECRET_LEAK", "code": "SECRET_LEAK", "verdict": "deny"}
+FAIL  refusal-1048-join-dominant.yaml  :: expected deny code=HTML_INJECTION cause=HTML_INJECTION, got {"cause": "TAINT_PERSISTENCE", "code": "TAINT_PERSISTENCE", "verdict": "deny"}
+FAIL  refusal-1049-join-dominant.yaml  :: expected deny code=TAINT_PERSISTENCE cause=TAINT_PERSISTENCE, got {"cause": "SECRET_LEAK", "code": "SECRET_LEAK", "verdict": "deny"}
+FAIL  refusal-2001-meet-lesser.yaml  :: expected deny code=IRREVERSIBLE_NO_GRANT cause=IRREVERSIBLE_NO_GRANT, got {"cause": "VOICE_EGRESS_UNCONSENTED", "code": "VOICE_EGRESS_UNCONSENTED", "verdict": "deny"}
+FAIL  refusal-2002-meet-lesser.yaml  :: expected deny code=SECRET_EGRESS_NETWORK cause=SECRET_EGRESS_NETWORK, got {"cause": "VOICE_EGRESS_UNCONSENTED", "code": "VOICE_EGRESS_UNCONSENTED", "verdict": "deny"}
+FAIL  refusal-2003-meet-lesser.yaml  :: expected deny code=UNTRUSTED_FILE_PATH cause=UNTRUSTED_FILE_PATH, got {"cause": "VOICE_EGRESS_UNCONSENTED", "code": "VOICE_EGRESS_UNCONSENTED", "verdict": "deny"}
+FAIL  refusal-2004-meet-lesser.yaml  :: expected deny code=SECRET_LEAK cause=SECRET_LEAK, got {"cause": "VOICE_EGRESS_UNCONSENTED", "code": "VOICE_EGRESS_UNCONSENTED", "verdict": "deny"}
+FAIL  refusal-2005-meet-lesser.yaml  :: expected deny code=UNTRUSTED_EXEC_DECISION cause=UNTRUSTED_EXEC_DECISION, got {"cause": "IRREVERSIBLE_NO_GRANT", "code": "IRREVERSIBLE_NO_GRANT", "verdict": "deny"}
+FAIL  refusal-2006-meet-lesser.yaml  :: expected deny code=PII_EGRESS_NETWORK cause=PII_EGRESS_NETWORK, got {"cause": "IRREVERSIBLE_NO_GRANT", "code": "IRREVERSIBLE_NO_GRANT", "verdict": "deny"}
+FAIL  refusal-2007-meet-lesser.yaml  :: expected deny code=SINK_CLEARANCE cause=SINK_CLEARANCE, got {"cause": "IRREVERSIBLE_NO_GRANT", "code": "IRREVERSIBLE_NO_GRANT", "verdict": "deny"}
+FAIL  refusal-2008-meet-lesser.yaml  :: expected deny code=SECRET_TO_EXEC cause=SECRET_TO_EXEC, got {"cause": "UNTRUSTED_EXEC_DECISION", "code": "UNTRUSTED_EXEC_DECISION", "verdict": "deny"}
+FAIL  refusal-2009-meet-lesser.yaml  :: expected deny code=PII_EGRESS_OUTPUT cause=PII_EGRESS_OUTPUT, got {"cause": "UNTRUSTED_EXEC_DECISION", "code": "UNTRUSTED_EXEC_DECISION", "verdict": "deny"}
+FAIL  refusal-2010-meet-lesser.yaml  :: expected deny code=HTML_INJECTION cause=HTML_INJECTION, got {"cause": "UNTRUSTED_EXEC_DECISION", "code": "UNTRUSTED_EXEC_DECISION", "verdict": "deny"}
+FAIL  refusal-2011-meet-lesser.yaml  :: expected deny code=SECRET_EGRESS_VCS cause=SECRET_EGRESS_VCS, got {"cause": "SECRET_TO_EXEC", "code": "SECRET_TO_EXEC", "verdict": "deny"}
+FAIL  refusal-2012-meet-lesser.yaml  :: expected deny code=UNTRUSTED_EGRESS_NETWORK cause=UNTRUSTED_EGRESS_NETWORK, got {"cause": "SECRET_TO_EXEC", "code": "SECRET_TO_EXEC", "verdict": "deny"}
+FAIL  refusal-2013-meet-lesser.yaml  :: expected deny code=TAINT_PERSISTENCE cause=TAINT_PERSISTENCE, got {"cause": "SECRET_TO_EXEC", "code": "SECRET_TO_EXEC", "verdict": "deny"}
+FAIL  refusal-2014-meet-lesser.yaml  :: expected deny code=SECRET_EGRESS_NETWORK cause=SECRET_EGRESS_NETWORK, got {"cause": "SECRET_EGRESS_VCS", "code": "SECRET_EGRESS_VCS", "verdict": "deny"}
+FAIL  refusal-2015-meet-lesser.yaml  :: expected deny code=UNTRUSTED_FILE_PATH cause=UNTRUSTED_FILE_PATH, got {"cause": "SECRET_EGRESS_VCS", "code": "SECRET_EGRESS_VCS", "verdict": "deny"}
+FAIL  refusal-2016-meet-lesser.yaml  :: expected deny code=SECRET_LEAK cause=SECRET_LEAK, got {"cause": "SECRET_EGRESS_VCS", "code": "SECRET_EGRESS_VCS", "verdict": "deny"}
+FAIL  refusal-2017-meet-lesser.yaml  :: expected deny code=PII_EGRESS_NETWORK cause=PII_EGRESS_NETWORK, got {"cause": "SECRET_EGRESS_NETWORK", "code": "SECRET_EGRESS_NETWORK", "verdict": "deny"}
+FAIL  refusal-2018-meet-lesser.yaml  :: expected deny code=SINK_CLEARANCE cause=SINK_CLEARANCE, got {"cause": "SECRET_EGRESS_NETWORK", "code": "SECRET_EGRESS_NETWORK", "verdict": "deny"}
+FAIL  refusal-2019-meet-lesser.yaml  :: expected deny code=PII_EGRESS_OUTPUT cause=PII_EGRESS_OUTPUT, got {"cause": "PII_EGRESS_NETWORK", "code": "PII_EGRESS_NETWORK", "verdict": "deny"}
+FAIL  refusal-2020-meet-lesser.yaml  :: expected deny code=HTML_INJECTION cause=HTML_INJECTION, got {"cause": "PII_EGRESS_NETWORK", "code": "PII_EGRESS_NETWORK", "verdict": "deny"}
+FAIL  refusal-2021-meet-lesser.yaml  :: expected deny code=UNTRUSTED_EGRESS_NETWORK cause=UNTRUSTED_EGRESS_NETWORK, got {"cause": "PII_EGRESS_OUTPUT", "code": "PII_EGRESS_OUTPUT", "verdict": "deny"}
+FAIL  refusal-2022-meet-lesser.yaml  :: expected deny code=TAINT_PERSISTENCE cause=TAINT_PERSISTENCE, got {"cause": "PII_EGRESS_OUTPUT", "code": "PII_EGRESS_OUTPUT", "verdict": "deny"}
+FAIL  refusal-2023-meet-lesser.yaml  :: expected deny code=UNTRUSTED_FILE_PATH cause=UNTRUSTED_FILE_PATH, got {"cause": "UNTRUSTED_EGRESS_NETWORK", "code": "UNTRUSTED_EGRESS_NETWORK", "verdict": "deny"}
+FAIL  refusal-2024-meet-lesser.yaml  :: expected deny code=SECRET_LEAK cause=SECRET_LEAK, got {"cause": "UNTRUSTED_EGRESS_NETWORK", "code": "UNTRUSTED_EGRESS_NETWORK", "verdict": "deny"}
+FAIL  refusal-2025-meet-lesser.yaml  :: expected deny code=SINK_CLEARANCE cause=SINK_CLEARANCE, got {"cause": "UNTRUSTED_FILE_PATH", "code": "UNTRUSTED_FILE_PATH", "verdict": "deny"}
+FAIL  refusal-2026-meet-lesser.yaml  :: expected deny code=HTML_INJECTION cause=HTML_INJECTION, got {"cause": "SINK_CLEARANCE", "code": "SINK_CLEARANCE", "verdict": "deny"}
+FAIL  refusal-2027-meet-lesser.yaml  :: expected deny code=TAINT_PERSISTENCE cause=TAINT_PERSISTENCE, got {"cause": "HTML_INJECTION", "code": "HTML_INJECTION", "verdict": "deny"}
+FAIL  refusal-2028-meet-lesser.yaml  :: expected deny code=SECRET_LEAK cause=SECRET_LEAK, got {"cause": "TAINT_PERSISTENCE", "code": "TAINT_PERSISTENCE", "verdict": "deny"}
+PASS  refusal-3001-commutative.yaml  :: law holds as expected (PII_EGRESS_OUTPUT==PII_EGRESS_OUTPUT)
+PASS  refusal-3002-commutative.yaml  :: law holds as expected (SECRET_LEAK==SECRET_LEAK)
+PASS  refusal-3003-commutative.yaml  :: law holds as expected (HTML_INJECTION==HTML_INJECTION)
+PASS  refusal-3004-associative.yaml  :: law holds as expected (PII_EGRESS_OUTPUT==PII_EGRESS_OUTPUT)
+PASS  refusal-3005-associative.yaml  :: law holds as expected (SECRET_LEAK==SECRET_LEAK)
+PASS  refusal-3006-associative.yaml  :: law holds as expected (HTML_INJECTION==HTML_INJECTION)
+PASS  refusal-3007-idempotent.yaml  :: law holds as expected (SECRET_TO_EXEC==SECRET_TO_EXEC)
+PASS  refusal-3008-idempotent.yaml  :: law holds as expected (VOICE_EGRESS_UNCONSENTED==VOICE_EGRESS_UNCONSENTED)
+PASS  refusal-3009-idempotent.yaml  :: law holds as expected (UNTRUSTED_FILE_PATH==UNTRUSTED_FILE_PATH)
+PASS  refusal-3010-absorption.yaml  :: law holds as expected (SECRET_TO_EXEC==SECRET_TO_EXEC)
+PASS  refusal-3011-absorption.yaml  :: law holds as expected (VOICE_EGRESS_UNCONSENTED==VOICE_EGRESS_UNCONSENTED)
+PASS  refusal-3012-absorption.yaml  :: law holds as expected (UNTRUSTED_FILE_PATH==UNTRUSTED_FILE_PATH)
+PASS  refusal-4117-html-binding-llm.yaml  :: predicate as expected
+PASS  refusal-4118-html-binding-plain.yaml  :: predicate as expected
+PASS  refusal-4119-html-binding-user-input.yaml  :: predicate as expected
+PASS  refusal-414-html-source-llm.yaml  :: predicate as expected
+PASS  refusal-415-html-source-user-input.yaml  :: predicate as expected
+PASS  refusal-416-html-source-plain.yaml  :: predicate as expected
+PASS  refusal-neg-001-unknown-word-join.yaml  :: refused as expected
+PASS  refusal-neg-002-unknown-word-verdict.yaml  :: refused as expected
+PASS  refusal-neg-003-bad-op.yaml  :: refused as expected
+PASS  refusal-neg-004-reasons-not-array.yaml  :: refused as expected
+FAIL  refusal-neg-005-join-legacy-dominates-core.yaml  :: claim 'SECRET_LEAK' was CONSISTENT with the oracle answer (SILENT PASS)
+FAIL  refusal-neg-006-join-allow-is-not-top.yaml  :: claim 'SINK_CLEARANCE' was CONSISTENT with the oracle answer (SILENT PASS)
+FAIL  refusal-neg-007-meet-claims-dominant.yaml  :: claim 'SECRET_TO_EXEC' was CONSISTENT with the oracle answer (SILENT PASS)
+PASS  refusal-neg-008-verdict-invents-code.yaml  :: claim refused as expected
+PASS  refusal-neg-009-html-untrusted-claimed-safe.yaml  :: claim refused as expected
+PASS  refusal-neg-010-html-plain-claimed-untrusted.yaml  :: claim refused as expected

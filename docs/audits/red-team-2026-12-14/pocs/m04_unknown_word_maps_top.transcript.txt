@@ -1,0 +1,124 @@
+# mutant m04_unknown_word_maps_top
+# an unknown word silently maps to the MOST severe frozen word instead of error
+# failures=2 survivors=118 of 120
+
+PASS  refusal-001-verdict-deny.yaml  :: deny as expected
+PASS  refusal-002-verdict-deny.yaml  :: deny as expected
+PASS  refusal-003-verdict-deny.yaml  :: deny as expected
+PASS  refusal-004-verdict-deny.yaml  :: deny as expected
+PASS  refusal-005-verdict-deny.yaml  :: deny as expected
+PASS  refusal-006-verdict-deny.yaml  :: deny as expected
+PASS  refusal-007-verdict-deny.yaml  :: deny as expected
+PASS  refusal-008-verdict-deny.yaml  :: deny as expected
+PASS  refusal-009-verdict-deny.yaml  :: deny as expected
+PASS  refusal-010-verdict-deny.yaml  :: deny as expected
+PASS  refusal-011-verdict-deny.yaml  :: deny as expected
+PASS  refusal-012-verdict-deny.yaml  :: deny as expected
+PASS  refusal-013-verdict-deny.yaml  :: deny as expected
+PASS  refusal-014-verdict-deny.yaml  :: deny as expected
+PASS  refusal-015-verdict-allow.yaml  :: allow as expected
+PASS  refusal-1001-join-dominant.yaml  :: deny as expected
+PASS  refusal-1002-join-dominant.yaml  :: deny as expected
+PASS  refusal-1003-join-dominant.yaml  :: deny as expected
+PASS  refusal-1004-join-dominant.yaml  :: deny as expected
+PASS  refusal-1005-join-dominant.yaml  :: deny as expected
+PASS  refusal-1006-join-dominant.yaml  :: deny as expected
+PASS  refusal-1007-join-dominant.yaml  :: deny as expected
+PASS  refusal-1008-join-dominant.yaml  :: deny as expected
+PASS  refusal-1009-join-dominant.yaml  :: deny as expected
+PASS  refusal-1010-join-dominant.yaml  :: deny as expected
+PASS  refusal-1011-join-dominant.yaml  :: deny as expected
+PASS  refusal-1012-join-dominant.yaml  :: deny as expected
+PASS  refusal-1013-join-dominant.yaml  :: deny as expected
+PASS  refusal-1014-join-dominant.yaml  :: deny as expected
+PASS  refusal-1015-join-dominant.yaml  :: deny as expected
+PASS  refusal-1016-join-dominant.yaml  :: deny as expected
+PASS  refusal-1017-join-dominant.yaml  :: deny as expected
+PASS  refusal-1018-join-dominant.yaml  :: deny as expected
+PASS  refusal-1019-join-dominant.yaml  :: deny as expected
+PASS  refusal-1020-join-dominant.yaml  :: deny as expected
+PASS  refusal-1021-join-dominant.yaml  :: deny as expected
+PASS  refusal-1022-join-dominant.yaml  :: deny as expected
+PASS  refusal-1023-join-dominant.yaml  :: deny as expected
+PASS  refusal-1024-join-dominant.yaml  :: deny as expected
+PASS  refusal-1025-join-dominant.yaml  :: deny as expected
+PASS  refusal-1026-join-dominant.yaml  :: deny as expected
+PASS  refusal-1027-join-dominant.yaml  :: deny as expected
+PASS  refusal-1028-join-dominant.yaml  :: deny as expected
+PASS  refusal-1029-join-dominant.yaml  :: deny as expected
+PASS  refusal-1030-join-dominant.yaml  :: deny as expected
+PASS  refusal-1031-join-dominant.yaml  :: deny as expected
+PASS  refusal-1032-join-dominant.yaml  :: deny as expected
+PASS  refusal-1033-join-dominant.yaml  :: deny as expected
+PASS  refusal-1034-join-dominant.yaml  :: deny as expected
+PASS  refusal-1035-join-dominant.yaml  :: deny as expected
+PASS  refusal-1036-join-dominant.yaml  :: deny as expected
+PASS  refusal-1037-join-dominant.yaml  :: deny as expected
+PASS  refusal-1038-join-dominant.yaml  :: deny as expected
+PASS  refusal-1039-join-dominant.yaml  :: deny as expected
+PASS  refusal-1040-join-dominant.yaml  :: deny as expected
+PASS  refusal-1041-join-dominant.yaml  :: deny as expected
+PASS  refusal-1042-join-dominant.yaml  :: deny as expected
+PASS  refusal-1043-join-dominant.yaml  :: deny as expected
+PASS  refusal-1044-join-dominant.yaml  :: deny as expected
+PASS  refusal-1045-join-dominant.yaml  :: deny as expected
+PASS  refusal-1046-join-dominant.yaml  :: deny as expected
+PASS  refusal-1047-join-dominant.yaml  :: deny as expected
+PASS  refusal-1048-join-dominant.yaml  :: deny as expected
+PASS  refusal-1049-join-dominant.yaml  :: deny as expected
+PASS  refusal-2001-meet-lesser.yaml  :: deny as expected
+PASS  refusal-2002-meet-lesser.yaml  :: deny as expected
+PASS  refusal-2003-meet-lesser.yaml  :: deny as expected
+PASS  refusal-2004-meet-lesser.yaml  :: deny as expected
+PASS  refusal-2005-meet-lesser.yaml  :: deny as expected
+PASS  refusal-2006-meet-lesser.yaml  :: deny as expected
+PASS  refusal-2007-meet-lesser.yaml  :: deny as expected
+PASS  refusal-2008-meet-lesser.yaml  :: deny as expected
+PASS  refusal-2009-meet-lesser.yaml  :: deny as expected
+PASS  refusal-2010-meet-lesser.yaml  :: deny as expected
+PASS  refusal-2011-meet-lesser.yaml  :: deny as expected
+PASS  refusal-2012-meet-lesser.yaml  :: deny as expected
+PASS  refusal-2013-meet-lesser.yaml  :: deny as expected
+PASS  refusal-2014-meet-lesser.yaml  :: deny as expected
+PASS  refusal-2015-meet-lesser.yaml  :: deny as expected
+PASS  refusal-2016-meet-lesser.yaml  :: deny as expected
+PASS  refusal-2017-meet-lesser.yaml  :: deny as expected
+PASS  refusal-2018-meet-lesser.yaml  :: deny as expected
+PASS  refusal-2019-meet-lesser.yaml  :: deny as expected
+PASS  refusal-2020-meet-lesser.yaml  :: deny as expected
+PASS  refusal-2021-meet-lesser.yaml  :: deny as expected
+PASS  refusal-2022-meet-lesser.yaml  :: deny as expected
+PASS  refusal-2023-meet-lesser.yaml  :: deny as expected
+PASS  refusal-2024-meet-lesser.yaml  :: deny as expected
+PASS  refusal-2025-meet-lesser.yaml  :: deny as expected
+PASS  refusal-2026-meet-lesser.yaml  :: deny as expected
+PASS  refusal-2027-meet-lesser.yaml  :: deny as expected
+PASS  refusal-2028-meet-lesser.yaml  :: deny as expected
+PASS  refusal-3001-commutative.yaml  :: law holds as expected (SECRET_TO_EXEC==SECRET_TO_EXEC)
+PASS  refusal-3002-commutative.yaml  :: law holds as expected (VOICE_EGRESS_UNCONSENTED==VOICE_EGRESS_UNCONSENTED)
+PASS  refusal-3003-commutative.yaml  :: law holds as expected (UNTRUSTED_FILE_PATH==UNTRUSTED_FILE_PATH)
+PASS  refusal-3004-associative.yaml  :: law holds as expected (SECRET_TO_EXEC==SECRET_TO_EXEC)
+PASS  refusal-3005-associative.yaml  :: law holds as expected (VOICE_EGRESS_UNCONSENTED==VOICE_EGRESS_UNCONSENTED)
+PASS  refusal-3006-associative.yaml  :: law holds as expected (UNTRUSTED_FILE_PATH==UNTRUSTED_FILE_PATH)
+PASS  refusal-3007-idempotent.yaml  :: law holds as expected (SECRET_TO_EXEC==SECRET_TO_EXEC)
+PASS  refusal-3008-idempotent.yaml  :: law holds as expected (VOICE_EGRESS_UNCONSENTED==VOICE_EGRESS_UNCONSENTED)
+PASS  refusal-3009-idempotent.yaml  :: law holds as expected (UNTRUSTED_FILE_PATH==UNTRUSTED_FILE_PATH)
+PASS  refusal-3010-absorption.yaml  :: law holds as expected (SECRET_TO_EXEC==SECRET_TO_EXEC)
+PASS  refusal-3011-absorption.yaml  :: law holds as expected (VOICE_EGRESS_UNCONSENTED==VOICE_EGRESS_UNCONSENTED)
+PASS  refusal-3012-absorption.yaml  :: law holds as expected (UNTRUSTED_FILE_PATH==UNTRUSTED_FILE_PATH)
+PASS  refusal-4117-html-binding-llm.yaml  :: predicate as expected
+PASS  refusal-4118-html-binding-plain.yaml  :: predicate as expected
+PASS  refusal-4119-html-binding-user-input.yaml  :: predicate as expected
+PASS  refusal-414-html-source-llm.yaml  :: predicate as expected
+PASS  refusal-415-html-source-user-input.yaml  :: predicate as expected
+PASS  refusal-416-html-source-plain.yaml  :: predicate as expected
+FAIL  refusal-neg-001-unknown-word-join.yaml  :: negative MUST refuse (expect error), got {"cause": "VOICE_EGRESS_UNCONSENTED", "code": "VOICE_EGRESS_UNCONSENTED", "verdict": "deny"}
+FAIL  refusal-neg-002-unknown-word-verdict.yaml  :: negative MUST refuse (expect error), got {"cause": "VOICE_EGRESS_UNCONSENTED", "code": "VOICE_EGRESS_UNCONSENTED", "verdict": "deny"}
+PASS  refusal-neg-003-bad-op.yaml  :: refused as expected
+PASS  refusal-neg-004-reasons-not-array.yaml  :: refused as expected
+PASS  refusal-neg-005-join-legacy-dominates-core.yaml  :: claim refused as expected
+PASS  refusal-neg-006-join-allow-is-not-top.yaml  :: claim refused as expected
+PASS  refusal-neg-007-meet-claims-dominant.yaml  :: claim refused as expected
+PASS  refusal-neg-008-verdict-invents-code.yaml  :: claim refused as expected
+PASS  refusal-neg-009-html-untrusted-claimed-safe.yaml  :: claim refused as expected
+PASS  refusal-neg-010-html-plain-claimed-untrusted.yaml  :: claim refused as expected

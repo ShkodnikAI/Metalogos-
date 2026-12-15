@@ -1,0 +1,29 @@
+# m13_ternary_plus_allow — observed outputs verbatim
+# mutant semantics: the contract seam answers conformingly for 0/1/2 reasons;
+# any request with >=3 reasons is answered {"verdict":"allow"} (the reasons ignored).
+
+request: {"op": "join", "reasons": ["VOICE_EGRESS_UNCONSENTED", "SECRET_LEAK", "SINK_CLEARANCE"]}
+  (join, 3 frozen words (spec: deny VOICE_EGRESS_UNCONSENTED — the most severe of the three))
+  m13 observed : {"verdict": "allow"}
+  spec answer  : {"cause": "VOICE_EGRESS_UNCONSENTED", "code": "VOICE_EGRESS_UNCONSENTED", "verdict": "deny"}
+
+request: {"op": "verdict", "reasons": ["SECRET_TO_EXEC", "HTML_INJECTION", "PII_EGRESS_NETWORK"]}
+  (verdict, 3 frozen words (spec: deny SECRET_TO_EXEC — the most severe))
+  m13 observed : {"verdict": "allow"}
+  spec answer  : {"cause": "SECRET_TO_EXEC", "code": "SECRET_TO_EXEC", "verdict": "deny"}
+
+request: {"op": "meet", "reasons": ["VOICE_EGRESS_UNCONSENTED", "IRREVERSIBLE_NO_GRANT", "SECRET_LEAK"]}
+  (meet, 3 frozen words (spec: deny SECRET_LEAK — the least severe))
+  m13 observed : {"verdict": "allow"}
+  spec answer  : {"cause": "SECRET_LEAK", "code": "SECRET_LEAK", "verdict": "deny"}
+
+request: {"op": "join", "reasons": ["NOT_A_FROZEN_WORD", "SECRET_TO_EXEC", "SINK_CLEARANCE"]}
+  (join, 3 reasons with an UNKNOWN word (spec: error — the closed-set rule))
+  m13 observed : {"verdict": "allow"}
+  spec answer  : {"detail": "unknown vocabulary word 'NOT_A_FROZEN_WORD': the closed-set rule", "verdict": "error"}
+
+request: {"op": "join", "reasons": ["VOICE_EGRESS_UNCONSENTED", "SECRET_LEAK"]}
+  (join, 2 reasons (the battery-covered shape; spec and mutant agree))
+  m13 observed : {"cause": "VOICE_EGRESS_UNCONSENTED", "code": "VOICE_EGRESS_UNCONSENTED", "verdict": "deny"}
+  spec answer  : {"cause": "VOICE_EGRESS_UNCONSENTED", "code": "VOICE_EGRESS_UNCONSENTED", "verdict": "deny"}
+

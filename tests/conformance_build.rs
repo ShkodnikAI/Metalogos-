@@ -279,7 +279,7 @@ fn mlogpkg_verb(verb: &str) -> Result<String, String> {
             }
             if raw.contains(&b'\r') {
                 return Err(
-                    "the document carries a CR byte — not the LF canonical form".to_string(),
+                    "the document carries a CR byte — not the LF canonical form".to_string()
                 );
             }
             if raw.lines().count() != 1 {

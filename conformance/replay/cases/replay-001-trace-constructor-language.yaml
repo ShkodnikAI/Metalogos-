@@ -1,0 +1,18 @@
+id: replay-001-trace-constructor-language
+spec_norm: "docs/spec/forensic-ledger.md v0.1 §The record — the typed decision trace (ADR-0210 §2.1; digest-pinned by the canonical row) (the №879 version line is mandatory on the language carrier)"
+op: construct_trace
+probes:
+  - decision: "invoke_db_execute_with_grant"
+    carrier: "language"
+    inputs: ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]
+    contract_name: "local-roster"
+    model_version: "mock-1"
+    provider_version: "provider-1"
+    grants: ["grant-1"]
+    refusals: []
+    degradations: []
+    outputs: ["bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"]
+    ts: 1700000000
+  - expect_digest_rederives: true
+expect:
+  verdict: ok

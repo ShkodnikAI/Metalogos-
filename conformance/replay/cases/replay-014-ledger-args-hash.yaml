@@ -1,0 +1,8 @@
+id: replay-014-ledger-args-hash
+spec_norm: "docs/spec/forensic-ledger.md v0.1 §The record (the trace rows ride the EXISTING Ledger ACTION contour — the args_hash form)"
+op: ledger_args_hash
+probes:
+  - detail: "conformance probe one"
+  - detail: "conformance probe two"
+expect:
+  verdict: ok

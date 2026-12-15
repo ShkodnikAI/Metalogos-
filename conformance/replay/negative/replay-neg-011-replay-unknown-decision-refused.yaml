@@ -1,0 +1,17 @@
+id: replay-neg-011-replay-unknown-decision-refused
+spec_norm: "docs/spec/forensic-ledger.md v0.1 §The replay contract (the decision name is not recorded — the fail-closed coverage refuses BEFORE the effect; №893)"
+op: replay_unknown_decision
+probes:
+  - decision: "never_recorded_decision"
+    carrier: "language"
+    inputs: ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]
+    contract_name: "local-roster"
+    model_version: "mock-1"
+    provider_version: "provider-1"
+    grants: ["grant-1"]
+    refusals: []
+    degradations: []
+    outputs: ["bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"]
+    ts: 1700000000
+expect:
+  verdict: error

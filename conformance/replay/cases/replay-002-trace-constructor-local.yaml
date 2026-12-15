@@ -1,0 +1,18 @@
+id: replay-002-trace-constructor-local
+spec_norm: "docs/spec/forensic-ledger.md v0.1 §The record — the typed decision trace (ADR-0210 §2.1; digest-pinned by the canonical row) (the local carrier carries no model versions by construction)"
+op: construct_trace
+probes:
+  - decision: "invoke_db_execute_with_grant"
+    carrier: "local"
+    inputs: ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]
+    contract_name: ""
+    model_version: ""
+    provider_version: ""
+    grants: ["grant-1"]
+    refusals: []
+    degradations: []
+    outputs: ["bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"]
+    ts: 1700000000
+  - expect_digest_rederives: true
+expect:
+  verdict: ok

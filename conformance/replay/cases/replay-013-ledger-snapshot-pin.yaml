@@ -1,0 +1,5 @@
+id: replay-013-ledger-snapshot-pin
+spec_norm: "docs/spec/forensic-ledger.md v0.1 §The hash chain (the snapshot — ledger_snapshot() — pins the head at a point in time; the anchor builds on it)"
+op: ledger_snapshot
+expect:
+  verdict: ok

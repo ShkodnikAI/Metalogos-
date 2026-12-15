@@ -1,0 +1,8 @@
+id: replay-neg-003-raw-payload-input-refused
+spec_norm: "docs/spec/forensic-ledger.md v0.1 §The refusal set (a trace without inputs → the constructor REFUSES, №892; raw payloads never enter — the privacy boundary)"
+op: construct_refusal
+probes:
+  - scenario: "raw_payload_input"
+    expect_err_contains: "not a SHA-256 digest"
+expect:
+  verdict: error

@@ -370,3 +370,90 @@ flow Main { input: String = "x" -> P -> output }
         tw_err
     );
 }
+
+// ── F2 (№1115, issue #2326, the owner's verdict B): the redact runtime
+// mirror is TWO-LANE since F2 (ADR-0156 §5). The rule: redact ≠
+// declassification — the №326 registry's conservative policies
+// (`pii`/`pii_strip`/`truncate`) keep the source conf, so
+// `print(redact(private, "pii"))` refuses in BOTH lanes with the SAME
+// runtime marker (`SINK_CLEARANCE_RUNTIME`, deny reason
+// `PII_EGRESS_OUTPUT`) and the SAME floored label (`private, trusted`).
+// The TW lane refused to run this shape before F2 (the walk kept the
+// input literal's bottom label — the static passthrough reached the
+// runtime gate); the VM refused since №952. This test IS the mutation
+// detector for the mirror arm: remove the `redact` arm in
+// `interpreter/labels.rs::label_of_call` and the TW leg here goes green
+// → RED. The static lane stays green on this literal form — that is the
+// p27-class static-only gap of the `max(Private)` floor, documented
+// (not fixed) in F2 (ADR-0156 §5, the known-boundary note).
+#[test]
+fn n1115_crosscheck_redact_pii_floor_refuses_on_both_backends() {
+    // NO env-var toggling here: the literal form is statically green, so
+    // the static gate stays in its default state — the refusal below is
+    // the RUNTIME second line firing under the honest posture (and the
+    // process-global env must stay clean for the parallel legs — the
+    // all-golden test shares this binary's process env).
+    let src = r#"
+entity note: String = "карта 4111 1111 1111 1111"
+pattern SafeLog(note: String) -> String {
+  let _ = print(redact(note, "pii"))
+  return "ok"
+}
+flow Main { input: String = note -> SafeLog -> output }
+"#;
+    let base = Path::new("examples");
+    let tw = run_tw(src, base);
+    let vm = run_vm(src, base);
+    for (backend, r) in [("TW", tw), ("VM", vm)] {
+        let err = r.err().unwrap_or_else(|| {
+            panic!("{backend}: print(redact(private, \"pii\")) executed — the №326 conservatism rule is not pinned on this backend (F2/№1115)")
+        });
+        assert!(
+            err.contains("[SINK_CLEARANCE_RUNTIME]"),
+            "{backend}: expected the sink-clearance runtime refusal, got: {}",
+            err
+        );
+        assert!(
+            err.contains("PII_EGRESS_OUTPUT"),
+            "{backend}: expected the deny reason class PII_EGRESS_OUTPUT, got: {}",
+            err
+        );
+        assert!(
+            err.contains("private, trusted"),
+            "{backend}: expected the floored label 'private, trusted' \
+             (the redact_return_label floor, one rule two lanes), got: {}",
+            err
+        );
+    }
+}
+
+// ── F2 (№1115) leg 2: the recalibrated ok_01 (the `all` policy — the
+// legal «mask before sink» move, №326) is GREEN on BOTH backends. The
+// fixture lives in examples/leak/ (outside this suite's scan), so the
+// two-lane read is pinned here explicitly (п.3 of the F2 form).
+#[test]
+fn n1115_crosscheck_ok_01_all_policy_passes_on_both_backends() {
+    // NO env-var toggling (the all-policy form is statically green; the
+    // process env stays clean for the parallel legs of this binary).
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("examples")
+        .join("leak")
+        .join("ok_01_redact_pii_print.mlog");
+    let src = fs::read_to_string(&path).unwrap_or_else(|e| panic!("cannot read {:?}: {}", path, e));
+    let base = Path::new("examples");
+    for (backend, r) in [("TW", run_tw(&src, base)), ("VM", run_vm(&src, base))] {
+        let out = r.unwrap_or_else(|e| {
+            panic!(
+                "{backend}: the recalibrated ok_01 (redact(note, \"all\")) \
+                    refused — the legal mask-before-sink move must stay green \
+                    on both lanes (F2/№1115), got: {}",
+                e
+            )
+        });
+        assert_eq!(
+            trim_opt(&out),
+            "masked",
+            "{backend}: ok_01 output drifted (F2/№1115)"
+        );
+    }
+}

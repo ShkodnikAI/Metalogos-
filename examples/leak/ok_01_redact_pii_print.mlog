@@ -1,8 +1,15 @@
-// Legal: redact before the sink — the PII masked before printing (ADR-0136 'mask before sink').
+// Legal: redact before the sink — the PII masked before printing.
+// F2 (№1115, issue #2326, the owner's verdict B): the policy is `all`,
+// not `pii` — №326 §10.1 (the registry): `pii` keeps the source conf
+// (redact ≠ declassification), so `print(redact(private, "pii"))` is a
+// refusal in BOTH lanes (the mask-before-sink legal move needs a
+// declassifying policy: `all`, precedents ok_02 «secrets», ok_03/ok_17
+// «all»). The GDPR lesson (mask before sink) is intact: card/phone are
+// covered by the pii stage of `all` (the shared redact_pii_patterns set).
 entity note: String = "карта 4111 1111 1111 1111, тел +7 913 000 00 00"
 
 pattern SafeLog(note: String) -> String {
-  let _ = print(redact(note, "pii"))
+  let _ = print(redact(note, "all"))
   return "masked"
 }
 flow Main { input: String = note -> SafeLog -> output }

@@ -1,0 +1,17 @@
+id: replay-neg-008-duplicate-append-refused
+spec_norm: "docs/spec/forensic-ledger.md v0.1 §The record (the log is APPEND-ONLY — an exact duplicate is a construction error, not a row)"
+op: log_duplicate_append
+probes:
+  - decision: "dec-dup"
+    carrier: "language"
+    inputs: ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]
+    contract_name: "local-roster"
+    model_version: "mock-1"
+    provider_version: "provider-1"
+    grants: ["grant-1"]
+    refusals: []
+    degradations: []
+    outputs: ["bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"]
+    ts: 1700000000
+expect:
+  verdict: error

@@ -1,0 +1,18 @@
+id: replay-005-refusal-class-recorded
+spec_norm: "docs/spec/forensic-ledger.md v0.1 §The record (the refusal classes — the frozen №385 fourteen words: CLASSES recorded, never minted)"
+op: construct_trace
+probes:
+  - decision: "invoke_db_execute_with_grant"
+    carrier: "language"
+    inputs: ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]
+    contract_name: "local-roster"
+    model_version: "mock-1"
+    provider_version: "provider-1"
+    grants: ["grant-1"]
+    refusals: ["SECRET_EGRESS_NETWORK", "SINK_CLEARANCE", "SINK_CLEARANCE"]
+    degradations: []
+    outputs: ["bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"]
+    ts: 1700000000
+  - expect_refusals_sorted_deduped: ["SINK_CLEARANCE", "SECRET_EGRESS_NETWORK"]
+expect:
+  verdict: ok

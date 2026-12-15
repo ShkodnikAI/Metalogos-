@@ -1,0 +1,5 @@
+id: replay-019-verify-report-shape
+spec_norm: "docs/spec/forensic-ledger.md v0.1 §The hash chain — the integrity layer (every Ledger record chained by prev-hash, signed with Ed25519 — №393, ADR-0167) (the VerifyReport: the schema version, the record count, the verified head, the anchored-start flag)"
+op: ledger_verify_report_shape
+expect:
+  verdict: ok

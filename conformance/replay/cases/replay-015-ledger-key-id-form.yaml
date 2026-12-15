@@ -1,0 +1,5 @@
+id: replay-015-ledger-key-id-form
+spec_norm: "docs/spec/forensic-ledger.md v0.1 §The hash chain — the integrity layer (every Ledger record chained by prev-hash, signed with Ed25519 — №393, ADR-0167) (the key_id: 16 hex chars of SHA-256 over the signer's public key)"
+op: ledger_key_id_form
+expect:
+  verdict: ok

@@ -1,0 +1,14 @@
+id: replay-020-runbook-honest-posture
+spec_norm: "docs/spec/forensic-ledger.md v0.1 §The hash chain (the one-line model, verbatim: tamper-EVIDENT, not tamper-proof — the out-of-band anchor closes the wholesale-rewrite class)"
+op: static_fact
+probes:
+  - file: "docs/ledger-runbook.md"
+    contains: "tamper-EVIDENT"
+  - file: "docs/spec/forensic-ledger.md"
+    contains: "REPLAY_MATCH"
+  - file: "docs/spec/forensic-ledger.md"
+    contains: "it never re-runs the model"
+  - file: "docs/spec/forensic-ledger.md"
+    contains: "Not bit-for-bit replay"
+expect:
+  verdict: ok

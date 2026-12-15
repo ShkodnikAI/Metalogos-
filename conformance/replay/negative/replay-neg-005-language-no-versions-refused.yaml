@@ -1,0 +1,8 @@
+id: replay-neg-005-language-no-versions-refused
+spec_norm: "docs/spec/forensic-ledger.md v0.1 §The refusal set (a trace without versions over an LLM carrier → the constructor REFUSES, №892)"
+op: construct_refusal
+probes:
+  - scenario: "language_no_versions"
+    expect_err_contains: "names the versions it consumed"
+expect:
+  verdict: error

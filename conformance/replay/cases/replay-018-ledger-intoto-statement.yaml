@@ -1,0 +1,5 @@
+id: replay-018-ledger-intoto-statement
+spec_norm: "docs/spec/forensic-ledger.md v0.1 §The incident-report export (the in-toto sidecar — ADR-0157)"
+op: ledger_intoto_export
+expect:
+  verdict: ok

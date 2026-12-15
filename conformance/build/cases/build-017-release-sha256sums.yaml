@@ -1,0 +1,8 @@
+id: build-017-release-sha256sums
+spec_norm: "docs/spec/reproducible-build.md v0.1 §The release digest chain — the live contour (the tagged commit built with --release --locked; the toolchain recorded)"
+op: wiring_literal
+probes:
+  - file: ".github/workflows/release.yml"
+    contains: "sha256sum mlog-linux-x86_64 mlog-linux-x86_64.cdx.json BUILD-INFO.txt > SHA256SUMS"
+expect:
+  verdict: ok

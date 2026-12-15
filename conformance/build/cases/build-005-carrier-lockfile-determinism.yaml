@@ -1,0 +1,9 @@
+id: build-005-carrier-lockfile-determinism
+spec_norm: "docs/spec/reproducible-build.md v0.1 §The definition — the verified share of an explicit roster (a carrier is a live re-derive → compare byte-for-byte → refuse chain, wired in the CI sources)"
+op: carrier
+probes:
+  - name: "lockfile-determinism"
+    file: "mlogpkg/tests/naryad_198_lockfile_determinism.rs"
+    needle: "fn naryad_198_lockfile_determinism_two_builds"
+expect:
+  verdict: ok

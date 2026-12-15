@@ -1,0 +1,28 @@
+id: build-019-verify-script-ten-commands
+spec_norm: "docs/spec/reproducible-build.md v0.1 §The verification instruction — ≤10 commands, from the live contour (the сверка-скрипт is its executable form)"
+op: verify_script
+probes:
+  - file: "conformance/build/verify_release.sh"
+    command_count: 10
+  - file: "conformance/build/verify_release.sh"
+    contains: "set -euo pipefail"
+  - file: "conformance/build/verify_release.sh"
+    contains: "gh release download"
+  - file: "conformance/build/verify_release.sh"
+    contains: "sha256sum -c SHA256SUMS"
+  - file: "conformance/build/verify_release.sh"
+    contains: "grep -E 'prerelease|source commit' BUILD-INFO.txt"
+  - file: "conformance/build/verify_release.sh"
+    contains: "gh attestation verify mlog-linux-x86_64"
+  - file: "conformance/build/verify_release.sh"
+    contains: ".bomFormat==\"CycloneDX\" and .specVersion==\"1.5\""
+  - file: "conformance/build/verify_release.sh"
+    contains: "git checkout $(grep 'source commit' ../BUILD-INFO.txt | cut -d' ' -f3)"
+  - file: "conformance/build/verify_release.sh"
+    contains: "rustup install $(grep 'host:' ../BUILD-INFO.txt | head -1 | cut -d: -f2 | xargs)"
+  - file: "conformance/build/verify_release.sh"
+    contains: "cargo build --release --locked -p metalogos-server --bin mlog"
+  - file: "conformance/build/verify_release.sh"
+    contains: "sha256sum target/release/mlog"
+expect:
+  verdict: ok

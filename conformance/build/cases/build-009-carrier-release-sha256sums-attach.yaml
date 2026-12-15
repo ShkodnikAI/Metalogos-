@@ -1,0 +1,9 @@
+id: build-009-carrier-release-sha256sums-attach
+spec_norm: "docs/spec/reproducible-build.md v0.1 §The definition — the verified share of an explicit roster (a carrier is a live re-derive → compare byte-for-byte → refuse chain, wired in the CI sources)"
+op: carrier
+probes:
+  - name: "release-sha256sums-attach"
+    file: ".github/workflows/release.yml"
+    needle: "SHA256SUMS"
+expect:
+  verdict: ok

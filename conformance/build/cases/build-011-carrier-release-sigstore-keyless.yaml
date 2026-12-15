@@ -1,0 +1,9 @@
+id: build-011-carrier-release-sigstore-keyless
+spec_norm: "docs/spec/reproducible-build.md v0.1 §The definition — the verified share of an explicit roster (a carrier is a live re-derive → compare byte-for-byte → refuse chain, wired in the CI sources)"
+op: carrier
+probes:
+  - name: "release-sigstore-keyless"
+    file: ".github/workflows/release.yml"
+    needle: "Sigstore"
+expect:
+  verdict: ok

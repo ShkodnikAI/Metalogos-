@@ -1,0 +1,8 @@
+id: build-neg-004-stale-document-refused
+spec_norm: "docs/spec/reproducible-build.md v0.1 §The refusal set (format → verdict; every refusal exits ≠ 0 — loud, never ignored)"
+op: mlogpkg_refusal
+probes:
+  - scenario: "stale_doc"
+    expect_stderr_contains: "does not match the tree"
+expect:
+  verdict: error

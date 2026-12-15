@@ -1,0 +1,9 @@
+id: build-neg-014-floor-shrink-refused
+spec_norm: "docs/spec/reproducible-build.md v0.1 §The definition (the floor 10000 bp is ONLY-UP — a shrunk goal never passes; the red-team pass F3, the m11 kill-case)"
+op: floor
+probes:
+  - goal_bp: 9500
+    carriers: 11
+    roster: "scripts/ci/gate_043_goals.txt"
+expect:
+  verdict: error

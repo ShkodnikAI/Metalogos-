@@ -1,0 +1,5 @@
+id: build-neg-005-sha256sum-mismatch-loud
+spec_norm: "docs/spec/reproducible-build.md v0.1 §The refusal set (a release asset digest mismatch at download — sha256sum -c FAILS, the verifier's exit ≠ 0)"
+op: sha256sum_mismatch
+expect:
+  verdict: error

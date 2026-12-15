@@ -1,0 +1,22 @@
+id: build-016-release-build-info
+spec_norm: "docs/spec/reproducible-build.md v0.1 §The release digest chain — the live contour (the tagged commit built with --release --locked; the toolchain recorded)"
+op: wiring_literal
+probes:
+  - file: ".github/workflows/release.yml"
+    contains: "source commit: $(git rev-parse HEAD)"
+  - file: ".github/workflows/release.yml"
+    contains: "tag: ${TAG:-none}"
+  - file: ".github/workflows/release.yml"
+    contains: "prerelease: $PRERELEASE"
+  - file: ".github/workflows/release.yml"
+    contains: "rustc -Vv"
+  - file: ".github/workflows/release.yml"
+    contains: "cargo -V"
+  - file: ".github/workflows/release.yml"
+    contains: "runner image: ${ImageOS:-unknown} ${ImageVersion:-unknown}"
+  - file: ".github/workflows/release.yml"
+    contains: "built with: cargo build --release --locked -p metalogos-server --bin mlog"
+  - file: ".github/workflows/release.yml"
+    contains: "tee dist/BUILD-INFO.txt"
+expect:
+  verdict: ok

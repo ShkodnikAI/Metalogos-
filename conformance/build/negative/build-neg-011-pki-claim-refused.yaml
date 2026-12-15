@@ -1,0 +1,8 @@
+id: build-neg-011-pki-claim-refused
+spec_norm: "docs/spec/reproducible-build.md v0.1 §Honest limits (PKI / Web-of-Trust is out of phase — the explicit key pin in mlog.toml [registry] is the phase's honest trust anchor)"
+op: absence_claim
+probes:
+  - file: "docs/spec/reproducible-build.md"
+    forbidden: ["PKI is the trust anchor", "Web-of-Trust anchor", "Web of Trust is the trust anchor"]
+expect:
+  verdict: error

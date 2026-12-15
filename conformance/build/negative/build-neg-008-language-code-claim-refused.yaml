@@ -1,0 +1,8 @@
+id: build-neg-008-language-code-claim-refused
+spec_norm: "docs/spec/reproducible-build.md v0.1 §The registry package path (the refusals are mlogpkg CLI errors — the №475 trust domain; the frozen №385 vocabulary does not grow)"
+op: source_scan_claim
+probes:
+  - file: "mlogpkg/src/main.rs"
+    tokens: ["VOICE_EGRESS_UNCONSENTED", "IRREVERSIBLE_NO_GRANT", "UNTRUSTED_EXEC_DECISION", "SECRET_TO_EXEC", "SECRET_EGRESS_VCS", "SECRET_EGRESS_NETWORK", "PII_EGRESS_NETWORK", "PII_EGRESS_OUTPUT", "UNTRUSTED_EGRESS_NETWORK", "UNTRUSTED_FILE_PATH", "SINK_CLEARANCE", "HTML_INJECTION", "TAINT_PERSISTENCE", "SECRET_LEAK"]
+expect:
+  verdict: error

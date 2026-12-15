@@ -1,0 +1,9 @@
+id: build-012-roster-floor
+spec_norm: "docs/spec/reproducible-build.md v0.1 §The definition (REPRO_BITFORBIT := verified/all × 10000 bp; the floor is the wave-82 dispatch constant, only-up — never falls)"
+op: floor
+probes:
+  - goal_bp: 10000
+    carriers: 11
+    roster: "scripts/ci/gate_043_goals.txt"
+expect:
+  verdict: ok

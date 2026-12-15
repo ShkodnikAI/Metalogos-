@@ -1,0 +1,7 @@
+id: build-015-canonical-document
+spec_norm: "docs/spec/reproducible-build.md v0.1 §Vocabulary (the canonical digest document — the sorted-key JSON, LF, no timestamps: the package's reproducible form)"
+op: mlogpkg_op
+probes:
+  - verb: "canonical_form"
+expect:
+  verdict: ok

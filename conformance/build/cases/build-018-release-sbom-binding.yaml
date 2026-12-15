@@ -1,0 +1,12 @@
+id: build-018-release-sbom-binding
+spec_norm: "docs/spec/reproducible-build.md v0.1 §The release digest chain (the CycloneDX 1.5 SBOM for exactly that binary)"
+op: wiring_literal
+probes:
+  - file: ".github/workflows/release.yml"
+    contains: "cargo install cargo-cyclonedx --version 0.5.9 --locked"
+  - file: ".github/workflows/release.yml"
+    contains: "bomFormat == \"CycloneDX\""
+  - file: ".github/workflows/release.yml"
+    contains: "cp \"$sbom\" dist/mlog-linux-x86_64.cdx.json"
+expect:
+  verdict: ok

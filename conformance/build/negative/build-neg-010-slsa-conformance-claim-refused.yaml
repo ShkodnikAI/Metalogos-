@@ -1,0 +1,8 @@
+id: build-neg-010-slsa-conformance-claim-refused
+spec_norm: "docs/spec/reproducible-build.md v0.1 §Honest limits (no conformance claims to any external standard — the SLSA correspondence is a dictionary, the level named as the TARGET)"
+op: absence_claim
+probes:
+  - file: "docs/spec/reproducible-build.md"
+    forbidden: ["SLSA conformant", "SLSA certified", "compliant with SLSA", "SLSA level 3 conformant"]
+expect:
+  verdict: error

@@ -1,0 +1,7 @@
+id: replay-neg-013-replay-gate-no-trace-refused
+spec_norm: "docs/spec/forensic-ledger.md v0.1 §The refusal set (an irreversible decision without a live trace → refuses BEFORE the effect + the Ledger deny row — №893/№874)"
+op: replay_gate_none
+probes:
+  - decision: "untraced_irreversible"
+expect:
+  verdict: error

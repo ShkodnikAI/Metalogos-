@@ -1,0 +1,8 @@
+id: replay-neg-006-out-of-vocabulary-refusal-refused
+spec_norm: "docs/spec/forensic-ledger.md v0.1 §The record (the refusal classes — the frozen №385 fourteen words; the set does not grow)"
+op: construct_refusal
+probes:
+  - scenario: "bad_refusal_word"
+    expect_err_contains: "outside the frozen vocabulary"
+expect:
+  verdict: error

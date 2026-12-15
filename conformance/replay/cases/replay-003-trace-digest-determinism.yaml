@@ -1,0 +1,28 @@
+id: replay-003-trace-digest-determinism
+spec_norm: "docs/spec/forensic-ledger.md v0.1 §Vocabulary (the canonical row — the \\x1f-joined fields; the SHA-256 over them is the record's identity)"
+op: trace_digest_determinism
+probes:
+  - decision: "invoke_db_execute_with_grant"
+    carrier: "language"
+    inputs: ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]
+    contract_name: "local-roster"
+    model_version: "mock-1"
+    provider_version: "provider-1"
+    grants: ["grant-1"]
+    refusals: []
+    degradations: []
+    outputs: ["bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"]
+    ts: 1700000000
+  - decision: "invoke_db_execute_with_grant"
+    carrier: "language"
+    inputs: ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]
+    contract_name: "local-roster"
+    model_version: "mock-1"
+    provider_version: "provider-1"
+    grants: ["grant-1"]
+    refusals: []
+    degradations: []
+    outputs: ["bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"]
+    ts: 1700000000
+expect:
+  verdict: ok

@@ -207,6 +207,35 @@ impl Interpreter {
                 return l;
             }
         }
+        // ── F2 (№1115, issue #2326, the owner's verdict B): the redact
+        // runtime mirror — the SAME `redact_return_label` the VM lane
+        // applies (vm.rs, the `Role::Lift` arm), verbatim, BEFORE the
+        // generic `label_source` table (the specific registry fact wins
+        // over the generic passthrough — the same principle the crypto
+        // round-trip arm runs, one rule, two lanes, №952). The static
+        // passthrough (semantic.rs «redact»: non-declassifying policies
+        // keep the input label) is the COMPILE-time posture; the runtime
+        // contract is the registry's target_conf floor
+        // (`max(joined, Private)`) — without this arm the TW walk kept
+        // the walk-label of the input literal (bottom) for the
+        // conservative policies while the VM floored to `private,
+        // trusted` — the ok_01 blind spot (the honest window is recorded
+        // in ADR-0156 §5). The policy word extraction mirrors vm.rs:
+        // the literal word is read, any dynamic form keeps the
+        // conservative «private» fallback of `redact_return_label`. The
+        // name spelling asks the SHARED module (№462/F2: a per-lane
+        // literal would grow the TW/VM duplicated-name count).
+        if crate::runtime_labels::is_redact_call(name) {
+            let policy = args.get(1).and_then(|p| match p {
+                Expr::StringLit { value, .. } => Some(value.as_str()),
+                _ => None,
+            });
+            let arg_labels: Vec<Label> = args
+                .iter()
+                .map(|a| self.label_of_expr_env(a, depth, overlay))
+                .collect();
+            return crate::runtime_labels::redact_return_label(policy, &arg_labels);
+        }
         if let Some(l) = crate::semantic::label_source(name, args, &self.label_env_for(overlay)) {
             return l;
         }

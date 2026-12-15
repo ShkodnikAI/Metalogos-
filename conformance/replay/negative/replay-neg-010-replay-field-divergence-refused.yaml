@@ -1,0 +1,17 @@
+id: replay-neg-010-replay-field-divergence-refused
+spec_norm: "docs/spec/forensic-ledger.md v0.1 §The replay contract (a claimed replay that disagrees with the record — the FIRST diverging field refuses, UNTRUSTED_EXEC_DECISION)"
+op: replay_output_swap
+probes:
+  - decision: "invoke_db_execute_with_grant"
+    carrier: "language"
+    inputs: ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]
+    contract_name: "local-roster"
+    model_version: "mock-1"
+    provider_version: "provider-1"
+    grants: ["grant-1"]
+    refusals: []
+    degradations: []
+    outputs: ["bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"]
+    ts: 1700000000
+expect:
+  verdict: error

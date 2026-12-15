@@ -1,0 +1,5 @@
+id: replay-017-ledger-jsonl-verdict
+spec_norm: "docs/spec/forensic-ledger.md v0.1 §The hash chain (the structural verdict — ok/fail + the position of the first fault, №415)"
+op: ledger_jsonl_verdict_ok
+expect:
+  verdict: ok

@@ -1,0 +1,17 @@
+id: replay-009-replay-match-happy
+spec_norm: "docs/spec/forensic-ledger.md v0.1 §The replay contract (REPLAY_MATCH — ADR-0210 §1, the R38(5) revision: the bit-for-bit claim was STRUCK) (verify(trace, log): the inputs, the versions, the grant, the class, the output digest match — it never re-runs the model)"
+op: replay_match_happy
+probes:
+  - decision: "invoke_db_execute_with_grant"
+    carrier: "language"
+    inputs: ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]
+    contract_name: "local-roster"
+    model_version: "mock-1"
+    provider_version: "provider-1"
+    grants: ["grant-1"]
+    refusals: []
+    degradations: []
+    outputs: ["bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"]
+    ts: 1700000000
+expect:
+  verdict: ok

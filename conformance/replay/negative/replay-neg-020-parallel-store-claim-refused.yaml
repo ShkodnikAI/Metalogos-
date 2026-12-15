@@ -1,0 +1,8 @@
+id: replay-neg-020-parallel-store-claim-refused
+spec_norm: "docs/spec/forensic-ledger.md v0.1 §Honest limits (not a second action store — the Ledger stays the action SSOT; the trace rides its contour)"
+op: absence_claim
+probes:
+  - file: "docs/spec/forensic-ledger.md"
+    forbidden: ["is a second action store", "is a parallel action store", "uses a separate action store"]
+expect:
+  verdict: error

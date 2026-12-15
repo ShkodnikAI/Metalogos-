@@ -1,0 +1,5 @@
+id: replay-016-ledger-jsonl-roundtrip
+spec_norm: "docs/spec/forensic-ledger.md v0.1 §The incident-report export (the exported chain + the trace rows + the anchor — assembled from ONE contour, digest-pinned end to end) (ledger_export writes the verifiable chain — the JSONL stream)"
+op: ledger_jsonl_roundtrip
+expect:
+  verdict: ok

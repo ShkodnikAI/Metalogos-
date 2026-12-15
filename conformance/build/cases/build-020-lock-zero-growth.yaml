@@ -1,0 +1,12 @@
+id: build-020-lock-zero-growth
+spec_norm: "docs/spec/reproducible-build.md v0.1 §The registry package path (the №910 note: hmac/sha2/hex were ALREADY in the workspace graph — the supply-chain surface does not move)"
+op: lock_zero_growth
+probes:
+  - file: "Cargo.lock"
+    package: "hmac"
+  - file: "Cargo.lock"
+    package: "sha2"
+  - file: "Cargo.lock"
+    package: "hex"
+expect:
+  verdict: ok

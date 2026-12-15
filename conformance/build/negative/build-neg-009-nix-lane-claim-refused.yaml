@@ -1,0 +1,8 @@
+id: build-neg-009-nix-lane-claim-refused
+spec_norm: "docs/spec/reproducible-build.md v0.1 §Honest limits (the bit-for-bit toolchain lane — Nix — is behind the R38(8) trigger: the first gov/bank pilot; nothing opens it)"
+op: boundary_present
+probes:
+  - file: "scripts/ci/gate_043_goals.txt"
+    must_contain: "the bit-for-bit toolchain build (ADR-0218 §5"
+expect:
+  verdict: error

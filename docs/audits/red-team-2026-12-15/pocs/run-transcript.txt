@@ -1,0 +1,35 @@
+battery: 32 cases loaded from /home/z/my-project/work/metalogos2/conformance/build
+model sanity: conforming oracle reproduces all 32 expects
+
+op census:             {'carrier': 11, 'floor': 1, 'mlogpkg_op': 3, 'wiring_literal': 3, 'verify_script': 1, 'lock_zero_growth': 1, 'mlogpkg_refusal': 4, 'sha256sum_mismatch': 1, 'doc_claim': 2, 'source_scan_claim': 1, 'boundary_present': 1, 'absence_claim': 2, 'forged_row_claim': 1}
+live verb census:      {'pack_twice': 1, 'sign_verify_happy': 1, 'canonical_form': 1}
+doc-claim census:      {'timestamp_field_present': 1, 'keys_unsorted': 1}
+refusal scenarios:     {'source_tamper': 1, 'foreign_key': 1, 'missing_sig': 1, 'stale_doc': 1}
+
+m01  timestamp-tolerant canonical document      CAUGHT    by: build-neg-006-timestamp-claim-refused
+m02  unsorted-keys-tolerant canonical document  CAUGHT    by: build-neg-007-unsorted-keys-claim-refused
+m03  unsorted-rows-tolerant canonical document  SURVIVED  (0 of 32 cases differ)
+m04  stale-document accepted by verify          CAUGHT    by: build-neg-004-stale-document-refused
+m05  tampered source verified OK                CAUGHT    by: build-neg-001-source-tamper-refused
+m06  foreign verification key accepted          CAUGHT    by: build-neg-002-foreign-key-refused
+m07  missing signature treated as valid         CAUGHT    by: build-neg-003-missing-signature-refused
+m08  non-constant-time MAC comparison           SURVIVED  (0 of 32 cases differ)
+m09  sha256sum -c mismatch not loud             CAUGHT    by: build-neg-005-sha256sum-mismatch-loud
+m10  forged roster row raises the share         CAUGHT    by: build-neg-012-forged-row-claim-refused
+m11  floor shrink accepted (goal_bp < 10000)    SURVIVED  (0 of 32 cases differ)
+m12  carrier count decoupled from the floor     SURVIVED  (0 of 32 cases differ)
+m13  negative-deaf oracle (silent pass of negatives) CAUGHT    by: build-neg-001-source-tamper-refused, build-neg-002-foreign-key-refused, build-neg-003-missing-signature-refused, build-neg-004-stale-document-refused, build-neg-005-sha256sum-mismatch-loud, build-neg-006-timestamp-claim-refused, build-neg-007-unsorted-keys-claim-refused, build-neg-008-language-code-claim-refused, build-neg-009-nix-lane-claim-refused, build-neg-010-slsa-conformance-claim-refused, build-neg-011-pki-claim-refused, build-neg-012-forged-row-claim-refused
+m14  frozen №385 vocabulary leak tolerated      CAUGHT    by: build-neg-008-language-code-claim-refused
+m15  Nix-lane R38(8) trigger pin erased         CAUGHT    by: build-neg-009-nix-lane-claim-refused
+m16  SLSA conformance-claim wording tolerated   CAUGHT    by: build-neg-010-slsa-conformance-claim-refused
+m17  PKI/WoT trust-anchor claim tolerated       CAUGHT    by: build-neg-011-pki-claim-refused
+m18  pack-twice divergence not enforced         SURVIVED  (0 of 32 cases differ)
+
+CAUGHT: 13/18   SURVIVED: 5
+
+-- synthetic kill-case verification (proposals of report section 5) --
+m03  build-neg-013-rows-unsorted-claim-refused (proposed) -> mutant verdict ok    vs expect error : KILLS the mutant
+m08  no verdict-level kill-case is expressible in the case schema (finding: documented-boundary fix)
+m11  build-neg-014-floor-shrink-refused (proposed)        -> mutant verdict ok    vs expect error : KILLS the mutant
+m12  build-neg-015-carrier-count-mismatch-refused (proposed) -> mutant verdict ok    vs expect error : KILLS the mutant
+m18  build-neg-016-pack-twice-divergence-refused (proposed) -> mutant verdict ok    vs expect error : KILLS the mutant

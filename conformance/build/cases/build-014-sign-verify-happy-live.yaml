@@ -1,0 +1,7 @@
+id: build-014-sign-verify-happy-live
+spec_norm: "docs/spec/reproducible-build.md v0.1 §The registry package path (sign is HMAC-SHA256 over the 32 digest bytes; verify re-derives, compares byte-for-byte, recomputes the MAC in constant time) — driven LIVE through the reference CLI"
+op: mlogpkg_op
+probes:
+  - verb: "sign_verify_happy"
+expect:
+  verdict: ok

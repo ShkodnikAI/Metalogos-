@@ -1,0 +1,7 @@
+id: build-neg-012-forged-row-claim-refused
+spec_norm: "docs/spec/reproducible-build.md v0.1 §The definition (the count is CHECKED, not declared — a forged row with no live needle behind it is UNCOVERED and never raises the share)"
+op: forged_row_claim
+probes:
+  - roster: "scripts/ci/gate_043_goals.txt"
+expect:
+  verdict: error

@@ -1,0 +1,8 @@
+id: build-neg-002-foreign-key-refused
+spec_norm: "docs/spec/reproducible-build.md v0.1 §The refusal set (format → verdict; every refusal exits ≠ 0 — loud, never ignored)"
+op: mlogpkg_refusal
+probes:
+  - scenario: "foreign_key"
+    expect_stderr_contains: "signature mismatch"
+expect:
+  verdict: error

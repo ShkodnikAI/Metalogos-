@@ -1,0 +1,9 @@
+id: build-001-carrier-pack-twice-byte-identity
+spec_norm: "docs/spec/reproducible-build.md v0.1 §The definition — the verified share of an explicit roster (a carrier is a live re-derive → compare byte-for-byte → refuse chain, wired in the CI sources)"
+op: carrier
+probes:
+  - name: "pack-twice-byte-identity"
+    file: "mlogpkg/tests/naryad_910_signed_packages.rs"
+    needle: "fn test_n910_pack_twice_byte_identical"
+expect:
+  verdict: ok

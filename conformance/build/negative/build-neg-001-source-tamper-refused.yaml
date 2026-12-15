@@ -1,0 +1,8 @@
+id: build-neg-001-source-tamper-refused
+spec_norm: "docs/spec/reproducible-build.md v0.1 §The refusal set (format → verdict; every refusal exits ≠ 0 — loud, never ignored)"
+op: mlogpkg_refusal
+probes:
+  - scenario: "source_tamper"
+    expect_stderr_contains: "does not match the tree"
+expect:
+  verdict: error

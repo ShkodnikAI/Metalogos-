@@ -1,0 +1,8 @@
+id: build-neg-003-missing-signature-refused
+spec_norm: "docs/spec/reproducible-build.md v0.1 §The refusal set (format → verdict; every refusal exits ≠ 0 — loud, never ignored)"
+op: mlogpkg_refusal
+probes:
+  - scenario: "missing_sig"
+    expect_stderr_contains: "no signature"
+expect:
+  verdict: error

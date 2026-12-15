@@ -1,0 +1,7 @@
+id: build-neg-007-unsorted-keys-claim-refused
+spec_norm: "docs/spec/reproducible-build.md v0.1 §Vocabulary (the canonical digest document — sorted-key JSON, LF, no timestamps)"
+op: doc_claim
+probes:
+  - claim: "keys_unsorted"
+expect:
+  verdict: error

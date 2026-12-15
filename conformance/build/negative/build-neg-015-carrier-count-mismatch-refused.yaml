@@ -1,0 +1,9 @@
+id: build-neg-015-carrier-count-mismatch-refused
+spec_norm: "docs/spec/reproducible-build.md v0.1 §The definition (the numerator and the denominator move together — a carrier count that does not match the wired roster is refused; the red-team pass F4, the m12 kill-case)"
+op: floor
+probes:
+  - goal_bp: 10000
+    carriers: 12
+    roster: "scripts/ci/gate_043_goals.txt"
+expect:
+  verdict: error

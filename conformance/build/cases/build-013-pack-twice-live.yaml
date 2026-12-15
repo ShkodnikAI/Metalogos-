@@ -1,0 +1,7 @@
+id: build-013-pack-twice-live
+spec_norm: "docs/spec/reproducible-build.md v0.1 §The refusal set (the pack-twice byte identity diverges → the pack REFUSES; ADR-0218 §2.1) — driven LIVE through the reference CLI"
+op: mlogpkg_op
+probes:
+  - verb: "pack_twice"
+expect:
+  verdict: ok

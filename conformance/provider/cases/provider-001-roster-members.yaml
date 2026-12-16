@@ -28,6 +28,13 @@
       "default_model": "llama3",
       "endpoint_prefix": "http://localhost:11434",
       "requires_api_key": false
+    },
+    {
+      "provider_word": "colibri",
+      "member": "Colibri",
+      "default_model": "glm-5.2",
+      "endpoint_prefix": "http://127.0.0.1:8000",
+      "requires_api_key": false
     }
   ],
   "expect": {

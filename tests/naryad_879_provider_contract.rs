@@ -242,6 +242,9 @@ fn n879_t5_contract_report_double_run_byte_identical() {
         contract_for_name("anthropic").expect("roster entry"),
         contract_for_name("openai").expect("roster entry"),
         contract_for_name("ollama").expect("roster entry"),
+        // №1132 (gh#2346): the local-inference lane joins the closed
+        // roster — the same deterministic report, no new surface.
+        contract_for_name("colibri").expect("roster entry"),
     ];
     for contract in &views {
         assert_eq!(

@@ -65,7 +65,10 @@ fn the_closed_roster_addresses_colibri() {
     assert_eq!(c.kind, ProviderKind::External);
     // №879 untouched: the SAME external limits view (the ladder is the
     // roster's, not a new one).
-    assert_eq!(c.limits.retries, contract_for_name("ollama").unwrap().limits.retries);
+    assert_eq!(
+        c.limits.retries,
+        contract_for_name("ollama").unwrap().limits.retries
+    );
     assert_eq!(
         c.limits.timeout_secs,
         contract_for_name("ollama").unwrap().limits.timeout_secs
@@ -140,7 +143,10 @@ fn the_cloud_lane_answers_unchanged() {
     assert_eq!(a.name, "anthropic");
     assert_eq!(a.kind, ProviderKind::External);
     assert!(!a.capabilities.deterministic_answer);
-    assert_eq!(Provider::Anthropic.default_model(), "claude-sonnet-4-20250514");
+    assert_eq!(
+        Provider::Anthropic.default_model(),
+        "claude-sonnet-4-20250514"
+    );
     assert_eq!(
         Provider::Anthropic.endpoint(),
         "https://api.anthropic.com/v1/messages"
@@ -153,5 +159,9 @@ fn the_cloud_lane_answers_unchanged() {
         .iter()
         .filter(|e| e.class == BackendClass::Llm)
         .collect();
-    assert_eq!(llm.len(), 5, "the №1131 registration is the SSOT — no provider wiring grew the table");
+    assert_eq!(
+        llm.len(),
+        5,
+        "the №1131 registration is the SSOT — no provider wiring grew the table"
+    );
 }

@@ -762,7 +762,8 @@ impl RealLlm {
         // The OpenAI-compatible response shape (the engine's declared
         // protocol) — the same parser, the honest provider tag.
         set_last_legacy_usage(
-            extract_provider_usage("colibri", &body_text).map(|u| (u.input_tokens, u.output_tokens)),
+            extract_provider_usage("colibri", &body_text)
+                .map(|u| (u.input_tokens, u.output_tokens)),
         );
         parse_openai_response(&body_text).map(|(text, reason)| {
             record_finish_reason("colibri", reason.as_deref());

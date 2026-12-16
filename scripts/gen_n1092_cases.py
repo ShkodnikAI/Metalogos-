@@ -60,6 +60,13 @@ CASES = {
                  "default_model": "llama3",
                  "endpoint_prefix": "http://localhost:11434",
                  "requires_api_key": False},
+                # №1132 (gh#2346): the local-inference lane — the external
+                # Colibri runtime (JustVugg/colibri, ADR-0241), the OpenAI-
+                # compatible engine at 127.0.0.1:8000/v1, no key required.
+                {"provider_word": "colibri", "member": "Colibri",
+                 "default_model": "glm-5.2",
+                 "endpoint_prefix": "http://127.0.0.1:8000",
+                 "requires_api_key": False},
             ],
             "expect": {"verdict": "ok", "roster_closed": True},
         },

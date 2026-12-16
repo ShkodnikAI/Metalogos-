@@ -259,6 +259,16 @@ pub enum Provider {
     Anthropic,
     OpenAI,
     Ollama,
+    /// №1132 (gh#2346, wave COL-1 «Локальный учитель» — naryad 3 of 4):
+    /// the LOCAL-INFERENCE dispatch target — the external Colibri runtime
+    /// (JustVugg/colibri, the full form per the ADR-0241 §4 name
+    /// discipline), served OpenAI-compatibly at `127.0.0.1:8000/v1`. The
+    /// Ollama precedent shape (№940 §7.5): an EXTERNAL runtime engine —
+    /// nothing vendored, no Cargo dependency; the weights are served by
+    /// the engine (BACKEND_REGISTRY glm-5.2/glm-5.3-flash, №1131), and
+    /// the lane LOUDLY refuses when the engine is absent from the
+    /// machine (the connect-failure class, never a silent fallback).
+    Colibri,
 }
 
 impl Provider {
@@ -271,25 +281,33 @@ impl Provider {
         {
             "openai" => Provider::OpenAI,
             "ollama" => Provider::Ollama,
+            "colibri" => Provider::Colibri,
             _ => Provider::Anthropic,
         }
     }
 
-    /// Default model for this provider.
+    /// Default model for this provider. The Colibri default is a
+    /// REGISTERED backend row (№1131) — the dispatch target rides the
+    /// same fail-closed selection ladder as every other class.
     pub fn default_model(&self) -> &'static str {
         match self {
             Provider::Anthropic => "claude-sonnet-4-20250514",
             Provider::OpenAI => "gpt-4o",
             Provider::Ollama => "llama3",
+            Provider::Colibri => "glm-5.2",
         }
     }
 
-    /// API endpoint URL.
+    /// API endpoint URL. The Colibri default is the ADR-0241 §1 fact:
+    /// the OpenAI-compatible server at `127.0.0.1:8000/v1` (the engine
+    /// also serves an Anthropic-compatible endpoint at `:8000` — the
+    /// OpenAI shape is dispatched, the Ollama precedent form).
     pub fn endpoint(&self) -> &'static str {
         match self {
             Provider::Anthropic => "https://api.anthropic.com/v1/messages",
             Provider::OpenAI => "https://api.openai.com/v1/chat/completions",
             Provider::Ollama => "http://localhost:11434/api/generate",
+            Provider::Colibri => "http://127.0.0.1:8000/v1/chat/completions",
         }
     }
 
@@ -365,18 +383,26 @@ impl RealLlm {
     /// Create a new RealLlm backend from environment configuration.
     ///
     /// Environment variables:
-    /// - `METALOGOS_LLM_PROVIDER`: "anthropic" | "openai" | "ollama" (default: anthropic)
+    /// - `METALOGOS_LLM_PROVIDER`: "anthropic" | "openai" | "ollama" | "colibri" (default: anthropic)
     /// - `METALOGOS_LLM_MODEL`: model name (default: provider's default model)
     /// - `METALOGOS_API_KEY`: API key for Anthropic/OpenAI (required for those providers)
     /// - `METALOGOS_OPENAI_BASE_URL`: custom base URL for OpenAI (Наряд №12 Bug 4)
     ///   e.g. "https://my-proxy.example.com/v1" — the path "/chat/completions" is appended automatically
+    /// - `METALOGOS_COLIBRI_BASE_URL`: custom base URL for the Colibri lane (№1132),
+    ///   e.g. "http://127.0.0.1:8000/v1" — the default is the ADR-0241 address (no key required)
     pub fn new() -> Self {
         let provider = Provider::from_env();
         let model = env::var("METALOGOS_LLM_MODEL")
             .unwrap_or_else(|_| provider.default_model().to_string());
         let api_key = env::var("METALOGOS_API_KEY").ok();
-        // Наряд №12 Bug 4: Read custom base URL from env
-        let base_url = env::var("METALOGOS_OPENAI_BASE_URL").ok();
+        // Наряд №12 Bug 4: Read custom base URL from env. №1132: the
+        // Colibri lane reads METALOGOS_COLIBRI_BASE_URL (its own env —
+        // the OpenAI override stays OpenAI's), the default is the
+        // ADR-0241 address (the engine on the machine).
+        let base_url = match provider {
+            Provider::Colibri => env::var("METALOGOS_COLIBRI_BASE_URL").ok(),
+            _ => env::var("METALOGOS_OPENAI_BASE_URL").ok(),
+        };
 
         RealLlm {
             provider,
@@ -518,6 +544,11 @@ impl RealLlm {
             Provider::Anthropic => self.call_anthropic(client, prompt, input),
             Provider::OpenAI => self.call_openai(client, prompt, input),
             Provider::Ollama => self.call_ollama(client, prompt, input),
+            // №1132: the OpenAI-compatible protocol of the external
+            // Colibri engine (ADR-0241 §1) — its own fn, NOT a reuse of
+            // call_openai (the cloud lane's key requirement must not
+            // leak onto the local lane: Colibri requires NO API key).
+            Provider::Colibri => self.call_colibri(client, prompt, input),
         }
     }
 
@@ -667,6 +698,74 @@ impl RealLlm {
         );
         parse_openai_response(&body_text).map(|(text, reason)| {
             record_finish_reason("openai", reason.as_deref());
+            text
+        })
+    }
+
+    // ── Colibri (the local-inference lane, №1132) ──────────────────
+
+    /// Call the external Colibri runtime (JustVugg/colibri — the full
+    /// form per ADR-0241 §4; the bare «Colibri» is forbidden).
+    /// POST {base|http://127.0.0.1:8000/v1}/chat/completions — the
+    /// OpenAI-compatible protocol the engine serves (ADR-0241 §1).
+    /// No API key required; a configured METALOGOS_API_KEY is forwarded
+    /// as Bearer (honest passthrough, never required). The lane lives
+    /// and LOUDLY refuses when the engine is absent from the machine —
+    /// the connect failure maps to `LLM_PROVIDER_UNAVAILABLE` (the
+    /// same coded class as every external lane), NEVER a silent
+    /// fallback. The golden specs №493 and the retry ladder №879 are
+    /// untouched: this fn rides the SAME MAX_RETRIES ladder as the
+    /// other providers (the call_provider caller).
+    fn call_colibri(
+        &self,
+        client: &reqwest::blocking::Client,
+        prompt: &str,
+        input: &str,
+    ) -> Result<String, String> {
+        // №757: the ceiling is configurable, the temperature reads the
+        // block-level value (default stays 0.0 — no behavior change).
+        let body = serde_json::json!({
+            "model": self.model,
+            "messages": [{
+                "role": "user",
+                "content": format!("{}\n\nInput: {}", prompt, input)
+            }],
+            "max_tokens": effective_max_tokens_legacy(),
+            "temperature": effective_temperature_legacy()
+        });
+
+        let mut request = client
+            .post(self.resolve_endpoint())
+            .header("content-type", "application/json")
+            .json(&body);
+        if let Some(ref key) = self.api_key {
+            request = request.header("Authorization", format!("Bearer {}", key));
+        }
+
+        let response = request
+            .send()
+            .map_err(|e| llm_send_error("Colibri (JustVugg/colibri) request failed", &e))?;
+
+        let status = response.status();
+        let body_text = response
+            .text()
+            .map_err(|e| llm_send_error("Colibri (JustVugg/colibri) response read error", &e))?;
+
+        if !status.is_success() {
+            return Err(format!(
+                "Colibri (JustVugg/colibri) API error ({}): {}",
+                status.as_u16(),
+                truncate(&body_text, 500)
+            ));
+        }
+
+        // The OpenAI-compatible response shape (the engine's declared
+        // protocol) — the same parser, the honest provider tag.
+        set_last_legacy_usage(
+            extract_provider_usage("colibri", &body_text).map(|u| (u.input_tokens, u.output_tokens)),
+        );
+        parse_openai_response(&body_text).map(|(text, reason)| {
+            record_finish_reason("colibri", reason.as_deref());
             text
         })
     }
@@ -1257,6 +1356,9 @@ pub fn provider_env_name() -> &'static str {
         Provider::OpenAI => "openai",
         Provider::Ollama => "ollama",
         Provider::Anthropic => "anthropic",
+        // №1132: the honest custom value — the same posture as "ollama"
+        // (a well-known local lane, named by its full form's engine).
+        Provider::Colibri => "colibri",
     }
 }
 

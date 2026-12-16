@@ -177,6 +177,11 @@ impl ProviderContract {
             Provider::Anthropic => "anthropic",
             Provider::OpenAI => "openai",
             Provider::Ollama => "ollama",
+            // №1132 (gh#2346): the local-inference dispatch target — the
+            // external Colibri runtime (JustVugg/colibri, ADR-0241). The
+            // SAME external limits view: the 120s ceiling, the 3-rung
+            // backoff (№879 — the ladder is untouched), the №757 ceiling.
+            Provider::Colibri => "colibri",
         };
         ProviderContract {
             name,
@@ -286,8 +291,9 @@ impl ProviderContract {
 }
 
 /// The roster lookup: the contract for a NAME. The roster is CLOSED —
-/// `local` plus the `Provider` enum (`anthropic` / `openai` / `ollama`);
-/// a new provider is an explicit future transaction (ADR-0208 §5 — the
+/// `local` plus the `Provider` enum (`anthropic` / `openai` / `ollama` /
+/// `colibri` — the №1132 local-inference lane, the ADR-0208 §5 explicit
+/// transaction); a new provider is an explicit future transaction (the
 /// contract makes the EXISTING implementations interchangeable, it does
 /// not invite new integrations). A name outside the roster is
 /// UNADDRESSABLE: the refusal is loud, rides the EXISTING
@@ -299,11 +305,15 @@ pub fn contract_for_name(name: &str) -> Result<ProviderContract, String> {
         "anthropic" => Ok(ProviderContract::for_provider(&Provider::Anthropic)),
         "openai" => Ok(ProviderContract::for_provider(&Provider::OpenAI)),
         "ollama" => Ok(ProviderContract::for_provider(&Provider::Ollama)),
+        // №1132 (gh#2346): the local-inference lane joins the closed
+        // roster — the external Colibri runtime (JustVugg/colibri,
+        // ADR-0241), the Ollama precedent shape.
+        "colibri" => Ok(ProviderContract::for_provider(&Provider::Colibri)),
         other => Err(coded_error(
             CODE_LLM_PROVIDER_UNAVAILABLE,
             format!(
                 "provider contract: the name '{}' is not in the closed roster \
-                 (local | anthropic | openai | ollama) — the call refuses before \
+                 (local | anthropic | openai | ollama | colibri) — the call refuses before \
                  any network is touched (ADR-0208 §2.1, №879)",
                 other
             ),
@@ -358,7 +368,12 @@ mod tests {
     /// no determinism guarantee.
     #[test]
     fn n879_external_roster_shape() {
-        for provider in [Provider::Anthropic, Provider::OpenAI, Provider::Ollama] {
+        for provider in [
+            Provider::Anthropic,
+            Provider::OpenAI,
+            Provider::Ollama,
+            Provider::Colibri,
+        ] {
             let contract = ProviderContract::for_provider(&provider);
             assert_eq!(contract.kind, ProviderKind::External);
             assert!(!contract.capabilities.deterministic_answer);

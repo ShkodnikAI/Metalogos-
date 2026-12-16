@@ -812,6 +812,12 @@ OVERRIDES = {
     # mutation; Source × Internal × Pure per the naryad.
     "attest_verify": ("Source", "Internal", "Pure", "reads the attestation certificate from the persistent store (ADR-0200, №825)"),
     "spec_of": ("Source", "Internal", "Pure", "reads the declared attestation spec fields from the program's own spec registry (ADR-0223 §2.4, №947 — the W1/W3 line; the hash is not included — it needs the model part)"),
+    # №1122 (issue #2334, wave RSI-1, ADR-0240 §2): the read-only
+    # reification — the parse-time source capture rides out verbatim with
+    # the PATTERN's own label (the join of its parameter annotations,
+    # ADR-0154); the RSI dispatch is feature-gated (rsi-intercepts), the
+    # default build refuses loudly at the fail-closed shadow row.
+    "pattern_source": ("Source", "Internal", "Pure", "read-only reification of a declared learnable pattern's source — the parse-time capture rides out verbatim with the pattern's own label (ADR-0154); the RSI dispatch is feature-gated (ADR-0240 §2), the default build refuses loudly (№1122)"),
     "reflex_predict": ("Pure", "Public", "Pure", "local model compute on passed values"),
     "reflex_metrics": ("Pure", "Public", "Pure", "local compute on a passed model handle"),
     "reflex_generate": ("Source", "Internal", "Pure", "ingests untrusted model output (LlmOutput-equivalent per №201)"),

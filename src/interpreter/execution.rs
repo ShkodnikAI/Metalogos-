@@ -197,6 +197,13 @@ impl Interpreter {
                             model: lp.model.clone(),
                             conversation: lp.conversation.clone(),
                             distill,
+                            // №1122 (issue #2334): the reification capture +
+                            // the pattern's own label (the join of its
+                            // parameter annotations) — ONE shared fn over the
+                            // AST decl, so TW and VM store byte-identical
+                            // strings (ADR-0240 §2).
+                            source: lp.source.clone(),
+                            label: crate::ast::learnable_pattern_label(&lp.params),
                         },
                     );
                 }
@@ -667,6 +674,20 @@ impl Interpreter {
         // path carries the same arm below.
         if name == crate::builtins::sim_env::NAME_SIM_ENV_RUN {
             return self.invoke_sim_env_run(&args);
+        }
+        // №1122 (issue #2334, ADR-0240 §2): pattern_source — the read-only
+        // reification of a declared learnable pattern's source. The RSI
+        // dispatch rides the `rsi-intercepts` feature (the owner's
+        // directive 2026-12-15): the arm is compiled only WITH the
+        // feature; the DEFAULT build falls through to the fail-closed
+        // registry stub (the loud refusal). The expression path carries
+        // the same arm below.
+        #[cfg(feature = "rsi-intercepts")]
+        if name == crate::builtins::pattern_source::NAME_PATTERN_SOURCE {
+            return crate::builtins::pattern_source::pattern_source_dispatch(
+                &self.learnable_patterns,
+                &args,
+            );
         }
         // Наряд №187: reflex_metrics / reflex_list — introspection (read-only).
         // Same dispatch pattern as reflex_predict, but read-only.
@@ -2390,6 +2411,18 @@ impl Interpreter {
                 // invoke_sim_env_run the VM mirrors in its CallBuiltin arm).
                 if name == crate::builtins::sim_env::NAME_SIM_ENV_RUN {
                     return self.invoke_sim_env_run(&eval_args);
+                }
+                // №1122 (issue #2334, ADR-0240 §2): pattern_source — the
+                // expression-path twin of the flow-path arm above (the
+                // same shared dispatch the VM mirrors in its CallBuiltin
+                // arm). Feature-gated: the DEFAULT build falls through to
+                // the fail-closed registry stub.
+                #[cfg(feature = "rsi-intercepts")]
+                if name == crate::builtins::pattern_source::NAME_PATTERN_SOURCE {
+                    return crate::builtins::pattern_source::pattern_source_dispatch(
+                        &self.learnable_patterns,
+                        &eval_args,
+                    );
                 }
                 // Наряд №193: reflex_generate — text generation (ADR-0120).
                 if name == crate::reflex_ops::NAME_REFLEX_GENERATE {

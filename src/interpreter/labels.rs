@@ -236,6 +236,21 @@ impl Interpreter {
                 .collect();
             return crate::runtime_labels::redact_return_label(policy, &arg_labels);
         }
+        // ── №1122 (issue #2334, ADR-0240 §2): pattern_source — the
+        // reified source rides the PATTERN's own label (the join of its
+        // parameter annotations, ADR-0154). The SAME stored string the
+        // VM parses (`CompiledLearnableInfo.label`) — one capture at the
+        // declaration site, two lanes (parity by construction). The arg
+        // must be a string literal the walk can see; a dynamic name
+        // falls through to the generic source rules (the dispatch
+        // refusals carry the specific verdict anyway).
+        if name == crate::builtins::pattern_source::NAME_PATTERN_SOURCE {
+            if let Some(Expr::StringLit { value, .. }) = args.first() {
+                if let Some(lp) = self.learnable_patterns.get(value) {
+                    return crate::runtime_labels::pattern_source_return_label(&lp.label);
+                }
+            }
+        }
         if let Some(l) = crate::semantic::label_source(name, args, &self.label_env_for(overlay)) {
             return l;
         }

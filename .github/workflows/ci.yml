@@ -1141,6 +1141,26 @@ jobs:
       - name: Build — the core builds without media (№472; cargo build --no-default-features)
         run: cargo build --no-default-features
 
+  # №1122 (issue #2334, wave RSI-1, ADR-0240 §2): the rsi-intercepts lane.
+  # The RSI dispatch is compile-feature-gated (the owner's directive
+  # 2026-12-15), so the feature-on behavior pins (the TW/VM byte-parity
+  # of the pattern_source reification, the [PATTERN_NOT_FOUND] twin, the
+  # label floor) can NEVER ride the default-feature blocking suite. This
+  # lane is the CI evidence the naryad's DoD names. Non-blocking by
+  # name (no "(blocking)" suffix — the №551 required set does not gain
+  # a new required check; the posture follows the parked-features lane
+  # doctrine with the every-push latency budget of one small job).
+  rsi-intercepts-lane:
+    name: rsi-intercepts lane (№1122, non-blocking)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Feature-on pins — the pattern_source reification (№1122)
+        run: cargo test --features rsi-intercepts --test naryad_1122_pattern_source --no-fail-fast
+      - name: Feature-on pins — the interceptor registry module (№1116)
+        run: cargo test --lib --features rsi-intercepts intercept_registry --no-fail-fast
+
   risk-review:
     name: risk-review (non-blocking)
     runs-on: ubuntu-latest

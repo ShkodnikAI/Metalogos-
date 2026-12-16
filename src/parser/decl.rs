@@ -1843,6 +1843,12 @@ pub(super) fn parse_forget_decl(pair: Pair<Rule>) -> Result<Declaration, ParseEr
 
 pub(super) fn parse_learnable_pattern_decl(pair: Pair<Rule>) -> Result<Declaration, ParseError> {
     let span = Span::from_pest(pair.as_span());
+    // №1122 (issue #2334, ADR-0240 §2): the reification SSOT — the EXACT
+    // source slice the pest rule matched (trailing whitespace trimmed).
+    // ONE capture at the parse; both lanes copy this string verbatim
+    // into their compiled records, so `pattern_source` is byte-identical
+    // on TW and VM by construction and deterministic across calls.
+    let decl_source = pair.as_span().as_str().trim_end().to_string();
     let children = children_of(&pair);
     // Children: IDENT, [params], ARROW, type_name, learnable_body
     let name = find_child_str(&children, Rule::IDENT).unwrap_or_default();
@@ -2273,6 +2279,7 @@ pub(super) fn parse_learnable_pattern_decl(pair: Pair<Rule>) -> Result<Declarati
             distill_min_accuracy,
             distill_margin,
             effects: effects_ann,
+            source: decl_source,
         }))
     } else {
         Ok(Declaration::LearnablePattern(LearnablePatternDecl {
@@ -2297,6 +2304,7 @@ pub(super) fn parse_learnable_pattern_decl(pair: Pair<Rule>) -> Result<Declarati
             distill_min_accuracy: None,
             distill_margin: None,
             effects: effects_ann,
+            source: decl_source,
         }))
     }
 }

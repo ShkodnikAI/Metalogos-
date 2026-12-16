@@ -187,6 +187,31 @@ learnable pattern Answer(input: String) -> String {
     let a = parser::parse(canonical).expect("canonical order must parse");
     let b = parser::parse(permuted).expect("permuted order must parse (№490)");
 
+    // №1122 (issue #2334): the parse-time source capture is POSITIONAL
+    // data — the two variants intentionally differ in it (that IS the
+    // №1122 pin: the capture rides each variant's own text). The №490
+    // contract is the SEMANTIC field set, so the capture is asserted
+    // per-variant first, then cleared for the AST equality below.
+    let src_a = a.iter().find_map(|d| match d {
+        metalogos::ast::Declaration::LearnablePattern(lp) => Some(lp.source.clone()),
+        _ => None,
+    });
+    let src_b = b.iter().find_map(|d| match d {
+        metalogos::ast::Declaration::LearnablePattern(lp) => Some(lp.source.clone()),
+        _ => None,
+    });
+    assert_ne!(
+        src_a, src_b,
+        "№1122: the capture rides each variant's OWN text (the field order)"
+    );
+    let mut a = a;
+    let mut b = b;
+    for d in a.iter_mut().chain(b.iter_mut()) {
+        if let metalogos::ast::Declaration::LearnablePattern(lp) = d {
+            lp.source.clear();
+        }
+    }
+
     let sa = strip_spans(&format!("{:?}", a));
     let sb = strip_spans(&format!("{:?}", b));
     assert_eq!(

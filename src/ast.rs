@@ -1727,6 +1727,37 @@ pub struct LearnablePatternDecl {
     /// A learnable pattern is an LLM source by construction ({io}); the
     /// trail, when declared, gates what its CALLERS may assume.
     pub effects: Option<EffectAnn>,
+    /// Наряд №1122 (issue #2334, ADR-0240 §2): the parse-time capture of
+    /// the declaration's own source text (`pair.as_span().as_str()`,
+    /// trailing whitespace trimmed) — the reification SSOT for the
+    /// read-only `pattern_source` builtin. ONE fill point (the parser):
+    /// both lanes copy the SAME string into their compiled records
+    /// (`CompiledLearnable.source` / `CompiledLearnableInfo.source`), so
+    /// TW/VM parity is byte-identical by construction and repeated
+    /// calls are deterministic. Read-only: nothing ever writes back.
+    pub source: String,
+}
+
+/// №1122 (issue #2334, ADR-0154): the value label of a learnable
+/// pattern's reified source — the componentwise JOIN of its parameter
+/// label annotations (the taint of the source must not be lost by the
+/// reification: a pattern that consumes `String<private>` re-exports a
+/// `private`-carrying source string). ONE shared function over the AST
+/// decl: the TW lane and the VM compiler call it at their declaration
+/// sites, so both lanes store byte-identical canonical Display strings.
+/// No annotation anywhere → the bottom (`public, trusted`) — an
+/// unannotated pattern is not a taint source (the source_return_label
+/// doctrine, №952).
+pub fn learnable_pattern_label(params: &[Param]) -> String {
+    let mut joined = crate::labels::Label::bottom();
+    for p in params {
+        if let Some(ann) = &p.label {
+            if let Ok(l) = crate::labels::Label::parse(&ann.raw) {
+                joined = joined.join(&l);
+            }
+        }
+    }
+    joined.to_string()
 }
 
 // Наряд №181: extend the existing CompareOp (defined at line 635) with

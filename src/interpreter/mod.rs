@@ -697,6 +697,11 @@ impl Interpreter {
                 distill_min_accuracy: None,
                 distill_margin: None,
                 effects: None,
+                // №1122 (issue #2334): the snapshot round-trips the
+                // reification capture verbatim (the record IS the SSOT
+                // here — the parse-time origin text). The label is NOT an
+                // AST field — it re-derives from the params on demand.
+                source: lp.source.clone(),
             }));
         }
         for r in &self.rules {

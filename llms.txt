@@ -12,7 +12,7 @@
 
 ## Reference and formal specifications
 
-- [REFERENCE.md](REFERENCE.md): the full language reference — §3 Syntax (operators, control constructs, expressions), §4 Built-in Functions (585 builtins, 100% coverage, 0 TODO, SSOT-regenerated from `src/builtins/registry.rs`), §6 the generated index.
+- [REFERENCE.md](REFERENCE.md): the full language reference — §3 Syntax (operators, control constructs, expressions), §4 Built-in Functions (586 builtins, 100% coverage, 0 TODO, SSOT-regenerated from `src/builtins/registry.rs`), §6 the generated index.
 - [docs/spec/tools.md](docs/spec/tools.md): the normative tools/abstraction spec (the №645 protocol — every norm probed).
 - [docs/spec/compliance-evidence.md](docs/spec/compliance-evidence.md): the niche C1 spec — the attest-bundle format + the rule-mapping registry onto EU AI Act / ISO 42001 / NIST RMF (Proposed standard v0.1, №1076).
 - [docs/spec/capability-grant.md](docs/spec/capability-grant.md): the niche C2 spec — the capability-token format: issue, attenuation-only subgrant, cascading revocation, the single consumption point, the Ledger binding (Proposed standard v0.1, №1077).

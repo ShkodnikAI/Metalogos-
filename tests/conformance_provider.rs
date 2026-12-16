@@ -492,7 +492,7 @@ fn run_case(case: &Case) -> Result<String, String> {
             // names the registered row.
             for p in &case.probes {
                 let model = probe_str(p, "model");
-                let entry = find_by_weights_id_ci(model)
+                let entry = find_by_weights_id_ci(&model)
                     .ok_or_else(|| format!("the dispatch target {} is NOT registered", model))?;
                 let class = format!("{:?}", entry.class);
                 if class != probe_str(p, "class") {
@@ -505,7 +505,10 @@ fn run_case(case: &Case) -> Result<String, String> {
                 let pin_pending = matches!(entry.pin, ShaPin::PendingNo334);
                 let want_pending = probe_str(p, "pin") == "pending";
                 if pin_pending != want_pending {
-                    return Err(format!("the pin shape diverged for {}: {:?}", model, entry.pin));
+                    return Err(format!(
+                        "the pin shape diverged for {}: {:?}",
+                        model, entry.pin
+                    ));
                 }
             }
             if let Some(want) = &case.expect.default_model {
@@ -527,10 +530,13 @@ fn run_case(case: &Case) -> Result<String, String> {
             // flag, the named output-training basis in the note.
             for p in &case.probes {
                 let backend = probe_str(p, "backend");
-                let t = distill_teacher_gate_for(backend)
+                let t = distill_teacher_gate_for(&backend)
                     .map_err(|e| format!("the green path refused {}: {}", backend, e))?;
                 if format!("{:?}", t.license_class) != "Osi" {
-                    return Err(format!("the class diverged for {}: {}", backend, t.license_class));
+                    return Err(format!(
+                        "the class diverged for {}: {:?}",
+                        backend, t.license_class
+                    ));
                 }
                 if !t.training_on_output_allowed {
                     return Err(format!("the flag diverged for {}: false", backend));
@@ -775,7 +781,7 @@ fn run_case(case: &Case) -> Result<String, String> {
                 .ok_or_else(|| "case bug: teacher_gate_claim needs name".to_string())?;
             match distill_teacher_gate_for(backend) {
                 Ok(t) => Ok(format!(
-                    "the claim holds — {} admitted (class {}, flag {})",
+                    "the claim holds — {} admitted (class {:?}, flag {})",
                     backend, t.license_class, t.training_on_output_allowed
                 )),
                 Err(e) => {

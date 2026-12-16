@@ -25,6 +25,17 @@ at the generation time — none is invented:
     row offline=yes, the floor 8000 bp (№881);
   - the ladder: SmartRouter::from_config + has_covered_local_fallback over
     the parsed `llm {}` block (the №880 coverage rule).
+
+№1133 (gh#2347, wave COL-1 — naryad 4 of 4) extends the set with the
+colibri cases (the local-inference lane, ADR-0241): the loud refusal
+without the engine, the registered dispatch target, the teacher-gate
+green path (№975), the colibri-shaped error taxonomy, the stateless
+lane contract (the LRU cold/warm spread is PERFORMANCE, not a
+correctness axis; the KV-cache persistence is the ENGINE's statefulness
+— the lane contract is per-request, no silent warmth), and the
+negatives: the silent-fallback claim and the non-Osi teacher claims
+(the DISTILL_TEACHER_UNLICENSED refusals name the teacher and the
+axis). The set version v2 — 28 cases (15 + 13), the floor ONLY-UP.
 """
 
 import os
@@ -162,6 +173,56 @@ CASES = {
             "mlog": "llm { providers: [{alias: mock, provider: local}, {alias: ext, provider: anthropic}] }",
             "expect": {"verdict": "ok", "covered": True},
         },
+        # ── №1133 (gh#2347, wave COL-1): the colibri cases — v2 ────────
+        {
+            "id": "provider-011-colibri-loud-refusal",
+            "spec_norm": "docs/spec/provider-contract.md v0.1 §The contract — the address, not the vendor; ADR-0241 §2 (the loud refusal, never a silent fallback)",
+            "op": "colibri_loud_refusal",
+            "model": "glm-5.2",
+            "prompt": "classify the intent",
+            "expect": {
+                "verdict": "ok",
+                "contains": ["LLM_PROVIDER_UNAVAILABLE", "JustVugg/colibri"],
+            },
+        },
+        {
+            "id": "provider-012-colibri-registered-target",
+            "spec_norm": "docs/spec/provider-contract.md v0.1 §The contract; №940 §7.5 (the registration rides the fail-closed ladder); №1131 (the rows)",
+            "op": "colibri_registered_target",
+            "probes": [
+                {"model": "glm-5.2", "class": "Llm", "license": "Osi", "pin": "pending"},
+                {"model": "glm-5.3-flash", "class": "Llm", "license": "Osi", "pin": "pending"},
+            ],
+            "expect": {"verdict": "ok", "default_model": "glm-5.2"},
+        },
+        {
+            "id": "provider-013-teacher-gate-green-path",
+            "spec_norm": "№975 (the teacher registry, ADR-0200 W3b, decision 3); №1131 (the two MIT rows with the named basis)",
+            "op": "teacher_gate_admit",
+            "probes": [
+                {"backend": "glm-5.2"},
+                {"backend": "glm-5.3-flash"},
+            ],
+            "expect": {"verdict": "ok"},
+        },
+        {
+            "id": "provider-014-colibri-error-taxonomy",
+            "spec_norm": "docs/spec/provider-contract.md v0.1 §The error/timeout taxonomy (the colibri-shaped texts ride the SAME classes)",
+            "op": "taxonomy",
+            "probes": [
+                {"error": "Colibri (JustVugg/colibri) API error (400): malformed body", "client": True},
+                {"error": "Colibri (JustVugg/colibri) API error (429): rate limit", "client": False},
+                {"error": "Colibri (JustVugg/colibri) API error (503): engine warming up", "client": False},
+            ],
+            "expect": {"verdict": "ok"},
+        },
+        {
+            "id": "provider-015-colibri-stateless-contract",
+            "spec_norm": "ADR-0241 §6 (the LRU cold/warm spread is documented as PERFORMANCE, not a correctness axis; the KV-cache persistence is the engine's statefulness) — the lane contract is PER-REQUEST, no silent warmth",
+            "op": "colibri_stateless",
+            "probes": ["warm", "cold", "kv-cache", "session", "stateful"],
+            "expect": {"verdict": "ok"},
+        },
     ],
     "negative": [
         # ── negatives: every claim below MUST be refused (10) ──────────
@@ -240,6 +301,34 @@ CASES = {
             "registry": "scripts/ci/gate_039_goals.txt",
             "claimed_floor_bp": 12000,
             "expect": {"verdict": "error"},  # the claim «the floor is 12000 bp» is refused
+        },
+        {
+            "id": "provider-neg-011-colibri-silent-fallback",
+            "spec_norm": "ADR-0241 §2 (the lane lives and LOUDLY refuses without the engine — never a silent fallback, never a mock)",
+            "op": "colibri_fallback_claim",
+            "model": "glm-5.2",
+            "prompt": "classify the intent",
+            "expect": {"verdict": "error"},  # the claim «the lane silently fell back» is refused
+        },
+        {
+            "id": "provider-neg-012-glm-53-no-teacher-record",
+            "spec_norm": "№975 decision 3 (the default-deny posture); №1131 / ADR-0241 §6 (glm-5.3 is NonOsi — the row stays OUT of the teacher registry)",
+            "op": "teacher_gate_claim",
+            "name": "glm-5.3",
+            "expect": {
+                "verdict": "error",
+                "contains": ["DISTILL_TEACHER_UNLICENSED", "glm-5.3", "no teacher-registry record", "default-deny"],
+            },  # the claim «glm-5.3 is a distillation teacher» is refused
+        },
+        {
+            "id": "provider-neg-013-nonosi-teacher-claim",
+            "spec_norm": "№975 decision 3 (teachers are open models with a permissive license — the Osi class only); the llama3 row (NonOsi, the nemotron-omni MDL-3 precedent)",
+            "op": "teacher_gate_claim",
+            "name": "llama3",
+            "expect": {
+                "verdict": "error",
+                "contains": ["DISTILL_TEACHER_UNLICENSED", "llama3", "non-osi"],
+            },  # the claim «the non-Osi teacher is admitted» is refused
         },
     ],
 }

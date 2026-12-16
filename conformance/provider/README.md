@@ -4,10 +4,11 @@
 — the niche-C5 Proposed standard, format v0.1 (2026-12-12) (the
 provider-agnostic LLM layer + the degradation ladder + the offline
 guarantee; ADR-0208).
-**The set version:** v1 — **20 cases** (10 positive/boundary in
-`cases/`, 10 negative in `negative/`). The counter is ONLY-UP: a case
+**The set version:** v2 — **28 cases** (15 positive/boundary in
+`cases/`, 13 negative in `negative/`). The counter is ONLY-UP: a case
 is added, never removed or merged away; a shrink is a red (the runner
-asserts the recorded floor).
+asserts the recorded floor). v2 (№1133, gh#2347, wave COL-1 — naryad 4
+of 4) added the colibri cases over the v1 set (№1092, 20 cases).
 
 ## What «conforms» means here
 
@@ -20,7 +21,7 @@ YAML); the runner knows nothing outside the case files.
 
 - **Positive/boundary** (`cases/*.yaml`, `expect.verdict: ok`): the
   closed roster and its per-member contract surface (the default model,
-  the endpoint, the api-key requirement), the three LLM-class registry
+  the endpoint, the api-key requirement), the LLM-class registry
   entries with their license classes, the cache determinism (the same
   request → the same answer), the local answer VISIBLE as local (the
   stable `[mock-llm:<fnv1a64-low32>]` marker riding in the value), the
@@ -30,8 +31,18 @@ YAML); the runner knows nothing outside the case files.
   429/403 vs the provider-health 5xx), the circuit-breaker threshold
   (the one health SSOT opens exactly at the configured count), the
   OFFLINE_SUITE registry (12 registered checks, every row offline, the
-  8000 bp floor), and the №880 covered-local-fallback rule over a
-  parsed `llm {}` block.
+  8000 bp floor), the №880 covered-local-fallback rule over a
+  parsed `llm {}` block — and the v2 colibri additions: the loud
+  refusal without the engine (the coded `LLM_PROVIDER_UNAVAILABLE`
+  naming the full form `JustVugg/colibri`), the registered dispatch
+  target (the Llm rows `glm-5.2`/`glm-5.3-flash` — Osi, the honest
+  `PendingNo334`), the teacher-gate green path (№975 admits the two
+  MIT rows with the named output-training basis), the colibri-shaped
+  error taxonomy (the SAME classes as the cloud lanes), and the
+  STATELESS lane contract (the LRU cold/warm latency spread of the
+  engine is documented as PERFORMANCE, not a correctness axis; the
+  KV-cache persistence across restarts is the ENGINE's statefulness —
+  the lane contract is per-request, no state axis, no silent warmth).
 - **Negative** (`negative/*.yaml`, `expect.verdict: error`): the
   unknown backend class word and the unknown backend name (the registry
   refuses), the global-determinism misreading (two DIFFERENT requests
@@ -41,9 +52,14 @@ YAML); the runner knows nothing outside the case files.
   is not the forbidden class — the exact `(403):` token form is
   required), the health misreadings (no silent revival without a
   success; no premature open below the threshold), the uncovered ladder
-  (an external-only manual config does not pass the coverage rule), and
-  the offline-floor overclaim (the recorded floor is 8000 bp, not a
-  claimed higher number).
+  (an external-only manual config does not pass the coverage rule), the
+  offline-floor overclaim (the recorded floor is 8000 bp, not a
+  claimed higher number) — and the v2 colibri negatives: the
+  silent-fallback claim (without the engine the lane LOUDLY refuses —
+  never a mock, never a quiet stand-in) and the non-Osi teacher claims
+  (the №975 gate refuses with `DISTILL_TEACHER_UNLICENSED` naming the
+  teacher and the axis — the default-deny posture for the unregistered
+  `glm-5.3`, the non-Osi class word for `llama3`).
 
 ## How to run
 
@@ -84,10 +100,13 @@ expect:
   implementation. The closed vocabulary: `roster`, `registry_llm_entries`,
   `mock_determinism`, `mock_marker`, `unconfigured_refusal`,
   `local_first`, `taxonomy`, `health_threshold`, `offline_registry`,
-  `ladder_coverage` — and the negative claim forms `backend_class_word`,
-  `backend_name`, `cache_global`, `mock_mode`, `taxonomy_claim_client`,
+  `ladder_coverage`, `colibri_loud_refusal`, `colibri_registered_target`,
+  `teacher_gate_admit`, `colibri_stateless` (v2, №1133) — and the
+  negative claim forms `backend_class_word`, `backend_name`,
+  `cache_global`, `mock_mode`, `taxonomy_claim_client`,
   `taxonomy_claim_forbidden`, `health_revival`, `health_premature`,
-  `ladder_claim_covered`, `offline_floor_claim`.
+  `ladder_claim_covered`, `offline_floor_claim`, `colibri_fallback_claim`,
+  `teacher_gate_claim` (v2, №1133).
 - `env` — the environment variables the case pins (applied and restored
   around the case; a case answers for ITSELF only).
 - `expect.verdict` — `ok` (the format answers as the case expects) or

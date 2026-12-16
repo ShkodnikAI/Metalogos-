@@ -1139,8 +1139,8 @@ owner's ADR gate.
 | --- | --- |
 | Typed-signature floor — the 0.28-gate line (ADR-0179) | 7384 bp (432/585) — 432/585 = 73.84% (precise 272/585 = 46.49%) |
 | BUILTIN_REGISTRY rows | 585 |
-| LICENSED_FLOOR — the 8D-1 machine fact (№841) | 10000 bp (19/19) |
-| PASSPORT_FRESH — the 8D-1 machine fact (№841) | 10000 bp (19/19) |
+| LICENSED_FLOOR — the 8D-1 machine fact (№841) | 10000 bp (21/21) |
+| PASSPORT_FRESH — the 8D-1 machine fact (№841) | 10000 bp (21/21) |
 | GRANT_COVERAGE — the 8B-1 machine fact (№846) | 10000 bp (57/57) |
 | SEMA_EXTERNAL — the 8F-1 machine fact (№857) | 3 |
 | APPROVAL_COVERAGE — the 8B-2 machine fact (№862) | 10000 bp (1/1) |

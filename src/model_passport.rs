@@ -171,7 +171,7 @@ const REGISTRATION_VERIFIED_AT: &str = "2026-11-09";
 /// registry-registration act against the ADR-0241 fact-base (the сверка
 /// date of the №1130 license facts — the HF card declarations). UTC:
 /// the facts were checked 2026-12-15.
-const REGISTRATION_1131_VERIFIED_AT: &str = "2026-12-15";
+const COLIBRI_REGISTRATION_VERIFIED_AT: &str = "2026-12-15";
 
 const PENDING_SOURCE: &str = "external-weights (manifest pending, №334 lane)";
 const IN_TREE_SOURCE: &str = "in-tree (no external weights artifact exists)";
@@ -291,13 +291,13 @@ const PASSPORT_META: &[PassportMeta] = &[
         weights_id: "glm-5.2",
         version: "glm-5.2",
         source: COLIBRI_SOURCE,
-        verified_at: REGISTRATION_1131_VERIFIED_AT,
+        verified_at: COLIBRI_REGISTRATION_VERIFIED_AT,
     },
     PassportMeta {
         weights_id: "glm-5.3-flash",
         version: "glm-5.3-flash",
         source: COLIBRI_SOURCE,
-        verified_at: REGISTRATION_1131_VERIFIED_AT,
+        verified_at: COLIBRI_REGISTRATION_VERIFIED_AT,
     },
     PassportMeta {
         weights_id: "in-tree-kinematics-sim",

@@ -75,7 +75,10 @@ fn the_two_colibri_rows_join_the_llm_class() {
     // The table discipline: the new rows restate the lowercase canon
     // and keep the registry unique (the in-file table tests re-check
     // the whole table; here the local seam).
-    for e in BACKEND_REGISTRY.iter().filter(|e| e.class == BackendClass::Llm) {
+    for e in BACKEND_REGISTRY
+        .iter()
+        .filter(|e| e.class == BackendClass::Llm)
+    {
         assert_eq!(e.weights_id, e.weights_id.to_lowercase());
     }
 }
@@ -117,7 +120,11 @@ fn the_teacher_records_carry_the_named_mit_basis() {
         .iter()
         .filter(|t| t.note.contains("JustVugg/colibri"))
         .collect();
-    assert_eq!(colibri.len(), 2, "exactly the two MIT rows carry the Colibri basis");
+    assert_eq!(
+        colibri.len(),
+        2,
+        "exactly the two MIT rows carry the Colibri basis"
+    );
 }
 
 #[test]

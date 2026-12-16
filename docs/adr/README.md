@@ -274,7 +274,8 @@ real ADRs (№309/№320/№412) before the booking.
 | 0234 | the jobs pg rung — the explicit selector, the lease-based reclaim, the at-least-once ack | Accepted (executed within naryad №1058, gh#2206, ZG-10 out-of-queue, P1 |
 | 0235 | the wave runtime — the pure planner over the caller's ticket document | Proposed (executed within naryad №1063, gh#2213, MX-003 out-of-queue, P1 |
 | 0236 | the machine-graph-v1 export — the canvas graph to .mlog flows | Proposed (executed within naryad №1065, gh#2215, MX-005 out-of-queue, P1 |
-| 0237 | the binary multipart ingress — form_data FileField with the opaque Secret content | Accepted (executed within naryad №1060, gh#2208, ZG-12 out-of-queue, P2 |
-| 0238 | the machine-graph canvas dialect — the Stapel schema extension (the owner's decision B «Металогос расширен») | Proposed (executed within naryad №1106, gh#2310, MX-007 out-of-queue, P1 |
-| 0239 | the cron_add dispatch-target guard — the check-time refusal (the variant (а), the Kamerton defect class) | Proposed (executed within naryad №1108, gh#2312, MX-009 out-of-queue, P2 |
-| 0241 | the local inference lane — Colibri as an external runtime engine (the license fact-base verified 2026-12-15, the disambiguation rule, wave COL-1 «Локальный учитель»; 0240 is booked by the RSI-1 wave «Субстрат») | Proposed (executed within naryad №1130, gh#2344, wave COL-1, P1 |
+| 0237 | The binary multipart ingress — form_data FileField with the opaque Secret content | accepted (naryad №1060, ZG-12, issue #2208) |
+| 0238 | the machine-graph canvas dialect — the Stapel schema extension | Proposed (executed within naryad №1106, MX-007 out-of-queue, P1 |
+| 0239 | the cron_add dispatch-target guard — the check-time refusal | Proposed (executed within naryad №1108, MX-009 out-of-queue, P2 |
+| 0240 | the RSI contour and the ratchet — the R1 skeleton | Proposed (the R1 skeleton of the RSI-1 wave «Субстрат»; the status flips to Accepted at the owner's acceptance |
+| 0241 | the local inference lane — Colibri as an external runtime engine | Proposed (executed within naryad №1130, волна COL-1 «Локальный учитель», P1 |

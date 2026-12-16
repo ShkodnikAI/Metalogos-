@@ -352,8 +352,16 @@ pub const REDACT_NAME: &str = "redact";
 
 /// F2 (№1115, issue #2326, the owner's verdict B): is this the redact
 /// call whose runtime mirror is TWO-LANE? Both lanes ask here.
+/// №1116 (issue #2327): the body DELEGATES to the unified interceptor
+/// registry — the membership is the table's row (the exact-name group
+/// `REDACT_ROWS`), not a per-lane literal; the answer is byte-identical
+/// with the pre-№1116 matcher (one name, the row wins before the
+/// classification families).
 pub fn is_redact_call(fn_name: &str) -> bool {
-    fn_name == REDACT_NAME
+    matches!(
+        crate::intercept_registry::resolve(fn_name),
+        Some(crate::intercept_registry::InterceptKind::RedactReturnLabel)
+    )
 }
 
 /// `redact(value, policy)` — the result's conf is the policy's
@@ -474,13 +482,15 @@ pub(crate) fn value_variant_floor(v: &crate::interpreter::values::Value) -> Labe
 /// gated too (confidentiality only) — `http_get("?k=" + env(...))` is a
 /// leak even though the builtin classifies as Source.
 pub fn is_gated_dispatch(fn_name: &str) -> bool {
-    if crate::semantic::REQUEST_EGRESS_NAMES.contains(&fn_name) {
-        return true;
-    }
-    use crate::builtins_classification::{classify, Role};
-    classify(fn_name)
-        .map(|c| c.role == Role::Sink)
-        .unwrap_or(false)
+    // №1116 (issue #2327): the body DELEGATES to the unified interceptor
+    // registry — the membership is the resolver's `PreEvalGate` kind (the
+    // request-egress family ∪ every classified Sink, the named SSOTs
+    // inside the resolver), not a per-lane copy. Byte-identical: the
+    // resolver reproduces this matcher's pre-№1116 answers exactly.
+    matches!(
+        crate::intercept_registry::resolve(fn_name),
+        Some(crate::intercept_registry::InterceptKind::PreEvalGate)
+    )
 }
 
 /// The pre-evaluation form of the sink gate: the walk's labels only (no

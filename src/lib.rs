@@ -76,6 +76,13 @@ pub mod depth_guard; // №958 (the audit 12.11 M-1): the AST-walk depth guard �
 pub mod doc_tests;
 pub mod embeddings;
 pub mod error;
+/// №1116 (issue #2327): the unified interceptor registry — ONE table of
+/// the intercept rows, ONE resolver; both lanes resolve their intercepted
+/// builtins through it (parity by construction — the `reflex_load_dispatch`
+/// precedent, №748). The RSI rows ride the `rsi-intercepts` compile
+/// feature: the default build carries NONE (ADR-0240 §R1 — the mandatory
+/// seam for the RSI-1 intercepts).
+pub mod intercept_registry;
 pub mod interpreter;
 pub mod jurisdiction; // №886 (ADR-0209, wave 79 — W-H): the jurisdiction-aware policy compilation — JurisdictionRule + the append-only JurisdictionMatrix + the fail-closed compile site (the 8D-2/C10 kernel; the KPI C10 — 100% of the rules carry norm_ref + checked_at — is a machine check; the refusal rides the existing classes, №385 frozen; the rights SSOT ADR-0203 never widened, the egress SSOT ADR-0207 never duplicated)
 pub mod labels;

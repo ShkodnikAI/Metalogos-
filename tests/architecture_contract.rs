@@ -548,10 +548,23 @@ const FROZEN_SCCS: &[FrozenScc] = &[
     // server/mcp_server/builtins), C2/C3/C5/C6 stay clean (c1..c6 green in
     // CI on this same commit). The inventory moves with the modules in the
     // same PR — no silent drift.
+    // №1116 (gh#2327): src/intercept_registry.rs joins the analysis
+    // tangle deliberately — ONE shared-dispatch table of intercept rows;
+    // the name-matchers that used to be duplicated between the two lanes
+    // (runtime_labels::is_redact_call / is_gated_dispatch) now delegate
+    // to the registry's resolver, so per-lane membership is gone and
+    // parity holds by construction (both lanes call ONE resolver). The
+    // registry consumes the classification SSOT (semantic::REQUEST_EGRESS_NAMES,
+    // builtins_classification::classify) and runtime_labels supplies the
+    // lane hooks — the ring closes runtime_labels ↔ intercept_registry.
+    // No forbidden layer (C2/C3/C5/C6 stay clean — the registry touches
+    // no transport, no parser-side execution). The inventory moves with
+    // the module in the same PR — no silent drift.
     FrozenScc {
         files: &[
             "src/audit.rs",
             "src/html_label.rs",
+            "src/intercept_registry.rs",
             "src/parser/mod.rs",
             "src/runtime_labels.rs",
             "src/semantic.rs",
@@ -563,8 +576,11 @@ const FROZEN_SCCS: &[FrozenScc] = &[
             &["src/audit.rs", "src/runtime_labels.rs"],
             &["src/audit.rs", "src/semantic.rs"],
             &["src/html_label.rs", "src/parser/mod.rs"],
+            &["src/intercept_registry.rs", "src/runtime_labels.rs"],
+            &["src/intercept_registry.rs", "src/semantic.rs"],
             &["src/parser/mod.rs", "src/runtime_labels.rs"],
             &["src/runtime_labels.rs", "src/audit.rs"],
+            &["src/runtime_labels.rs", "src/intercept_registry.rs"],
             &["src/runtime_labels.rs", "src/semantic.rs"],
             &["src/semantic.rs", "src/audit.rs"],
             &["src/semantic.rs", "src/html_label.rs"],

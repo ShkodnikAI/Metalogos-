@@ -1,0 +1,5 @@
+pattern Out(x: String) -> String {
+  let h = pattern_compile("pattern Q() -> String { return \"ok\" }")
+  return json_get(h, "digest")
+}
+flow Main { input: String = "hi" -> Out -> output }

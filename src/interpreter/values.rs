@@ -577,6 +577,13 @@ pub const CODE_BACKEND_DEGRADED: &str = "BACKEND_DEGRADED";
 /// the 5-field cron-expression contract, persistence lock errors — the
 /// subsystem = the scheduler support surface (`src/builtins/cron.rs`).
 pub const CODE_CRON_JOB_FAILED: &str = "CRON_JOB_FAILED";
+
+/// №1122 (issue #2334, ADR-0240 §2): `pattern_source` — the unknown-name
+/// refusal. ONE code, both lanes: the TW intercept and the VM intercept
+/// build the string through the ONE shared builder
+/// (`builtins::pattern_source::not_found`), so the refusal text is
+/// byte-identical (the crosscheck contract).
+pub const CODE_PATTERN_NOT_FOUND: &str = "PATTERN_NOT_FOUND";
 /// Audio egress/ingress without consent (naryad №428, ADR-0174 §4):
 /// `speak_start`/`listen_start` refused fail-closed because the duplex
 /// channel has no active consent grant for the direction (`audio.speak`

@@ -1273,6 +1273,13 @@ impl Compiler {
                         // №456: the holdout-accuracy gate passes through to
                         // the VM (None → the 0.85 default at the runtime site).
                         distill_min_accuracy: lp.distill_min_accuracy,
+                        // №1122 (issue #2334): the reification capture + the
+                        // pattern's own label — the SAME parse-time string and
+                        // the SAME `ast::learnable_pattern_label` the TW lane
+                        // stores, so `pattern_source` is byte-identical on TW
+                        // and VM by construction (ADR-0240 §2).
+                        source: lp.source.clone(),
+                        label: crate::ast::learnable_pattern_label(&lp.params),
                         distill_margin: lp.distill_margin,
                     }));
                 }

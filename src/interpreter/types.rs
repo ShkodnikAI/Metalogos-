@@ -50,6 +50,16 @@ pub struct CompiledLearnable {
     /// (LLM-only path, byte-identical to pre-Наряд №181 behavior).
     /// Some(...) = enable TEACHING→DISTILLED cycle.
     pub distill: Option<DistillConfig>,
+    /// №1122 (issue #2334, ADR-0240 §2): the parse-time source capture —
+    /// the reification SSOT `pattern_source` returns verbatim. Copied
+    /// from the AST decl (the parser's ONE fill point), so TW and VM
+    /// carry byte-identical strings. Read-only: nothing writes back.
+    pub source: String,
+    /// №1122: the pattern's own value label (the join of its parameter
+    /// annotations, ADR-0154) — `ast::learnable_pattern_label` computed
+    /// at the declaration site; the reified string rides it (the taint
+    /// of the source is not lost by the reification).
+    pub label: String,
 }
 
 /// Наряд №181 (ADR-0117): distillation configuration for a learnable pattern.

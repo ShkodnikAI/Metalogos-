@@ -50,6 +50,8 @@ fn make_learnable_decl(name: &str, prompt: &str) -> Declaration {
         fallback_if: None,
         distill_min_accuracy: None,
         distill_margin: None,
+        // №1122: the reification capture (empty in this synthetic fixture)
+        source: String::new(),
         effects: None,
     })
 }

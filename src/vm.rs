@@ -1047,6 +1047,19 @@ impl Vm {
         ) {
             return l;
         }
+        // №1122 (issue #2334, ADR-0240 §2): pattern_source — the reified
+        // source rides the PATTERN's own label (the join of its parameter
+        // annotations, ADR-0154). The SAME stored canonical string the TW
+        // walk parses (`CompiledLearnable.label`) — one capture at the
+        // declaration site, two lanes (parity by construction). Unreachable
+        // in the DEFAULT build (the dispatch refuses before the label push).
+        if name == crate::builtins::pattern_source::NAME_PATTERN_SOURCE {
+            if let Some(crate::interpreter::values::Value::String(pname)) = args.first() {
+                if let Some((info, _)) = self.learnables.iter().find(|(i, _)| &i.name == pname) {
+                    return crate::runtime_labels::pattern_source_return_label(&info.label);
+                }
+            }
+        }
         use crate::builtins_classification::{classify, Role};
         let joined = arg_labels.iter().fold(Self::bottom(), |acc, l| acc.join(l));
         match classify(name).map(|c| c.role) {
@@ -4406,6 +4419,22 @@ impl Vm {
                 &self.reflex_registry,
                 args,
             ));
+        }
+        // №1122 (issue #2334, ADR-0240 §2): pattern_source — the read-only
+        // reification of a declared learnable pattern's source, over the
+        // VM's OWN learnable records (the parse-time capture the compiler
+        // stored — the SAME string the TW lane carries). Feature-gated:
+        // the DEFAULT build falls through to the fail-closed registry
+        // stub (the loud refusal).
+        #[cfg(feature = "rsi-intercepts")]
+        if name == crate::builtins::pattern_source::NAME_PATTERN_SOURCE {
+            return Some(match crate::builtins::pattern_source::take_name(args) {
+                Err(e) => Err(e),
+                Ok(pname) => match self.learnables.iter().find(|(info, _)| info.name == pname) {
+                    Some((info, _)) => crate::builtins::pattern_source::reify(info.source.clone()),
+                    None => Err(crate::builtins::pattern_source::not_found(&pname)),
+                },
+            });
         }
         None
     }

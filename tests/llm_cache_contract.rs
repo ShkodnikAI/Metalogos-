@@ -36,6 +36,8 @@ fn make_cached_learnable_decl(name: &str, prompt: &str, cache: bool, ttl: u64) -
         // Наряд №181: distillation fields default to None (no distill).
         distill_to: None,
         distill_after: 0,
+        // №1122: the reification capture (empty in this synthetic fixture)
+        source: String::new(),
         effects: None,
         fallback_if: None,
         distill_min_accuracy: None,

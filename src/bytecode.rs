@@ -602,6 +602,21 @@ pub struct CompiledLearnableInfo {
     /// (None = the 0.05 default applies at the runtime site).
     #[serde(default)]
     pub distill_margin: Option<f64>,
+    /// №1122 (issue #2334, ADR-0240 §2): the parse-time source capture —
+    /// the reification SSOT `pattern_source` returns verbatim. The
+    /// compiler copies it from the AST decl (the parser's ONE fill
+    /// point), so TW and VM carry byte-identical strings. `#[serde(default)]`
+    /// — the .mbc wire format is unchanged for older files: an empty
+    /// string is a pre-№1122 artifact and `pattern_source` refuses
+    /// loudly for it (the fail-closed posture, never a silent fallback).
+    #[serde(default)]
+    pub source: String,
+    /// №1122: the pattern's own value label (the join of its parameter
+    /// annotations, ADR-0154) — canonical Display form, computed by the
+    /// SAME `ast::learnable_pattern_label` the TW lane runs; the reified
+    /// string rides it on both lanes.
+    #[serde(default)]
+    pub label: String,
 }
 
 /// A compiled skill_index for tiered skill matching.

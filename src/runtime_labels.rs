@@ -364,6 +364,18 @@ pub fn is_redact_call(fn_name: &str) -> bool {
     )
 }
 
+/// №1122 (issue #2334, ADR-0240 §2): the reified source rides the
+/// PATTERN's own label — the join of its parameter annotations
+/// (ADR-0154), computed ONCE by `ast::learnable_pattern_label` at the
+/// declaration/compile site and stored in canonical Display form. Both
+/// lanes parse the SAME stored string (one capture, two lanes). A
+/// parse failure degrades to the bottom loudly-but-safely (the stored
+/// form is our own canonical Display — the failure is unreachable by
+/// construction).
+pub fn pattern_source_return_label(pattern_label: &str) -> Label {
+    crate::labels::Label::parse(pattern_label).unwrap_or_default()
+}
+
 /// `redact(value, policy)` — the result's conf is the policy's
 /// target_conf (the REDACT_POLICIES row the handler actually applied).
 pub fn redact_return_label(policy_arg: Option<&str>, arg_labels: &[Label]) -> Label {

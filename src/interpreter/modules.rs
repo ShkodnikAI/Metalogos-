@@ -189,6 +189,13 @@ impl Interpreter {
                             model: lp.model.clone(),
                             conversation: lp.conversation.clone(),
                             distill,
+                            // №1122 (issue #2334): the reification capture +
+                            // the pattern's own label (the join of its
+                            // parameter annotations) — ONE shared fn over the
+                            // AST decl, so TW and VM store byte-identical
+                            // strings (ADR-0240 §2).
+                            source: lp.source.clone(),
+                            label: crate::ast::learnable_pattern_label(&lp.params),
                         },
                         &origin,
                     )?;

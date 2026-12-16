@@ -268,6 +268,8 @@ fn make_cached_learnable(name: &str) -> Declaration {
         conversation: None,
         distill_to: None,
         distill_after: 0,
+        // №1122: the reification capture (empty in this synthetic fixture)
+        source: String::new(),
         effects: None,
         fallback_if: None,
         distill_min_accuracy: None,

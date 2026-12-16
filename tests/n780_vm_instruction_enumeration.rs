@@ -138,6 +138,8 @@ fn n780_main_only_set_is_pinned() {
             fallback_if: None,
             distill_min_accuracy: None,
             distill_margin: None,
+            source: String::new(), // №1122: the reification capture (empty in this hand-built fixture)
+            label: String::new(), // №1122: the pattern's own label (empty in this hand-built fixture)
         })),
         Instruction::MakeFluid(0),
         Instruction::JumpIfLow(0.0, 0),

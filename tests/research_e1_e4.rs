@@ -509,6 +509,12 @@ fn e4_teacher_baseline_agreement() {
                 "null".to_string(),
                 "a local-weights vision-language teacher; the weights artifact is not present in this sandbox (no HF download, the candle feature lane is off in the default build) — the measurement requires the weights and the candle lane; run on a machine that holds the artifact to fill this row.",
             )
+        } else if t.backend == "glm-5.2" || t.backend == "glm-5.3-flash" {
+            (
+                "null".to_string(),
+                "null".to_string(),
+                "a local-teacher lane served by the external Colibri runtime (JustVugg/colibri — ADR-0241); the engine and the weights are not present in this sandbox — the measurement requires a live local call on a machine that holds the engine; the teacher-gate ADMITS these rows (Osi + the MIT output-training basis, №1131), the null is the honest sandbox fact, not a permission question.",
+            )
         } else {
             (
                 "null".to_string(),

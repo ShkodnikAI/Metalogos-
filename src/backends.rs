@@ -413,6 +413,39 @@ pub const BACKEND_REGISTRY: &[BackendEntry] = &[
         license_note: "Llama 3 (Meta) — Llama Community License (non-osi; NOT OSI-approved — the nemotron-omni MDL-3 precedent); the weights are managed by the Ollama runtime, not vendored in-tree",
         inputs: &[],
     },
+    // №1131 (gh#2345, wave COL-1 «Локальный учитель» — naryad 2 of 4,
+    // the dispatch gh#2348): the local teacher/provider lane joins the
+    // registry — the ADR-0241 license fact-base (checked 2026-12-15)
+    // turned into machine rows, the llama3/Ollama §7.5 registration
+    // shape. The weights are served by the EXTERNAL Colibri runtime
+    // (JustVugg/colibri — the full form per the ADR-0241 §4 name
+    // discipline: the bare «Colibri» is forbidden — CVE-carrying
+    // namesakes), not vendored in-tree — the honest PendingNo334 pins
+    // (never a fabricated hash; №334). Honest classes per the ACTUAL HF
+    // card declarations (ADR-0163 §2.1): both rows declare MIT — and
+    // the InternVL3 lesson №408 held INSIDE one family: glm-5.3 dropped
+    // the MIT its siblings keep (a custom non-OSI license), so the
+    // glm-5.3 row does NOT join here (default-deny; ADR-0241 §6).
+    // Text-only: `inputs: &[]` (§3.2 «empty = text-only») — the class
+    // consumes no media input.
+    BackendEntry {
+        name: "glm-5.2",
+        class: BackendClass::Llm,
+        weights_id: "glm-5.2",
+        pin: ShaPin::PendingNo334,
+        license: LicenseClass::Osi,
+        license_note: "GLM-5.2 (zai-org) — MIT (osi; HF card zai-org/GLM-5.2 states «Pure Open: An MIT open-source license — no regional limits»; checked 2026-12-15, naryad №1130); the weights are served by the Colibri runtime (JustVugg/colibri), not vendored in-tree",
+        inputs: &[],
+    },
+    BackendEntry {
+        name: "glm-5.3-flash",
+        class: BackendClass::Llm,
+        weights_id: "glm-5.3-flash",
+        pin: ShaPin::PendingNo334,
+        license: LicenseClass::Osi,
+        license_note: "GLM-5.3-Flash (zai-org) — MIT (osi; HF card zai-org/GLM-5.3-Flash, the metadata field reads «License: mit»; checked 2026-12-15, naryad №1130); the weights are served by the Colibri runtime (JustVugg/colibri), not vendored in-tree",
+        inputs: &[],
+    },
     // №355 (wave 10, registry В5 — Phase 5 «Embodied, sim-only»,
     // ADR-0159): the embodied-sim class joins the registry — the sim/
     // mock device records the contour runs on. Honest entries: the
@@ -577,6 +610,27 @@ pub static TEACHER_REGISTRY: &[TeacherEntry] = &[
         license_class: LicenseClass::NonOsi,
         training_on_output_allowed: false,
         note: "re-states the class the tree already carries (Llama Community License — non-osi, the nemotron-omni MDL-3 precedent); NOT a permissive (OSI) class, so decision 3 refuses distillation from it even where the license text permits output training — the conservative read until an owner decision widens it",
+    },
+    // №1131 (gh#2345, wave COL-1): the two MIT rows of the ADR-0241
+    // fact-base join the teacher registry — the FIRST non-mock text
+    // teachers the gate admits. The flag carries its named basis (MIT
+    // grants using the model's outputs, including as training data —
+    // the qwen25-vl-7b Apache-2.0 note form). The NonOsi glm-5.3 row
+    // stays OUT — decision 3's default-deny holds for it (no record =
+    // the gate refuses, naming the teacher; ADR-0241 §6).
+    TeacherEntry {
+        backend: "glm-5.2",
+        weights_id: "glm-5.2",
+        license_class: LicenseClass::Osi,
+        training_on_output_allowed: true,
+        note: "re-states the class the tree already carries (BACKEND_REGISTRY glm-5.2: MIT — osi; HF card zai-org/GLM-5.2 states «Pure Open: An MIT open-source license — no regional limits»; checked 2026-12-15, naryad №1130); MIT grants using the model's outputs, including as training data — the flag's named basis (the qwen25-vl-7b note form); the weights are served by the external Colibri runtime (JustVugg/colibri)",
+    },
+    TeacherEntry {
+        backend: "glm-5.3-flash",
+        weights_id: "glm-5.3-flash",
+        license_class: LicenseClass::Osi,
+        training_on_output_allowed: true,
+        note: "re-states the class the tree already carries (BACKEND_REGISTRY glm-5.3-flash: MIT — osi; HF card zai-org/GLM-5.3-Flash, the metadata field reads «License: mit»; checked 2026-12-15, naryad №1130); MIT grants using the model's outputs, including as training data — the flag's named basis (the qwen25-vl-7b note form); the weights are served by the external Colibri runtime (JustVugg/colibri)",
     },
 ];
 

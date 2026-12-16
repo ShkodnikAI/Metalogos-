@@ -1902,21 +1902,29 @@ fn check_telegram_html_injection(
 //   http_post: positional — url (arg 0) is a leak, body (arg 1) is a leak,
 //   headers (arg 3) is normal auth (Bearer tokens etc.)
 
+/// The audit-owned SINK_FUNCTIONS dictionary — the sink names where
+/// ANY argument carrying a secret is a leak. №1117 (issue #2328, wave
+/// RSI-1): promoted from check_secret_leak's local const to the module
+/// level so the clearance profile (`clearance_profile::of_program`)
+/// reads THE SAME list the SECRET_LEAK lane walks — one dictionary,
+/// never a twin. The check lane keeps consuming it unchanged (the
+/// local alias below).
+/// http_post is handled separately with positional logic:
+///   arg 0 (url) — leak;  arg 1 (body) — leak;  arg 3 (headers) — safe.
+/// send_message is also not a sink — it is an intentional API call point.
+/// №565: the explicit respond_html_status/respond_html_doc forms are
+/// the same HTML egress surface — an explicit name is not a bypass.
+pub const AUDIT_SINK_FUNCTIONS: &[&str] = &[
+    "respond",
+    "respond_html",
+    "respond_html_status",
+    "respond_html_doc",
+    "write_file",
+    "print",
+];
+
 fn check_secret_leak(declarations: &[Declaration], source: &str, findings: &mut Vec<AuditFinding>) {
-    /// Sink functions where ANY argument carrying a secret is a leak.
-    /// http_post is handled separately with positional logic below:
-    ///   arg 0 (url) — leak;  arg 1 (body) — leak;  arg 3 (headers) — safe.
-    /// send_message is also not a sink — it is an intentional API call point.
-    /// №565: the explicit respond_html_status/respond_html_doc forms are
-    /// the same HTML egress surface — an explicit name is not a bypass.
-    const SINK_FUNCTIONS: &[&str] = &[
-        "respond",
-        "respond_html",
-        "respond_html_status",
-        "respond_html_doc",
-        "write_file",
-        "print",
-    ];
+    const SINK_FUNCTIONS: &[&str] = AUDIT_SINK_FUNCTIONS;
 
     fn is_sink(name: &str) -> bool {
         SINK_FUNCTIONS.contains(&name)

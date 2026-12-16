@@ -1762,6 +1762,11 @@ pub(crate) fn label_source(
             })
         }
         "http_get" | "read_file" => Some(kind_label("UserInput")),
+        // №1123 (issue #2335, ADR-0240 §2): the compiled handle embeds
+        // the caller-provided candidate source — external data, the №325
+        // ingress default (the runtime twin is the
+        // `runtime_labels::source_return_label` row — one rule, two lanes).
+        "pattern_compile" => Some(kind_label("UserInput")),
         // Sanitizers restore trust. №765 (gh#1418, Wave 59 — the audit
         // S-1b): render is REMOVED — a template with raw slots (`{{{ }}}`)
         // conducts the untrusted state verbatim (the let-form XSS); the

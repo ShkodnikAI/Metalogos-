@@ -162,6 +162,10 @@ pub struct Interpreter {
     kg: std::sync::Mutex<Box<dyn KgStore>>,
     /// Sandbox declarations (recorded but not enforced).
     sandboxes: HashMap<String, SandboxDecl>,
+    /// №1123 (issue #2335, ADR-0240 §2): the ARCHIVE of refused
+    /// pattern_compile candidates (the §5 plan's stepping stone — never
+    /// deleted; the promote/gate consumers, №1124/№1125, read it later).
+    compile_archive: std::sync::Mutex<Vec<crate::builtins::pattern_compile::ArchivedCandidate>>,
     /// Active sandbox enforcement (Phase 7.5): clone of the current sandbox config.
     /// When Some, iteration limits are reduced and network/timeout checks apply.
     active_sandbox: Option<SandboxDecl>,
@@ -408,6 +412,7 @@ impl Interpreter {
             memory: std::sync::Mutex::new(Box::new(InMemoryStore::new())),
             kg: std::sync::Mutex::new(Box::new(InMemoryKg::new())),
             sandboxes: HashMap::new(),
+            compile_archive: std::sync::Mutex::new(Vec::new()),
             active_sandbox: None,
             memory_persist_path: None,
             mutate_log: Vec::new(),
@@ -564,6 +569,17 @@ impl Interpreter {
 
     /// Push an audit log entry (Phase 7.5).
     /// Uses Mutex for interior mutability so it can be called from `&self` methods.
+    /// №1123 (issue #2335): the archive of refused pattern_compile
+    /// candidates (the stepping-stone state; the promote/gate consumers
+    /// read it later — no new builtin, ONE read-only accessor).
+    pub fn pattern_compile_archive(
+        &self,
+    ) -> std::sync::MutexGuard<'_, Vec<crate::builtins::pattern_compile::ArchivedCandidate>> {
+        self.compile_archive
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+    }
+
     pub fn push_audit(&self, entry: String) {
         self.audit_log
             .lock()

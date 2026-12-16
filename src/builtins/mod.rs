@@ -553,6 +553,7 @@ pub mod skills;
 // №1070 (DR-1, issue #2231): the simulated-environment search tools —
 // sim_search (the snippet channel) / sim_page (the full document)
 // over the typed-memory corpus lane (read-only, public containers).
+pub mod pattern_compile;
 pub mod pattern_source;
 pub mod sim_env;
 // №1073 (wave AN-1, issue #2241): the live skill-index verifier —

@@ -141,6 +141,7 @@ fn n415_legacy_wire_still_loads_and_runs() {
         memory_persist_path: None,
         conversation_config: Default::default(),
         schema_ddl: vec![],
+        sandbox_decls: Vec::new(), // №1123: the empty contract store (the hand-built fixture)
         main_code: vec![
             Instruction::RegisterPattern(Box::new(body_fn)),
             Instruction::const_(metalogos::interpreter::Value::String("x".to_string())),
@@ -194,6 +195,7 @@ fn n415_out_of_range_ref_fails_loudly() {
         memory_persist_path: None,
         conversation_config: Default::default(),
         schema_ddl: vec![],
+        sandbox_decls: Vec::new(), // №1123: the empty contract store (the hand-built fixture)
         main_code: vec![Instruction::RegisterPatternRef(7), Instruction::Halt],
         collections_loaded: false,
         shared_cache: metalogos::bytecode::ProgramSharedCache::new(),

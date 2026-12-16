@@ -1,7 +1,7 @@
 # METALOGOS — Language Reference
 
 > **Version:** 0.42.1
-> **Synced with code:** 2026-12-16 (naryad №1122) · 586 builtins · 229 ADR files
+> **Synced with code:** 2026-12-16 (naryad №1123) · 587 builtins · 229 ADR files
 > **Single source of truth** for developers writing in Metalogos.
 > Contains the full list of built-in functions with signatures, types, descriptions, and examples,
 > as well as a reference for syntax, data types, and the CLI.
@@ -725,7 +725,7 @@ pattern Приветствие(кто: String) -> String { ... }
 
 ## 4. Built-in Functions (Builtins)
 
-> **Coverage note (v0.41):** This section documents **100%** of the 586 registered builtins (586 of 586): curated rows where present, handler `///`-doc rows otherwise; §6 is the generated full index over the registry.
+> **Coverage note (v0.41):** This section documents **100%** of the 587 registered builtins (587 of 587): curated rows where present, handler `///`-doc rows otherwise; §6 is the generated full index over the registry.
 > The §6 index at the bottom is generated from `src/builtins/registry.rs` (the authoritative list)
 > and pinned by `tests/reference_consistency.rs` — adding an undocumented builtin fails CI.
 >
@@ -1856,6 +1856,7 @@ The `Reflex` pillar trains, predicts, persistently stores, and distills local ne
 | `attest_verify(model)` | `(Reflex) -> Struct` | `Struct{ok: Bool, level: String, spec_hash: String, reason: String}` (Naryad #825, ADR-0200; tier `experimental`) | Read-only provenance verification against the stored certificate. Re-serializes the live weights (the hash must match `weights_sha256`), recomputes the spec hash from the CURRENT declarations and compares the three hashes. `ok: true` means provenance consistency — NEVER quality. `level`: `unfiltered` (every W1 dataset — decision 5), `unsigned`/`signed` (the certificate's ledger-anchor levels, from W4), `none` (no certificate). Refusal codes in `reason`: `[ATTESTATION_STALE]` (the changed spec field is named), `[ATTESTATION_EMBED_MISMATCH]`, `[ATTESTATION_WEIGHTS_CHANGED]`; `[ATTESTATION_DATA_CHANGED]` is informational, not a refusal. |
 | `spec_of(name)` | `(String) -> Struct` | `Struct{name: String, pattern: String?, prompt: String?, distill_after: Float?, fallback_if: Struct{op: String, value: Float}?, min_accuracy: Float?, margin: Float?}` (Naryad #947, ADR-0223 §2.4; tier `experimental`) | Read-only accessor over the program's own declared specs (the `spec` declarations — ADR-0223 §2.1). Returns the DECLARED fields exactly as written; a field absent from the declaration reads as `()` (Unit). The fallback_if carries the canonical operator word (`gt`/`lt`/`ge`/`le`/`eq`/`ne`) + the threshold value. The HASH is NOT part of the Struct — the honest boundary: `spec_hash` needs the model part (the reflex name, input size, labels, seed, layers), which the declaration does not know; the hash is computable only after the spec is bound to a model (the canonical builders `canonical_spec_json`/`canonical_spec_from_parts` — one SSOT, the canonization does not move). An unknown spec name refuses loudly naming the builtin. |
 | `pattern_source(name)` | `(String) -> String` | `String` (Naryad №1122, issue #2334, ADR-0240 §2; tier `experimental`) | Read-only reification of a declared learnable pattern's source text: the parse-time capture (`LearnablePatternDecl.source` — the parser is the ONE fill point) rides out VERBATIM, byte-identical on the TW and the VM lanes (both carry the same string in their compiled records), deterministic across repeated calls. The returned string rides the PATTERN's own label — the join of its parameter annotations (ADR-0154), so the taint of the source is not lost by the reification. An unknown name refuses loudly: `[PATTERN_NOT_FOUND]`. The RSI dispatch is feature-gated (`rsi-intercepts`): the DEFAULT build carries no RSI dispatch and refuses loudly at the fail-closed shadow row (ADR-0240 §2). Read-only: nothing writes into the pattern table (that is №1123/№1125's volume). |
+| `pattern_compile(src)` | `(String, Struct) -> Struct` | `Struct<PatternHandle>{name:untrusted,kind:internal,digest:internal,sandbox:untrusted}` (Naryad №1123, issue #2335, ADR-0240 §2; tier `experimental`) | The candidate compile inside the quarantine-sandbox posture: the FULL static audit (the same `mlog check` circuit — `semantic::check_program` over the candidate's own declarations, the №98 `[CHECK_ID]` promotion included) refuses LOUDLY on every finding; the candidate NEVER activates (the pattern table is promote's volume, №1125 — the name does not resolve until then). 1..2 arity: the ONE-arg form IS the empty opts (the grammar's struct literal carries at least one field); opts keys `sandbox` / `gate` (the №281 unknown-key loud refusal). The named sandbox contract must EXIST in the running program (both lanes resolve it — the TW from its decls map, the VM from `Program::sandbox_decls`); a `gate` name refuses `[PATTERN_GATE_UNAVAILABLE]` until №1126 lands (the fail-closed posture). The digest binds (name, kind, sandbox, gate, src_sha256) — the opts SIGNATURE rides it; byte-identical across the lanes and deterministic across calls. The handle rides `public, untrusted` (the caller-provided source — the №325 ingress default; ONE rule, the static and the runtime twins). Refused candidates are ARCHIVED, never deleted (the §5 plan's stepping stone — the read-only archive accessors both lanes). |
 
 **The `reflex` declaration** (naryad #178):
 
@@ -2728,7 +2729,7 @@ sets: the C1 attest-bundle format and the rule-mapping registry —
 
 <!-- BEGIN GENERATED BUILTIN INDEX (scripts/gen_reference.py — do not edit inside) -->
 
-## 6. Builtin Index — 586 registered builtins — the three maturity tiers: stable 528 / experimental 37 / parked 21 (№809: the C3(a) levels)
+## 6. Builtin Index — 587 registered builtins — the three maturity tiers: stable 528 / experimental 38 / parked 21 (№809: the C3(a) levels)
 
 > Generated from `BUILTIN_REGISTRY` (`src/builtins/registry.rs`) by `scripts/gen_reference.py` — the SSOT per `AGENTS.md` §5. Arity follows ADR-0095 (`variadic` = any count). Descriptions are imported from the curated sections above when present, otherwise from the handler's doc comment; `TODO(doc)` marks a description nobody has written yet — `tests/reference_consistency.rs` keeps the NAMES at 100%, humans keep the prose honest. The sections read by MATURITY TIER (№809): the `stable` tier is the primary reference; `experimental` and `parked` are explicitly separated so a reader never mistakes a gated builtin for an always-available one.
 
@@ -3493,7 +3494,7 @@ sets: the C1 attest-bundle format and the rule-mapping registry —
 | `xml_parse(...)` | 1 | — | `xml_parse(xml) -> Struct<XmlNode>{tag, attrs, text, children}` — the general tree. The depth cap (256) and the node cap (10 000) both fail LOUD: the recursive build must not blow the stack on an adversarial chain. | stable |
 
 
-### Tier `experimental` — the opt-in tier (present, maturing, may change) (37)
+### Tier `experimental` — the opt-in tier (present, maturing, may change) (38)
 
 #### `db` — 1 builtin(s)
 
@@ -3546,11 +3547,12 @@ sets: the C1 attest-bundle format and the rule-mapping registry —
 | `sim_page(...)` | 2 | — | `sim_page(corpus, id) -> Struct<SimPage>{id, title, body, links}` — the full-document channel: the whole text by id, the title (the first line), the body (the rest) and the internal links (the `[[id]]` mentions, in the order of the appearance, deduplicated). | experimental |
 | `sim_search(...)` | 3 | — | `sim_search(corpus, query, k) -> List<Struct<SimHit>{id, score, snippet}>` — the snippet channel of the simulated environment: the BM25 ranking over the container texts, the deterministic order, the hard snippet and result limits. | experimental |
 
-#### `reflex` — 3 builtin(s)
+#### `reflex` — 4 builtin(s)
 
 | Builtin | Arity | Signature (curated) | Description | Tier |
 |---|---|---|---|---|
 | `attest_verify(...)` | 1 | `(Reflex) -> Struct` | Read-only provenance verification against the stored certificate. Re-serializes the live weights (the hash must match `weights_sha256`), recomputes the spec hash from the CURRENT declarations and compares the three hashes. `ok: true` means provenance consistency — NEVER quality. `level`: `unfiltered` (every W1 dataset — decision 5), `unsigned`/`signed` (the certificate's ledger-anchor levels, from W4), `none` (no certificate). Refusal codes in `reason`: `[ATTESTATION_STALE]` (the changed spec field is named), `[ATTESTATION_EMBED_MISMATCH]`, `[ATTESTATION_WEIGHTS_CHANGED]`; `[ATTESTATION_DATA_CHANGED]` is informational, not a refusal. | experimental |
+| `pattern_compile(...)` | 1..2 | `(String, Struct) -> Struct` | The candidate compile inside the quarantine-sandbox posture: the FULL static audit (the same `mlog check` circuit — `semantic::check_program` over the candidate's own declarations, the №98 `[CHECK_ID]` promotion included) refuses LOUDLY on every finding; the candidate NEVER activates (the pattern table is promote's volume, №1125 — the name does not resolve until then). 1..2 arity: the ONE-arg form IS the empty opts (the grammar's struct literal carries at least one field); opts keys `sandbox` / `gate` (the №281 unknown-key loud refusal). The named sandbox contract must EXIST in the running program (both lanes resolve it — the TW from its decls map, the VM from `Program::sandbox_decls`); a `gate` name refuses `[PATTERN_GATE_UNAVAILABLE]` until №1126 lands (the fail-closed posture). The digest binds (name, kind, sandbox, gate, src_sha256) — the opts SIGNATURE rides it; byte-identical across the lanes and deterministic across calls. The handle rides `public, untrusted` (the caller-provided source — the №325 ingress default; ONE rule, the static and the runtime twins). Refused candidates are ARCHIVED, never deleted (the §5 plan's stepping stone — the read-only archive accessors both lanes). | experimental |
 | `pattern_source(...)` | 1 | `(String) -> String` | Read-only reification of a declared learnable pattern's source text: the parse-time capture (`LearnablePatternDecl.source` — the parser is the ONE fill point) rides out VERBATIM, byte-identical on the TW and the VM lanes (both carry the same string in their compiled records), deterministic across repeated calls. The returned string rides the PATTERN's own label — the join of its parameter annotations (ADR-0154), so the taint of the source is not lost by the reification. An unknown name refuses loudly: `[PATTERN_NOT_FOUND]`. The RSI dispatch is feature-gated (`rsi-intercepts`): the DEFAULT build carries no RSI dispatch and refuses loudly at the fail-closed shadow row (ADR-0240 §2). Read-only: nothing writes into the pattern table (that is №1123/№1125's volume). | experimental |
 | `spec_of(...)` | 1 | `(String) -> Struct` | Read-only accessor over the program's own declared specs (the `spec` declarations — ADR-0223 §2.1). Returns the DECLARED fields exactly as written; a field absent from the declaration reads as `()` (Unit). The fallback_if carries the canonical operator word (`gt`/`lt`/`ge`/`le`/`eq`/`ne`) + the threshold value. The HASH is NOT part of the Struct — the honest boundary: `spec_hash` needs the model part (the reflex name, input size, labels, seed, layers), which the declaration does not know; the hash is computable only after the spec is bound to a model (the canonical builders `canonical_spec_json`/`canonical_spec_from_parts` — one SSOT, the canonization does not move). An unknown spec name refuses loudly naming the builtin. | experimental |
 
@@ -4217,6 +4219,7 @@ sets: the C1 attest-bundle format and the rule-mapping registry —
 | `ai_vision_classify` | source | internal | pure | local vision classification backend call (№1038, ADR-0232): ingests the typed top-k Classification list into the flow; no upload, no egress; the confidence threshold reads THROUGH the passport key and is fail-closed on both misses (ADR-0232 §2.2); real mode requires SHA-pinned weights (PARKED №294) |
 | `safety_review` | pure | internal | pure | — |
 | `pattern_source` | source | internal | pure | read-only reification of a declared learnable pattern's source — the parse-time capture rides out verbatim with the pattern's own label (ADR-0154); the RSI dispatch is feature-gated (ADR-0240 §2), the default build refuses loudly (№1122) |
+| `pattern_compile` | source | internal | pure | compiles a candidate pattern source inside the quarantine-sandbox posture — the full mlog check-grade audit refuses loudly ([CHECK_ID] classes), the candidate never activates (promote is №1125); the handle embeds caller-provided source (untrusted, №325 ingress default) |
 
 <!-- END GENERATED BUILTIN CLASSIFICATION -->
 

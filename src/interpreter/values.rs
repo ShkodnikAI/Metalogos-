@@ -584,6 +584,21 @@ pub const CODE_CRON_JOB_FAILED: &str = "CRON_JOB_FAILED";
 /// (`builtins::pattern_source::not_found`), so the refusal text is
 /// byte-identical (the crosscheck contract).
 pub const CODE_PATTERN_NOT_FOUND: &str = "PATTERN_NOT_FOUND";
+
+/// №1123 (issue #2335, ADR-0240 §2): `pattern_compile` — the named
+/// sandbox declaration does not exist in the running program (the
+/// contract must exist — the rights narrowing is by construction).
+pub const CODE_PATTERN_SANDBOX_NOT_FOUND: &str = "PATTERN_SANDBOX_NOT_FOUND";
+
+/// №1123: `pattern_compile` — the candidate source is not a pattern
+/// candidate form (no pattern, more than one pattern, or a foreign
+/// declaration kind).
+pub const CODE_PATTERN_CANDIDATE_INVALID: &str = "PATTERN_CANDIDATE_INVALID";
+
+/// №1123: `pattern_compile` — the gate name cannot resolve (the
+/// gate-decl surface is №1126; the fail-closed posture refuses an
+/// unresolvable contract instead of accepting it silently).
+pub const CODE_PATTERN_GATE_UNAVAILABLE: &str = "PATTERN_GATE_UNAVAILABLE";
 /// Audio egress/ingress without consent (naryad №428, ADR-0174 §4):
 /// `speak_start`/`listen_start` refused fail-closed because the duplex
 /// channel has no active consent grant for the direction (`audio.speak`

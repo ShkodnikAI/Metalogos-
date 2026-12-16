@@ -734,6 +734,24 @@ impl Compiler {
             deny_handlers: std::mem::take(&mut self.deny_handlers),
             db_url: self.db_url.take(),
             capability_permits: std::mem::take(&mut self.capability_permits),
+            // №1123 (issue #2335, ADR-0240 §2): the sandbox contracts ride
+            // the Program (the capability_permits precedent) — the VM's
+            // pattern_compile resolves the named contract against THIS
+            // store; sorted by name for the deterministic wire shape.
+            sandbox_decls: {
+                let mut v: Vec<crate::bytecode::CompiledSandboxDecl> = self
+                    .sandboxes
+                    .values()
+                    .map(|s| crate::bytecode::CompiledSandboxDecl {
+                        name: s.name.clone(),
+                        allowed: s.allowed.clone(),
+                        forbidden: s.forbidden.clone(),
+                        timeout: s.timeout,
+                    })
+                    .collect();
+                v.sort_by(|a, b| a.name.cmp(&b.name));
+                v
+            },
             legacy_approval_warn: std::mem::replace(&mut self.legacy_approval_warn, false),
             db_url_env: self.db_url_env.take(),
             memory_persist_path: self.memory_persist_path.take(),

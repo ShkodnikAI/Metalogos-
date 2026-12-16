@@ -97,6 +97,13 @@ pub fn source_return_label(fn_name: &str, args: &[crate::interpreter::values::Va
             integrity: crate::labels::Integrity::Trusted,
             consent: Default::default(),
         },
+        // №1123 (issue #2335, ADR-0240 §2): the compiled handle embeds
+        // the CALLER-PROVIDED candidate source — the strings of the
+        // candidate are external data, so the handle rides the №325
+        // ingress default `public, untrusted` (the taint of the source
+        // is not lost; the static twin is the `semantic::label_source`
+        // row — ONE rule, two lanes).
+        "pattern_compile" => kind_label("UserInput"),
         // №325: network/file ingress — untrusted; read_file keeps the
         // №455 sensitive-path rule with the REAL argument value, and
         // since №982 consults the file stream of the store-label
@@ -668,6 +675,10 @@ pub fn label_gate() -> LabelGate {
 }
 
 /// The runtime policy facts (№1032): ranks + rows (the validated view).
+/// №1123: `Clone` — the candidate-compile window snapshots and RESTORES
+/// the caller's facts (a mid-run candidate parse never clobbers the
+/// running program's policy).
+#[derive(Clone)]
 pub struct UserPolicyFacts {
     pub ranks: std::collections::BTreeMap<String, usize>,
     pub rows: std::collections::BTreeMap<String, Vec<crate::ast::PolicyRule>>,
@@ -690,6 +701,37 @@ pub fn install_user_policy(declarations: &[crate::ast::Declaration]) {
         ranks: m.ranks,
         rows: m.rows,
     });
+}
+
+/// №1123 (issue #2335): the label-state SNAPSHOT — the caller's №1032
+/// facts taken before a candidate-compile window. `label_gate` serializes
+/// the windows process-wide, but the gate alone does not restore state:
+/// the candidate's `parser::parse` installs ITS vocabulary/matrix, and
+/// the running program's facts must come back on the way out (the
+/// absent-state is indistinguishable from "no user labels" — the fail-
+/// closed paths must not see a foreign vocabulary).
+#[derive(Clone)]
+pub struct UserPolicySnapshot {
+    vocab: Option<BTreeSet<String>>,
+    policy: Option<UserPolicyFacts>,
+}
+
+pub fn snapshot_user_policy() -> UserPolicySnapshot {
+    UserPolicySnapshot {
+        vocab: USER_VOCAB.lock().unwrap_or_else(|e| e.into_inner()).clone(),
+        policy: USER_POLICY
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone(),
+    }
+}
+
+/// Restore the snapshot taken by `snapshot_user_policy` (the same window,
+/// the caller's facts — idempotent, the replaceable-slot semantics of
+/// `install_user_policy`).
+pub fn restore_user_policy(snap: UserPolicySnapshot) {
+    *USER_VOCAB.lock().unwrap_or_else(|e| e.into_inner()) = snap.vocab;
+    *USER_POLICY.lock().unwrap_or_else(|e| e.into_inner()) = snap.policy;
 }
 
 /// The vocabulary snapshot for the annotation parser.

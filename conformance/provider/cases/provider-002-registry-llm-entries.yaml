@@ -9,7 +9,7 @@
   "op": "registry_llm_entries",
   "expect": {
     "verdict": "ok",
-    "llm_count": 3,
+    "llm_count": 5,
     "entries": [
       {
         "name": "claude-sonnet-4-20250514",
@@ -22,6 +22,14 @@
       {
         "name": "llama3",
         "license": "NonOsi"
+      },
+      {
+        "name": "glm-5.2",
+        "license": "Osi"
+      },
+      {
+        "name": "glm-5.3-flash",
+        "license": "Osi"
       }
     ]
   }

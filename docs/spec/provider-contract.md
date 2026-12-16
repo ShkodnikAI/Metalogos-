@@ -9,8 +9,10 @@ cache determinism and the degradation ladder — plus the offline
 guarantee. The machine content is live on main: the provider layer
 (`src/llm.rs` — `Provider` (the roster), `RealLlm`, `MockLlm`,
 `ProviderHealth`, `SmartRouter`), the backend registry
-(`src/backends.rs`, 1045 lines — `BACKEND_REGISTRY` with the three
-LLM-class entries registered with their license classes), the
+(`src/backends.rs`, 1099 lines — `BACKEND_REGISTRY` with the five
+LLM-class entries registered with their license classes — the №1131
+colibri rows `glm-5.2`/`glm-5.3-flash` (JustVugg/colibri, ADR-0241)
+joined 2026-12-16), the
 degradation-ladder pin `tests/naryad_336_backend_ladder.rs`, the
 example `examples/w1_degrade.mlog`, and the grammar surface
 (`llm{ providers / default_model / failover / circuit_breaker }` +

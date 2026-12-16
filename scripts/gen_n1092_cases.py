@@ -11,7 +11,7 @@ implementation (src/llm.rs, src/backends.rs, scripts/ci/gate_039_goals.txt)
 at the generation time — none is invented:
   - the roster: Provider::from_env maps openai/ollama/(default anthropic);
     default_model/endpoint/requires_api_key per member (llm.rs 266-300);
-  - the registry: the three LLM-class entries with their license classes
+  - the registry: the five LLM-class entries with their license classes
     (backends.rs 389-417);
   - the mock: mock_response = "[mock-llm:{fnv1a64 low32 :08x}]" (№487);
   - the unconfigured refusal text: unconfigured_llm_error() (llm.rs 963);
@@ -69,11 +69,14 @@ CASES = {
             "op": "registry_llm_entries",
             "expect": {
                 "verdict": "ok",
-                "llm_count": 3,
+                "llm_count": 5,
                 "entries": [
                     {"name": "claude-sonnet-4-20250514", "license": "Restrictive"},
                     {"name": "gpt-4o", "license": "Restrictive"},
                     {"name": "llama3", "license": "NonOsi"},
+                    # №1131 (gh#2345): the Colibri rows — JustVugg/colibri, ADR-0241.
+                    {"name": "glm-5.2", "license": "Osi"},
+                    {"name": "glm-5.3-flash", "license": "Osi"},
                 ],
             },
         },

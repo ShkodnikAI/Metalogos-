@@ -167,6 +167,11 @@ const MIGRATION_VERIFIED_AT: &str = "2026-10-29";
 /// are UTC (the `today_utc()` convention): the act landed 2026-11-10
 /// MSK = 2026-11-09 UTC.
 const REGISTRATION_VERIFIED_AT: &str = "2026-11-09";
+/// The №1131 registration date: the Colibri rows were verified at THIS
+/// registry-registration act against the ADR-0241 fact-base (the сверка
+/// date of the №1130 license facts — the HF card declarations). UTC:
+/// the facts were checked 2026-12-15.
+const COLIBRI_REGISTRATION_VERIFIED_AT: &str = "2026-12-15";
 
 const PENDING_SOURCE: &str = "external-weights (manifest pending, №334 lane)";
 const IN_TREE_SOURCE: &str = "in-tree (no external weights artifact exists)";
@@ -179,6 +184,13 @@ const API_SOURCE: &str =
 /// by the Ollama runtime, not vendored in-tree.
 const OLLAMA_SOURCE: &str =
     "ollama library (the weights are managed by the Ollama runtime — not vendored in-tree)";
+/// The №1131 source shape for the Colibri rung: the weights are served
+/// by the external Colibri runtime (the full form — the ADR-0241 §4
+/// name discipline), not vendored in-tree — the Ollama precedent shape
+/// applied to the JustVugg/colibri engine (no №334 manifest: nothing is
+/// downloaded by the tree, the engine serves the weights).
+const COLIBRI_SOURCE: &str =
+    "colibri runtime JustVugg/colibri (the weights are served by the external Colibri runtime — not vendored in-tree, no №334 manifest)";
 
 const PASSPORT_META: &[PassportMeta] = &[
     PassportMeta {
@@ -271,6 +283,21 @@ const PASSPORT_META: &[PassportMeta] = &[
         version: "llama3",
         source: OLLAMA_SOURCE,
         verified_at: REGISTRATION_VERIFIED_AT,
+    },
+    // №1131 (gh#2345, wave COL-1): the Colibri-rung passports — the
+    // COLIBRI_SOURCE honest shape (the external runtime serves the
+    // weights), the №1130 сверка date. The №940 1:1 mirror holds.
+    PassportMeta {
+        weights_id: "glm-5.2",
+        version: "glm-5.2",
+        source: COLIBRI_SOURCE,
+        verified_at: COLIBRI_REGISTRATION_VERIFIED_AT,
+    },
+    PassportMeta {
+        weights_id: "glm-5.3-flash",
+        version: "glm-5.3-flash",
+        source: COLIBRI_SOURCE,
+        verified_at: COLIBRI_REGISTRATION_VERIFIED_AT,
     },
     PassportMeta {
         weights_id: "in-tree-kinematics-sim",

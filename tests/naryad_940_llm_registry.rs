@@ -189,9 +189,14 @@ fn llm_passports_mirror_the_registration_1to1() {
             entry.weights_id
         );
         // The honest source shape: no downloadable weights for an
-        // API-served model / the Ollama-managed rung.
+        // API-served model / the Ollama-managed rung. №1131 (gh#2345,
+        // wave COL-1): the Colibri rung joins — the same non-weights
+        // shape, the external runtime (JustVugg/colibri) serves the
+        // weights (ADR-0241), so its source names `colibri`.
         assert!(
-            p.source.contains("provider API") || p.source.contains("ollama"),
+            p.source.contains("provider API")
+                || p.source.contains("ollama")
+                || p.source.contains("colibri"),
             "{}: the source must name the honest non-weights shape, got: {}",
             entry.weights_id,
             p.source

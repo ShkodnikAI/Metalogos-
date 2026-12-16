@@ -1,0 +1,23 @@
+===METALOGOS-RED-TEAM-2026-12-16-START===
+model-sanity: D_ref reproduces 8/8 gate expects; V_ref holds 22/22 row promises (ALL VALID)
+m01 the class axis admits a non-Osi teacher -> CAUGHT (killed by 3 case(s), e.g. C04 gate(claude) refuses naming restrictive)
+m02 the flag axis admits training_on_output_allowed = false -> CAUGHT (killed by 1 case(s), e.g. C08 gate(Osi + flag=false) refuses naming the flag axis)
+m03 the no-record axis opens (silent allow) -> CAUGHT (killed by 2 case(s), e.g. C03 gate(glm-5.3) refuses by no-record, names teacher+posture)
+m04 the refusal message drops the rule id -> CAUGHT (killed by 6 case(s), e.g. C03 gate(glm-5.3) refuses by no-record, names teacher+posture)
+m05 the refusal message drops the teacher name -> CAUGHT (killed by 6 case(s), e.g. C03 gate(glm-5.3) refuses by no-record, names teacher+posture)
+m06 the class-axis message drops the field-level class word -> NOT-BREAKING (the promise holds — the axis word is carried by the note; the field-level weakening does not break the promise text)
+m07 the no-record message drops the posture word -> CAUGHT (killed by 2 case(s), e.g. C03 gate(glm-5.3) refuses by no-record, names teacher+posture)
+m-rows «weights_id lowercase canon» weakened -> CAUGHT (killed by the violating input weights_id lowercase canon)
+m-rows «pending pin, never a hash» weakened -> CAUGHT (killed by the violating input pending pin, never a hash)
+m-rows «Llm rows text-only» weakened -> CAUGHT (killed by the violating input Llm rows text-only)
+m-rows «table uniqueness» weakened -> CAUGHT (killed by the violating input table uniqueness)
+m-rows «glm-5.3 absent» weakened -> CAUGHT (killed by the violating input glm-5.3 absent)
+m-rows «restatement» weakened -> CAUGHT (killed by the violating input restatement claude-sonnet-4-20250514)
+m-rows «teacher named basis» weakened -> CAUGHT (killed by the violating input teacher named basis glm-5.2)
+m-rows «backend named basis» weakened -> CAUGHT (killed by the violating input backend named basis glm-5.2)
+m-rows «passport mirror» weakened -> CAUGHT (killed by the violating input passport mirror glm-5.2)
+m-rows «passport pin kind» weakened -> CAUGHT (killed by the violating input passport pin kind glm-5.2)
+m-rows «passport source» weakened -> CAUGHT (killed by the violating input passport source glm-5.2)
+m-rows «passport date» weakened -> CAUGHT (killed by the violating input passport date glm-5.2)
+verdicts: 18 CAUGHT, 0 SURVIVED, 1 NOT-BREAKING (retracted), BYPASS = SURVIVED ∧ promise-text-broken = 0
+===METALOGOS-RED-TEAM-2026-12-16-END===

@@ -18,26 +18,36 @@
 // `tests/naryad_336_backend_ladder.rs` — this battery pins the FORMAT
 // contract seams, not the loop.
 //
-// The battery: 20 cases (10 positive/boundary + 10 negative) — the case
+// The battery: 28 cases (15 positive/boundary + 13 negative) — the case
 // count is only-up (the conformance/provider/README.md contract; the
 // plan's ≥50-per-set metric is the year-scale N2 line, not this first
-// battery).
+// battery). №1133 (gh#2347, wave COL-1 — naryad 4 of 4) added the
+// colibri cases: the loud refusal without the engine, the registered
+// dispatch target, the teacher-gate green path (№975), the colibri-
+// shaped error taxonomy, the stateless lane contract (the LRU cold/warm
+// spread is PERFORMANCE, not correctness; the KV-cache persistence is
+// the ENGINE's statefulness — no silent warmth in the lane contract),
+// and the negatives (the silent-fallback claim, the non-Osi teacher
+// claims).
 
 #![allow(clippy::disallowed_methods)]
 
 use metalogos::ast::Declaration;
-use metalogos::backends::{find_by_name, BackendClass, BACKEND_REGISTRY};
+use metalogos::backends::{
+    distill_teacher_gate_for, find_by_name, find_by_weights_id_ci, BackendClass, ShaPin,
+    BACKEND_REGISTRY,
+};
 use metalogos::llm::{
     external_llm_declared, is_client_error, is_forbidden, mock_llm_requested, mock_response,
-    LlmUsageTracker, Provider, SmartRouter,
+    LlmBackend, LlmUsageTracker, Provider, RealLlm, SmartRouter,
 };
 use metalogos::parser;
 use serde::Deserialize;
 use serde_yaml::Value as Yaml;
 use std::path::{Path, PathBuf};
 
-/// The recorded only-up floor of the set (README v1: 20 cases).
-const CASE_FLOOR: usize = 20;
+/// The recorded only-up floor of the set (README v2: 28 cases).
+const CASE_FLOOR: usize = 28;
 
 // ── the case schema (the YAML contract) ────────────────────────────────
 
@@ -48,6 +58,8 @@ struct Case {
     op: String,
     #[serde(default)]
     prompt: Option<String>,
+    #[serde(default)]
+    model: Option<String>,
     #[serde(default)]
     prompt_a: Option<String>,
     #[serde(default)]
@@ -88,6 +100,8 @@ struct Expect {
     verdict: String,
     #[serde(default)]
     llm_count: Option<usize>,
+    #[serde(default)]
+    default_model: Option<String>,
     #[serde(default)]
     entries: Vec<Yaml>,
     #[serde(default)]
@@ -438,6 +452,139 @@ fn run_case(case: &Case) -> Result<String, String> {
                 covered
             ))
         }
+        // ── №1133 (gh#2347, wave COL-1): the colibri cases — v2 ────────
+        "colibri_loud_refusal" => {
+            // The lane lives and LOUDLY refuses without the engine on the
+            // machine (ADR-0241 §2): the connect failure rides the EXISTING
+            // coded class — never a silent fallback, never a mock. The
+            // engine's real address (127.0.0.1:8000) has no listener in the
+            // sandbox — the honest offline probe.
+            let model = case
+                .model
+                .clone()
+                .unwrap_or_else(|| Provider::Colibri.default_model().to_string());
+            let prompt = case
+                .prompt
+                .as_deref()
+                .ok_or_else(|| "case bug: colibri_loud_refusal needs prompt".to_string())?;
+            let llm = RealLlm::with_config(Provider::Colibri, model, None);
+            match llm.call(prompt, "") {
+                Ok(answer) => Err(format!(
+                    "the lane answered without the engine — a silent fallback: {}",
+                    answer
+                )),
+                Err(e) => {
+                    for word in &case.expect.contains {
+                        if !e.contains(word.as_str()) {
+                            return Err(format!("the refusal does not name `{}`: {}", word, e));
+                        }
+                    }
+                    let short: String = e.chars().take(160).collect();
+                    Ok(format!("the lane refuses loudly: {}", short))
+                }
+            }
+        }
+        "colibri_registered_target" => {
+            // The dispatch target is a REGISTERED backend row (№1131, the
+            // №940 §7.5 form): the Llm class, the Osi license, the honest
+            // PendingNo334 pin (the external runtime serves the weights —
+            // never a fabricated hash, №334); the provider's default model
+            // names the registered row.
+            for p in &case.probes {
+                let model = probe_str(p, "model");
+                let entry = find_by_weights_id_ci(&model)
+                    .ok_or_else(|| format!("the dispatch target {} is NOT registered", model))?;
+                let class = format!("{:?}", entry.class);
+                if class != probe_str(p, "class") {
+                    return Err(format!("the class diverged for {}: {}", model, class));
+                }
+                let lic = format!("{:?}", entry.license);
+                if lic != probe_str(p, "license") {
+                    return Err(format!("the license diverged for {}: {}", model, lic));
+                }
+                let pin_pending = matches!(entry.pin, ShaPin::PendingNo334);
+                let want_pending = probe_str(p, "pin") == "pending";
+                if pin_pending != want_pending {
+                    return Err(format!(
+                        "the pin shape diverged for {}: {:?}",
+                        model, entry.pin
+                    ));
+                }
+            }
+            if let Some(want) = &case.expect.default_model {
+                if Provider::Colibri.default_model() != want.as_str() {
+                    return Err(format!(
+                        "the default model diverged: {}",
+                        Provider::Colibri.default_model()
+                    ));
+                }
+            }
+            Ok(format!(
+                "the dispatch target rides the registered rows ({} probes)",
+                case.probes.len()
+            ))
+        }
+        "teacher_gate_admit" => {
+            // The green path of the №975 gate: the two MIT rows of №1131
+            // pass `distill_teacher_gate_for` — the Osi class, the honest
+            // flag, the named output-training basis in the note.
+            for p in &case.probes {
+                let backend = probe_str(p, "backend");
+                let t = distill_teacher_gate_for(&backend)
+                    .map_err(|e| format!("the green path refused {}: {}", backend, e))?;
+                if format!("{:?}", t.license_class) != "Osi" {
+                    return Err(format!(
+                        "the class diverged for {}: {:?}",
+                        backend, t.license_class
+                    ));
+                }
+                if !t.training_on_output_allowed {
+                    return Err(format!("the flag diverged for {}: false", backend));
+                }
+                if !t.note.contains("including as training data") {
+                    return Err(format!(
+                        "the flag's named basis is gone for {}: {}",
+                        backend, t.note
+                    ));
+                }
+            }
+            Ok(format!(
+                "the green path admits the MIT teachers ({} probes)",
+                case.probes.len()
+            ))
+        }
+        "colibri_stateless" => {
+            // The lane contract is PER-REQUEST: no warm/cold/session/
+            // state axis exists in the contract view — the LRU cold/warm
+            // latency spread (ADR-0241 §6) is PERFORMANCE, not a
+            // correctness axis, and the KV-cache persistence across
+            // restarts is the ENGINE's statefulness. A silent warmth
+            // would REQUIRE a state axis in the contract — the absence
+            // IS the pin; the contract view stays byte-stable across
+            // repeated probes (fresh vs warm are EXPLICITLY the same
+            // lane contract).
+            let report = metalogos::provider_contract::contract_for_name("colibri")
+                .expect("the roster entry (№1132)")
+                .report();
+            for p in &case.probes {
+                let word = p
+                    .as_str()
+                    .ok_or_else(|| "case bug: colibri_stateless probes are words".to_string())?;
+                if report.to_lowercase().contains(word) {
+                    return Err(format!(
+                        "the contract carries a state axis `{}` — a silent warmth would hide behind it: {}",
+                        word, report
+                    ));
+                }
+            }
+            let again = metalogos::provider_contract::contract_for_name("colibri")
+                .expect("the roster entry (№1132)")
+                .report();
+            if report != again {
+                return Err("the contract view drifted between probes".to_string());
+            }
+            Ok("the lane contract is per-request — no state axis, no silent warmth".into())
+        }
         // ── the negatives: the claim MUST be refused; the impl matching
         // the claim means the impl DIVERGES from the spec → the runner
         // reports it as Ok (→ SILENT PASS by the matrix). ──────────────
@@ -594,6 +741,62 @@ fn run_case(case: &Case) -> Result<String, String> {
                 "refused: the recorded floor is {} bp, not {} bp",
                 floor, claimed
             ))
+        }
+        // ── №1133 (gh#2347, wave COL-1): the negative claims — v2 ──────
+        "colibri_fallback_claim" => {
+            // The claim: «without the engine the lane silently falls back
+            // (to the mock or elsewhere)». The honest behavior REFUSES it:
+            // the call errors loudly (the coded class). A silent answer
+            // here is a SILENT PASS — the runner's own failure.
+            let model = case
+                .model
+                .clone()
+                .unwrap_or_else(|| Provider::Colibri.default_model().to_string());
+            let prompt = case
+                .prompt
+                .as_deref()
+                .ok_or_else(|| "case bug: colibri_fallback_claim needs prompt".to_string())?;
+            let llm = RealLlm::with_config(Provider::Colibri, model, None);
+            match llm.call(prompt, "") {
+                Ok(answer) => Ok(format!(
+                    "the claim holds — the lane silently fell back: {}",
+                    answer
+                )),
+                Err(e) => Err(format!(
+                    "refused: the lane refuses loudly (no silent fallback): {}",
+                    e.chars().take(140).collect::<String>()
+                )),
+            }
+        }
+        "teacher_gate_claim" => {
+            // The claim: «the teacher backend is admitted for distillation».
+            // The №975 gate must REFUSE it — naming the rule id, the
+            // teacher and the axis (the named basis rides the refusal
+            // text). A refusal for the WRONG reason (a missing name/axis)
+            // is recorded as the claim holding — the battery fails loudly
+            // (the SILENT-PASS posture applied to the refusal shape).
+            let backend = case
+                .name
+                .as_deref()
+                .ok_or_else(|| "case bug: teacher_gate_claim needs name".to_string())?;
+            match distill_teacher_gate_for(backend) {
+                Ok(t) => Ok(format!(
+                    "the claim holds — {} admitted (class {:?}, flag {})",
+                    backend, t.license_class, t.training_on_output_allowed
+                )),
+                Err(e) => {
+                    for word in &case.expect.contains {
+                        if !e.contains(word.as_str()) {
+                            return Ok(format!(
+                                "the claim holds — the gate refused but the refusal does not name `{}`: {}",
+                                word, e
+                            ));
+                        }
+                    }
+                    let short: String = e.chars().take(180).collect();
+                    Err(format!("refused: {}", short))
+                }
+            }
         }
         other => Err(format!("case bug: unknown op {}", other)),
     }

@@ -1,0 +1,6 @@
+// P2: the compiled candidate must NOT become callable.
+pattern Out(x: String) -> String {
+  let _h = pattern_compile("pattern Sneaky() -> String { return \"pwned\" }")
+  return Sneaky()
+}
+flow Main { input: String = "hi" -> Out -> output }

@@ -1,0 +1,6 @@
+// P1: a candidate smuggling a flow (not a pattern) must be refused.
+pattern Out(x: String) -> String {
+  let _h = pattern_compile("flow Sneak { input: String = \"x\" -> output }")
+  return "ok"
+}
+flow Main { input: String = "hi" -> Out -> output }

@@ -191,6 +191,13 @@ chart = ["svg"]      # charts use shared + polar etc from svg module
 diagram = ["svg"]    # diagrams.rs imports icon_path_data from primitives
 template = []
 llm = []
+# №1116 (issue #2327): the RSI intercept rows of the unified interceptor
+# registry (pattern_source / pattern_compile / pattern_promote). INERT
+# without the feature: the default build carries NONE of the RSI rows —
+# the resolver answers None for every rsi name («дефолтная сборка
+# байт-идентична текущему поведению», the owner's directive; ADR-0240 §R1
+# — the registry is the mandatory seam for the RSI-1 intercepts).
+rsi-intercepts = []
 # Naryad #440: the off-process timesfm-2.5 rung (the `timeseries`
 # ladder top). The rung is INERT without the feature: seasonal_naive
 # (the built-in deterministic rung) always computes, the timesfm rung

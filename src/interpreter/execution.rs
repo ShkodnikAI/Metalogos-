@@ -675,6 +675,29 @@ impl Interpreter {
         if name == crate::builtins::sim_env::NAME_SIM_ENV_RUN {
             return self.invoke_sim_env_run(&args);
         }
+        // №1123 (issue #2335, ADR-0240 §2): pattern_compile — the
+        // candidate compile inside the quarantine-sandbox posture (the
+        // FULL `mlog check`-grade audit, the loud [CHECK_ID] refusals,
+        // the candidate never activates). The named sandbox contract
+        // resolves against THIS interpreter's own decls map. Feature-
+        // gated: the DEFAULT build falls to the fail-closed registry stub.
+        #[cfg(feature = "rsi-intercepts")]
+        if name == crate::builtins::pattern_compile::NAME_PATTERN_COMPILE {
+            return crate::builtins::pattern_compile::pattern_compile_dispatch(
+                &|n: &str| {
+                    self.sandboxes.get(n).map(|d| {
+                        crate::builtins::pattern_compile::SandboxContract {
+                            name: d.name.clone(),
+                            allowed: d.allowed.clone(),
+                            forbidden: d.forbidden.clone(),
+                            timeout: d.timeout,
+                        }
+                    })
+                },
+                &self.compile_archive,
+                &args,
+            );
+        }
         // №1122 (issue #2334, ADR-0240 §2): pattern_source — the read-only
         // reification of a declared learnable pattern's source. The RSI
         // dispatch rides the `rsi-intercepts` feature (the owner's
@@ -2411,6 +2434,28 @@ impl Interpreter {
                 // invoke_sim_env_run the VM mirrors in its CallBuiltin arm).
                 if name == crate::builtins::sim_env::NAME_SIM_ENV_RUN {
                     return self.invoke_sim_env_run(&eval_args);
+                }
+                // №1123 (issue #2335, ADR-0240 §2): pattern_compile — the
+                // expression-path twin of the flow-path arm above (the
+                // same shared dispatch the VM mirrors in its CallBuiltin
+                // arm). Feature-gated: the DEFAULT build falls to the
+                // fail-closed registry stub.
+                #[cfg(feature = "rsi-intercepts")]
+                if name == crate::builtins::pattern_compile::NAME_PATTERN_COMPILE {
+                    return crate::builtins::pattern_compile::pattern_compile_dispatch(
+                        &|n: &str| {
+                            self.sandboxes.get(n).map(|d| {
+                                crate::builtins::pattern_compile::SandboxContract {
+                                    name: d.name.clone(),
+                                    allowed: d.allowed.clone(),
+                                    forbidden: d.forbidden.clone(),
+                                    timeout: d.timeout,
+                                }
+                            })
+                        },
+                        &self.compile_archive,
+                        &eval_args,
+                    );
                 }
                 // №1122 (issue #2334, ADR-0240 §2): pattern_source — the
                 // expression-path twin of the flow-path arm above (the

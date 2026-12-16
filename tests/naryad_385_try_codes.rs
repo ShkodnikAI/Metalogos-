@@ -434,6 +434,7 @@ fn n385_vm_runtime_sink_refusal_carries_classifier_stamp() {
         memory_persist_path: None,
         conversation_config: Default::default(),
         schema_ddl: vec![],
+        sandbox_decls: Vec::new(), // №1123: the empty contract store (the hand-built fixture)
         main_code: vec![
             Instruction::LabelJoin(Box::new(metalogos::bytecode::LabelJoinData {
                 dst: "k".to_string(),

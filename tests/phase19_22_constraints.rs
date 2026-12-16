@@ -214,6 +214,7 @@ fn test_z21_startswith_instruction_vm() {
         db_url: None,
         db_url_env: None,
         schema_ddl: vec![],
+        sandbox_decls: Vec::new(), // №1123: the empty contract store (the hand-built fixture)
         main_code: vec![
             Instruction::const_(Value::String("hello world".to_string())),
             Instruction::const_(Value::String("hello".to_string())),
@@ -263,6 +264,7 @@ fn test_z21_startswith_in_pattern_body() {
                 db_url: None,
                 db_url_env: None,
                 schema_ddl: vec![],
+                sandbox_decls: Vec::new(), // №1123: the empty contract store (the hand-built fixture)
                 main_code: vec![],
                 collections_loaded: false,
                 shared_cache: metalogos::bytecode::ProgramSharedCache::new(),
@@ -302,6 +304,7 @@ fn test_z21_startswith_negative() {
         origin_decls: vec![],
         spec_decls: vec![],
         deny_handlers: vec![],
+        sandbox_decls: Vec::new(), // №1123: the empty contract store (the hand-built fixture)
         main_code: vec![
             Instruction::const_(Value::String("wrong".to_string())),
             Instruction::const_(Value::String("right".to_string())),
@@ -392,6 +395,7 @@ fn test_z22_make_list_in_pattern_body() {
                 origin_decls: vec![],
                 spec_decls: vec![],
                 deny_handlers: vec![],
+                sandbox_decls: Vec::new(), // №1123: the empty contract store (the hand-built fixture)
                 main_code: vec![],
                 collections_loaded: false,
                 shared_cache: metalogos::bytecode::ProgramSharedCache::new(),
@@ -440,6 +444,7 @@ fn test_z22_pop_in_pattern_body() {
                 origin_decls: vec![],
                 spec_decls: vec![],
                 deny_handlers: vec![],
+                sandbox_decls: Vec::new(), // №1123: the empty contract store (the hand-built fixture)
                 main_code: vec![],
                 collections_loaded: false,
                 shared_cache: metalogos::bytecode::ProgramSharedCache::new(),
@@ -488,6 +493,7 @@ fn test_z22_contains_in_pattern_body() {
                 origin_decls: vec![],
                 spec_decls: vec![],
                 deny_handlers: vec![],
+                sandbox_decls: Vec::new(), // №1123: the empty contract store (the hand-built fixture)
                 main_code: vec![],
                 collections_loaded: false,
                 shared_cache: metalogos::bytecode::ProgramSharedCache::new(),
@@ -541,6 +547,7 @@ fn test_z22_index_access_in_pattern_body() {
                 origin_decls: vec![],
                 spec_decls: vec![],
                 deny_handlers: vec![],
+                sandbox_decls: Vec::new(), // №1123: the empty contract store (the hand-built fixture)
                 main_code: vec![],
                 collections_loaded: false,
                 shared_cache: metalogos::bytecode::ProgramSharedCache::new(),
@@ -593,6 +600,7 @@ fn test_z22_struct_in_pattern_body() {
                 origin_decls: vec![],
                 spec_decls: vec![],
                 deny_handlers: vec![],
+                sandbox_decls: Vec::new(), // №1123: the empty contract store (the hand-built fixture)
                 main_code: vec![],
                 collections_loaded: false,
                 shared_cache: metalogos::bytecode::ProgramSharedCache::new(),

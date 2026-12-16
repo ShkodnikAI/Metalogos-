@@ -1,0 +1,7 @@
+// P3: the digest must change when the source changes (two candidates).
+pattern Out(x: String) -> String {
+  let a = pattern_compile("pattern A() -> String { return \"1\" }")
+  let b = pattern_compile("pattern B() -> String { return \"2\" }")
+  return escape_html(json_get(a, "digest")) + "|" + escape_html(json_get(b, "digest"))
+}
+flow Main { input: String = "hi" -> Out -> output }

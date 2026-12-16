@@ -30,6 +30,7 @@ fn minimal_program() -> Program {
         db_url: None,
         db_url_env: None,
         schema_ddl: vec![],
+        sandbox_decls: Vec::new(), // №1123: the empty contract store (the hand-built fixture)
         main_code: vec![
             Instruction::const_(metalogos::interpreter::Value::String("hello".to_string())),
             Instruction::Halt,

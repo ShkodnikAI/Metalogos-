@@ -685,6 +685,19 @@ pub enum RuleValueExpr {
     FloatLit(f64),
 }
 
+/// №1123 (issue #2335, ADR-0240 §2): the compiled form of a
+/// `sandbox { allowed, forbidden, timeout }` declaration — the contract
+/// store riding the Program (the capability_permits precedent). The
+/// TW lane resolves the same contract from its own decls map; the
+/// PatternHandle digest binds the contract NAME (both lanes byte-identical).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CompiledSandboxDecl {
+    pub name: String,
+    pub allowed: Vec<String>,
+    pub forbidden: Vec<String>,
+    pub timeout: i64,
+}
+
 /// The complete compiled program: globals, patterns, learnables, rules, main code.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Program {
@@ -756,6 +769,15 @@ pub struct Program {
     /// standard posture, the fail-closed default).
     #[serde(default)]
     pub capability_permits: Vec<String>,
+    /// №1123 (issue #2335, ADR-0240 §2): the compiled sandbox
+    /// declarations — the CONTRACT store the VM's pattern_compile
+    /// resolves the named sandbox against (the TW twin is the
+    /// interpreter's own decls map). `#[serde(default)]` — old .mbc
+    /// files deserialize cleanly (an empty vec = no contracts: a named
+    /// sandbox refuses loudly, the fail-closed posture). Sorted by name
+    /// at the fill (the deterministic wire shape).
+    #[serde(default)]
+    pub sandbox_decls: Vec<CompiledSandboxDecl>,
     /// №957 (ADR-0211 §3): the approval transition-window flag — the
     /// ENTRY's `profile legacy { approval: warn }`, resolved by the
     /// compiler and consumed by `Vm::load_program` (the TW lane carries

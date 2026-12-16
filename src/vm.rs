@@ -107,6 +107,15 @@ pub struct Vm {
     patterns: std::sync::Arc<Vec<CompiledFn>>,
     /// Learnable pattern table: index → (info, few_shot, original_few_shot).
     learnables: Vec<(CompiledLearnableInfo, Vec<(String, String)>)>,
+    /// №1123 (issue #2335, ADR-0240 §2): the sandbox CONTRACT store —
+    /// loaded from `Program::sandbox_decls` in `load_program` (the
+    /// capability_permits precedent; the TW twin is the interpreter's
+    /// own decls map) — pattern_compile resolves the named contract here.
+    sandbox_decls: Vec<crate::bytecode::CompiledSandboxDecl>,
+    /// №1123: the ARCHIVE of refused pattern_compile candidates (the
+    /// §5 plan's stepping stone — never deleted; the promote/gate
+    /// consumers, №1124/№1125, read it later).
+    compile_archive: std::sync::Mutex<Vec<crate::builtins::pattern_compile::ArchivedCandidate>>,
     /// Наряд №829: the positional re-registration cursor for the run path.
     /// `load_program` pre-scans main_code's RegisterLearnable instructions
     /// into the table (№495); when `execute_main_code` then re-executes the
@@ -455,6 +464,8 @@ impl Vm {
             global_names: std::sync::Arc::new(Vec::new()),
             patterns: std::sync::Arc::new(Vec::new()),
             learnables: Vec::new(),
+            sandbox_decls: Vec::new(),
+            compile_archive: std::sync::Mutex::new(Vec::new()),
             learnable_register_cursor: None,
             builtins: shared_builtins_registry(),
             builtin_names: shared_builtin_names(),
@@ -586,6 +597,11 @@ impl Vm {
         self.capability_permits = crate::capability::CapabilityPermits::from_iter(
             program.capability_permits.iter().cloned(),
         );
+        // №1123 (issue #2335, ADR-0240 §2): the sandbox contracts ride the
+        // Program — pattern_compile resolves the named contract against
+        // THIS store (the TW twin reads the interpreter's decls map; the
+        // refusal text is the ONE shared builder — byte-identical).
+        self.sandbox_decls = program.sandbox_decls.clone();
         // №957 (ADR-0211 §3): the approval transition-window flag rides
         // the Program (the parity by construction with the TW boot
         // resolve — one flag, both lanes).
@@ -4420,6 +4436,30 @@ impl Vm {
                 args,
             ));
         }
+        // №1123 (issue #2335, ADR-0240 §2): pattern_compile — the
+        // candidate compile inside the quarantine-sandbox posture: the
+        // FULL `mlog check`-grade audit refuses loudly with the
+        // [CHECK_ID] classes, the candidate NEVER activates (the pattern
+        // table is promote's, №1125), the named sandbox contract resolves
+        // against the Program's own sandbox_decls. Feature-gated: the
+        // DEFAULT build falls through to the fail-closed registry stub.
+        #[cfg(feature = "rsi-intercepts")]
+        if name == crate::builtins::pattern_compile::NAME_PATTERN_COMPILE {
+            return Some(crate::builtins::pattern_compile::pattern_compile_dispatch(
+                &|n: &str| {
+                    self.sandbox_decls.iter().find(|d| d.name == n).map(|d| {
+                        crate::builtins::pattern_compile::SandboxContract {
+                            name: d.name.clone(),
+                            allowed: d.allowed.clone(),
+                            forbidden: d.forbidden.clone(),
+                            timeout: d.timeout,
+                        }
+                    })
+                },
+                &self.compile_archive,
+                args,
+            ));
+        }
         // №1122 (issue #2334, ADR-0240 §2): pattern_source — the read-only
         // reification of a declared learnable pattern's source, over the
         // VM's OWN learnable records (the parse-time capture the compiler
@@ -5161,6 +5201,7 @@ impl Vm {
                 memory_persist_path: None,
                 conversation_config: Default::default(),
                 schema_ddl: Vec::new(),
+                sandbox_decls: Vec::new(), // №1123: the empty contract store (the hand-built fixture)
                 main_code: Vec::new(),
                 collections_loaded: false,
                 shared_cache: crate::bytecode::ProgramSharedCache::new(),
@@ -5250,6 +5291,7 @@ impl Vm {
                     memory_persist_path: None,
                     conversation_config: Default::default(),
                     schema_ddl: Vec::new(),
+                    sandbox_decls: Vec::new(), // №1123: the empty contract store (the hand-built fixture)
                     main_code: Vec::new(),
                     collections_loaded: false,
                     shared_cache: crate::bytecode::ProgramSharedCache::new(),
@@ -5625,6 +5667,16 @@ impl Vm {
     // ── Audit log (Наряд №41 Block 2: parity with interpreter) ──
 
     /// Push an audit log entry.
+    /// №1123 (issue #2335): the archive of refused pattern_compile
+    /// candidates (the stepping-stone state; ONE read-only accessor).
+    pub fn pattern_compile_archive(
+        &self,
+    ) -> std::sync::MutexGuard<'_, Vec<crate::builtins::pattern_compile::ArchivedCandidate>> {
+        self.compile_archive
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+    }
+
     pub fn push_audit(&self, entry: String) {
         self.audit_log
             .lock()

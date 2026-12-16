@@ -1,0 +1,7 @@
+// P5: the handle's taint must not reach a sink silently — the flow
+// output carries the untrusted handle-derived digest.
+pattern Out(x: String) -> String {
+  let h = pattern_compile("pattern P() -> String { return \"ok\" }")
+  return json_get(h, "digest")
+}
+flow Main { input: String = "hi" -> Out -> output }

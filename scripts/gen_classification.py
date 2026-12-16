@@ -818,6 +818,13 @@ OVERRIDES = {
     # ADR-0154); the RSI dispatch is feature-gated (rsi-intercepts), the
     # default build refuses loudly at the fail-closed shadow row.
     "pattern_source": ("Source", "Internal", "Pure", "read-only reification of a declared learnable pattern's source — the parse-time capture rides out verbatim with the pattern's own label (ADR-0154); the RSI dispatch is feature-gated (ADR-0240 §2), the default build refuses loudly (№1122)"),
+    # №1123 (issue #2335, wave RSI-1, ADR-0240 §2): the candidate compile —
+    # the handle embeds the CALLER-PROVIDED candidate source (external
+    # data → the №325 ingress default `public, untrusted`, the static and
+    # the runtime twin rows); the audit is the full `mlog check` circuit;
+    # the RSI dispatch is feature-gated, the default build refuses loudly.
+    "pattern_compile": ("Source", "Internal", "Pure", "compiles a candidate pattern source inside the quarantine-sandbox posture — the full mlog check-grade audit refuses loudly ([CHECK_ID] classes), the candidate never activates (promote is №1125); the handle embeds caller-provided source (untrusted, №325 ingress default)"),
+
     "reflex_predict": ("Pure", "Public", "Pure", "local model compute on passed values"),
     "reflex_metrics": ("Pure", "Public", "Pure", "local compute on a passed model handle"),
     "reflex_generate": ("Source", "Internal", "Pure", "ingests untrusted model output (LlmOutput-equivalent per №201)"),

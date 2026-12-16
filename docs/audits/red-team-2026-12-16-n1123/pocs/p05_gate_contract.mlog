@@ -1,0 +1,6 @@
+// P4: a gate contract must be refused (the surface does not exist).
+pattern Out(x: String) -> String {
+  let _h = pattern_compile("pattern P() -> String { return \"ok\" }", { gate: "strict" })
+  return "ok"
+}
+flow Main { input: String = "hi" -> Out -> output }

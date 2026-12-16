@@ -33,6 +33,7 @@ use super::reflex::builtin_reflex_generate_stub;
 use super::dt_cost::{builtin_dt_cost, builtin_dt_cost_total};
 use super::grade::{builtin_grade_exact, builtin_grade_rubric};
 use super::graph::builtin_graph_compile;
+use super::pattern_compile::builtin_pattern_compile_stub;
 use super::pattern_source::builtin_pattern_source_stub;
 use super::sim_env::{
     builtin_sim_env_build, builtin_sim_env_run_stub, builtin_sim_page, builtin_sim_search,
@@ -1436,6 +1437,8 @@ pub const BUILTIN_REGISTRY: &[BuiltinSpec] = &[
     spec!("safety_review", 3, "security"; builtin_safety_review, "Struct<Reviewable>{payload:internal,doubles:internal,needs_review:internal,note:internal}", "stable"),
     // №1122 (issue #2334, wave RSI-1 "Substrate", ADR-0240 §2): the read-only reification of a declared learnable pattern's source — the fail-closed shadow row (the sim_env_run/attest_verify shape): WITH the `rsi-intercepts` feature the TW and the VM intercept BEFORE this row (the parse-time source capture, byte-identical on both lanes); the DEFAULT build carries no RSI dispatch and refuses loudly here
     spec!("pattern_source", 1, "reflex"; builtin_pattern_source_stub, "String", "experimental"),
+    // №1123 (issue #2335, wave RSI-1 "Substrate", ADR-0240 §2): the candidate compile inside the quarantine-sandbox posture — the full `mlog check`-grade audit refuses loudly with the [CHECK_ID] classes, the candidate NEVER activates (the pattern table is promote's, №1125), the handle digest binds (name, kind, sandbox, gate, src_sha256); the fail-closed shadow row (the №1122 shape): WITH the `rsi-intercepts` feature the TW and the VM intercept BEFORE this row; the DEFAULT build refuses loudly here
+    spec!("pattern_compile", 1, 2, "reflex"; builtin_pattern_compile_stub, "Struct<PatternHandle>{name:untrusted,kind:internal,digest:internal,sandbox:untrusted}", "experimental"),
 ];
 
 /// Total number of registered builtins.

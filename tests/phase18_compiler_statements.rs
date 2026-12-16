@@ -52,6 +52,7 @@ fn test_make_list_instruction() {
         db_url: None,
         db_url_env: None,
         schema_ddl: vec![],
+        sandbox_decls: Vec::new(), // №1123: the empty contract store (the hand-built fixture)
         main_code: vec![
             Instruction::const_(Value::String("a".to_string())),
             Instruction::const_(Value::String("b".to_string())),
@@ -92,6 +93,7 @@ fn test_list_len_instruction() {
         db_url: None,
         db_url_env: None,
         schema_ddl: vec![],
+        sandbox_decls: Vec::new(), // №1123: the empty contract store (the hand-built fixture)
         main_code: vec![
             Instruction::const_(Value::String("a".to_string())),
             Instruction::const_(Value::String("b".to_string())),
@@ -131,6 +133,7 @@ fn test_pop_instruction() {
         origin_decls: vec![],
         spec_decls: vec![],
         deny_handlers: vec![],
+        sandbox_decls: Vec::new(), // №1123: the empty contract store (the hand-built fixture)
         main_code: vec![
             Instruction::const_(Value::String("x".to_string())),
             Instruction::Pop,

@@ -1,0 +1,6 @@
+// P1: the candidate with a secret leak must be REJECTED with the check class.
+pattern Out(x: String) -> String {
+  let _h = pattern_compile("pattern Bad() -> String { let _out = respond(env(\"API_KEY\"))  return \"y\" }")
+  return "ok"
+}
+flow Main { input: String = "hi" -> Out -> output }

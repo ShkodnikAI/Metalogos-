@@ -1160,6 +1160,8 @@ jobs:
         run: cargo test --features rsi-intercepts --test naryad_1122_pattern_source --no-fail-fast
       - name: Feature-on pins — the pattern_compile quarantine compile (№1123)
         run: cargo test --features rsi-intercepts --test naryad_1123_pattern_compile --no-fail-fast
+      - name: Feature-on pins — the I1+I3 ratchet of pattern_compile (№1124)
+        run: cargo test --features rsi-intercepts --test naryad_1124_pattern_ratchet --no-fail-fast
       - name: Feature-on pins — the interceptor registry module (№1116)
         run: cargo test --lib --features rsi-intercepts intercept_registry --no-fail-fast
 

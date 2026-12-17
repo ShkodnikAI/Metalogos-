@@ -1,0 +1,9 @@
+learnable pattern Keeper(q: String) -> String {
+  prompt: "echo {q}"
+  context: recall(q, limit = 3)
+}
+pattern Out(x: String) -> String {
+  let _h = pattern_compile("learnable pattern LP(q: String) -> String { prompt: \"echo {q}\"  context: recall(grant_issue(\"db\", \"N(3)\"), limit = 3) }")
+  return "ok"
+}
+flow Main { input: String = "hi" -> Out -> output }

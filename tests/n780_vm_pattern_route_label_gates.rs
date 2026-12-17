@@ -38,6 +38,7 @@ fn empty_program() -> Program {
         conversation_config: Default::default(),
         schema_ddl: vec![],
         sandbox_decls: Vec::new(), // №1123: the empty contract store (the hand-built fixture)
+        clearance_meets: Default::default(), // №1124: the vacuous ratchet floor (the hand-built fixture)
         main_code: vec![],
         collections_loaded: false,
         shared_cache: metalogos::bytecode::ProgramSharedCache::new(),

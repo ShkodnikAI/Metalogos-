@@ -40,6 +40,12 @@ impl Interpreter {
         // №1032 (ZG-1): the user-clearance facts — the vocabulary and
         // the matrix both lanes read (install at EVERY program setup).
         crate::runtime_labels::install_user_policy(&declarations);
+        // №1124 (issue #2336, ADR-0240 §3): the running program's three
+        // category meets — the I2/S ratchet floor the TW's pattern_compile
+        // reads for the cross-generation check (the VM twin rides
+        // `Program::clearance_meets`; ONE shared builder over the SAME
+        // entry declarations — byte-parity by construction).
+        self.clearance_meets = crate::pattern_ratchet::ParentMeets::of_program(&declarations);
         // №1032 (ZG-1): the static entity labels seed the TW label env
         // (the parity with the VM's load_program seeding).
         for (name, label) in crate::semantic::entity_seed_env_public(&declarations) {
@@ -695,6 +701,10 @@ impl Interpreter {
                     })
                 },
                 &self.compile_archive,
+                // №1124 (issue #2336, ADR-0240 §3): the cross-generation
+                // I2/S ratchet floor — the running program's category
+                // meets (the VM twin rides Program::clearance_meets).
+                &self.clearance_meets,
                 &args,
             );
         }
@@ -2454,6 +2464,11 @@ impl Interpreter {
                             })
                         },
                         &self.compile_archive,
+                        // №1124 (issue #2336, ADR-0240 §3): the
+                        // cross-generation I2/S ratchet floor — the
+                        // running program's category meets (the
+                        // expression-path twin of the flow-path arm).
+                        &self.clearance_meets,
                         &eval_args,
                     );
                 }

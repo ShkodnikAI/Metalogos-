@@ -492,6 +492,14 @@ impl Compiler {
         // move into the passes (program-constant facts; the VM seeds its
         // runtime label env with them per generation).
         let entity_labels = crate::semantic::entity_static_labels(&declarations);
+        // №1124 (issue #2336, ADR-0240 §3): the ENTRY program's three
+        // category meets — the I2/S ratchet floor the VM's pattern_compile
+        // reads for the cross-generation check. ONE shared builder
+        // (`pattern_ratchet::ParentMeets::of_program`) over the SAME entry
+        // declarations the TW lane's `Interpreter::run` reads — byte-parity
+        // by construction (the imports are resolved separately below and
+        // NEVER enter the floor: the TW twin reads the same entry list).
+        let entry_meets = crate::pattern_ratchet::ParentMeets::of_program(&declarations);
         // №954 (the audit 12.11 H-2): the transition-window flag reads the
         // ENTRY's own `profile legacy` BEFORE the loop consumes the list.
         let entry_warns_954 = declarations.iter().any(|d| {
@@ -752,6 +760,12 @@ impl Compiler {
                 v.sort_by(|a, b| a.name.cmp(&b.name));
                 v
             },
+            // №1124 (issue #2336, ADR-0240 §3): the entry meets ride the
+            // Program (the wire-safe mirror — `ClearanceMeetsWire`) — the
+            // VM's pattern_compile resolves the cross-generation floor
+            // against THIS store (the TW twin carries the same meets on
+            // the interpreter; ONE shared builder, byte-parity).
+            clearance_meets: entry_meets.to_wire(),
             legacy_approval_warn: std::mem::replace(&mut self.legacy_approval_warn, false),
             db_url_env: self.db_url_env.take(),
             memory_persist_path: self.memory_persist_path.take(),

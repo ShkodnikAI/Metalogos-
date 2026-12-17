@@ -698,6 +698,34 @@ pub struct CompiledSandboxDecl {
     pub timeout: i64,
 }
 
+/// №1124 (issue #2336, ADR-0240 §3): the WIRE-SAFE image of ONE parent
+/// category meet — the canonical Label Display string PLUS the user-label
+/// vocabulary the string names (the `Label::parse_with_users` round-trip
+/// needs the vocabulary explicitly; the wire is SELF-CONTAINED — no
+/// process-ambient state is read back, the parity with the TW lane is
+/// byte-exact).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MeetWire {
+    /// The canonical Display form (`public, untrusted, user(med)`).
+    pub label: String,
+    /// The user-label names the Display form carries (the parse
+    /// vocabulary — exactly the names inside `user(...)`).
+    pub user_vocab: Vec<String>,
+}
+
+/// №1124 (issue #2336, ADR-0240 §3): the WIRE-SAFE image of the parent
+/// program's three category meets — the I2/S ratchet floor
+/// `pattern_compile`'s cross-generation check reads on the VM lane (the
+/// TW twin computes the same meets in `Interpreter::run`; ONE shared
+/// builder, `pattern_ratchet::ParentMeets`, byte-identical). `None` =
+/// the vacuous floor — the category ratchets nothing.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ClearanceMeetsWire {
+    pub action_bridge: Option<MeetWire>,
+    pub sink_functions: Option<MeetWire>,
+    pub sink_classes: Option<MeetWire>,
+}
+
 /// The complete compiled program: globals, patterns, learnables, rules, main code.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Program {
@@ -778,6 +806,17 @@ pub struct Program {
     /// at the fill (the deterministic wire shape).
     #[serde(default)]
     pub sandbox_decls: Vec<CompiledSandboxDecl>,
+    /// №1124 (issue #2336, ADR-0240 §3): the ENTRY program's three
+    /// category meets — the I2/S ratchet floor the VM's pattern_compile
+    /// reads for the cross-generation check (the TW twin computes the
+    /// same meets in `Interpreter::run` — ONE shared builder
+    /// `pattern_ratchet::ParentMeets` over the SAME entry declarations,
+    /// byte-parity by construction). `#[serde(default)]` — old .mbc
+    /// files deserialize cleanly (all-None = the vacuous floor: the
+    /// ratchet ratchets nothing — the honest wire limitation of a
+    /// pre-№1124 file, never hidden).
+    #[serde(default)]
+    pub clearance_meets: ClearanceMeetsWire,
     /// №957 (ADR-0211 §3): the approval transition-window flag — the
     /// ENTRY's `profile legacy { approval: warn }`, resolved by the
     /// compiler and consumed by `Vm::load_program` (the TW lane carries

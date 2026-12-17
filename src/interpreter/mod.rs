@@ -166,6 +166,13 @@ pub struct Interpreter {
     /// pattern_compile candidates (the §5 plan's stepping stone — never
     /// deleted; the promote/gate consumers, №1124/№1125, read it later).
     compile_archive: std::sync::Mutex<Vec<crate::builtins::pattern_compile::ArchivedCandidate>>,
+    /// №1124 (issue #2336, ADR-0240 §3): the RUNNING program's three
+    /// category meets — the I2/S ratchet floor the TW's pattern_compile
+    /// reads for the cross-generation check (the VM twin rides
+    /// `Program::clearance_meets` → `Vm::load_program`; ONE shared
+    /// builder `pattern_ratchet::ParentMeets::of_program` over the SAME
+    /// entry declarations — byte-parity by construction).
+    clearance_meets: crate::pattern_ratchet::ParentMeets,
     /// Active sandbox enforcement (Phase 7.5): clone of the current sandbox config.
     /// When Some, iteration limits are reduced and network/timeout checks apply.
     active_sandbox: Option<SandboxDecl>,
@@ -413,6 +420,7 @@ impl Interpreter {
             kg: std::sync::Mutex::new(Box::new(InMemoryKg::new())),
             sandboxes: HashMap::new(),
             compile_archive: std::sync::Mutex::new(Vec::new()),
+            clearance_meets: crate::pattern_ratchet::ParentMeets::default(),
             active_sandbox: None,
             memory_persist_path: None,
             mutate_log: Vec::new(),

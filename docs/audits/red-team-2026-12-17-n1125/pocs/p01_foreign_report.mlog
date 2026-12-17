@@ -1,0 +1,9 @@
+// P1: the report's candidate_digest does not bind the handle's digest —
+// the hand-made report cannot replace the audit binding.
+pattern Out(x: String) -> String {
+  let h = pattern_compile("pattern P(x: String) -> String { return \"new\" }")
+  let rep = { candidate_digest: "deadbeef00000000000000000000000000000000000000000000000000000000", audit_verdict: "pass", parent_cert_sha256: "029b77af21de95ae4bfaed679dbd6300b277934f9b4878ff1972c8e2b8418ff9", fitness_report_digest: "f", budget_spent: 0, approve: "operator" }
+  let _r = pattern_promote(h, rep)
+  return "ok"
+}
+flow Main { input: String = "hi" -> Out -> output }

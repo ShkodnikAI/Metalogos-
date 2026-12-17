@@ -34,6 +34,7 @@ use super::dt_cost::{builtin_dt_cost, builtin_dt_cost_total};
 use super::grade::{builtin_grade_exact, builtin_grade_rubric};
 use super::graph::builtin_graph_compile;
 use super::pattern_compile::builtin_pattern_compile_stub;
+use super::pattern_promote::builtin_pattern_promote_stub;
 use super::pattern_source::builtin_pattern_source_stub;
 use super::sim_env::{
     builtin_sim_env_build, builtin_sim_env_run_stub, builtin_sim_page, builtin_sim_search,
@@ -1439,6 +1440,8 @@ pub const BUILTIN_REGISTRY: &[BuiltinSpec] = &[
     spec!("pattern_source", 1, "reflex"; builtin_pattern_source_stub, "String", "experimental"),
     // №1123 (issue #2335, wave RSI-1 "Substrate", ADR-0240 §2): the candidate compile inside the quarantine-sandbox posture — the full `mlog check`-grade audit refuses loudly with the [CHECK_ID] classes, the candidate NEVER activates (the pattern table is promote's, №1125), the handle digest binds (name, kind, sandbox, gate, src_sha256); the fail-closed shadow row (the №1122 shape): WITH the `rsi-intercepts` feature the TW and the VM intercept BEFORE this row; the DEFAULT build refuses loudly here. №1124 (issue #2336, ADR-0240 §3): the I1+I3 ratchet rides the dispatch — the [RSI_SELF_GRANT] scan, the cross-generation meet ratchet ([RSI_CLEARANCE_LOOSENING]), the handle carries verdict:internal + grants:internal (the lineage bundle {profile, verdict, grants-narrowing})
     spec!("pattern_compile", 1, 2, "reflex"; builtin_pattern_compile_stub, "Struct<PatternHandle>{name:untrusted,kind:internal,digest:internal,sandbox:untrusted,clearance:internal,verdict:internal,grants:internal}", "experimental"),
+    // №1125 (issue #2337, wave RSI-1 "Substrate", ADR-0240 §2/§4): the atomic activation of a compiled candidate — ONE publication of a new immutable pattern-table generation through the №1118 RCU mechanism, ONLY with a digest-bound gate-report ([RSI_AUDIT_BYPASS] otherwise), the attest-lineage append ([RSI_LINEAGE_BREAK] on a stale parent or a drifted link — drift freezes the surface), the old implementation archived, the operator approve required for the code layer ([RSI_PROMOTE_NO_APPROVAL]); the fail-closed shadow row (the №1122 shape): WITH the `rsi-intercepts` feature the TW and the VM intercept BEFORE this row; the DEFAULT build refuses loudly here
+    spec!("pattern_promote", 2, 2, "reflex"; builtin_pattern_promote_stub, "Struct<PatternPromoted>{name:untrusted,seq:internal,generation:internal,cert:internal,parent_cert:internal,mutation_digest:internal,audit_verdict:internal,archived:internal}", "experimental"),
 ];
 
 /// Total number of registered builtins.

@@ -101,10 +101,31 @@ pub struct Vm {
     /// with the Program (Arc snapshot) — read-only after load.
     global_names: std::sync::Arc<Vec<String>>,
     /// Pattern table: index → CompiledFn. Naryad #402 step A: SHARED with
-    /// the Program (Arc snapshot of the main_code RegisterPattern scan);
-    /// the run()-only RegisterPattern mutation goes through
-    /// `Arc::make_mut` (copy-on-write — the serve path never pays it).
+    /// the Program (Arc snapshot of the main_code RegisterPattern scan).
+    /// №1118 (issue #2329, ADR-0240 §2): the table is the LIVE GENERATION
+    /// of the RCU contour — every mutation (the run-path re-registration,
+    /// the №1125 promote, the rollback-as-promote) publishes a NEW
+    /// immutable snapshot as ONE Arc swap (`promote_pattern_table`);
+    /// `Arc::make_mut` on the table is FORBIDDEN (the snapshot inside is
+    /// never mutated in place — in-flight pins hold the old generation).
     patterns: std::sync::Arc<Vec<CompiledFn>>,
+    /// №1118: the monotonic generation counter — incremented by every
+    /// publication (`promote_pattern_table`). Never decreases: a rollback
+    /// is a promote of the PARENT content (a NEW generation number), the
+    /// attest chain never rewinds.
+    pattern_generation: u64,
+    /// №1118: the in-flight call PINS — `(generation, snapshot)` pushed at
+    /// every CallPattern entry, popped at return. The resolution INSIDE the
+    /// frame (nested calls included) reads the TOP pin, never the live
+    /// slot: a promote between nested calls cannot shift what an in-flight
+    /// call resolves (the RCU reader-side pin — the missing 20%).
+    pattern_pins: Vec<(u64, std::sync::Arc<Vec<CompiledFn>>)>,
+    /// №1118: the test-only interleave hook (the ADR-0045 after_pattern
+    /// shape's VM twin) — fires after each CallPattern frame completes;
+    /// the deterministic hook-interleaving test drives a promote BETWEEN
+    /// nested calls through it (no threads, no flake). Not part of the
+    /// language surface (the promote builtin is №1125's volume).
+    pub(crate) after_pattern_interleave: Option<AfterPatternInterleaveHook>,
     /// Learnable pattern table: index → (info, few_shot, original_few_shot).
     learnables: Vec<(CompiledLearnableInfo, Vec<(String, String)>)>,
     /// №1123 (issue #2335, ADR-0240 §2): the sandbox CONTRACT store —
@@ -445,6 +466,11 @@ enum SinkCheckOutcome {
     Jump(usize),
 }
 
+/// №1118: the test-only after_pattern interleave hook type (the
+/// type_complexity factoring; the ADR-0045 after_pattern shape's VM twin).
+pub(crate) type AfterPatternInterleaveHook =
+    Box<dyn FnMut(&mut Vm, &str) -> Result<(), String> + Send>;
+
 impl Vm {
     /// Create a new VM with empty state.
     pub fn new() -> Self {
@@ -463,6 +489,9 @@ impl Vm {
             globals: Vec::new(),
             global_names: std::sync::Arc::new(Vec::new()),
             patterns: std::sync::Arc::new(Vec::new()),
+            pattern_generation: 0,
+            pattern_pins: Vec::new(),
+            after_pattern_interleave: None,
             learnables: Vec::new(),
             sandbox_decls: Vec::new(),
             compile_archive: std::sync::Mutex::new(Vec::new()),
@@ -536,6 +565,55 @@ impl Vm {
         };
         crate::llm::set_llm_backend_tag(prev_tag);
         out
+    }
+
+    /// №1118 (issue #2329, ADR-0240 §2): ONE publication — swap the live
+    /// table to a NEW immutable generation. The current snapshot is never
+    /// mutated in place (`Arc::make_mut` on the table is forbidden): the
+    /// caller builds the fresh `Vec` (clone + change) and hands it here;
+    /// the method wraps it into a new Arc and swaps the slot. The counter
+    /// increments monotonically — a rollback is a promote of the PARENT
+    /// content (a NEW generation number, the chain never rewinds). The
+    /// in-flight pins keep their snapshots (the RCU reader side).
+    /// Returns the new generation id.
+    pub fn promote_pattern_table(&mut self, patterns: Vec<CompiledFn>) -> u64 {
+        self.pattern_generation += 1;
+        self.patterns = std::sync::Arc::new(patterns);
+        self.pattern_generation
+    }
+
+    /// №1118: publish a PRE-BUILT snapshot (the parent-content rollback
+    /// path: the consumer holds the parent generation's `Arc` and promotes
+    /// it back as a NEW generation — one Arc increment, no clone).
+    pub fn promote_pattern_arc(&mut self, patterns: std::sync::Arc<Vec<CompiledFn>>) -> u64 {
+        self.pattern_generation += 1;
+        self.patterns = patterns;
+        self.pattern_generation
+    }
+
+    /// №1118: the CURRENT live generation id (the serve/pool consumers
+    /// take the generation at request start; the tests pin the monotonicity).
+    pub fn pattern_generation(&self) -> u64 {
+        self.pattern_generation
+    }
+
+    /// №1118: the snapshot a CALL resolves against — the TOP in-flight pin
+    /// when a frame holds one, else the live generation. Nested calls
+    /// resolve against the pin (the RCU reader-side guarantee).
+    fn current_call_patterns(&self) -> std::sync::Arc<Vec<CompiledFn>> {
+        self.pattern_pins
+            .last()
+            .map(|(_, arc)| arc.clone())
+            .unwrap_or_else(|| self.patterns.clone())
+    }
+
+    /// №1118: the generation id the call resolves against (the pin's id,
+    /// or the live counter when no frame is pinned).
+    fn current_call_generation(&self) -> u64 {
+        self.pattern_pins
+            .last()
+            .map(|(gen, _)| *gen)
+            .unwrap_or(self.pattern_generation)
     }
 
     /// Load program state without executing main_code.
@@ -637,6 +715,12 @@ impl Vm {
         // via the RegisterPattern handler (copy-on-write), which is
         // index-stable (replace-in-place) — no duplicates.
         self.patterns = program.pre_registered_patterns();
+        // №1118: a fresh program load is a FRESH call context — the
+        // in-flight pins of a previous program never leak into it. The
+        // generation counter stays monotonic (the RCU rewind is forbidden
+        // by the contract; the load installs the BASE generation without
+        // a publication event).
+        self.pattern_pins.clear();
 
         // Rules arrive PRE-SORTED by priority descending (matches
         // interpreter semantics; the sort is part of the shared snapshot).
@@ -868,6 +952,10 @@ impl Vm {
     /// per-request VM would. `db_open_failed` resets with the same
     /// per-generation semantics (a fresh VM = a fresh attempt).
     pub fn reset_for_reuse(&mut self, program: &Program) -> Result<(), String> {
+        // №1118: a fresh reuse context — the in-flight pins of the previous
+        // generation never leak into the next one (the counter stays
+        // monotonic across reuses; the RCU rewind is forbidden).
+        self.pattern_pins.clear();
         // ── 0. the №381 class: database connection goes FIRST ──
         self.db_conn = None;
         // №409: a failed lazy open must not poison the next generation.
@@ -1516,15 +1604,21 @@ impl Vm {
                     // fresh single registration (same instruction sequence
                     // over the pre-registered table; rposition makes the
                     // k-th occurrence replace the k-th slot).
-                    // Naryad #402 step A: the table is a SHARED Arc snapshot —
-                    // Arc::make_mut copies it once (COW) on the first
-                    // run()-path mutation; the serve path (which never
-                    // executes main_code) never pays the copy.
-                    let patterns = std::sync::Arc::make_mut(&mut self.patterns);
-                    match patterns.iter().rposition(|p| p.name == fn_def.name) {
-                        Some(i) => patterns[i] = (**fn_def).clone(),
-                        None => patterns.push((**fn_def).clone()),
+                    // №1118: the publication replaces make_mut — the CURRENT
+                    // generation is never mutated in place; the
+                    // re-registration builds the NEW snapshot (clone + the
+                    // in-place change on the fresh Vec) and publishes it as
+                    // ONE Arc swap (`promote_pattern_table`). The old
+                    // snapshot (the Program's own Arc) stays byte-identical;
+                    // the in-flight pins keep their generation. The layout
+                    // is positionally identical, so every CallPattern(idx)
+                    // index stays valid across the publication.
+                    let mut next = (*self.patterns).clone();
+                    match next.iter().rposition(|p| p.name == fn_def.name) {
+                        Some(i) => next[i] = (**fn_def).clone(),
+                        None => next.push((**fn_def).clone()),
                     }
+                    self.promote_pattern_table(next);
                     ip += 1;
                 }
                 Instruction::RegisterPatternRef(idx) => {
@@ -1687,11 +1781,18 @@ impl Vm {
                     ip += 1;
                 }
                 Instruction::CallPattern(idx, arity) => {
-                    let pattern = self
-                        .patterns
+                    // №1118: the frame PINS the generation it resolves
+                    // against — the whole frame's lifetime (nested calls
+                    // included) reads THE PIN, never the live slot; a promote
+                    // between nested calls cannot shift the in-flight
+                    // resolution (the RCU reader-side pin).
+                    let pin_arc = self.current_call_patterns();
+                    let pin_gen = self.current_call_generation();
+                    let pattern = pin_arc
                         .get(*idx)
                         .ok_or_else(|| format!("VM: pattern index {} not found", idx))?
                         .clone();
+                    self.pattern_pins.push((pin_gen, pin_arc.clone()));
 
                     // Check arity
                     if *arity != pattern.param_count {
@@ -1701,7 +1802,7 @@ impl Vm {
                         ));
                     }
 
-                    // ── VM bytecode path ────────────────────────
+                    // ── VM bytecode path ────────────────────
                     // Pop arguments (in reverse) and bind as locals
                     let mut locals = Vec::new();
                     // №952: the argument labels pop in lockstep (the SAME
@@ -1748,8 +1849,31 @@ impl Vm {
                     }
 
                     // Switch to pattern code
-                    let result =
-                        self.execute_code(&pattern.code, &mut stack, &mut call_stack, program)?;
+                    let result = match self.execute_code(
+                        &pattern.code,
+                        &mut stack,
+                        &mut call_stack,
+                        program,
+                    ) {
+                        Ok(r) => r,
+                        Err(e) => {
+                            // №1118: the frame's pin unwinds with the frame —
+                            // the error path never leaks a pin into the caller.
+                            self.pattern_pins.pop();
+                            return Err(e);
+                        }
+                    };
+                    // №1118: the frame completes — the pin pops with it.
+                    self.pattern_pins.pop();
+                    // №1118: the after_pattern interleave hook fires after
+                    // the frame completes (the test-only ADR-0045 VM twin —
+                    // no language surface; the promote between nested calls
+                    // rides it in the deterministic test).
+                    if let Some(mut hook) = self.after_pattern_interleave.take() {
+                        let outcome = hook(self, &pattern.name);
+                        self.after_pattern_interleave = Some(hook);
+                        outcome?;
+                    }
                     // Clean up locals left on the stack by the called pattern
                     // (StoreLocal writes to base_bp+slot which may resize the Vec;
                     //  execute_code's Return only pops the return value, leaving
@@ -2907,11 +3031,18 @@ impl Vm {
                     ip += 1;
                 }
                 Instruction::CallPattern(pidx, arity) => {
-                    let pattern = self
-                        .patterns
+                    // №1118: the frame PINS the generation it resolves
+                    // against — the whole frame's lifetime (nested calls
+                    // included) reads THE PIN, never the live slot; a promote
+                    // between nested calls cannot shift the in-flight
+                    // resolution (the RCU reader-side pin).
+                    let pin_arc = self.current_call_patterns();
+                    let pin_gen = self.current_call_generation();
+                    let pattern = pin_arc
                         .get(*pidx)
                         .ok_or_else(|| format!("VM: pattern index {} not found", pidx))?
                         .clone();
+                    self.pattern_pins.push((pin_gen, pin_arc.clone()));
                     if *arity != pattern.param_count {
                         return Err(format!(
                             "VM: pattern {} expects {} args, got {}",
@@ -2955,7 +3086,25 @@ impl Vm {
                         self.push_label(seeded);
                         stack.push(local);
                     }
-                    let result = self.execute_code(&pattern.code, stack, call_stack, program)?;
+                    let result = match self.execute_code(&pattern.code, stack, call_stack, program)
+                    {
+                        Ok(r) => r,
+                        Err(e) => {
+                            // №1118: the frame's pin unwinds with the frame —
+                            // the error path never leaks a pin into the caller.
+                            self.pattern_pins.pop();
+                            return Err(e);
+                        }
+                    };
+                    // №1118: the frame completes — the pin pops with it.
+                    self.pattern_pins.pop();
+                    // №1118: the after_pattern interleave hook fires after
+                    // the frame completes (the test-only ADR-0045 VM twin).
+                    if let Some(mut hook) = self.after_pattern_interleave.take() {
+                        let outcome = hook(self, &pattern.name);
+                        self.after_pattern_interleave = Some(hook);
+                        outcome?;
+                    }
                     // Clean up: the called pattern's locals (written via
                     // StoreLocal to base_bp+slot) remain on the stack after
                     // execute_code's Return pops only the return value.
@@ -5149,8 +5298,18 @@ impl Vm {
         }
 
         // Check patterns
+        // №1118: the step frame PINS the generation it resolves against —
+        // the flow-step call is a CALL (the same reader-side pin the
+        // CallPattern arms carry): a promote between steps/nested calls
+        // cannot shift an in-flight step's resolution.
         if let Some(i) = self.patterns.iter().rposition(|p| p.name == name) {
-            let pattern = self.patterns[i].clone();
+            let pin_arc = self.current_call_patterns();
+            let pin_gen = self.current_call_generation();
+            let pattern = pin_arc
+                .get(i)
+                .ok_or_else(|| format!("VM: pattern index {} not found", i))?
+                .clone();
+            self.pattern_pins.push((pin_gen, pin_arc.clone()));
             if args.len() != pattern.param_count {
                 return Err(format!(
                     "VM: pattern {} expects {} args, got {}",
@@ -5244,18 +5403,37 @@ impl Vm {
             for arg in &collapsed_args {
                 stack.push(arg.clone());
             }
-            let result = self.execute_code(&code, &mut stack, &mut call_stack, &program);
+            let result = match self.execute_code(&code, &mut stack, &mut call_stack, &program) {
+                Ok(r) => r,
+                Err(e) => {
+                    // №1118: the step's pin unwinds with the frame; the
+                    // step's label-stack isolation unwinds with it too
+                    // (the pre-№1033 restore contract).
+                    self.pattern_pins.pop();
+                    self.stack_labels = saved_step_labels;
+                    return Self::vm_wrap_with_confidence(Err(e), self.propagated_confidence);
+                }
+            };
+            // №1118: the step completes — the pin pops with it; the
+            // after_pattern interleave hook fires (the test-only twin).
+            self.pattern_pins.pop();
+            if let Some(mut hook) = self.after_pattern_interleave.take() {
+                let outcome = hook(self, name);
+                self.after_pattern_interleave = Some(hook);
+                outcome?;
+            }
             // The step's RETURN label becomes the NEXT edge (the multi-step
             // pipeline chain); the value floor keeps the Secret variants
             // sealed.
-            if let Ok(v) = &result {
+            {
+                let v = &result;
                 let ret_lab =
                     std::mem::replace(&mut self.last_return_label, crate::labels::Label::bottom());
                 self.flow_value_label = ret_lab.join(&Self::variant_floor(v));
             }
             self.stack_labels = saved_step_labels;
             // ADR-0089: wrap result as Fluid if confidence was propagated
-            return Self::vm_wrap_with_confidence(result, self.propagated_confidence);
+            return Self::vm_wrap_with_confidence(Ok(result), self.propagated_confidence);
         }
 
         // Check builtins — №845 (ADR-0203 §2.4): the capability-gate
@@ -5824,10 +6002,13 @@ impl Vm {
         self.global_names = std::sync::Arc::new(names);
 
         // ── Patterns: append the chunk's bodies (the session-global
-        // CallPattern indices continue into the appended region). ──────
+        // CallPattern indices continue into the appended region).
+        // №1118: the publication replaces make_mut — a NEW immutable
+        // generation snapshot (clone + extend) published as ONE Arc swap.
         if !program.patterns.is_empty() {
-            let patterns = std::sync::Arc::make_mut(&mut self.patterns);
-            patterns.extend(program.patterns.iter().cloned());
+            let mut next = (*self.patterns).clone();
+            next.extend(program.patterns.iter().cloned());
+            self.promote_pattern_table(next);
         }
 
         // ── Rules: append + re-sort (the load_program contract is
@@ -7332,5 +7513,160 @@ impl crate::db_ops::DbAccess for Vm {
     // scheme) — the db access sites prefer it over the legacy text.
     fn db_open_error(&self) -> Option<String> {
         self.db_open_error.clone()
+    }
+}
+
+// ── №1118 (issue #2329, ADR-0240 §2): the live-promote unit pins ─────
+
+#[cfg(test)]
+mod n1118_tests {
+    use super::*;
+
+    /// Compile the interleaving fixture: `A` calls `B` TWICE and returns
+    /// the join; `B` returns `old` (the base program) or `new` (the
+    /// promoted variant — the SAME positional layout, the body changed).
+    fn compile_fixture(b_body: &str) -> crate::bytecode::Program {
+        let src = format!(
+            "pattern B() -> String {{ return \"{}\" }}\n\
+             pattern A(x: String) -> String {{\n  let a = B()\n  let b = B()\n  return a + \"|\" + b\n}}\n\
+             flow Main {{ input: String = \"hi\" -> A -> output }}\n",
+            b_body
+        );
+        let decls = crate::parser::parse(&src).expect("parses");
+        let mut comp =
+            crate::compiler::Compiler::with_std_root(std::path::PathBuf::from("examples"));
+        comp.compile(decls).expect("compiles")
+    }
+
+    /// THE deterministic hook-interleaving test: `after_pattern` promotes
+    /// a NEW generation (B → "new") between the two nested B calls inside
+    /// A. The in-flight frame A is PINNED — the second nested call resolves
+    /// against the pin (the OLD generation), so the output is "old|old"
+    /// byte-identically. The naive live-slot resolution returns "old|new"
+    /// — the RED shape this test kills.
+    #[test]
+    fn n1118_the_pin_holds_the_generation_across_a_mid_flight_promote() {
+        let base = compile_fixture("old");
+        let variant = compile_fixture("new");
+        let mut vm = Vm::new();
+        vm.load_program(&base).expect("loads");
+        assert_eq!(
+            vm.pattern_generation(),
+            0,
+            "the load installs the BASE generation"
+        );
+        let promote_cell = std::sync::Arc::new(std::sync::Mutex::new(false));
+        let variant_patterns = variant.patterns.clone();
+        let promote_cell2 = promote_cell.clone();
+        vm.after_pattern_interleave = Some(Box::new(move |vm: &mut Vm, name: &str| {
+            if name == "B" {
+                let mut flag = promote_cell2.lock().expect("lock");
+                if !*flag {
+                    vm.promote_pattern_arc(variant_patterns.clone());
+                    *flag = true;
+                }
+            }
+            Ok(())
+        }));
+        let out = vm.run(base).expect("runs").expect("flow output");
+        assert_eq!(
+            out.trim_end(),
+            "old|old",
+            "the nested calls resolve against the PIN — a promote between \
+             them cannot shift the in-flight resolution"
+        );
+        assert_eq!(vm.pattern_generation(), 1, "one publication happened");
+    }
+
+    /// The RED/GREEN twin: with the hook DISABLED the same program returns
+    /// "old|old" trivially (no promote) — this leg proves the FIRST leg's
+    /// fixture is a real promote-between-calls shape, not a tautology.
+    #[test]
+    fn n1118_without_the_promote_the_fixture_is_trivially_stable() {
+        let base = compile_fixture("old");
+        let mut vm = Vm::new();
+        vm.load_program(&base).expect("loads");
+        let out = vm.run(base).expect("runs").expect("flow output");
+        assert_eq!(out.trim_end(), "old|old");
+        assert_eq!(
+            vm.pattern_generation(),
+            0,
+            "no publication without the hook"
+        );
+    }
+
+    /// The snapshot-immutability pin (the make_mut prohibition's observable
+    /// consequence): an Arc held BEFORE a publication still serves the OLD
+    /// content after it — the promote swapped in a NEW Arc, the old
+    /// snapshot was never mutated in place.
+    #[test]
+    fn n1118_the_old_snapshot_is_immutable_across_a_publication() {
+        let base = compile_fixture("old");
+        let variant = compile_fixture("new");
+        let mut vm = Vm::new();
+        vm.load_program(&base).expect("loads");
+        let before = vm.patterns.clone();
+        let old_b_return = format!("{:?}", before[0].code.len());
+        let _ = old_b_return;
+        vm.promote_pattern_arc(variant.patterns.clone());
+        // The pre-promotion Arc is untouched: same length, same bodies.
+        assert_eq!(
+            before.len(),
+            base.patterns.len(),
+            "the old snapshot's layout"
+        );
+        assert_eq!(
+            before.iter().map(|p| p.name.as_str()).collect::<Vec<_>>(),
+            base.patterns
+                .iter()
+                .map(|p| p.name.as_str())
+                .collect::<Vec<_>>(),
+            "the old snapshot's names"
+        );
+        assert_eq!(
+            format!("{:?}", before[0].code),
+            format!("{:?}", base.patterns[0].code),
+            "the old snapshot's bytes — never mutated in place"
+        );
+        // And the LIVE table now serves the variant's body.
+        assert_ne!(
+            format!("{:?}", vm.patterns[0].code),
+            format!("{:?}", base.patterns[0].code),
+            "the live generation moved"
+        );
+        assert_eq!(
+            format!("{:?}", vm.patterns[0].code),
+            format!("{:?}", variant.patterns[0].code),
+            "the live generation moved to the variant"
+        );
+    }
+
+    /// The rollback = promote-the-parent-content pin: promoting the parent
+    /// snapshot back is a NEW generation — the counter NEVER decreases
+    /// (the attest chain never rewinds), and the live table serves the
+    /// parent's bytes again.
+    #[test]
+    fn n1118_the_rollback_is_a_promote_of_the_parent_content_and_monotonic() {
+        let base = compile_fixture("old");
+        let variant = compile_fixture("new");
+        let mut vm = Vm::new();
+        vm.load_program(&base).expect("loads");
+        let parent = vm.patterns.clone();
+        let gen1 = vm.promote_pattern_arc(variant.patterns.clone());
+        assert_eq!(gen1, 1);
+        assert_ne!(
+            format!("{:?}", vm.patterns[0].code),
+            format!("{:?}", parent[0].code),
+            "the variant is live"
+        );
+        // The rollback: promote the PARENT content — a NEW generation.
+        let gen2 = vm.promote_pattern_arc(parent.clone());
+        assert_eq!(gen2, 2, "the counter is monotonic — no rewind");
+        assert!(gen2 > gen1);
+        assert_eq!(
+            format!("{:?}", vm.patterns[0].code),
+            format!("{:?}", parent[0].code),
+            "the parent's bytes live again"
+        );
     }
 }

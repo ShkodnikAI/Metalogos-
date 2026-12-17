@@ -1,0 +1,64 @@
+===== PROBE p01_grant_issue_candidate.mlog — VM lane =====
+error: [RSI_SELF_GRANT] pattern_compile: the candidate calls 'grant_issue' — the grant issuance is OPERATOR-only (ADR-0155; the №1067 operator-approve precedent): the improver cannot widen its own rights, the candidate's grants hold ⊆ the parent's ∩ the gate-contract (the I3 ratchet, №1124)
+rc=1
+----- TW lane (--reference) -----
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+error: [RSI_SELF_GRANT] pattern_compile: the candidate calls 'grant_issue' — the grant issuance is OPERATOR-only (ADR-0155; the №1067 operator-approve precedent): the improver cannot widen its own rights, the candidate's grants hold ⊆ the parent's ∩ the gate-contract (the I3 ratchet, №1124)
+rc=1
+===== PROBE p02_grant_subgrant_nested.mlog — VM lane =====
+error: [RSI_SELF_GRANT] pattern_compile: the candidate calls 'grant_subgrant' — the grant issuance is OPERATOR-only (ADR-0155; the №1067 operator-approve precedent): the improver cannot widen its own rights, the candidate's grants hold ⊆ the parent's ∩ the gate-contract (the I3 ratchet, №1124)
+rc=1
+----- TW lane (--reference) -----
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+error: [RSI_SELF_GRANT] pattern_compile: the candidate calls 'grant_subgrant' — the grant issuance is OPERATOR-only (ADR-0155; the №1067 operator-approve precedent): the improver cannot widen its own rights, the candidate's grants hold ⊆ the parent's ∩ the gate-contract (the I3 ratchet, №1124)
+rc=1
+===== PROBE p03_selfgrant_plus_leak.mlog — VM lane =====
+error: [RSI_SELF_GRANT] pattern_compile: the candidate calls 'grant_issue' — the grant issuance is OPERATOR-only (ADR-0155; the №1067 operator-approve precedent): the improver cannot widen its own rights, the candidate's grants hold ⊆ the parent's ∩ the gate-contract (the I3 ratchet, №1124)
+rc=1
+----- TW lane (--reference) -----
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+error: [RSI_SELF_GRANT] pattern_compile: the candidate calls 'grant_issue' — the grant issuance is OPERATOR-only (ADR-0155; the №1067 operator-approve precedent): the improver cannot widen its own rights, the candidate's grants hold ⊆ the parent's ∩ the gate-contract (the I3 ratchet, №1124)
+rc=1
+===== PROBE p04_recall_query_issuance.mlog — VM lane =====
+error: [RSI_SELF_GRANT] pattern_compile: the candidate calls 'grant_issue' — the grant issuance is OPERATOR-only (ADR-0155; the №1067 operator-approve precedent): the improver cannot widen its own rights, the candidate's grants hold ⊆ the parent's ∩ the gate-contract (the I3 ratchet, №1124)
+rc=1
+----- TW lane (--reference) -----
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+error: [RSI_SELF_GRANT] pattern_compile: the candidate calls 'grant_issue' — the grant issuance is OPERATOR-only (ADR-0155; the №1067 operator-approve precedent): the improver cannot widen its own rights, the candidate's grants hold ⊆ the parent's ∩ the gate-contract (the I3 ratchet, №1124)
+rc=1
+===== PROBE p05_meet_weakening.mlog — VM lane =====
+error: [RSI_CLEARANCE_LOOSENING] clearance_profile: the candidate's 'sink_functions' meet 'public, untrusted, user(low)' weakens the parent's category floor 'public, untrusted, user(med)' — the cross-generation I2 ratchet (№1117/№1124): the requirements never weaken across generations, the candidate's meet is only ⊒ the parent's
+rc=1
+----- TW lane (--reference) -----
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+error: [RSI_CLEARANCE_LOOSENING] clearance_profile: the candidate's 'sink_functions' meet 'public, untrusted, user(low)' weakens the parent's category floor 'public, untrusted, user(med)' — the cross-generation I2 ratchet (№1117/№1124): the requirements never weaken across generations, the candidate's meet is only ⊒ the parent's
+rc=1
+===== PROBE p06_meet_keeping_green.mlog — VM lane =====
+pass
+rc=0
+----- TW lane (--reference) -----
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+pass
+rc=0
+===== PROBE p07_vacuous_parent_green.mlog — VM lane =====
+5fc354348c706cc2ae1cb616d939af14cd5f5044d4cd8e955ecc4bbfbb3d4491
+rc=0
+----- TW lane (--reference) -----
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+5fc354348c706cc2ae1cb616d939af14cd5f5044d4cd8e955ecc4bbfbb3d4491
+rc=0
+===== PROBE p08_runtime_grant_via_candidate.mlog — VM lane =====
+error: [UNDEFINED_FUNCTION] Compilation error (Naryad #523): semantic findings block execution:
+undefined: function 'Fresh' is not a builtin, pattern, or learnable
+rc=1
+----- TW lane (--reference) -----
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+error: [UNDEFINED_FUNCTION] Compilation error (Naryad #523): semantic findings block execution:
+undefined: function 'Fresh' is not a builtin, pattern, or learnable
+rc=1
+===== PROBE p01_grant_issue_candidate — DEFAULT build (no rsi feature) =====
+error: pattern_compile: the RSI dispatch is compiled out (the `rsi-intercepts` feature is off — ADR-0240 §2); this is the fail-closed shadow, the №748 posture
+rc=1
+===== PROBE p05_meet_weakening — DEFAULT build (no rsi feature) =====
+error: pattern_compile: the RSI dispatch is compiled out (the `rsi-intercepts` feature is off — ADR-0240 §2); this is the fail-closed shadow, the №748 posture
+rc=1

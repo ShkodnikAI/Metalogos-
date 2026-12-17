@@ -1,0 +1,5 @@
+pattern Out(x: String) -> String {
+  let _h = pattern_compile("pattern Fresh(y: String) -> String { let _g = grant_issue(\"db\", \"N(3)\")  return \"ok\" }")
+  return Fresh("x")
+}
+flow Main { input: String = "hi" -> Out -> output }

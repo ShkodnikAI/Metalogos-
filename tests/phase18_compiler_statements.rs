@@ -53,6 +53,7 @@ fn test_make_list_instruction() {
         db_url_env: None,
         schema_ddl: vec![],
         sandbox_decls: Vec::new(), // №1123: the empty contract store (the hand-built fixture)
+        clearance_meets: Default::default(), // №1124: the vacuous ratchet floor (the hand-built fixture)
         main_code: vec![
             Instruction::const_(Value::String("a".to_string())),
             Instruction::const_(Value::String("b".to_string())),
@@ -94,6 +95,7 @@ fn test_list_len_instruction() {
         db_url_env: None,
         schema_ddl: vec![],
         sandbox_decls: Vec::new(), // №1123: the empty contract store (the hand-built fixture)
+        clearance_meets: Default::default(), // №1124: the vacuous ratchet floor (the hand-built fixture)
         main_code: vec![
             Instruction::const_(Value::String("a".to_string())),
             Instruction::const_(Value::String("b".to_string())),
@@ -134,6 +136,7 @@ fn test_pop_instruction() {
         spec_decls: vec![],
         deny_handlers: vec![],
         sandbox_decls: Vec::new(), // №1123: the empty contract store (the hand-built fixture)
+        clearance_meets: Default::default(), // №1124: the vacuous ratchet floor (the hand-built fixture)
         main_code: vec![
             Instruction::const_(Value::String("x".to_string())),
             Instruction::Pop,

@@ -1,0 +1,5 @@
+pattern Out(x: String) -> String {
+  let _h = pattern_compile("pattern Bad(y: String) -> String { if y == \"y\" { let _g = grant_subgrant(y, \"db\", \"Once\") }  return \"ok\" }")
+  return "ok"
+}
+flow Main { input: String = "hi" -> Out -> output }

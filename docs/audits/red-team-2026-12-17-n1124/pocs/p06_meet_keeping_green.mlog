@@ -1,0 +1,6 @@
+label med
+policy { sink respond requires med; }
+pattern Out(x: String) -> String {
+  return escape_html(json_get(pattern_compile("label med\npolicy { sink respond requires med; }\npattern Q(y: String) -> String { return \"ok\" }"), "verdict"))
+}
+flow Main { input: String = "hi" -> Out -> output }

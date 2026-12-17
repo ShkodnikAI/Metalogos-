@@ -467,127 +467,152 @@ struct FrozenScc {
 }
 
 const FROZEN_SCCS: &[FrozenScc] = &[
-    // SCC-1: the language-core tangle — builtins need interpreter Value
-    // plumbing, the interpreter needs builtins' registry, bytecode links
-    // both, ast is the shared vocabulary, llm rounds the ring.
-    // №495 (gh#780): src/distill_hub.rs joins the tangle deliberately —
-    // the DistillHub consumes ast declarations and the interpreter/nn
-    // types, and the interpreter holds the hub handle; it adds NO edge
-    // to a forbidden layer (C1/C2/C3/C5/C6 stay clean). The inventory
-    // moves with ownership (AGENTS.md §7), one PR.
-    // №844/№845 (wave 72, ADR-0203): src/capability.rs and src/grants.rs
-    // join the tangle deliberately — the capability gate (the
-    // authorize_call decision surface) consumes the grant ledger's
-    // covering lookup, and the execution core calls the gate on every
-    // irreversible carrier; the ring closes capability ↔ grants ↔ the
-    // core. No forbidden layer gains an edge (C1/C2/C3/C5/C6 stay clean).
+    // THE MERGED LANGUAGE-CORE + ANALYSIS TANGLE (the №1124 deliberate
+    // inventory move, one PR — the form of №1122/№1116). Until №1123 the
+    // graph carried TWO separate frozen SCCs: the language-core ring
+    // (№495/№844/№845 notes below) and the audit <-> semantic analysis
+    // pair (№474/№952/№1032/№1116 notes below). №1124 lands
+    // `src/pattern_ratchet.rs` — the I1+I3 ratchet of pattern_compile —
+    // which CONSUMES the №1117 clearance_profile (the audit-owned
+    // dictionaries) and is CONSUMED by both lanes' hosts (the
+    // interpreter field, the Program wire, the pattern_compile
+    // dispatch). That single module closes the ring between the two
+    // previously separate cycles: interpreter/mod → pattern_ratchet →
+    // clearance_profile → interpreter/values — the SCCs merge BY
+    // CONSTRUCTION of the ratchet's design (ONE shared builder over the
+    // audit dictionaries, read from BOTH lanes). No forbidden layer
+    // gains an edge: pattern_ratchet touches no transport, no server,
+    // no builtins dispatch beyond the existing pattern_compile seam
+    // (C1/C2/C3/C5/C6 stay green on this same commit). The historical
+    // per-SCC ownership notes (№495, №844/№845, №474, №952, №1032,
+    // №1116) remain the record of HOW each member joined; the merged
+    // inventory moves with ownership (AGENTS.md §7), one PR.
     FrozenScc {
         files: &[
             "src/ast.rs",
+            "src/audit.rs",
+            "src/backends_weights.rs",
             "src/builtins/mod.rs",
             "src/bytecode.rs",
             "src/capability.rs",
+            "src/clearance_profile.rs",
+            "src/deny.rs",
+            "src/depth_guard.rs",
             "src/distill_hub.rs",
+            "src/forecast.rs",
             "src/grants.rs",
+            "src/html_label.rs",
+            "src/intercept_registry.rs",
             "src/interpreter/mod.rs",
+            "src/limits.rs",
             "src/llm.rs",
+            "src/parser/mod.rs",
+            "src/pattern_ratchet.rs",
+            "src/profile.rs",
+            "src/recipe_ops.rs",
+            "src/runtime_labels.rs",
+            "src/secret_label.rs",
+            "src/semantic.rs",
+            "src/semantic_types.rs",
+            "src/sink_receipt.rs",
+            "src/sql_label.rs",
         ],
         edges: &[
             &["src/ast.rs", "src/interpreter/mod.rs"],
+            &["src/audit.rs", "src/ast.rs"],
+            &["src/audit.rs", "src/builtins/mod.rs"],
+            &["src/audit.rs", "src/html_label.rs"],
+            &["src/audit.rs", "src/parser/mod.rs"],
+            &["src/audit.rs", "src/profile.rs"],
+            &["src/audit.rs", "src/runtime_labels.rs"],
+            &["src/audit.rs", "src/secret_label.rs"],
+            &["src/audit.rs", "src/semantic.rs"],
+            &["src/audit.rs", "src/sql_label.rs"],
+            &["src/backends_weights.rs", "src/builtins/mod.rs"],
             &["src/builtins/mod.rs", "src/interpreter/mod.rs"],
             &["src/bytecode.rs", "src/ast.rs"],
+            &["src/bytecode.rs", "src/interpreter/mod.rs"],
             &["src/capability.rs", "src/ast.rs"],
             &["src/capability.rs", "src/builtins/mod.rs"],
             &["src/capability.rs", "src/grants.rs"],
             &["src/capability.rs", "src/interpreter/mod.rs"],
-            &["src/grants.rs", "src/interpreter/mod.rs"],
-            &["src/interpreter/mod.rs", "src/capability.rs"],
-            &["src/bytecode.rs", "src/interpreter/mod.rs"],
+            &["src/clearance_profile.rs", "src/ast.rs"],
+            &["src/clearance_profile.rs", "src/audit.rs"],
+            &["src/clearance_profile.rs", "src/deny.rs"],
+            &["src/clearance_profile.rs", "src/interpreter/mod.rs"],
+            &["src/clearance_profile.rs", "src/semantic.rs"],
+            &["src/deny.rs", "src/interpreter/mod.rs"],
+            &["src/depth_guard.rs", "src/ast.rs"],
+            &["src/depth_guard.rs", "src/limits.rs"],
             &["src/distill_hub.rs", "src/ast.rs"],
             &["src/distill_hub.rs", "src/bytecode.rs"],
             &["src/distill_hub.rs", "src/interpreter/mod.rs"],
-            &["src/interpreter/mod.rs", "src/ast.rs"],
-            &["src/interpreter/mod.rs", "src/builtins/mod.rs"],
-            &["src/interpreter/mod.rs", "src/bytecode.rs"],
-            &["src/interpreter/mod.rs", "src/distill_hub.rs"],
-            &["src/interpreter/mod.rs", "src/llm.rs"],
-            &["src/llm.rs", "src/ast.rs"],
-            &["src/llm.rs", "src/interpreter/mod.rs"],
-        ],
-    },
-    // SCC-2: the audit <-> semantic analysis pair. №474 (gh#742): the
-    // stage-1 let-type inference (src/semantic_types.rs) joins the
-    // analysis pair deliberately — it consumes the semantic SpannedError
-    // and is wired at the END of check_program; it adds NO edge into
-    // SCC-1 (its ast/builtins reads are outgoing, not intra) and no
-    // forbidden edge (C2/C3/C5/C6 stay clean). The inventory moves with
-    // the module in the same PR — no silent drift.
-    // №952 (gh#1919, the audit 12.11 — P0): src/runtime_labels.rs joins
-    // the analysis tangle deliberately — the runtime VALUE-label line
-    // applies the SAME clearance rule the static gate applies
-    // (semantic::clearance_failure, hoisted pub(crate) by №952), and the
-    // analysis pair calls the runtime mirror (the audit event surface in
-    // audit.rs, the seed/lookup hooks in semantic.rs). No back edge from
-    // SCC-1 (the interpreter/execution call sites import the leaf, the
-    // interpreter/mod.rs node does not mention runtime_labels), no
-    // forbidden layer (C2/C3/C5/C6 stay clean). The inventory moves with
-    // the module in the same PR — no silent drift.
-    // №1032 (gh#2137): src/parser/mod.rs and src/html_label.rs join the
-    // analysis tangle deliberately. parser::parse installs the user-policy
-    // facts (the label vocabulary + the clearance matrix) at the ONE place
-    // every consumer enters through (check/run/audit/compile/server
-    // routes/LSP) — the fail-closed parse-time guarantee that closed the
-    // red-team P4 bypass (the run lane blind to user labels); the edge
-    // parser -> runtime_labels is the price of that guarantee, and it
-    // closes the ring that was open before (audit -> parser via the
-    // audit-event surface, semantic -> parser via the module-source
-    // analysis were sink edges only). html_label joins as the ring
-    // consequence: the audit/semantic render-snapshot and binding-label
-    // surfaces call it, and its round-trip tests reference parser. No
-    // forbidden layer: parser gains only the analysis leaf (no
-    // server/mcp_server/builtins), C2/C3/C5/C6 stay clean (c1..c6 green in
-    // CI on this same commit). The inventory moves with the modules in the
-    // same PR — no silent drift.
-    // №1116 (gh#2327): src/intercept_registry.rs joins the analysis
-    // tangle deliberately — ONE shared-dispatch table of intercept rows;
-    // the name-matchers that used to be duplicated between the two lanes
-    // (runtime_labels::is_redact_call / is_gated_dispatch) now delegate
-    // to the registry's resolver, so per-lane membership is gone and
-    // parity holds by construction (both lanes call ONE resolver). The
-    // registry consumes the classification SSOT (semantic::REQUEST_EGRESS_NAMES,
-    // builtins_classification::classify) and runtime_labels supplies the
-    // lane hooks — the ring closes runtime_labels ↔ intercept_registry.
-    // No forbidden layer (C2/C3/C5/C6 stay clean — the registry touches
-    // no transport, no parser-side execution). The inventory moves with
-    // the module in the same PR — no silent drift.
-    FrozenScc {
-        files: &[
-            "src/audit.rs",
-            "src/html_label.rs",
-            "src/intercept_registry.rs",
-            "src/parser/mod.rs",
-            "src/runtime_labels.rs",
-            "src/semantic.rs",
-            "src/semantic_types.rs",
-        ],
-        edges: &[
-            &["src/audit.rs", "src/html_label.rs"],
-            &["src/audit.rs", "src/parser/mod.rs"],
-            &["src/audit.rs", "src/runtime_labels.rs"],
-            &["src/audit.rs", "src/semantic.rs"],
+            &["src/forecast.rs", "src/backends_weights.rs"],
+            &["src/forecast.rs", "src/capability.rs"],
+            &["src/forecast.rs", "src/grants.rs"],
+            &["src/forecast.rs", "src/interpreter/mod.rs"],
+            &["src/grants.rs", "src/interpreter/mod.rs"],
+            &["src/html_label.rs", "src/ast.rs"],
+            &["src/html_label.rs", "src/builtins/mod.rs"],
             &["src/html_label.rs", "src/parser/mod.rs"],
             &["src/intercept_registry.rs", "src/runtime_labels.rs"],
             &["src/intercept_registry.rs", "src/semantic.rs"],
+            &["src/interpreter/mod.rs", "src/ast.rs"],
+            &["src/interpreter/mod.rs", "src/builtins/mod.rs"],
+            &["src/interpreter/mod.rs", "src/bytecode.rs"],
+            &["src/interpreter/mod.rs", "src/capability.rs"],
+            &["src/interpreter/mod.rs", "src/distill_hub.rs"],
+            &["src/interpreter/mod.rs", "src/llm.rs"],
+            &["src/interpreter/mod.rs", "src/pattern_ratchet.rs"],
+            &["src/limits.rs", "src/interpreter/mod.rs"],
+            &["src/llm.rs", "src/ast.rs"],
+            &["src/llm.rs", "src/interpreter/mod.rs"],
+            &["src/parser/mod.rs", "src/ast.rs"],
+            &["src/parser/mod.rs", "src/limits.rs"],
             &["src/parser/mod.rs", "src/runtime_labels.rs"],
+            &["src/pattern_ratchet.rs", "src/ast.rs"],
+            &["src/pattern_ratchet.rs", "src/builtins/mod.rs"],
+            &["src/pattern_ratchet.rs", "src/bytecode.rs"],
+            &["src/pattern_ratchet.rs", "src/clearance_profile.rs"],
+            &["src/pattern_ratchet.rs", "src/interpreter/mod.rs"],
+            &["src/pattern_ratchet.rs", "src/parser/mod.rs"],
+            &["src/profile.rs", "src/ast.rs"],
+            &["src/profile.rs", "src/capability.rs"],
+            &["src/recipe_ops.rs", "src/builtins/mod.rs"],
+            &["src/recipe_ops.rs", "src/interpreter/mod.rs"],
+            &["src/runtime_labels.rs", "src/ast.rs"],
             &["src/runtime_labels.rs", "src/audit.rs"],
+            &["src/runtime_labels.rs", "src/builtins/mod.rs"],
+            &["src/runtime_labels.rs", "src/grants.rs"],
             &["src/runtime_labels.rs", "src/intercept_registry.rs"],
+            &["src/runtime_labels.rs", "src/interpreter/mod.rs"],
+            &["src/runtime_labels.rs", "src/recipe_ops.rs"],
             &["src/runtime_labels.rs", "src/semantic.rs"],
+            &["src/secret_label.rs", "src/ast.rs"],
+            &["src/secret_label.rs", "src/builtins/mod.rs"],
+            &["src/secret_label.rs", "src/sink_receipt.rs"],
+            &["src/semantic.rs", "src/ast.rs"],
             &["src/semantic.rs", "src/audit.rs"],
+            &["src/semantic.rs", "src/builtins/mod.rs"],
+            &["src/semantic.rs", "src/bytecode.rs"],
+            &["src/semantic.rs", "src/deny.rs"],
+            &["src/semantic.rs", "src/depth_guard.rs"],
+            &["src/semantic.rs", "src/forecast.rs"],
+            &["src/semantic.rs", "src/grants.rs"],
             &["src/semantic.rs", "src/html_label.rs"],
+            &["src/semantic.rs", "src/interpreter/mod.rs"],
             &["src/semantic.rs", "src/parser/mod.rs"],
+            &["src/semantic.rs", "src/profile.rs"],
             &["src/semantic.rs", "src/runtime_labels.rs"],
             &["src/semantic.rs", "src/semantic_types.rs"],
+            &["src/semantic.rs", "src/sink_receipt.rs"],
+            &["src/semantic_types.rs", "src/ast.rs"],
+            &["src/semantic_types.rs", "src/builtins/mod.rs"],
             &["src/semantic_types.rs", "src/semantic.rs"],
+            &["src/sink_receipt.rs", "src/builtins/mod.rs"],
+            &["src/sql_label.rs", "src/ast.rs"],
+            &["src/sql_label.rs", "src/builtins/mod.rs"],
+            &["src/sql_label.rs", "src/secret_label.rs"],
         ],
     },
 ];

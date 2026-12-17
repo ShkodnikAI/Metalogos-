@@ -31,6 +31,31 @@
 //! stepping stone): `{src, class}` rides both lanes' archives (the
 //! promote/gate consumers — №1124/№1125 — read them later; the surface
 //! is the pub accessors, no new builtin).
+//!
+//! №1124 (issue #2336, ADR-0240 §3) — the I1+I3 ratchet rides HERE:
+//! - **I3**: the candidate's body CANNOT issue grants — the
+//!   `grant_issue`/`grant_subgrant` calls refuse `[RSI_SELF_GRANT]`
+//!   (the operator-only issuance; the parent's grants cannot flow into
+//!   a candidate by construction — a grant value is opaque and cannot
+//!   ride the String source; `pattern_ratchet::scan_self_grant`); the
+//!   gate-contract half of the `parent ∩ gate` intersection is
+//!   fail-closed (the `[PATTERN_GATE_UNAVAILABLE]` posture below);
+//! - **axis S**: the cross-generation meet ratchet — the candidate's
+//!   category meet must be ⊒ the RUNNING program's (the parent floor:
+//!   the TW reads the interpreter's `clearance_meets`, the VM the
+//!   `Program::clearance_meets` wire — ONE shared builder,
+//!   `pattern_ratchet::ParentMeets`; a weakening refuses
+//!   `[RSI_CLEARANCE_LOOSENING]` with the category name);
+//! - **I1**: the handle carries `verdict: "pass"` — the handle cannot
+//!   exist without the full audit passing (the verdict is implied by
+//!   the existence, never stored); the promote-side refusal of an
+//!   audit-less attempt is `[RSI_AUDIT_BYPASS]`
+//!   (`pattern_ratchet::audit_bypass_refusal` — the class, the
+//!   semantics and the test contract here; the promote builtin is
+//!   №1125's volume). The lineage bundle {profile, verdict,
+//!   grants-narrowing} rides the handle: `clearance` (the profile
+//!   digest), `verdict`, `grants` (the narrowing digest — the candidate
+//!   holds NO grants, by construction; the record form is №1125's).
 
 /// The registry name (the exact row in `src/builtins/registry.rs`; the
 /// intercept row `RsiPatternCompile` rides `RSI_ROWS` — feature-gated).
@@ -188,14 +213,17 @@ fn take_src_and_opts(
 }
 
 /// The canonical digest binding: (name, kind, sandbox, gate,
-/// src_sha256, profile_sha256) in FIXED field order (the SpecSer form —
-/// the machine-built serde struct serializes in declaration order),
-/// SHA-256 lowercase hex. The opts SIGNATURE rides the digest by
-/// construction (the sandbox/gate names are the signature; an opts
-/// change moves the digest). №1117: the clearance profile digest rides
-/// too — the handle cannot exist without the I2 profile it was audited
-/// under (the lineage record form is №1125's volume; this binding makes
-/// the profile CARRIED — a profile change moves the digest).
+/// src_sha256, profile_sha256, grants_sha256) in FIXED field order (the
+/// SpecSer form — the machine-built serde struct serializes in
+/// declaration order), SHA-256 lowercase hex. The opts SIGNATURE rides
+/// the digest by construction (the sandbox/gate names are the
+/// signature; an opts change moves the digest). №1117: the clearance
+/// profile digest rides too — the handle cannot exist without the I2
+/// profile it was audited under. №1124: the grants-narrowing digest
+/// rides as well — the lineage bundle {profile, verdict,
+/// grants-narrowing} is CARRIED (the verdict is a constant — implied
+/// by the handle's existence — and does not ride the digest; the
+/// record form is №1125's volume, §4.3 of the plan).
 fn handle_digest(
     name: &str,
     kind: &str,
@@ -203,6 +231,7 @@ fn handle_digest(
     gate: &str,
     src_sha: &str,
     profile_sha: &str,
+    grants_sha: &str,
 ) -> String {
     #[derive(serde::Serialize)]
     struct HandleSer<'a> {
@@ -212,6 +241,7 @@ fn handle_digest(
         gate: &'a str,
         src_sha256: &'a str,
         profile_sha256: &'a str,
+        grants_sha256: &'a str,
     }
     let json = serde_json::to_string(&HandleSer {
         name,
@@ -220,8 +250,28 @@ fn handle_digest(
         gate,
         src_sha256: src_sha,
         profile_sha256: profile_sha,
+        grants_sha256: grants_sha,
     })
     .unwrap_or_else(|_| "{}".to_string());
+    crate::vision::provenance::sha256_hex(json.as_bytes())
+}
+
+/// №1124: the grants-narrowing digest — the candidate holds NO grants,
+/// BY CONSTRUCTION (the source is a String; a grant value is opaque,
+/// non-serializable, non-spellable — ADR-0155; the only widening path,
+/// the issuance, is refused by the I3 scan). The canonical record
+/// `{"holder":…,"held":[]}` — sha256 hex. The holder name rides it (a
+/// different candidate — a different narrowing); the LINEAGE record
+/// form is №1125's volume (§4.3 of the plan) — this digest makes the
+/// narrowing CARRIED and digest-bound.
+fn grants_narrowing_digest(holder: &str) -> String {
+    #[derive(serde::Serialize)]
+    struct NarrowingSer<'a> {
+        holder: &'a str,
+        held: &'a [&'a str; 0],
+    }
+    let json = serde_json::to_string(&NarrowingSer { holder, held: &[] })
+        .unwrap_or_else(|_| "{}".to_string());
     crate::vision::provenance::sha256_hex(json.as_bytes())
 }
 
@@ -240,6 +290,10 @@ fn handle_digest(
 pub fn pattern_compile_dispatch(
     sandbox_lookup: &dyn Fn(&str) -> Option<SandboxContract>,
     archive: &std::sync::Mutex<Vec<ArchivedCandidate>>,
+    // №1124: the running program's three category meets — the I2/S
+    // ratchet floor of the cross-generation check (the TW carries it on
+    // the interpreter, the VM on the Program wire — ONE shared builder).
+    parent_meets: &crate::pattern_ratchet::ParentMeets,
     args: &[crate::interpreter::values::Value],
 ) -> Result<crate::interpreter::values::Value, String> {
     let (src, sandbox_name, gate_name) = take_src_and_opts(args)?;
@@ -284,6 +338,27 @@ pub fn pattern_compile_dispatch(
     // check circuit reads); its digest rides the handle binding (the
     // lineage readiness) and the handle surface (`clearance`).
     let profile_sha = crate::clearance_profile::digest(&profile);
+    // №1124 (axis S): the cross-generation meet ratchet — the
+    // candidate's category meet must be ⊒ the running program's (the
+    // parent floor rides the lanes' stores — the interpreter's
+    // `clearance_meets` / the `Program::clearance_meets` wire). A
+    // weakening refuses `[RSI_CLEARANCE_LOOSENING]` with the category
+    // name — the refused candidate ARCHIVES like every refusal (the
+    // stepping-stone invariant).
+    if let Err(e) = crate::pattern_ratchet::ensure_not_weakened(parent_meets, &profile) {
+        archive
+            .lock()
+            .map_err(|e| format!("pattern_compile: archive lock: {e}"))?
+            .push(ArchivedCandidate {
+                src: src.clone(),
+                class: error_class(&e),
+            });
+        return Err(e);
+    }
+    // №1124: the grants-narrowing digest — the candidate holds NO grants
+    // by construction (the I3 scan below refuses the only widening path);
+    // the narrowing rides the digest binding and the handle surface.
+    let grants_sha = grants_narrowing_digest(&name);
     // The opts SIGNATURE rides the digest: the sandbox contract NAME the
     // candidate was compiled under (empty = no contract); the gate
     // signature stays empty until №1126 lands.
@@ -291,13 +366,22 @@ pub fn pattern_compile_dispatch(
         .as_ref()
         .map(|c| c.name.clone())
         .unwrap_or_default();
-    let digest = handle_digest(&name, &kind, &sandbox_sig, "", &src_sha, &profile_sha);
+    let digest = handle_digest(
+        &name,
+        &kind,
+        &sandbox_sig,
+        "",
+        &src_sha,
+        &profile_sha,
+        &grants_sha,
+    );
     Ok(make_handle(
         &name,
         &kind,
         &digest,
         &sandbox_sig,
         &profile_sha,
+        &grants_sha,
     ))
 }
 
@@ -364,6 +448,16 @@ fn compile_candidate(
     };
     let kind = kind.unwrap_or_default();
 
+    // №1124 (issue #2336, ADR-0240 §3) — the I3 scan FIRST (the
+    // structural rights property of the candidate, before the deep
+    // audit): any `grant_issue`/`grant_subgrant` call inside the
+    // candidate's body is the self-grant attempt — the loud
+    // `[RSI_SELF_GRANT]` refusal naming the builtin (the issuance is
+    // operator-only; the grant-consuming calls are dead by the same
+    // construction — the handle argument cannot exist once the issuance
+    // is refused).
+    crate::pattern_ratchet::scan_self_grant(&declarations)?;
+
     // ── the FULL static audit: the SAME check circuit `mlog check`
     // rides (the №98 [CHECK_ID] promotion included) — any finding is a
     // loud refusal, the candidate never activates. (I1-enforcement and
@@ -389,12 +483,17 @@ fn compile_candidate(
 /// strings untrusted (the field-meta labels the registry row pins).
 /// №1117 adds `clearance` — the I2 profile digest (the handle carries
 /// its clearance profile for the lineage consumers, №1124/№1125).
+/// №1124 adds `verdict` (`"pass"` — the handle cannot exist without the
+/// full audit passing; the I1 semantics) and `grants` (the
+/// grants-narrowing digest — the candidate holds NO grants, by
+/// construction).
 fn make_handle(
     name: &str,
     kind: &str,
     digest: &str,
     sandbox: &str,
     clearance: &str,
+    grants: &str,
 ) -> crate::interpreter::values::Value {
     use crate::interpreter::values::Value;
     let mut fields = std::collections::HashMap::new();
@@ -406,6 +505,11 @@ fn make_handle(
         "clearance".to_string(),
         Value::String(clearance.to_string()),
     );
+    fields.insert(
+        "verdict".to_string(),
+        Value::String(crate::pattern_ratchet::AUDIT_VERDICT_PASS.to_string()),
+    );
+    fields.insert("grants".to_string(), Value::String(grants.to_string()));
     Value::Struct {
         type_name: "PatternHandle".to_string(),
         fields,
@@ -462,26 +566,49 @@ mod tests {
 
     /// The digest is deterministic and binds the opts signature: an opts
     /// change (the sandbox name) moves the digest; the source change does.
-    /// №1117: the profile digest rides too.
+    /// №1117: the profile digest rides too. №1124: the grants-narrowing
+    /// digest rides as well.
     #[test]
     fn the_digest_binds_the_src_and_the_opts_signature() {
         let src_sha = crate::vision::provenance::sha256_hex(b"pattern p() -> String { }");
         let prof = "0".repeat(64);
-        let d1 = handle_digest("p", "pattern", "", "", &src_sha, &prof);
-        let d2 = handle_digest("p", "pattern", "", "", &src_sha, &prof);
+        let grants = grants_narrowing_digest("p");
+        let d1 = handle_digest("p", "pattern", "", "", &src_sha, &prof, &grants);
+        let d2 = handle_digest("p", "pattern", "", "", &src_sha, &prof, &grants);
         assert_eq!(d1, d2, "deterministic");
-        let d3 = handle_digest("p", "pattern", "box", "", &src_sha, &prof);
+        let d3 = handle_digest("p", "pattern", "box", "", &src_sha, &prof, &grants);
         assert_ne!(d1, d3, "the opts signature rides the digest");
-        let d4 = handle_digest("p", "learnable", "", "", &src_sha, &prof);
+        let d4 = handle_digest("p", "learnable", "", "", &src_sha, &prof, &grants);
         assert_ne!(d1, d4, "the kind rides the digest");
         let other_sha = crate::vision::provenance::sha256_hex(b"pattern q() -> String { }");
-        assert_ne!(d1, handle_digest("p", "pattern", "", "", &other_sha, &prof));
+        assert_ne!(
+            d1,
+            handle_digest("p", "pattern", "", "", &other_sha, &prof, &grants)
+        );
         let other_prof = "f".repeat(64);
         assert_ne!(
             d1,
-            handle_digest("p", "pattern", "", "", &src_sha, &other_prof),
+            handle_digest("p", "pattern", "", "", &src_sha, &other_prof, &grants),
             "№1117: the profile rides the digest"
         );
+        let other_grants = grants_narrowing_digest("q");
+        assert_ne!(
+            d1,
+            handle_digest("p", "pattern", "", "", &src_sha, &prof, &other_grants),
+            "№1124: the grants narrowing rides the digest"
+        );
+    }
+
+    /// №1124: the grants-narrowing digest — deterministic, 64-hex, the
+    /// holder name rides it.
+    #[test]
+    fn the_grants_narrowing_digest_is_deterministic_and_hex() {
+        let g1 = grants_narrowing_digest("p");
+        let g2 = grants_narrowing_digest("p");
+        assert_eq!(g1, g2, "deterministic");
+        assert_eq!(g1.len(), 64, "sha256 hex");
+        assert!(g1.chars().all(|c| c.is_ascii_hexdigit()));
+        assert_ne!(g1, grants_narrowing_digest("q"), "the holder rides it");
     }
 
     /// The argument contract: 1..2 args, String src, Struct opts with

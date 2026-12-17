@@ -96,6 +96,7 @@ pub mod labels;
 pub mod llm;
 pub mod mcp_session; // №793: the MCP stdio session layer (the gateway upstream pool form)
 pub mod model_passport; // №838 (ADR-0202, wave 71 — W-A): the model passport — the License-Typed Model Layer (the 8D-1 subphase)
+pub mod pattern_ratchet; // №1124 (issue #2336, ADR-0240 §3): the I1+I3 ratchet of pattern_compile — the no-self-grant scan, the cross-generation meet check (I2 — №1117's ONE shared profile, consumed here), the [RSI_SELF_GRANT]/[RSI_AUDIT_BYPASS] classes
 pub mod property;
 pub mod sink_receipt;
 /// №1067 (MX-006, issue #2220): the skill registry — the host-owned

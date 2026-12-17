@@ -137,6 +137,13 @@ pub struct Vm {
     /// §5 plan's stepping stone — never deleted; the promote/gate
     /// consumers, №1124/№1125, read it later).
     compile_archive: std::sync::Mutex<Vec<crate::builtins::pattern_compile::ArchivedCandidate>>,
+    /// №1124 (issue #2336, ADR-0240 §3): the RUNNING program's three
+    /// category meets — the I2/S ratchet floor pattern_compile's
+    /// cross-generation check reads (the wire twin rides
+    /// `Program::clearance_meets`, parsed in `load_program`; the TW twin
+    /// computes the same meets in `Interpreter::run` — ONE shared
+    /// builder, byte-parity by construction).
+    clearance_meets: crate::pattern_ratchet::ParentMeets,
     /// Наряд №829: the positional re-registration cursor for the run path.
     /// `load_program` pre-scans main_code's RegisterLearnable instructions
     /// into the table (№495); when `execute_main_code` then re-executes the
@@ -495,6 +502,7 @@ impl Vm {
             learnables: Vec::new(),
             sandbox_decls: Vec::new(),
             compile_archive: std::sync::Mutex::new(Vec::new()),
+            clearance_meets: crate::pattern_ratchet::ParentMeets::default(),
             learnable_register_cursor: None,
             builtins: shared_builtins_registry(),
             builtin_names: shared_builtin_names(),
@@ -680,6 +688,13 @@ impl Vm {
         // THIS store (the TW twin reads the interpreter's decls map; the
         // refusal text is the ONE shared builder — byte-identical).
         self.sandbox_decls = program.sandbox_decls.clone();
+        // №1124 (issue #2336, ADR-0240 §3): the entry meets ride the
+        // Program (the wire-safe mirror) — pattern_compile's
+        // cross-generation check resolves the ratchet floor against THIS
+        // store (the TW twin computes the same meets in Interpreter::run;
+        // ONE shared builder — byte-parity by construction).
+        self.clearance_meets =
+            crate::pattern_ratchet::ParentMeets::from_wire(&program.clearance_meets);
         // №957 (ADR-0211 §3): the approval transition-window flag rides
         // the Program (the parity by construction with the TW boot
         // resolve — one flag, both lanes).
@@ -4606,6 +4621,10 @@ impl Vm {
                     })
                 },
                 &self.compile_archive,
+                // №1124 (issue #2336, ADR-0240 §3): the cross-generation
+                // I2/S ratchet floor — the running program's category
+                // meets (the TW twin reads the interpreter's own store).
+                &self.clearance_meets,
                 args,
             ));
         }
@@ -5361,6 +5380,7 @@ impl Vm {
                 conversation_config: Default::default(),
                 schema_ddl: Vec::new(),
                 sandbox_decls: Vec::new(), // №1123: the empty contract store (the hand-built fixture)
+                clearance_meets: Default::default(), // №1124: the vacuous ratchet floor (the hand-built fixture)
                 main_code: Vec::new(),
                 collections_loaded: false,
                 shared_cache: crate::bytecode::ProgramSharedCache::new(),
@@ -5470,6 +5490,7 @@ impl Vm {
                     conversation_config: Default::default(),
                     schema_ddl: Vec::new(),
                     sandbox_decls: Vec::new(), // №1123: the empty contract store (the hand-built fixture)
+                    clearance_meets: Default::default(), // №1124: the vacuous ratchet floor (the hand-built fixture)
                     main_code: Vec::new(),
                     collections_loaded: false,
                     shared_cache: crate::bytecode::ProgramSharedCache::new(),

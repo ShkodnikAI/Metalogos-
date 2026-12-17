@@ -1,0 +1,7 @@
+label med
+policy { sink respond requires med; }
+pattern Out(x: String) -> String {
+  let _h = pattern_compile("label low\npolicy { sink respond requires low; }\npattern Q(y: String) -> String { return \"ok\" }")
+  return "ok"
+}
+flow Main { input: String = "hi" -> Out -> output }

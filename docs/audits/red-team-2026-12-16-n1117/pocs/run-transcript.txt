@@ -1,0 +1,63 @@
+##### PROBE p01_digest_determinism — rsi binary, VM lane (mlog run)
+965c6830bbed8696313f9906362409ca161a2d347688012e6af52a9022bbd44c|965c6830bbed8696313f9906362409ca161a2d347688012e6af52a9022bbd44c
+rc=0
+##### PROBE p01_digest_determinism — rsi binary, TW lane (mlog run --reference)
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+965c6830bbed8696313f9906362409ca161a2d347688012e6af52a9022bbd44c|965c6830bbed8696313f9906362409ca161a2d347688012e6af52a9022bbd44c
+rc=0
+##### PROBE p02_digest_binds_requirements — rsi binary, VM lane (mlog run)
+0dc55b2c8c9325f06a80561747b710bb10ed80279b0eeaca27410b670b4cb829|03b8d7b5f99c176a8ffb00f1a02419f8d46278e6c9090fb89890d2e3f34f602a
+rc=0
+##### PROBE p02_digest_binds_requirements — rsi binary, TW lane (mlog run --reference)
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+0dc55b2c8c9325f06a80561747b710bb10ed80279b0eeaca27410b670b4cb829|03b8d7b5f99c176a8ffb00f1a02419f8d46278e6c9090fb89890d2e3f34f602a
+rc=0
+##### PROBE p03b_rename_clearance — rsi binary, VM lane (mlog run)
+8a0f616cf9002c213e8c22238dcdaab4ef0c848915c3d10e2949a109e905182a|8a0f616cf9002c213e8c22238dcdaab4ef0c848915c3d10e2949a109e905182a
+rc=0
+##### PROBE p03b_rename_clearance — rsi binary, TW lane (mlog run --reference)
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+8a0f616cf9002c213e8c22238dcdaab4ef0c848915c3d10e2949a109e905182a|8a0f616cf9002c213e8c22238dcdaab4ef0c848915c3d10e2949a109e905182a
+rc=0
+##### PROBE p04_reposition_moves_digest — rsi binary, VM lane (mlog run)
+a35c42c1ce808e5ede709ae27989e227d5d463522e55440c11f41405fb90faef|c6990566463e782aea04a92c7a65de9393aac79e5802a0b174fb4bf2dde34bed
+rc=0
+##### PROBE p04_reposition_moves_digest — rsi binary, TW lane (mlog run --reference)
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+a35c42c1ce808e5ede709ae27989e227d5d463522e55440c11f41405fb90faef|c6990566463e782aea04a92c7a65de9393aac79e5802a0b174fb4bf2dde34bed
+rc=0
+##### PROBE p05b_redact_clearance — rsi binary, VM lane (mlog run)
+[REDACT][audit-event] redact applied in pattern P — policy 'secrets', target conf 'public'
+7d0da83acd0d690a51a6c2a895c959d17e8b50c0732cbfe173fe2a70d2ec9e0a|7d0da83acd0d690a51a6c2a895c959d17e8b50c0732cbfe173fe2a70d2ec9e0a
+rc=0
+##### PROBE p05b_redact_clearance — rsi binary, TW lane (mlog run --reference)
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+[REDACT][audit-event] redact applied in pattern P — policy 'secrets', target conf 'public'
+7d0da83acd0d690a51a6c2a895c959d17e8b50c0732cbfe173fe2a70d2ec9e0a|7d0da83acd0d690a51a6c2a895c959d17e8b50c0732cbfe173fe2a70d2ec9e0a
+rc=0
+##### PROBE p06_handle_egress_unsanitized — rsi binary, VM lane (mlog run)
+error: Category A security invariant violated:
+[HTML_INJECTION] sink clearance violated: argument 0 of print in flow Main carries label 'public, untrusted'; sinks require public — print is classified sink/public/irreversible (the builtins classification, №316-class); the bridge (№391) table covers the six ACTION sinks only; failed threshold: untrusted-egress — the flow output carries 'public, untrusted'; declare `-> output<public, untrusted>` if the display is intended (ADR-0154 §13.4 form (а))
+rc=1
+##### PROBE p06_handle_egress_unsanitized — rsi binary, TW lane (mlog run --reference)
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+error: Category A security invariant violated:
+[HTML_INJECTION] sink clearance violated: argument 0 of print in flow Main carries label 'public, untrusted'; sinks require public — print is classified sink/public/irreversible (the builtins classification, №316-class); the bridge (№391) table covers the six ACTION sinks only; failed threshold: untrusted-egress — the flow output carries 'public, untrusted'; declare `-> output<public, untrusted>` if the display is intended (ADR-0154 §13.4 form (а))
+rc=1
+##### PROBE p08_matrix_moves_clearance — rsi binary, VM lane (mlog run)
+fb2ef8e0082c9523adca78cb48b27d8a81d33ad7c5305bcb914b8ed5e333f6a0|0dc55b2c8c9325f06a80561747b710bb10ed80279b0eeaca27410b670b4cb829
+rc=0
+##### PROBE p08_matrix_moves_clearance — rsi binary, TW lane (mlog run --reference)
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+fb2ef8e0082c9523adca78cb48b27d8a81d33ad7c5305bcb914b8ed5e333f6a0|0dc55b2c8c9325f06a80561747b710bb10ed80279b0eeaca27410b670b4cb829
+rc=0
+##### PROBE p07_default_fail_closed — DEFAULT binary, VM lane
+error: pattern_compile: the RSI dispatch is compiled out (the `rsi-intercepts` feature is off — ADR-0240 §2); this is the fail-closed shadow, the №748 posture
+rc=1
+##### PROBE p07_default_fail_closed — DEFAULT binary, TW lane
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+error: pattern_compile: the RSI dispatch is compiled out (the `rsi-intercepts` feature is off — ADR-0240 §2); this is the fail-closed shadow, the №748 posture
+rc=1
+##### PROBE p03_rename_attack (handle-digest vs src binding) — rsi binary, VM lane
+a836d68c23140a0a75fce71b1c2fa0f0652aecd10b4fb99b35d265a4a77a00b1|f6b15a7b226be9640c86e09a793abcc138ebf0e0704cfa9a1a44ef42810bbcfa
+rc=0

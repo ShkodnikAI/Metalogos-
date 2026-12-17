@@ -187,12 +187,23 @@ fn take_src_and_opts(
     Ok((src, sandbox, gate))
 }
 
-/// The canonical digest binding: (name, kind, sandbox, gate, src_sha256)
-/// in FIXED field order (the SpecSer form — the machine-built serde
-/// struct serializes in declaration order), SHA-256 lowercase hex. The
-/// opts SIGNATURE rides the digest by construction (the sandbox/gate
-/// names are the signature; an opts change moves the digest).
-fn handle_digest(name: &str, kind: &str, sandbox: &str, gate: &str, src_sha: &str) -> String {
+/// The canonical digest binding: (name, kind, sandbox, gate,
+/// src_sha256, profile_sha256) in FIXED field order (the SpecSer form —
+/// the machine-built serde struct serializes in declaration order),
+/// SHA-256 lowercase hex. The opts SIGNATURE rides the digest by
+/// construction (the sandbox/gate names are the signature; an opts
+/// change moves the digest). №1117: the clearance profile digest rides
+/// too — the handle cannot exist without the I2 profile it was audited
+/// under (the lineage record form is №1125's volume; this binding makes
+/// the profile CARRIED — a profile change moves the digest).
+fn handle_digest(
+    name: &str,
+    kind: &str,
+    sandbox: &str,
+    gate: &str,
+    src_sha: &str,
+    profile_sha: &str,
+) -> String {
     #[derive(serde::Serialize)]
     struct HandleSer<'a> {
         name: &'a str,
@@ -200,6 +211,7 @@ fn handle_digest(name: &str, kind: &str, sandbox: &str, gate: &str, src_sha: &st
         sandbox: &'a str,
         gate: &'a str,
         src_sha256: &'a str,
+        profile_sha256: &'a str,
     }
     let json = serde_json::to_string(&HandleSer {
         name,
@@ -207,6 +219,7 @@ fn handle_digest(name: &str, kind: &str, sandbox: &str, gate: &str, src_sha: &st
         sandbox,
         gate,
         src_sha256: src_sha,
+        profile_sha256: profile_sha,
     })
     .unwrap_or_else(|_| "{}".to_string());
     crate::vision::provenance::sha256_hex(json.as_bytes())
@@ -248,7 +261,7 @@ pub fn pattern_compile_dispatch(
 
     let window = compile_window(&src);
 
-    let (name, kind) = match window {
+    let (name, kind, profile) = match window {
         Ok(ok) => ok,
         Err(e) => {
             // The archive: the refused candidate is a stepping stone, not
@@ -266,6 +279,11 @@ pub fn pattern_compile_dispatch(
     };
 
     let src_sha = crate::vision::provenance::sha256_hex(src.as_bytes());
+    // №1117: the I2 clearance profile — computed by the ONE shared
+    // function over the candidate's declarations (the same function the
+    // check circuit reads); its digest rides the handle binding (the
+    // lineage readiness) and the handle surface (`clearance`).
+    let profile_sha = crate::clearance_profile::digest(&profile);
     // The opts SIGNATURE rides the digest: the sandbox contract NAME the
     // candidate was compiled under (empty = no contract); the gate
     // signature stays empty until №1126 lands.
@@ -273,14 +291,22 @@ pub fn pattern_compile_dispatch(
         .as_ref()
         .map(|c| c.name.clone())
         .unwrap_or_default();
-    let digest = handle_digest(&name, &kind, &sandbox_sig, "", &src_sha);
-    Ok(make_handle(&name, &kind, &digest, &sandbox_sig))
+    let digest = handle_digest(&name, &kind, &sandbox_sig, "", &src_sha, &profile_sha);
+    Ok(make_handle(
+        &name,
+        &kind,
+        &digest,
+        &sandbox_sig,
+        &profile_sha,
+    ))
 }
 
 /// The label-state window (№1033): process-exclusive via `label_gate`,
 /// and the caller's facts are RESTORED on the way out — the candidate's
 /// parse installs ITS vocabulary, the running program keeps ITS.
-fn compile_window(src: &str) -> Result<(String, String), String> {
+fn compile_window(
+    src: &str,
+) -> Result<(String, String, crate::clearance_profile::ClearanceProfile), String> {
     let _gate = crate::runtime_labels::label_gate();
     let snap = crate::runtime_labels::snapshot_user_policy();
     let outcome = compile_candidate(src);
@@ -289,8 +315,12 @@ fn compile_window(src: &str) -> Result<(String, String), String> {
 }
 
 /// The compile window's body: parse → structural contract → the FULL
-/// check circuit → (name, kind). Pure over the src string.
-fn compile_candidate(src: &str) -> Result<(String, String), String> {
+/// check circuit → (name, kind, the I2 clearance profile — №1117's ONE
+/// shared function over the parsed declarations, the same input shape
+/// the check circuit consumes). Pure over the src string.
+fn compile_candidate(
+    src: &str,
+) -> Result<(String, String, crate::clearance_profile::ClearanceProfile), String> {
     use crate::ast::Declaration;
     let declarations = crate::parser::parse(src).map_err(|e| format!("parse error: {}", e))?;
     // The structural candidate contract: exactly ONE pattern/learnable
@@ -346,17 +376,25 @@ fn compile_candidate(src: &str) -> Result<(String, String), String> {
     if let Some(first) = result.errors.first() {
         return Err(first.message.clone());
     }
-    Ok((name, kind))
+    // №1117: the I2 profile — the THREE-AXIS aggregate over the
+    // audit-owned dictionaries + the signature pin, built by the ONE
+    // shared function (the check circuit reads the same declarations
+    // through it — the digest is byte-identical by construction).
+    let profile = crate::clearance_profile::of_program(&declarations);
+    Ok((name, kind, profile))
 }
 
 /// The ONE handle-construction path (the `make_struct` shape): the
 /// PatternHandle fields — the machine facts internal, the caller-derived
 /// strings untrusted (the field-meta labels the registry row pins).
+/// №1117 adds `clearance` — the I2 profile digest (the handle carries
+/// its clearance profile for the lineage consumers, №1124/№1125).
 fn make_handle(
     name: &str,
     kind: &str,
     digest: &str,
     sandbox: &str,
+    clearance: &str,
 ) -> crate::interpreter::values::Value {
     use crate::interpreter::values::Value;
     let mut fields = std::collections::HashMap::new();
@@ -364,6 +402,10 @@ fn make_handle(
     fields.insert("kind".to_string(), Value::String(kind.to_string()));
     fields.insert("digest".to_string(), Value::String(digest.to_string()));
     fields.insert("sandbox".to_string(), Value::String(sandbox.to_string()));
+    fields.insert(
+        "clearance".to_string(),
+        Value::String(clearance.to_string()),
+    );
     Value::Struct {
         type_name: "PatternHandle".to_string(),
         fields,
@@ -420,18 +462,26 @@ mod tests {
 
     /// The digest is deterministic and binds the opts signature: an opts
     /// change (the sandbox name) moves the digest; the source change does.
+    /// №1117: the profile digest rides too.
     #[test]
     fn the_digest_binds_the_src_and_the_opts_signature() {
         let src_sha = crate::vision::provenance::sha256_hex(b"pattern p() -> String { }");
-        let d1 = handle_digest("p", "pattern", "", "", &src_sha);
-        let d2 = handle_digest("p", "pattern", "", "", &src_sha);
+        let prof = "0".repeat(64);
+        let d1 = handle_digest("p", "pattern", "", "", &src_sha, &prof);
+        let d2 = handle_digest("p", "pattern", "", "", &src_sha, &prof);
         assert_eq!(d1, d2, "deterministic");
-        let d3 = handle_digest("p", "pattern", "box", "", &src_sha);
+        let d3 = handle_digest("p", "pattern", "box", "", &src_sha, &prof);
         assert_ne!(d1, d3, "the opts signature rides the digest");
-        let d4 = handle_digest("p", "learnable", "", "", &src_sha);
+        let d4 = handle_digest("p", "learnable", "", "", &src_sha, &prof);
         assert_ne!(d1, d4, "the kind rides the digest");
         let other_sha = crate::vision::provenance::sha256_hex(b"pattern q() -> String { }");
-        assert_ne!(d1, handle_digest("p", "pattern", "", "", &other_sha));
+        assert_ne!(d1, handle_digest("p", "pattern", "", "", &other_sha, &prof));
+        let other_prof = "f".repeat(64);
+        assert_ne!(
+            d1,
+            handle_digest("p", "pattern", "", "", &src_sha, &other_prof),
+            "№1117: the profile rides the digest"
+        );
     }
 
     /// The argument contract: 1..2 args, String src, Struct opts with

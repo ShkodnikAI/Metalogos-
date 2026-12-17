@@ -1458,13 +1458,18 @@ def _taint_sinks_alive(
     """The live sinks (ADR-0217 §2): K = |SINK_FUNCTIONS| (the №565 list
     in src/audit.rs) + |SQL_ARG_POSITIONS| (the №831 SSOT table in
     src/builtins_classification.rs) — both parsed from the LIVE static
-    initializers, so a removed sink name lowers K (the tamper trap (в))."""
+    initializers, so a removed sink name lowers K (the tamper trap (в)).
+    №1117 (issue #2328): the audit dictionary was PROMOTED from the
+    check-local const to the module level as `AUDIT_SINK_FUNCTIONS` —
+    the anchor name follows the promotion; the machine reads the same
+    list either spelling carries (both forms parsed, the module-level
+    literal first)."""
     if audit_text is None:
         audit_text = AUDIT_RS.read_text(encoding="utf-8")
     if class_text is None:
         class_text = CLASSIFICATION_RS.read_text(encoding="utf-8")
     m = re.search(
-        r"const SINK_FUNCTIONS:\s*&\[&str\]\s*=\s*&\[(.*?)\];",
+        r"const (?:AUDIT_)?SINK_FUNCTIONS:\s*&\[&str\]\s*=\s*&\[(.*?)\];",
         audit_text,
         re.S,
     )

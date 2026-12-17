@@ -70,6 +70,13 @@ pub mod builtins_classification;
 // label×sink sweep, the seeded determinism, the minimal counterexamples;
 // the policy mutation breaks the run).
 pub mod bytecode;
+// №1117 (issue #2328, wave RSI-1 "Substrate", ADR-0240 §3): the I2
+// three-axis meet-ratchet profile — ONE clearance_profile function over
+// the audit-owned dictionaries (ACTION_BRIDGE / SINK_FUNCTIONS /
+// SINK_CLASSES), the axis-I signature pin, the digest riding the
+// PatternHandle lineage binding, the [RSI_CLEARANCE_LOOSENING]
+// comparator (the enforcement wiring is №1124's volume).
+pub mod clearance_profile;
 pub mod compiler;
 pub mod db_ops;
 pub mod depth_guard; // №958 (the audit 12.11 M-1): the AST-walk depth guard — the second line under the parser pre-scan

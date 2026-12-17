@@ -1,0 +1,6 @@
+pattern Out(x: String) -> String {
+  let a = pattern_compile("pattern P(q: String, n: Float) -> String { return \"ok\" }")
+  let b = pattern_compile("pattern P(q: Float, n: String) -> String { return \"ok\" }")
+  return escape_html(json_get(a, "digest")) + "|" + escape_html(json_get(b, "digest"))
+}
+flow Main { input: String = "hi" -> Out -> output }

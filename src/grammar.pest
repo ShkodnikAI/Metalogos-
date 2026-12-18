@@ -5,7 +5,7 @@ COMMENT      = _{ "//" ~ (!("\n" | "\r") ~ ANY)* }
 
 program     =  { SOI ~ (declaration ~ WHITESPACE*)* ~ EOI }
 
-declaration = _{ test_decl | type_alias_decl | context_budget_decl | llm_decl | mcp_policy_decl | mlogserver_decl | template_decl | db_decl | schema_decl | skill_index_decl | memory_decl | import_decl | hook_decl | on_deny_decl | relate_decl | sandbox_decl | mutate_decl | eval_decl | fluid_decl | adapt_decl | memorize_decl | forget_decl | entity_type_decl | entity_record_decl | entity_simple_decl | rule_decl | learnable_pattern_decl | pattern_decl | flow_decl | conversation_decl | tool_decl | reflex_decl | reflex_seq_decl | reflex_gen_decl | vision_decl | spec_decl | profile_decl | origin_decl | label_decl | policy_decl }
+declaration = _{ test_decl | type_alias_decl | context_budget_decl | llm_decl | mcp_policy_decl | mlogserver_decl | template_decl | db_decl | schema_decl | skill_index_decl | memory_decl | import_decl | hook_decl | on_deny_decl | relate_decl | sandbox_decl | mutate_decl | eval_decl | shadow_decl | fluid_decl | adapt_decl | memorize_decl | forget_decl | entity_type_decl | entity_record_decl | entity_simple_decl | rule_decl | learnable_pattern_decl | pattern_decl | flow_decl | conversation_decl | tool_decl | reflex_decl | reflex_seq_decl | reflex_gen_decl | vision_decl | spec_decl | profile_decl | origin_decl | label_decl | policy_decl }
 
 // ── Type Alias (Наряд №119) ──────────────────────────────────────
 // type Token = Secret
@@ -236,6 +236,20 @@ eval_example     = { "(" ~ STRING_LITERAL ~ COMMA ~ STRING_LITERAL ~ ")" }
 eval_metric      = { "metric" ~ COLON ~ IDENT }
 eval_threshold   = { "threshold" ~ COLON ~ FLOAT_LITERAL }
 EVAL_KW          = @{ "eval" }
+
+// ── Shadow (G6, №1120) ─────────────────────────────────────────────
+// shadow { source: sim_env | battery | production }
+// The typed shadow source — honesty in the TYPE, not in a comment.
+// `production` parses but refuses loudly at the semantic check (the
+// LIM-RSI-6 pin, until RSI-3); the missing `source` refuses loudly at
+// the parse (the №508 free-order discipline: parse_eval_decl's
+// required-field posture).
+shadow_decl           = { SHADOW_KW ~ LBRACE ~ shadow_body ~ RBRACE }
+shadow_body           = { (shadow_field ~ (COMMA ~ shadow_field)*)? }
+shadow_field          = _{ shadow_source_field }
+shadow_source_field   = { "source" ~ COLON ~ shadow_source_literal }
+shadow_source_literal = { "sim_env" | "battery" | "production" }
+SHADOW_KW             = @{ "shadow" }
 
 // ── Mutate (P2) ─────────────────────────────────────────────────────
 mutate_decl      = { MUTATE_KW ~ IDENT ~ LBRACE ~ mutate_body ~ RBRACE }

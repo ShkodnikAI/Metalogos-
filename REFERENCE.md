@@ -731,6 +731,34 @@ let счетчик = 0.0
 pattern Приветствие(кто: String) -> String { ... }
 ```
 
+### 3.7. The `shadow` declaration (№1120, Shadow G6 — honesty in the type)
+
+```mlog
+shadow { source: sim_env }
+shadow { source: battery }
+shadow { source: production }   // parses, but refuses loudly — see below
+```
+
+The typed shadow source for the RSI wave (the promote-shadow contour
+harvests it in №1126; the standalone declaration is the type contract).
+The word list is CLOSED — `sim_env` (the DR-1 simulated environment, the
+`sim_*` surface of №1070/№1072) and `battery` (the REAL golden-task
+battery, the №375 measurement) are real deterministic measurements;
+`mock` is deliberately NOT a word — a mock run is not a measurement
+source (ADR-0112 stays untouched). The `source` field is REQUIRED: an
+empty body refuses loudly at the parse (`shadow requires a 'source'
+field`), a duplicate field refuses loudly (the №508 free-order
+discipline), an unknown word cannot parse at all. `production` PARSES
+but refuses loudly at the shared semantic check —
+`[LIM-RSI-6]` until RSI-3 (the honest production contour opens in
+RSI-3, not in the RSI-1 wave); the refusal is byte-identical on both
+lanes by construction. Every shadow report carries the literal as the
+`shadow_source` word — the typed report line
+`[AUDIT] shadow.declared: source=<word>` is byte-identical on the TW
+and the VM lanes (the «uncalibrated» posture: the honest field travels
+with the report, never a comment). The declaration is inert to the
+program value.
+
 ---
 
 ## 4. Built-in Functions (Builtins)

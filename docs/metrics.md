@@ -16,10 +16,10 @@ construction.
 | Typed Signatures | 435/588 (73.97%) — precise 273/588 (46.42%) |
 | Typed Signatures (stable tier — the PRIMARY definition, №809/ADR-0199) | 408/528 (77.27%) — the full-registry figure beside: 435/588 (73.97%) |
 | SVG/Graphics | 48 builtins, hand-rolled in pure Rust |
-| Grammar | 380 rules |
+| Grammar | 386 rules |
 | Architecture Decisions | 229 ADRs |
 | Example Programs | 277 .mlog programs |
-| Reference | REFERENCE.md (~433 KB) — 100% registry coverage |
+| Reference | REFERENCE.md (~434 KB) — 100% registry coverage |
 | Changelog | CHANGELOG.md (~660 KB) — every wave documented |
 | LICENSED_FLOOR (the 8D-1 machine fact, №841) | 10000 bp (21/21) — the license class explicit + the license_note filled over the backend registry (ADR-0163/ADR-0202 terms; №900: the denominator rides the fact) |
 | PASSPORT_FRESH (the 8D-1 machine fact, №841) | 10000 bp (21/21) — the passports fresh within the 180-day verification window (the №842 rule) |

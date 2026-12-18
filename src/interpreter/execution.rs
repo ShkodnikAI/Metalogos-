@@ -308,6 +308,17 @@ impl Interpreter {
                     // ADR-0050: store eval block for later execution by run_eval_blocks()
                     self.eval_blocks.push(e);
                 }
+                Declaration::Shadow(s) => {
+                    // №1120 (Shadow G6): the typed shadow source report —
+                    // the SAME bytes the VM lane emits from the wire
+                    // (`program.shadow_sources` → load_program). The
+                    // literal is the grammar's own word; «uncalibrated»
+                    // posture: the honest field travels with the report.
+                    self.push_audit(format!(
+                        "[AUDIT] shadow.declared: source={}",
+                        s.source.as_word()
+                    ));
+                }
                 Declaration::Flow(f) => {
                     // Execute rules before flow (they modify entity state)
                     self.execute_rules()?;

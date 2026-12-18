@@ -617,9 +617,13 @@ pub fn break_outside_loop_violations(declarations: &[Declaration]) -> Vec<Spanne
             // №947 (ADR-0223): the spec declaration carries no statements.
             // №1032 (ZG-1): the label vocabulary and the policy matrix
             // carry no statements either.
+            // №1120: the typed shadow declaration carries NO statement
+            // body (the typed source is the whole contract) — nothing to
+            // walk; classified here explicitly per the №532 ledger.
             | Declaration::Spec(_)
             | Declaration::Label(_)
-            | Declaration::Policy(_) => {}
+            | Declaration::Policy(_)
+            | Declaration::Shadow(_) => {}
         }
     }
     errors
@@ -11589,6 +11593,24 @@ pub fn check_program(declarations: &[Declaration]) -> AnalysisResult {
                             "eval '{}': dataset is empty — eval will trivially pass",
                             e.pattern_name
                         ),
+                    ));
+                }
+            }
+            Declaration::Shadow(s) => {
+                // №1120 (Shadow G6, the owner's directive verbatim):
+                // `production` PARSES but refuses loudly with the
+                // LIM-RSI-6 limit code until RSI-3 — the honest
+                // production shadow contour is NOT in RSI-1. The
+                // refusal lives at the shared semantic check, so both
+                // lanes see the SAME bytes by construction. sim_env /
+                // battery pass — they are the real deterministic
+                // measurements (the DR-1 posture; ADR-0112 untouched —
+                // a mock run stays a mock, it is simply not a word
+                // here).
+                if s.source == crate::ast::ShadowSource::Production {
+                    result.errors.push(with_line_prefix(
+                        decl,
+                        "[LIM-RSI-6] shadow source 'production' refuses loudly until RSI-3 — the typed shadow of RSI-1 measures sim_env | battery only (№1120, G6); the honest production contour opens in RSI-3".to_string(),
                     ));
                 }
             }

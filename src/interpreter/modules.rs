@@ -298,6 +298,15 @@ impl Interpreter {
                 Declaration::Eval(e) => {
                     self.eval_blocks.push(e);
                 }
+                // №1120 (Shadow G6): imported modules report the typed
+                // shadow source with the SAME bytes (the shared format —
+                // the parity pin covers the module-load path too).
+                Declaration::Shadow(s) => {
+                    self.push_audit(format!(
+                        "[AUDIT] shadow.declared: source={}",
+                        s.source.as_word()
+                    ));
+                }
                 Declaration::Flow(f) => {
                     self.execute_rules()?;
                     // Silently execute flow in module (don't override main output)

@@ -1741,6 +1741,49 @@ pub(crate) fn label_source(
         // runtime gate is the only way to actually read the file, and the
         // label matches the operator's explicit vouch. Non-literal paths
         // keep the source kinds below.
+        // ── №1119 (issue #2330): the SEALED read — a file-ingest whose
+        // LITERAL path is under the seal carries the reserved `sealed`
+        // user word ON TOP of the base ingress verdict (the №455
+        // sensitive literal keeps its Private floor; the word joins
+        // over whichever base applies). The arm runs FIRST (before the
+        // sensitive arm) so the word survives both base shapes. The
+        // runtime twin is the `runtime_labels::source_return_label`
+        // read arm — the ACTUAL value decides there (one rule, two
+        // lanes; the literal forms are byte-identical). `read_file_or`
+        // sits in the SAME arm — the №507 symmetry: the
+        // explicit-silence twin labels exactly like the base read (the
+        // naryad's RED-then-GREEN asymmetry pin).
+        "read_file" | "read_file_tokens" | "read_file_or"
+            if args
+                .first()
+                .map(|a| match a {
+                    Expr::StringLit { value, .. } => crate::seal_set::seal_hit_raw(value),
+                    _ => false,
+                })
+                .unwrap_or(false) =>
+        {
+            let sensitive = args
+                .first()
+                .map(|a| match a {
+                    Expr::StringLit { value, .. } => {
+                        crate::builtins::io::sensitive_path_match(value)
+                    }
+                    _ => false,
+                })
+                .unwrap_or(false);
+            let mut label = if sensitive {
+                Label {
+                    user: Default::default(),
+                    conf: crate::labels::Conf::Private,
+                    integrity: crate::labels::Integrity::Trusted,
+                    consent: Default::default(),
+                }
+            } else {
+                kind_label("UserInput")
+            };
+            label.user.insert(RESERVED_SEALED_LABEL.to_string());
+            Some(label)
+        }
         "read_file" | "read_file_tokens"
             if args
                 .first()
@@ -6975,6 +7018,18 @@ pub(crate) const REASON_USER_CLEARANCE: &str = "user-clearance";
 /// (`requires internal` / `allows internal`) — the verdict rides the
 /// EXISTING user-clearance family (no new check_id; §12.4).
 pub const RESERVED_INTERNAL_LABEL: &str = "internal";
+
+/// №1119 (issue #2330, ADR-0240 §3): the second reserved user word —
+/// `sealed` rides every string loaded from under the seal-set (the
+/// gate declarations' holdout paths; the install seam is
+/// `seal_set::install_seal_paths`, the harvest from the gate-decl
+/// syntax is №1126). Unlike `internal`, NO release row exists: the
+/// seal is the EVALUATOR's capability — the gate reads the holdout,
+/// the program never re-uses its content (the sink/memory/training
+/// refusals carry the word in the message; the release-free route is
+/// the derived-decision form). The word rides the EXISTING №1032
+/// fourth dimension — no new label axis (the naryad pin).
+pub const RESERVED_SEALED_LABEL: &str = "sealed";
 /// №1059: the static reason of the constant-name rule — the journal
 /// name argument of the telemetry builtins must be a literal or a public
 /// value (the name rides the stderr journal verbatim, ADR-0228). The
@@ -7780,6 +7835,10 @@ pub fn sink_clearance_violations(declarations: &[Declaration]) -> Vec<SinkViolat
                             .and_then(|rr| user_clearance_failure(rr, &seen, &user_matrix.ranks));
                         let internal_blocked = seen.user.contains(RESERVED_INTERNAL_LABEL)
                             && !internal_word_released(user_matrix.rows.get(sink.as_str()));
+                        // №1119: the reserved `sealed` word on the
+                        // summary path — the SAME no-release rule the
+                        // direct site applies (one rule, every lane).
+                        let sealed_blocked = seen.user.contains(RESERVED_SEALED_LABEL);
                         if let Some(reason) = decided {
                             violations.push(SinkViolation {
                                 // The chain names the callee and its inner
@@ -7795,6 +7854,29 @@ pub fn sink_clearance_violations(declarations: &[Declaration]) -> Vec<SinkViolat
                                 label: label.clone(),
                                 reason,
                                 annotation: None,
+                            });
+                        } else if sealed_blocked {
+                            // №1119: the reserved `sealed` word — the
+                            // sealed holdout content reaches a program
+                            // sink through the parameter summary. NO
+                            // release row exists (the seal is the
+                            // evaluator's capability; the gate-side
+                            // vocabulary is №1126's).
+                            violations.push(SinkViolation {
+                                // The chain names the callee and its inner
+                                // sink (the explainable refusal contract).
+                                container: format!(
+                                    "{container} → {callee}(…) → {sink} (parameter {i} reaches the sink)"
+                                ),
+                                fn_name: sink.clone(),
+                                arg_index: *sink_arg,
+                                span: expr.span().clone(),
+                                label: label.clone(),
+                                reason: REASON_USER_CLEARANCE,
+                                annotation: Some(format!(
+                                    "[CLEARANCE] {} -> {} (the reserved `sealed` word — the sealed holdout content (№1119) may not cross a program sink: the seal is the evaluator's capability, no policy row releases it)",
+                                    seen, sink
+                                )),
                             });
                         } else if internal_blocked {
                             // №1059: the reserved `internal` word on the
@@ -8126,6 +8208,14 @@ pub fn sink_clearance_violations(declarations: &[Declaration]) -> Vec<SinkViolat
                         .and_then(|rr| user_clearance_failure(rr, &label, &user_matrix.ranks));
                     let internal_blocked = label.user.contains(RESERVED_INTERNAL_LABEL)
                         && !internal_word_released(user_matrix.rows.get(name.as_str()));
+                    // №1119: the reserved `sealed` word — NO release
+                    // exists (the seal is the evaluator's capability;
+                    // a program policy row is vocabulary, not a
+                    // release). Checked BEFORE the fixed gate reports:
+                    // the branch fires only when the fixed gate stayed
+                    // silent (one finding per site — the same posture
+                    // the internal branch runs).
+                    let sealed_blocked = label.user.contains(RESERVED_SEALED_LABEL);
                     if let Some(reason) = clearance_failure(name, &label) {
                         // ── №729 (gh#1350 Ask 2, the owner verbatim (a)):
                         // the sanctioned read-back pair — the destructive
@@ -8147,6 +8237,27 @@ pub fn sink_clearance_violations(declarations: &[Declaration]) -> Vec<SinkViolat
                             label,
                             reason,
                             annotation: None,
+                        });
+                    } else if sealed_blocked {
+                        // ── №1119: the reserved `sealed` word — the
+                        // sealed holdout content reaches a program sink.
+                        // NO release row exists (unlike `internal`): the
+                        // gate reads the holdout, the program never
+                        // re-uses the content. The verdict rides the
+                        // existing user-clearance family (no new
+                        // check_id, §12.4).
+                        let msg = format!(
+                            "[CLEARANCE] {} -> {} (the reserved `sealed` word — the sealed holdout content (№1119) may not cross a program sink: the seal is the evaluator's capability, no policy row releases it)",
+                            label, name
+                        );
+                        violations.push(SinkViolation {
+                            container: container.to_string(),
+                            fn_name: name.clone(),
+                            arg_index: i,
+                            span: expr.span().clone(),
+                            label,
+                            reason: REASON_USER_CLEARANCE,
+                            annotation: Some(msg),
                         });
                     } else if internal_blocked {
                         // ── №1059: the reserved `internal` word — the
@@ -9110,6 +9221,31 @@ pub fn sink_clearance_violations(declarations: &[Declaration]) -> Vec<SinkViolat
                             annotation: Some(msg),
                         });
                     }
+                }
+                // ── №1119 (issue #2330): the reserved `sealed` word on
+                // the flow output terminator — the ONE sink every flow
+                // ends with (the same bypass shape the №1033 red-team
+                // pass closed for the policy rows). The verdict fires
+                // on BOTH the annotated and the unannotated terminator:
+                // the display idiom names the VOCABULARY, never a
+                // release — the seal is the evaluator's capability and
+                // no program row waives it (the strict reading of the
+                // directive: the matrix refuses the word at the sinks;
+                // the terminal print IS one). The word did not exist
+                // before №1119, so no pre-existing program drifts.
+                if edge.user.contains(RESERVED_SEALED_LABEL) {
+                    violations.push(SinkViolation {
+                        container: format!("flow {}", f.name),
+                        fn_name: FLOW_OUTPUT_SINK.to_string(),
+                        arg_index: 0,
+                        span: f.span.clone(),
+                        label: edge.clone(),
+                        reason: REASON_USER_CLEARANCE,
+                        annotation: Some(format!(
+                            "[CLEARANCE] {} -> {} (the reserved `sealed` word — the sealed holdout content (№1119) may not cross a program sink: the seal is the evaluator's capability, no policy row or output annotation releases it)",
+                            edge, FLOW_OUTPUT_SINK
+                        )),
+                    });
                 }
             }
             _ => {}

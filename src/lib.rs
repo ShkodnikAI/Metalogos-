@@ -98,6 +98,12 @@ pub mod mcp_session; // №793: the MCP stdio session layer (the gateway upstrea
 pub mod model_passport; // №838 (ADR-0202, wave 71 — W-A): the model passport — the License-Typed Model Layer (the 8D-1 subphase)
 pub mod pattern_ratchet; // №1124 (issue #2336, ADR-0240 §3): the I1+I3 ratchet of pattern_compile — the no-self-grant scan, the cross-generation meet check (I2 — №1117's ONE shared profile, consumed here), the [RSI_SELF_GRANT]/[RSI_AUDIT_BYPASS] classes
 pub mod property;
+/// №1119 (issue #2330, ADR-0240 §3): the sealed holdout — seal as a
+/// compile-time capability: the immutable path set installed from the
+/// gate declarations (the harvest — №1126), the O(1) lookups on the
+/// shared sandbox seam, the reserved `sealed` user word on the loaded
+/// strings (NO new label axis), the fail-closed write refusal.
+pub mod seal_set;
 pub mod sink_receipt;
 /// №1067 (MX-006, issue #2220): the skill registry — the host-owned
 /// store (provenance path/repo + sha256, the pending → approved

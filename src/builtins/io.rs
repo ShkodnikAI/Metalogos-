@@ -582,7 +582,26 @@ pub(crate) fn sandbox_path_ex(path: &str, mode: SandboxMode) -> Result<std::path
             let name = p
                 .file_name()
                 .ok_or_else(|| format!("file I/O sandbox: path has no file name: '{}'", path))?;
-            Ok(canonical_target.join(name))
+            let target = canonical_target.join(name);
+            // ── №1119 (issue #2330): the seal check rides the ONE
+            // shared resolution — an O(1) lookup on the canonical path
+            // this function ALREADY computed (no second
+            // canonicalization, no per-byte scan). A write INTO a
+            // sealed path refuses fail-closed: the holdout is the
+            // evaluator's capability, no program write path exists
+            // (the reads label instead — the loaded string carries the
+            // reserved `sealed` word and the policy matrix refuses the
+            // sinks; the gate-side read vocabulary is №1126).
+            if crate::seal_set::seal_hit_canonical(&target) {
+                return Err(crate::interpreter::values::coded_error(
+                    crate::interpreter::values::CODE_RSI_HOLDOUT_SEALED,
+                    format!(
+                        "write into a SEALED path refuses (№1119): '{}' is the evaluator's holdout — the seal is a compile-time capability, no program write exists (fail-closed)",
+                        path
+                    ),
+                ));
+            }
+            Ok(target)
         }
     }
 }

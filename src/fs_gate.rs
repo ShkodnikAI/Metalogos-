@@ -41,6 +41,21 @@ use crate::builtins::io::{
     sensitive_path_match, serve_data_dir_root, ExecContext, SandboxMode,
 };
 
+/// №1119 (issue #2330): the sandbox error mapping keeps an
+/// ALREADY-STAMPED refusal (the `[RSI_HOLDOUT_SEALED]` seal
+/// write-refusal built INSIDE `sandbox_path_ex`) under its own code —
+/// only the RAW sandbox verdicts map to `[SANDBOX_VIOLATION]`. The
+/// stamp is ours (the message is built by the resolution itself, the
+/// program text cannot put a marker at position 0 of THIS channel),
+/// so the prefix check cannot be forged.
+fn map_sandbox_err(e: String) -> String {
+    if e.starts_with('[') {
+        e
+    } else {
+        sandbox_violation(e)
+    }
+}
+
 // ═══ The №475 hard write-deny vocabulary (task 5) ════════════════════
 //
 // A write (create/overwrite/append/remove) onto these names is refused
@@ -223,7 +238,7 @@ pub(crate) fn open_read(raw: &str, purpose: &str) -> Result<std::fs::File, Strin
 /// Parent directories are created best-effort on the resolved parent.
 pub(crate) fn open_write(raw: &str, purpose: &str, append: bool) -> Result<std::fs::File, String> {
     precheck_write_raw(raw, purpose)?;
-    let resolved = sandbox_path_ex(raw, SandboxMode::ForWrite).map_err(sandbox_violation)?;
+    let resolved = sandbox_path_ex(raw, SandboxMode::ForWrite).map_err(map_sandbox_err)?;
     gate_write_resolved(raw, &resolved, purpose)?;
     if let Some(parent) = resolved.parent() {
         // Parent preparation on an already resolved+gated path
@@ -283,7 +298,7 @@ pub(crate) fn read_bytes(raw: &str, purpose: &str) -> Result<Vec<u8>, String> {
 /// THE facade (the №500 ratchet extends the disallow list to it).
 pub(crate) fn create_dir_all(raw: &str, purpose: &str) -> Result<(), String> {
     precheck_write_raw(raw, purpose)?;
-    let resolved = sandbox_path_ex(raw, SandboxMode::ForWrite).map_err(sandbox_violation)?;
+    let resolved = sandbox_path_ex(raw, SandboxMode::ForWrite).map_err(map_sandbox_err)?;
     gate_write_resolved(raw, &resolved, purpose)?;
     #[allow(clippy::disallowed_methods)] // №500: THE gated primitive itself
     std::fs::create_dir_all(&resolved).map_err(|e| format!("{}('{}'): {}", purpose, raw, e))

@@ -701,6 +701,10 @@ impl Interpreter {
                     })
                 },
                 &self.compile_archive,
+                // №1125 (issue #2337, ADR-0240 §2/§4): the retention
+                // store — the successful candidate rides the holding
+                // pen under its digest (the promote's content path).
+                &self.pattern_candidates,
                 // №1124 (issue #2336, ADR-0240 §3): the cross-generation
                 // I2/S ratchet floor — the running program's category
                 // meets (the VM twin rides Program::clearance_meets).
@@ -721,6 +725,15 @@ impl Interpreter {
                 &self.learnable_patterns,
                 &args,
             );
+        }
+        // №1125 (issue #2337, ADR-0240 §2/§4): pattern_promote — the
+        // atomic activation of a retained candidate: the shared core
+        // (the digest binding, the operator approve, the lineage
+        // append) + the TW swap. Feature-gated: the DEFAULT build falls
+        // through to the fail-closed registry stub.
+        #[cfg(feature = "rsi-intercepts")]
+        if name == crate::builtins::pattern_promote::NAME_PATTERN_PROMOTE {
+            return self.pattern_promote_arm(&args);
         }
         // Наряд №187: reflex_metrics / reflex_list — introspection (read-only).
         // Same dispatch pattern as reflex_predict, but read-only.
@@ -1262,7 +1275,7 @@ impl Interpreter {
         // became its own bypass. The err-origin carries the stable №479
         // diagnostic code (the diff-fuzzer's class signature compares
         // codes, not prose).
-        let pattern = match self.patterns.get(name) {
+        let pattern = match self.pattern_lookup(name) {
             Some(p) => p.clone(),
             None => {
                 // №799 (T2, gh#1488): a parked name that skipped the check
@@ -2240,12 +2253,12 @@ impl Interpreter {
                 let is_tool = namespace.is_some_and(|ns| ns.starts_with("tool:"));
                 let qualified_key = format!("{}.{}", module, function);
                 let pattern = if is_tool {
-                    self.patterns.get(&qualified_key).cloned().ok_or_else(|| {
+                    self.pattern_lookup(&qualified_key).ok_or_else(|| {
                         format!("undefined method '{}' in tool '{}'", function, module)
                     })?
                 } else {
-                    match self.patterns.get(function) {
-                        Some(p) => p.clone(),
+                    match self.pattern_lookup(function) {
+                        Some(p) => p,
                         None => {
                             return Err(format!(
                                 "undefined pattern '{}' in module '{}'",
@@ -2464,6 +2477,10 @@ impl Interpreter {
                             })
                         },
                         &self.compile_archive,
+                        // №1125 (issue #2337, ADR-0240 §2/§4): the
+                        // retention store — the expression-path twin of
+                        // the flow-path arm.
+                        &self.pattern_candidates,
                         // №1124 (issue #2336, ADR-0240 §3): the
                         // cross-generation I2/S ratchet floor — the
                         // running program's category meets (the
@@ -2483,6 +2500,15 @@ impl Interpreter {
                         &self.learnable_patterns,
                         &eval_args,
                     );
+                }
+                // №1125 (issue #2337, ADR-0240 §2/§4): pattern_promote —
+                // the expression-path twin of the flow-path arm above
+                // (the same shared core + the TW swap the VM mirrors in
+                // its CallBuiltin arm). Feature-gated: the DEFAULT build
+                // falls to the fail-closed registry stub.
+                #[cfg(feature = "rsi-intercepts")]
+                if name == crate::builtins::pattern_promote::NAME_PATTERN_PROMOTE {
+                    return self.pattern_promote_arm(&eval_args);
                 }
                 // Наряд №193: reflex_generate — text generation (ADR-0120).
                 if name == crate::reflex_ops::NAME_REFLEX_GENERATE {
@@ -2990,8 +3016,8 @@ impl Interpreter {
                             )
                         }
                     };
-                    let pattern = match self.patterns.get(&pattern_name) {
-                        Some(p) => p.clone(),
+                    let pattern = match self.pattern_lookup(&pattern_name) {
+                        Some(p) => p,
                         None => return Err(format!("map(): pattern '{}' not found", pattern_name)),
                     };
                     if pattern.params.len() != 1 {
@@ -3206,8 +3232,8 @@ impl Interpreter {
                 // Наряд №523 (audit 30.09 N-1): same err-origin contract as
                 // the `run`-path call site — an unknown function is an
                 // ERROR, never a truthy "[ERROR: ...]" string value.
-                let pattern = match self.patterns.get(name) {
-                    Some(p) => p.clone(),
+                let pattern = match self.pattern_lookup(name) {
+                    Some(p) => p,
                     None => {
                         return Err(crate::interpreter::values::coded_error(
                             crate::interpreter::values::CODE_UNDEFINED_FUNCTION,

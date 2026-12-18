@@ -44,6 +44,24 @@ pub struct ChunkBase {
     pub learnable_count: usize,
 }
 
+/// №1125 (issue #2337, ADR-0240 §4): the VM's archived implementation —
+/// the replaced `CompiledFn` (the bytecode form the VM executes), kept
+/// in the promote archive (the §5 plan's stepping stone — the old
+/// version is never deleted). The `index` field carries the positional
+/// slot the replacement covered (the CallPattern layout stays
+/// index-stable across the publication — the №1118 guarantee).
+#[derive(Clone, Debug)]
+pub struct VmArchivedImpl {
+    /// The pattern name the replacement covered.
+    pub name: String,
+    /// The parent certificate the replacement rode (the lineage link).
+    pub parent_cert: String,
+    /// The table index the replaced implementation occupied.
+    pub index: usize,
+    /// The replaced implementation's bytes.
+    pub fn_def: crate::bytecode::CompiledFn,
+}
+
 /// The METALOGOS stack-based virtual machine.
 pub struct Vm {
     /// Runtime label environment (Наряд №328): variable → ADR-0154
@@ -144,6 +162,18 @@ pub struct Vm {
     /// computes the same meets in `Interpreter::run` — ONE shared
     /// builder, byte-parity by construction).
     clearance_meets: crate::pattern_ratchet::ParentMeets,
+    /// №1125 (issue #2337, ADR-0240 §2/§4): the compile-time quarantine's
+    /// holding pen — the RETAINED successful candidates (never by name,
+    /// never in the pattern table; the promote is the ONLY reader).
+    pattern_candidates: std::sync::Mutex<Vec<crate::builtins::pattern_promote::CandidateRecord>>,
+    /// №1125: the attest-lineage chain (the §4.3 form; the hash-SSOT
+    /// certs; the drift→freeze flag) — the VM's own store, byte-parity
+    /// with the TW's chain for the same promote sequence.
+    promote_lineage: std::sync::Mutex<crate::builtins::pattern_promote::LineageStore>,
+    /// №1125: the archive of REPLACED pattern implementations (the old
+    /// version is a stepping stone — never deleted; the read-only
+    /// accessor, no new builtin).
+    promote_archive: std::sync::Mutex<Vec<VmArchivedImpl>>,
     /// Наряд №829: the positional re-registration cursor for the run path.
     /// `load_program` pre-scans main_code's RegisterLearnable instructions
     /// into the table (№495); when `execute_main_code` then re-executes the
@@ -503,6 +533,11 @@ impl Vm {
             sandbox_decls: Vec::new(),
             compile_archive: std::sync::Mutex::new(Vec::new()),
             clearance_meets: crate::pattern_ratchet::ParentMeets::default(),
+            pattern_candidates: std::sync::Mutex::new(Vec::new()),
+            promote_lineage: std::sync::Mutex::new(
+                crate::builtins::pattern_promote::LineageStore::default(),
+            ),
+            promote_archive: std::sync::Mutex::new(Vec::new()),
             learnable_register_cursor: None,
             builtins: shared_builtins_registry(),
             builtin_names: shared_builtin_names(),
@@ -603,6 +638,166 @@ impl Vm {
     /// take the generation at request start; the tests pin the monotonicity).
     pub fn pattern_generation(&self) -> u64 {
         self.pattern_generation
+    }
+
+    /// №1125 (issue #2337, ADR-0240 §2/§4): the positional SELF-call
+    /// remap — the candidate compiles STANDALONE (its own pattern table
+    /// holds exactly ONE entry), so every `CallPattern` in its body
+    /// points at slot 0 (its own name — the external pattern calls
+    /// cannot compile: the candidate's audit circuit knows only its own
+    /// declarations). Placing the compiled body at the LIVE table's slot
+    /// `target` requires remapping 0 → `target` (the №1118
+    /// index-stability guarantee: every positional call resolves
+    /// identically after the publication). `TryEval` carries nested
+    /// code — the walk recurses.
+    #[cfg(feature = "rsi-intercepts")]
+    #[allow(clippy::wildcard_enum_match_arm)] // the walk remaps CallPattern slots and recurses into TryEval — every other Instruction carries no positional self-call, the wildcard is the honest pass-through
+    fn remap_candidate_self_calls(code: &mut [Instruction], target: usize) {
+        for ins in code.iter_mut() {
+            match ins {
+                Instruction::CallPattern(idx, _arity) => {
+                    if *idx == 0 {
+                        *idx = target;
+                    }
+                }
+                Instruction::TryEval(nested) => {
+                    Self::remap_candidate_self_calls(nested, target);
+                }
+                _ => {}
+            }
+        }
+    }
+
+    /// №1125 (issue #2337, ADR-0240 §2/§4): the VM arm of
+    /// `pattern_promote` — the shared core (`pattern_promote_core`: the
+    /// digest binding, the operator approve, the lineage check and
+    /// append) + the VM activation: the verified candidate compiles
+    /// STANDALONE, its self-calls remap to the live slot, the new
+    /// snapshot publishes through the №1118 RCU mechanism
+    /// (`promote_pattern_table` — NEVER `make_mut`), the old
+    /// implementation moves to the promote archive. Feature-gated: the
+    /// DEFAULT build never reaches this arm (the fail-closed registry
+    /// stub, №748).
+    #[cfg(feature = "rsi-intercepts")]
+    pub fn pattern_promote_invoke(&mut self, args: &[Value]) -> Result<Value, String> {
+        let generation = self.pattern_generation + 1;
+        let decision = {
+            let mut candidates = self
+                .pattern_candidates
+                .lock()
+                .unwrap_or_else(|e| e.into_inner());
+            let mut lineage = self
+                .promote_lineage
+                .lock()
+                .unwrap_or_else(|e| e.into_inner());
+            crate::builtins::pattern_promote::pattern_promote_core(
+                &mut candidates,
+                &mut lineage,
+                &self.clearance_meets,
+                generation,
+                args,
+            )?
+        };
+        // The activation: compile the VERIFIED candidate standalone (the
+        // core's re-verification already rode the full audit — the
+        // compiler here consumes the same declarations the audit passed).
+        let declarations =
+            crate::parser::parse(&decision.src).map_err(|e| format!("parse error: {}", e))?;
+        let mut comp = crate::compiler::Compiler::with_std_root(std::path::PathBuf::from("."));
+        let program = comp.compile(declarations)?;
+        let fns = program.patterns;
+        if fns.len() != 1 {
+            return Err(crate::interpreter::values::coded_error(
+                crate::interpreter::values::CODE_PATTERN_CANDIDATE_INVALID,
+                format!(
+                    "pattern_promote: the candidate compiled to {} pattern bodies (the \
+                     structural contract is exactly one)",
+                    fns.len()
+                ),
+            ));
+        }
+        let mut new_fn = (*fns)[0].clone();
+        if new_fn.name != decision.pattern_name {
+            return Err(crate::interpreter::values::coded_error(
+                crate::interpreter::values::CODE_PATTERN_CANDIDATE_INVALID,
+                format!(
+                    "pattern_promote: the compiled body names '{}' against the verified \
+                     candidate '{}'",
+                    new_fn.name, decision.pattern_name
+                ),
+            ));
+        }
+        // The shape check + the archive + the №1118 publication.
+        let target = (*self.patterns).iter().rposition(|p| p.name == new_fn.name);
+        let archived = match target {
+            Some(i) => {
+                if self.patterns[i].param_count != new_fn.param_count {
+                    return Err(crate::builtins::pattern_promote::shape_mismatch_refusal(
+                        &new_fn.name,
+                        self.patterns[i].param_count,
+                        new_fn.param_count,
+                    ));
+                }
+                Self::remap_candidate_self_calls(&mut new_fn.code, i);
+                self.promote_archive
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .push(VmArchivedImpl {
+                        name: new_fn.name.clone(),
+                        parent_cert: decision.record.parent_cert_sha256.clone(),
+                        index: i,
+                        fn_def: self.patterns[i].clone(),
+                    });
+                let mut next = (*self.patterns).clone();
+                next[i] = new_fn;
+                let gen = self.promote_pattern_table(next);
+                debug_assert_eq!(
+                    gen, generation,
+                    "the publication produced the promised generation"
+                );
+                true
+            }
+            None => {
+                let idx = self.patterns.len();
+                Self::remap_candidate_self_calls(&mut new_fn.code, idx);
+                let mut next = (*self.patterns).clone();
+                next.push(new_fn);
+                let gen = self.promote_pattern_table(next);
+                debug_assert_eq!(
+                    gen, generation,
+                    "the publication produced the promised generation"
+                );
+                false
+            }
+        };
+        Ok(crate::builtins::pattern_promote::make_promoted_struct(
+            &decision.record,
+            archived,
+        ))
+    }
+
+    /// №1125: the serve/hook entry twin of the VM's `pattern_compile`
+    /// CallBuiltin arm (the same shared dispatch, the same stores) —
+    /// the deterministic interleaving tests drive the promote THROUGH
+    /// the builtin path, and the serve backends reuse the same entry.
+    #[cfg(feature = "rsi-intercepts")]
+    pub fn pattern_compile_invoke(&mut self, args: &[Value]) -> Result<Value, String> {
+        crate::builtins::pattern_compile::pattern_compile_dispatch(
+            &|n: &str| {
+                self.sandbox_decls.iter().find(|d| d.name == n).map(|d| {
+                    crate::builtins::pattern_compile::SandboxContract {
+                        name: d.name.clone(),
+                        allowed: d.allowed.clone(),
+                        forbidden: d.forbidden.clone(),
+                        timeout: d.timeout,
+                    }
+                })
+            },
+            &self.compile_archive,
+            &self.pattern_candidates,
+            &self.clearance_meets,
+            args,
+        )
     }
 
     /// №1118: the snapshot a CALL resolves against — the TOP in-flight pin
@@ -4621,12 +4816,25 @@ impl Vm {
                     })
                 },
                 &self.compile_archive,
+                // №1125 (issue #2337, ADR-0240 §2/§4): the retention
+                // store — the successful candidate rides the holding
+                // pen under its digest (the promote's content path).
+                &self.pattern_candidates,
                 // №1124 (issue #2336, ADR-0240 §3): the cross-generation
                 // I2/S ratchet floor — the running program's category
                 // meets (the TW twin reads the interpreter's own store).
                 &self.clearance_meets,
                 args,
             ));
+        }
+        // №1125 (issue #2337, ADR-0240 §2/§4): pattern_promote — the
+        // atomic activation of a retained candidate: the shared core +
+        // the VM publication through the №1118 RCU mechanism.
+        // Feature-gated: the DEFAULT build falls through to the
+        // fail-closed registry stub.
+        #[cfg(feature = "rsi-intercepts")]
+        if name == crate::builtins::pattern_promote::NAME_PATTERN_PROMOTE {
+            return Some(self.pattern_promote_invoke(args));
         }
         // №1122 (issue #2334, ADR-0240 §2): pattern_source — the read-only
         // reification of a declared learnable pattern's source, over the
@@ -5874,6 +6082,43 @@ impl Vm {
         self.compile_archive
             .lock()
             .unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// №1125 (issue #2337): the retained candidates (the compile-time
+    /// quarantine's holding pen — the promote is the ONLY reader; the
+    /// read-only accessor, no new builtin).
+    pub fn pattern_candidates(
+        &self,
+    ) -> std::sync::MutexGuard<'_, Vec<crate::builtins::pattern_promote::CandidateRecord>> {
+        self.pattern_candidates
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// №1125: the attest-lineage chain (the read-only accessor — the
+    /// verify/replay consumers read it; the append rides the promote
+    /// dispatch only).
+    pub fn promote_lineage(
+        &self,
+    ) -> std::sync::MutexGuard<'_, crate::builtins::pattern_promote::LineageStore> {
+        self.promote_lineage
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// №1125: the archive of replaced implementations (the old version
+    /// is never deleted — the §5 plan's stepping stone).
+    pub fn pattern_promote_archive(&self) -> std::sync::MutexGuard<'_, Vec<VmArchivedImpl>> {
+        self.promote_archive
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// №1125: a snapshot of the LIVE pattern table (the serve/pool
+    /// consumers take the generation at request start — the №1118 RCU
+    /// reader side; the pin-immutability consumers compare the bytes).
+    pub fn pattern_snapshot(&self) -> std::sync::Arc<Vec<CompiledFn>> {
+        self.patterns.clone()
     }
 
     pub fn push_audit(&self, entry: String) {
@@ -7689,5 +7934,88 @@ mod n1118_tests {
             format!("{:?}", parent[0].code),
             "the parent's bytes live again"
         );
+    }
+}
+
+// ── №1125 (issue #2337, ADR-0240 §2/§4): the builtin-path interleaving
+// pin — feature-gated (the promote arm rides `rsi-intercepts`); runs in
+// the dedicated rsi-intercepts CI lane step.
+
+#[cfg(all(test, feature = "rsi-intercepts"))]
+mod n1125_tests {
+    use super::*;
+
+    /// Compile the interleaving fixture (the №1118 shape): `A` calls
+    /// `B` TWICE and returns the join.
+    fn compile_fixture(b_body: &str) -> crate::bytecode::Program {
+        let src = format!(
+            "pattern B() -> String {{ return \"{}\" }}\n\
+             pattern A(x: String) -> String {{\n  let a = B()\n  let b = B()\n  return a + \"|\" + b\n}}\n\
+             flow Main {{ input: String = \"hi\" -> A -> output }}\n",
+            b_body
+        );
+        let decls = crate::parser::parse(&src).expect("parses");
+        let mut comp =
+            crate::compiler::Compiler::with_std_root(std::path::PathBuf::from("examples"));
+        comp.compile(decls).expect("compiles")
+    }
+
+    /// THE hook-interleaving leg with promote load (no threads): the
+    /// promote rides THROUGH the builtin path between two nested B
+    /// calls — the in-flight frame is PINNED, the second nested call
+    /// resolves against the OLD generation ("old|old"), the №1118
+    /// guarantee survives the language surface.
+    #[test]
+    #[allow(clippy::wildcard_enum_match_arm)] // the test parses the handle's Struct fields — the typed arms carry the shape, the wildcards are the loud test panics
+    fn n1125_the_pin_holds_across_a_builtin_promote_between_nested_calls() {
+        let base = compile_fixture("old");
+        let mut vm = Vm::new();
+        vm.load_program(&base).expect("loads");
+        // The candidate is compiled and retained BEFORE the run (the
+        // report is built against the genesis — the chain is empty).
+        let compile_args = [Value::String(
+            r#"pattern B() -> String { return "new" }"#.to_string(),
+        )];
+        let handle = vm
+            .pattern_compile_invoke(&compile_args)
+            .expect("the candidate compiles clean");
+        let digest = match &handle {
+            Value::Struct { fields, .. } => match fields.get("digest") {
+                Some(Value::String(s)) => s.clone(),
+                _ => panic!("the handle carries the digest"),
+            },
+            _ => panic!("the handle is a Struct"),
+        };
+        let report = crate::builtins::pattern_promote::make_report_value(
+            &digest,
+            &crate::builtins::pattern_promote::lineage_genesis(),
+            "the-fitness",
+            0,
+            "operator",
+        );
+        let args = vec![handle, report];
+        let promote_cell = std::sync::Arc::new(std::sync::Mutex::new(false));
+        let promote_cell2 = promote_cell.clone();
+        vm.after_pattern_interleave = Some(Box::new(move |vm: &mut Vm, name: &str| {
+            if name == "B" {
+                let mut flag = promote_cell2.lock().expect("lock");
+                if !*flag {
+                    vm.pattern_promote_invoke(&args)
+                        .expect("the builtin promote rides mid-flight");
+                    *flag = true;
+                }
+            }
+            Ok(())
+        }));
+        let out = vm.run(base).expect("runs").expect("flow output");
+        assert_eq!(
+            out.trim_end(),
+            "old|old",
+            "the nested calls resolve against the PIN — a builtin promote \
+             between them cannot shift the in-flight resolution"
+        );
+        assert_eq!(self::Vm::pattern_generation(&vm), 1, "one publication");
+        let lineage = vm.promote_lineage();
+        assert_eq!(lineage.chain.len(), 1, "the lineage appended once");
     }
 }

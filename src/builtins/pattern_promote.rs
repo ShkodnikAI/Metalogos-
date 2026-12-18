@@ -427,6 +427,37 @@ fn take_handle_and_report(
     Ok((handle_name, handle_digest, report))
 }
 
+/// The shared activation parse — ONE builder for both lanes (byte-identical
+/// refusals by construction): parse the VERIFIED candidate source and
+/// extract its single pattern declaration. The re-verification in
+/// `pattern_promote_core` already rode the full audit; the parse here
+/// cannot fail on a well-formed candidate, but the loud refusal stays.
+/// The parse lives on the builtins seam (not on the lanes directly) —
+/// the C4 intra-cycle edge ratchet stays frozen (№961 discipline).
+#[cfg(feature = "rsi-intercepts")]
+pub(crate) fn extract_single_pattern(src: &str) -> Result<crate::ast::PatternDecl, String> {
+    let declarations = crate::parser::parse(src).map_err(|e| format!("parse error: {}", e))?;
+    let mut pattern: Option<crate::ast::PatternDecl> = None;
+    for d in &declarations {
+        if let crate::ast::Declaration::Pattern(p) = d {
+            if pattern.is_some() {
+                return Err(crate::interpreter::values::coded_error(
+                    crate::interpreter::values::CODE_PATTERN_CANDIDATE_INVALID,
+                    "pattern_promote: the candidate must declare exactly one pattern",
+                ));
+            }
+            pattern = Some(p.clone());
+        }
+    }
+    match pattern {
+        Some(p) => Ok(p),
+        None => Err(crate::interpreter::values::coded_error(
+            crate::interpreter::values::CODE_PATTERN_CANDIDATE_INVALID,
+            "pattern_promote: the candidate declares no pattern",
+        )),
+    }
+}
+
 /// The shared promote core — ONE validation path for both lanes (the
 /// №1123/№1124 one-builder discipline; byte-identical refusals by
 /// construction). The lane supplies its stores (already locked), the

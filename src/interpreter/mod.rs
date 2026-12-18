@@ -747,26 +747,10 @@ impl Interpreter {
         // The activation: parse the VERIFIED source (the re-verification
         // already rode the full audit in the core — the parse here cannot
         // fail on a well-formed candidate, but the loud refusal stays).
-        let declarations =
-            crate::parser::parse(&decision.src).map_err(|e| format!("parse error: {}", e))?;
-        let mut pattern: Option<PatternDecl> = None;
-        for d in &declarations {
-            if let Declaration::Pattern(p) = d {
-                if pattern.is_some() {
-                    return Err(crate::interpreter::values::coded_error(
-                        crate::interpreter::values::CODE_PATTERN_CANDIDATE_INVALID,
-                        "pattern_promote: the candidate must declare exactly one pattern",
-                    ));
-                }
-                pattern = Some(p.clone());
-            }
-        }
-        let Some(p) = pattern else {
-            return Err(crate::interpreter::values::coded_error(
-                crate::interpreter::values::CODE_PATTERN_CANDIDATE_INVALID,
-                "pattern_promote: the candidate declares no pattern",
-            ));
-        };
+        // The parse rides the builtins seam (pattern_promote's ONE shared
+        // builder), not the parser directly — the C4 intra-cycle edge
+        // ratchet stays frozen (№961 discipline).
+        let p = crate::builtins::pattern_promote::extract_single_pattern(&decision.src)?;
         // The shape check against the LIVE implementation (overlay first,
         // load-time table second — the SAME lookup every caller rides)
         // + the archive + the publication (ONE overlay insert).

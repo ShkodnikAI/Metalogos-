@@ -605,6 +605,17 @@ pub const CODE_PATTERN_GATE_UNAVAILABLE: &str = "PATTERN_GATE_UNAVAILABLE";
 /// bind positionally; the fail-closed posture refuses the shape change
 /// instead of breaking every existing call site).
 pub const CODE_PATTERN_PROMOTE_SHAPE: &str = "PATTERN_PROMOTE_SHAPE_MISMATCH";
+
+/// №1119 (issue #2330, ADR-0240 §3): the SEALED holdout contour — a
+/// write INTO a sealed path refuses fail-closed (the seal is the
+/// evaluator's capability: no program write into the holdout exists;
+/// the reads label instead — the loaded string carries the reserved
+/// `sealed` word and the policy matrix refuses the sinks). ONE code,
+/// both lanes: the refusal is built at the ONE shared resolution
+/// (`builtins::io::sandbox_path_ex`), so the text is byte-identical
+/// (the crosscheck contract). Branchable in `try`.
+pub const CODE_RSI_HOLDOUT_SEALED: &str = "RSI_HOLDOUT_SEALED";
+
 /// Audio egress/ingress without consent (naryad №428, ADR-0174 §4):
 /// `speak_start`/`listen_start` refused fail-closed because the duplex
 /// channel has no active consent grant for the direction (`audio.speak`

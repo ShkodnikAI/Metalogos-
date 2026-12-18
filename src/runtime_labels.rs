@@ -111,21 +111,43 @@ pub fn source_return_label(fn_name: &str, args: &[crate::interpreter::values::Va
         // read-back (the stored label — a trusted own-config write
         // reads back trusted); no record = the №325 ingress default
         // (the file outlives the process — someone outside wrote it).
+        // №1119 (issue #2330): the read family — `read_file_or` joins
+        // the arm EXPLICITLY (the №507 symmetry: the explicit-silence
+        // twin labels byte-identically, the RED-then-GREEN asymmetry
+        // the naryad pins) — and a read from under the SEAL carries
+        // the reserved `sealed` user word ON TOP of the base verdict
+        // (the word is contagious through the join semantics; the
+        // policy matrix refuses it at the sinks with NO release row).
+        // The ACTUAL argument value decides (a dynamic path or a
+        // symlink alias resolves exactly here — the VM lane is
+        // precise; the static lane pins the literal forms).
         "http_get" => kind_label("UserInput"),
-        "read_file" | "read_file_tokens" => {
-            let sensitive = args.first().and_then(|v| match v {
-                crate::interpreter::values::Value::String(path) => {
-                    Some(crate::builtins::io::sensitive_path_match(path))
-                }
+        "read_file" | "read_file_tokens" | "read_file_or" => {
+            let path_str = args.first().and_then(|v| match v {
+                crate::interpreter::values::Value::String(path) => Some(path.clone()),
                 _ => None,
             });
-            if sensitive.unwrap_or(false) {
+            let sensitive = path_str
+                .as_deref()
+                .map(crate::builtins::io::sensitive_path_match)
+                .unwrap_or(false);
+            let sealed = path_str
+                .as_deref()
+                .map(crate::seal_set::seal_hit_raw)
+                .unwrap_or(false);
+            let mut label = if sensitive {
                 private_trusted()
             } else if let Some(path) = store_key_from_args(args) {
                 store_get_return_label("file", &path)
             } else {
                 kind_label("UserInput")
+            };
+            if sealed {
+                label
+                    .user
+                    .insert(crate::semantic::RESERVED_SEALED_LABEL.to_string());
             }
+            label
         }
         "kv_get" => {
             // №952: the KV round-trip preserves the label the value
@@ -748,6 +770,30 @@ pub fn user_vocab() -> BTreeSet<String> {
 /// the ADR-0155 ledger (`lookup_active_covering`) — fail-closed: an
 /// absent/revoked/expired/consumed grant keeps the refusal.
 pub fn runtime_user_clearance(fn_name: &str, label: &Label, line: u32) -> Result<(), String> {
+    // ── №1119 (issue #2330): the reserved `sealed` word — the content
+    // loaded from under the seal. The branch runs FIRST and refuses
+    // UNCONDITIONALLY (before the facts lookup, the conservative
+    // default): the seal is the EVALUATOR's capability — the gate
+    // reads the holdout, the program never re-uses its content, and
+    // NO program policy row releases the word (a `requires sealed` /
+    // `allows sealed` row is vocabulary, not a release — the static
+    // twin refuses the same way). The release-free route stays the
+    // derived-decision form (a boolean computed from the value flows,
+    // the word does not). The release vocabulary (the gate lane) is
+    // №1126's.
+    if label.user.contains(crate::semantic::RESERVED_SEALED_LABEL) {
+        let message = crate::interpreter::values::coded_error(
+            crate::interpreter::values::CODE_USER_CLEARANCE_RUNTIME,
+            format!(
+                "[CLEARANCE] runtime refusal at '{}' (line {}): {} — the reserved `sealed` word (the sealed holdout content, №1119) may not cross a program sink: the seal is the evaluator's capability, no policy row releases it",
+                fn_name,
+                line,
+                label
+            ),
+        );
+        eprintln!("[USER_CLEARANCE][audit-event] {}", message);
+        return Err(message);
+    }
     // ── №1059 (ZG-2, issue #2207, ADR-0233): the reserved `internal`
     // word — the metric-read values carry it (source_return_label). The
     // release is the program's EXPLICIT №1032 row (`requires internal` /

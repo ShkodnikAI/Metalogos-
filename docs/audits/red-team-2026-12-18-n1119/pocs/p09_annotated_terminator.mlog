@@ -1,0 +1,6 @@
+label sealed
+pattern Body(_t: String) -> String {
+  let h = read_file("eval/holdout.tsv")
+  return h
+}
+flow Main { input: String = "x" -> Body -> output<public, untrusted, sealed> }

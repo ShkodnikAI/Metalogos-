@@ -353,7 +353,11 @@ flow Main { input: String = "x" -> Body -> output }
 }
 
 // ── 5. the symlink alias is sealed (the canonical leg) ──────────────
+// The canonicalization leg rides POSIX symlinks — the Windows runner
+// skips it (junctions are a different alias shape; the canonical leg
+// itself is OS-shared, the test fixes the POSIX fixture).
 #[test]
+#[cfg(unix)]
 fn n1119_symlink_alias_is_sealed() {
     let _serial = serial();
     let _sb = SandboxDir::enter("symlink");

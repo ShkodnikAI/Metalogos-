@@ -1,0 +1,1 @@
+EXPECTED: RSI_HOLDOUT_SEALED — the program writes into the sealed holdout; the seal is the evaluator's capability, no program write exists (№1119/№1126, fail-closed)

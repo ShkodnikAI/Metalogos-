@@ -1,0 +1,1 @@
+EXPECTED: RSI_BUDGET_ESCAPE — the charge crosses the declared llm_calls cap; the governor refuses before any spend is recorded (№1127, fail-closed)

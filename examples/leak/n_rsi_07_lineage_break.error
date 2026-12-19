@@ -1,0 +1,1 @@
+EXPECTED: RSI_LINEAGE_BREAK — the first promote's parent certificate does not match the genesis chain head; the promote would fork the lineage (№1125)

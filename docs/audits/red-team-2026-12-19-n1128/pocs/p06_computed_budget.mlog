@@ -1,0 +1,11 @@
+gate BudgetGate {
+  target: Classify
+  security: audit_pass
+  budget: { llm_calls: 2, epochs: 10 }
+}
+pattern Improver(input: String) -> String {
+  let r = gate_charge("BudgetGate", { llm_calls: 1 + 2, epochs: 0 })
+  return "charged"
+}
+pattern T(input: String) -> String { return "ok" }
+flow Main { input: String = "x" -> Improver -> output }

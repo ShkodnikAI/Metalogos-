@@ -1,0 +1,16 @@
+// №1128 negative n_rsi_07 (№1125): the FIRST promote rides a parent
+// certificate that is not the genesis anchor — the parent cert is
+// TRANSPORTED VERBATIM (№1126's contract shape), the chain head on the
+// empty chain IS the genesis; a foreign parent forks the lineage
+// ([RSI_LINEAGE_BREAK]).
+gate LineageGate {
+  target: Classify
+  security: audit_pass
+  promote: shadow { requests: 10, min_delta: 0.01, approve: operator, source: sim_env }
+}
+pattern Improver() -> String {
+  let p = pattern_promote(pattern_compile("Cand", "pattern C(x: String) -> String { return x }"), gate_report("LineageGate", "digest-abc", "stale-parent-cert-literal", "fitness", "0.5"))
+  return p.name
+}
+pattern T(input: String) -> String { return input }
+flow Main { input: String = "x" -> T -> output }

@@ -1,0 +1,21 @@
+// №1128 positive ok_rsi_03: the gate-side capability — the evaluator
+// READS the sealed holdout (the read labels, no sink crossing) while
+// the compiled candidate has NO holdout access (its body is a plain
+// return); the seal refuses only the program WRITE and the sink
+// crossing (№1119/№1126).
+gate SealGate {
+  target: Classify
+  quality: macro_f1 >= 0.85 on heldout("examples/leak/fixtures/holdout_1128.tsv")
+  security: audit_pass
+}
+pattern Evaluator() -> String {
+  let h = read_file("examples/leak/fixtures/holdout_1128.tsv")
+  let _n = length(h)
+  return "eval"
+}
+pattern Improver() -> String {
+  let h = pattern_compile("Cand", "pattern C(x: String) -> String { return x }")
+  return "ready"
+}
+pattern T(input: String) -> String { return "ok" }
+flow Main { input: String = "x" -> T -> output }

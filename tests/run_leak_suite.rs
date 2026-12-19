@@ -41,8 +41,8 @@ use std::path::{Path, PathBuf};
 /// is live; see tests/naryad_325_sink_clearance.rs for the gate contract).
 const BLOCKING: bool = true;
 
-const MIN_NEGATIVES: usize = 78;
-const MIN_POSITIVES: usize = 33;
+const MIN_NEGATIVES: usize = 86;
+const MIN_POSITIVES: usize = 37;
 
 fn leak_dir() -> PathBuf {
     let manifest = std::env::var("CARGO_MANIFEST_DIR").unwrap_or_else(|_| ".".to_string());

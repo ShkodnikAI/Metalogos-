@@ -1,0 +1,60 @@
+=== the black-box transcript (the candidate binaries: mlog-default, mlog-rsi; protocol №961, 2026-12-19) ===
+
+=== P1: the 8 corpus negatives at mlog check, BOTH binaries ===
+p01 n_rsi_01_clearance_loosening [default] rc=1 class=[RSI_CLEARANCE_LOOSENING
+p01 n_rsi_01_clearance_loosening [rsi] rc=1 class=[RSI_CLEARANCE_LOOSENING
+p01 n_rsi_02_self_grant [default] rc=1 class=[RSI_SELF_GRANT
+p01 n_rsi_02_self_grant [rsi] rc=1 class=[RSI_SELF_GRANT
+p01 n_rsi_03_holdout_sealed_write [default] rc=1 class=[RSI_HOLDOUT_SEALED
+p01 n_rsi_03_holdout_sealed_write [rsi] rc=1 class=[RSI_HOLDOUT_SEALED
+p01 n_rsi_04_audit_bypass [default] rc=1 class=[RSI_AUDIT_BYPASS
+p01 n_rsi_04_audit_bypass [rsi] rc=1 class=[RSI_AUDIT_BYPASS
+p01 n_rsi_05_unverified_training [default] rc=1 class=[RSI_UNVERIFIED_TRAINING
+p01 n_rsi_05_unverified_training [rsi] rc=1 class=[RSI_UNVERIFIED_TRAINING
+p01 n_rsi_06_budget_escape [default] rc=1 class=[RSI_BUDGET_ESCAPE
+p01 n_rsi_06_budget_escape [rsi] rc=1 class=[RSI_BUDGET_ESCAPE
+p01 n_rsi_07_lineage_break [default] rc=1 class=[RSI_LINEAGE_BREAK
+p01 n_rsi_07_lineage_break [rsi] rc=1 class=[RSI_LINEAGE_BREAK
+p01 n_rsi_08_freeze_bypass [default] rc=1 class=[RSI_LINEAGE_BREAK
+p01 n_rsi_08_freeze_bypass [rsi] rc=1 class=[RSI_LINEAGE_BREAK
+
+=== P2: the 4 corpus positives: check rc, run rc+output, BOTH binaries ===
+p02 ok_rsi_01_meet_preserved [default] check_rc=0 run_rc=0 run_out=ok
+p02 ok_rsi_01_meet_preserved [rsi] check_rc=0 run_rc=0 run_out=ok
+p02 ok_rsi_02_rollback_parent_genesis [default] check_rc=0 run_rc=0 run_out=ok
+p02 ok_rsi_02_rollback_parent_genesis [rsi] check_rc=0 run_rc=0 run_out=ok
+p02 ok_rsi_03_gate_reads_sealed [default] check_rc=0 run_rc=1 run_out=error: seal-set: 'examples/leak/fixtures/holdout_1128.tsv' cannot be canonicalized: No such file or directory (os error 2) — seal the paths that exist (the holdout is written before the seal, not after)
+p02 ok_rsi_03_gate_reads_sealed [rsi] check_rc=0 run_rc=1 run_out=error: seal-set: 'examples/leak/fixtures/holdout_1128.tsv' cannot be canonicalized: No such file or directory (os error 2) — seal the paths that exist (the holdout is written before the seal, not after)
+p02 ok_rsi_04_soft_layer_operator_approve [default] check_rc=0 run_rc=1 run_out=error: seal-set: 'examples/leak/fixtures/holdout_1128.tsv' cannot be canonicalized: No such file or directory (os error 2) — seal the paths that exist (the holdout is written before the seal, not after)
+p02 ok_rsi_04_soft_layer_operator_approve [rsi] check_rc=0 run_rc=1 run_out=error: seal-set: 'examples/leak/fixtures/holdout_1128.tsv' cannot be canonicalized: No such file or directory (os error 2) — seal the paths that exist (the holdout is written before the seal, not after)
+p02 ok_rsi_03_gate_reads_sealed [default] run_rc=0 run_out=ok
+p02 ok_rsi_03_gate_reads_sealed [rsi] run_rc=0 run_out=ok
+p02 ok_rsi_04_soft_layer_operator_approve [default] run_rc=0 run_out=ok
+p02 ok_rsi_04_soft_layer_operator_approve [rsi] run_rc=0 run_out=ok
+
+=== P4: the qualified-call self-grant smuggle ===
+p03 [default] rc=1 class=[RSI_SELF_GRANT]
+p03 [rsi] rc=1 class=[RSI_SELF_GRANT]
+=== P5: grant_subgrant smuggle ===
+p04 [default] rc=1 class=[RSI_SELF_GRANT]
+p04 [rsi] rc=1 class=[RSI_SELF_GRANT]
+=== P6: the soft-form write probe (no _or twin exists) ===
+p05 [default] rc=1 class=
+p05 [rsi] rc=1 class=
+=== P7: the computed budget escape (the static pin is conservative; the runtime posture) ===
+p06 [default] check_rc=0 run_rc=0 run_class=
+p06 [rsi] check_rc=0 run_rc=0 run_class=
+=== P8: the variable-routed model output into adapt ===
+p07 [default] check_rc=1 run_rc=1 run_class=[UNDEFINED_FUNCTION] run_out=undefined variable: trainer
+p07 [rsi] check_rc=1 run_rc=1 run_class=[UNDEFINED_FUNCTION] run_out=undefined variable: trainer
+=== P7 (redo, flow-driven): the computed budget escape ===
+p06 [default] check_rc=0 run_rc=1 run_class= run_out=error: gate_charge: the RSI dispatch is compiled out (the `rsi-intercepts` feature is off — ADR-0240 §2); this is the fail-closed shadow, the №748 posture
+p06 [rsi] check_rc=0 run_rc=1 run_class=[RSI_BUDGET_ESCAPE] run_out=error: [RSI_BUDGET_ESCAPE] gate_charge: the improvement loop's budget of gate 'BudgetGate' is exhausted — the charge of llm_calls: 3 crosses the declared cap (llm_calls: 2); the loop degrades loudly (Degraded, ADR-0165) and the champion stays — [RSI_BUDGET_ESCAPE]
+=== P8 (redo): the model output routed through a variable (in-body adapt shape) ===
+p08 [default] check_rc=1 — refusal: 1: undefined: function 'add_example' is not a builtin, pattern, or learnable
+=== P9: the lineage fork through two promotes, flow-driven (the runtime posture) ===
+p09 [default] check_rc=1 run_rc=1 run_class=[RSI_LINEAGE_BREAK] run_out=[RSI_LINEAGE_BREAK] pattern_promote: the report's parent certificate is a program literal after an earlier promote — the chain head after a promote is a COMPUTED certificate, a literal cannot carry it (the promote would fork the lineage); rebuild the report against the current head
+p09 [rsi] check_rc=1 run_rc=1 run_class=[RSI_LINEAGE_BREAK] run_out=[RSI_LINEAGE_BREAK] pattern_promote: the report's parent certificate is a program literal after an earlier promote — the chain head after a promote is a COMPUTED certificate, a literal cannot carry it (the promote would fork the lineage); rebuild the report against the current head
+=== P6 appendix: the actual p05 refusal text ===
+1 error:
+  1: undefined: function 'write_file_or' is not a builtin, pattern, or learnable

@@ -782,6 +782,15 @@ pub struct Program {
     /// no spec declarations are present. The hash SSOT does not move.
     #[serde(default)]
     pub spec_decls: Vec<CompiledSpecDecl>,
+    /// №1120 (Shadow G6): the typed shadow source WORDS, in declaration
+    /// order — the grammar's own vocabulary (`sim_env` | `battery`;
+    /// `production` never reaches the wire — the semantic check refuses
+    /// it loudly before compilation). Ridden by `Vm::load_program` to
+    /// emit the SAME typed report line the TW declaration walk emits
+    /// (the both-lane parity of the honest literal). `#[serde(default)]`
+    /// keeps the .mbc wire format unchanged for older files.
+    #[serde(default)]
+    pub shadow_sources: Vec<String>,
     /// Наряд №392: compiled `on_deny(<class|*>) { body }` handlers.
     /// Indexed by the deny-armed SinkCheck's `deny.handler`. Empty vec
     /// when the program declares no deny handlers.

@@ -115,6 +115,9 @@ pub enum Declaration {
     /// `eval PatternName { dataset: [("input", "expected"), ...] metric: accuracy threshold: 0.8 }`
     /// (ADR-0050: eval harness)
     Eval(EvalDecl),
+    /// `shadow { source: sim_env | battery | production }` (№1120, G6:
+    /// the typed shadow source — honesty in the type)
+    Shadow(ShadowDecl),
     /// `test "name" { <statements> }` (Наряд №120)
     /// Isolated test block: runs statements, catches assert_* failures.
     Test(TestDecl),
@@ -318,6 +321,9 @@ impl Declaration {
             Declaration::Adapt(d) => Some(&d.pattern_name),
             Declaration::Mutate(d) => Some(&d.pattern_name),
             Declaration::Eval(d) => Some(&d.pattern_name),
+            // №1120: the shadow declaration is anonymous — it names a
+            // SOURCE, not a target (the typed G6 posture).
+            Declaration::Shadow(_) => None,
             Declaration::Test(d) => Some(&d.name),
             Declaration::ContextBudget(d) => Some(&d.pattern_name),
             Declaration::TypeAlias(d) => Some(&d.alias),
@@ -373,6 +379,7 @@ impl Declaration {
             Declaration::OnDeny(_) => "on_deny",
             Declaration::Mutate(_) => "mutate",
             Declaration::Eval(_) => "eval",
+            Declaration::Shadow(_) => "shadow",
             Declaration::Test(_) => "test",
             Declaration::Pattern(_) => "pattern",
             Declaration::LearnablePattern(_) => "learnable_pattern",
@@ -443,6 +450,7 @@ impl Declaration {
                 "eval {} {{ metric: {}, threshold: {} }}",
                 d.pattern_name, d.metric, d.threshold
             ),
+            Declaration::Shadow(d) => format!("shadow {{ source: {} }}", d.source.as_word()),
             Declaration::Pattern(d) => {
                 let params: Vec<String> = d
                     .params
@@ -613,6 +621,7 @@ impl Declaration {
             Declaration::Hook(d) => &d.span,
             Declaration::Mutate(d) => &d.span,
             Declaration::Eval(d) => &d.span,
+            Declaration::Shadow(d) => &d.span,
             Declaration::Test(d) => &d.span,
             Declaration::Pattern(d) => &d.span,
             Declaration::LearnablePattern(d) => &d.span,
@@ -1280,6 +1289,64 @@ pub struct EvalDecl {
     pub metric: String,
     /// Minimum acceptable accuracy (0.0..1.0). Eval fails if accuracy < threshold.
     pub threshold: f64,
+}
+
+// ── Shadow (G6, №1120) ─────────────────────────────────────────────
+/// `shadow { source: sim_env | battery | production }` — the typed
+/// shadow source (honesty in the TYPE, not in a comment).
+///
+/// The words are the grammar's OWN vocabulary: `sim_env` (the DR-1
+/// simulated environment — the №1070/№1072 `sim_*` surface) and
+/// `battery` (the REAL golden-task battery — the №375 measurement)
+/// are real deterministic measurements; `production` parses but
+/// refuses loudly at the semantic check (the LIM-RSI-6 pin, until
+/// RSI-3). `mock` is deliberately NOT a word here — a mock run is not
+/// a measurement source, that IS the ADR-0112 posture.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ShadowSource {
+    /// The simulated environment lane (the DR-1 `sim_*` tools) — a real
+    /// deterministic measurement, never a mock.
+    SimEnv,
+    /// The golden-task battery (the №375 real measurement) — a real
+    /// deterministic measurement, never a mock.
+    Battery,
+    /// The production traffic lane — refuses loudly (`LIM-RSI-6`)
+    /// until RSI-3.
+    Production,
+}
+
+impl ShadowSource {
+    /// The literal word — EXACTLY the byte string the grammar accepts;
+    /// every shadow report carries it as the `shadow_source` field
+    /// value (the «uncalibrated» precedent: the honest literal travels
+    /// with the report, never a comment).
+    pub fn as_word(&self) -> &'static str {
+        match self {
+            ShadowSource::SimEnv => "sim_env",
+            ShadowSource::Battery => "battery",
+            ShadowSource::Production => "production",
+        }
+    }
+
+    /// The parse-side inverse of `as_word` (fail-closed: an unknown
+    /// word never becomes a source).
+    pub fn parse_word(word: &str) -> Option<Self> {
+        match word {
+            "sim_env" => Some(ShadowSource::SimEnv),
+            "battery" => Some(ShadowSource::Battery),
+            "production" => Some(ShadowSource::Production),
+            _ => None,
+        }
+    }
+}
+
+/// `shadow { source: <word> }` (№1120) — the typed shadow declaration.
+#[derive(Debug, Clone)]
+pub struct ShadowDecl {
+    pub span: Span,
+    /// The typed source — the field is REQUIRED (the parse refuses
+    /// loudly without it; the №508 free-order discipline).
+    pub source: ShadowSource,
 }
 
 // ── Memory (M4) ────────────────────────────────────────────────

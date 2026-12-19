@@ -1029,6 +1029,15 @@ impl Vm {
         for decl in &program.origin_decls {
             self.origin_decls.insert(decl.name.clone(), decl.clone());
         }
+        // №1120 (Shadow G6): the typed shadow source report — the SAME
+        // bytes the TW declaration walk emits (`shadow_source` is the
+        // grammar's own literal; the honest word travels with the report,
+        // never a comment — the «uncalibrated» posture). `production`
+        // cannot reach here: the shared semantic check refuses it loudly
+        // before compilation (the LIM-RSI-6 pin, until RSI-3).
+        for word in &program.shadow_sources {
+            self.push_audit(format!("[AUDIT] shadow.declared: source={}", word));
+        }
 
         // ── №409 (candidate C2): the db connection is LAZY ────────
         // The eager path opened the connection (in-memory sqlite or file)
@@ -5576,6 +5585,7 @@ impl Vm {
                 skill_indices: Vec::new(),
                 reflex_decls: Vec::new(),
                 spec_decls: Vec::new(),
+                shadow_sources: Vec::new(), // №1120: no shadow sources (the hand-built fixture)
                 origin_decls: Vec::new(),
                 reflex_seq_decls: Vec::new(),
                 reflex_gen_decls: Vec::new(),
@@ -5686,6 +5696,7 @@ impl Vm {
                     skill_indices: Vec::new(),
                     reflex_decls: Vec::new(),
                     spec_decls: Vec::new(),
+                    shadow_sources: Vec::new(), // №1120: no shadow sources (the hand-built fixture)
                     origin_decls: Vec::new(),
                     reflex_seq_decls: Vec::new(),
                     reflex_gen_decls: Vec::new(),

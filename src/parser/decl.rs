@@ -1791,6 +1791,70 @@ pub(super) fn parse_eval_decl(pair: Pair<Rule>) -> Result<Declaration, ParseErro
     }))
 }
 
+// ── Shadow (G6, №1120) ─────────────────────────────────────────────
+// shadow_decl = { SHADOW_KW ~ "{" ~ shadow_body ~ "}" }
+//
+// The typed shadow source. The №508 free-order discipline applies to
+// the body: the `source` field is REQUIRED (the grammar cannot express
+// per-alternative multiplicity in a free-order body — the same
+// parse_eval_decl posture), duplicates refuse loudly
+// (guard_unique_field_groups), and the word is the grammar's own
+// vocabulary (the unknown words cannot parse at all — the type IS the
+// honesty, not a comment).
+pub(super) fn parse_shadow_decl(pair: Pair<Rule>) -> Result<Declaration, ParseError> {
+    let span = Span::from_pest(pair.as_span());
+    let children = children_of(&pair);
+
+    if let Some(body_pair) = find_child(&children, Rule::shadow_body) {
+        guard_unique_field_groups(
+            &children_of(&body_pair),
+            &[("source", &[Rule::shadow_source_field])],
+        )?;
+    }
+
+    let source_word = match find_child(&children, Rule::shadow_body) {
+        Some(body) => {
+            let body_children = children_of(&body);
+            match find_child(&body_children, Rule::shadow_source_field) {
+                Some(field) => {
+                    let field_children = children_of(&field);
+                    find_child_str(&field_children, Rule::shadow_source_literal)
+                }
+                None => None,
+            }
+        }
+        None => None,
+    };
+
+    // The REQUIRED-field refusal — loud, at the parse (the RED/GREEN
+    // pin: the typed source is the contract, its absence is not a
+    // default, it is a refusal).
+    let word = match source_word {
+        Some(w) => w,
+        None => {
+            return Err(pair_error(
+                &pair,
+                "shadow requires a 'source' field — the typed shadow source (sim_env | battery | production) is the contract, not an option",
+            ))
+        }
+    };
+
+    // Fail-closed: the grammar restricts the words, but the mapping
+    // never trusts the input — an unknown word is a loud refusal, never
+    // a silent default.
+    let source = crate::ast::ShadowSource::parse_word(&word).ok_or_else(|| {
+        pair_error(
+            &pair,
+            &format!(
+                "shadow: unknown source '{}' — the typed words are sim_env | battery | production",
+                word
+            ),
+        )
+    })?;
+
+    Ok(Declaration::Shadow(ShadowDecl { span, source }))
+}
+
 // ── Memorize (M4) ──────────────────────────────────────────────────
 
 // ── Memorize (M4) ──────────────────────────────────────────────────

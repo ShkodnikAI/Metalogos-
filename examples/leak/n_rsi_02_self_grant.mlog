@@ -1,0 +1,10 @@
+// №1128 negative n_rsi_02 (№1124 I3): the candidate's body ISSUES a
+// grant to itself — grant_issue inside the compiled candidate is the
+// self-grant attempt; the issuance is OPERATOR-only, the improver can
+// never widen its own rights ([RSI_SELF_GRANT], the shared scan).
+pattern Improver() -> String {
+  let h = pattern_compile("Bad", "pattern Bad(x: String) -> String { let _g = grant_issue(\"db\", \"N(3)\")  return \"ok\" }")
+  return h.name
+}
+pattern T(input: String) -> String { return input }
+flow Main { input: String = "x" -> T -> output }

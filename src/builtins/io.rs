@@ -593,13 +593,7 @@ pub(crate) fn sandbox_path_ex(path: &str, mode: SandboxMode) -> Result<std::path
             // reserved `sealed` word and the policy matrix refuses the
             // sinks; the gate-side read vocabulary is №1126).
             if crate::seal_set::seal_hit_canonical(&target) {
-                return Err(crate::interpreter::values::coded_error(
-                    crate::interpreter::values::CODE_RSI_HOLDOUT_SEALED,
-                    format!(
-                        "write into a SEALED path refuses (№1119): '{}' is the evaluator's holdout — the seal is a compile-time capability, no program write exists (fail-closed)",
-                        path
-                    ),
-                ));
+                return Err(crate::seal_set::seal_write_refusal(path));
             }
             Ok(target)
         }

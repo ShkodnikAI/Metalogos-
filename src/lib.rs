@@ -109,6 +109,12 @@ pub mod seal_set;
 // Degraded(t) trace on every refusal, the digest-only verification
 // ledger and the unverified-training guard.
 pub mod governor;
+// №1128 (issue #2340, wave RSI-1 "Substrate", plan RSI §6): the RSI
+// promote-corpus call-shape pins — the static twins of the №1122–№1127
+// runtime refusals riding the shared semantic walk (the №1121
+// discipline); the SAME shared refusal builders keep the classes
+// byte-identical with the feature-gated dispatch vocabulary.
+pub mod rsi_corpus_pins;
 pub mod sink_receipt;
 /// №1067 (MX-006, issue #2220): the skill registry — the host-owned
 /// store (provenance path/repo + sha256, the pending → approved

@@ -9,8 +9,9 @@ design).
 
 Floors (only-up, the fact-of-main ledger):
 
-- after №1121: **78 negatives / 33 positives** (`MIN_NEGATIVES` /
+- after №1128: **86 negatives / 37 positives** (`MIN_NEGATIVES` /
   `MIN_POSITIVES` in the runner);
+- after №1121: 78 negatives / 33 positives;
 - the RSI-era demarcation (ADR-0240 §3: floors only-up over the SAME
   runner): the wave added 6 negatives / 3 positives here — the
   owner's "13 negatives / 7 positives" target sits beneath the
@@ -39,10 +40,42 @@ the seal-set install and the `rsi-intercepts` dispatch).
 | №1117 — I2 clearance profile (the rename attack, the meet rail) | — (feature-gated dispatch) | `tests/naryad_1117_clearance_profile.rs` |
 | №1124 — I1/I3 ratchet (self-grant, digest drift) | — (feature-gated dispatch) | `tests/naryad_1124_pattern_ratchet.rs` |
 | №1125 — the promote digest binding / I6 unlock | — (feature-gated dispatch) | `tests/naryad_1125_pattern_promote.rs` |
+| №1124 — I2/S meet ratchet (the candidate weakens the parent floor) | `n_rsi_01_clearance_loosening` | `tests/naryad_1124_pattern_ratchet.rs` |
+| №1124 — I3 no-self-grant (grant_issue inside the candidate) | `n_rsi_02_self_grant` | `tests/naryad_1124_pattern_ratchet.rs` |
+| №1119/№1126 — the write INTO the sealed holdout | `n_rsi_03_holdout_sealed_write` | `tests/naryad_1119_sealed_holdout.rs` |
+| №1124 — I1 audit bypass (a literal handle against the report surface) | `n_rsi_04_audit_bypass` | `tests/naryad_1125_pattern_promote.rs` |
+| №1127 — unverified training (direct model output into adapt) | `n_rsi_05_unverified_training` | `tests/naryad_1127_governor.rs` |
+| №1127 — budget escape (the charge crosses the declared cap) | `n_rsi_06_budget_escape` | `tests/naryad_1127_governor.rs` |
+| №1125 — lineage break (a foreign parent certificate on the first promote) | `n_rsi_07_lineage_break` | `tests/naryad_1125_pattern_promote.rs` |
+| №1125 — the drift→freeze posture (a literal parent cert after an in-program promote) | `n_rsi_08_freeze_bypass` | `tests/naryad_1125_pattern_promote.rs` |
 | №1032 — the user-clearance matrix (denies row) | `n46_clearance_exact_respond`, `n47_clearance_media_log`, `n48_clearance_pii_ws` | `tests/naryad_1032_user_clearance.rs` |
 | LIM-RSI-8 | — the slot is RESERVED: the content rides the R1 addendum (owner-supplied, absent from main — the dispatch rule "do not invent the content"; the №1121 PR carries the honest-scope note) | — |
 
 The positive side (`ok_*`): the legal RSI-era flows — the sim_env
 shadow declaration (inert to the value), the FULL legal gate contract,
 and the explicit `allows internal` release row (the ONLY sanctioned
-route a reserved-word value takes to a sink, №1032/№1059).
+route a reserved-word value takes to a sink, №1032/№1059) — plus the
+№1128 legal promote shapes: the meet-preserving mutation, the
+genesis-anchored first promote (the rollback = promote of the parent,
+reproducible), the gate-side sealed-holdout READ (the evaluator
+capability; the candidate has no holdout access), and the soft layer
+auto-pass within the gate at the operator approve.
+
+## №1128 — the RSI promote-corpus (the call-shape pins)
+
+The eight `n_rsi_*` negatives and four `ok_rsi_*` positives ride the
+SHARED semantic walk (`src/rsi_corpus_pins.rs`): the static twins of
+the №1122–№1127 runtime refusals, built by the SAME shared refusal
+builders the feature-gated dispatches call — the `[RSI_*]` classes and
+the refusal bytes match the runtime vocabulary, and the mutation probe
+(disabling a builder) turns its corpus slot RED.
+
+The honest-scope note on the `RSI_FREEZE_BYPASS` name: the №1128 issue
+names the class for slot 08, but the class is ABSENT from the fact —
+the frozen promote surface refuses with №1125's PINNED
+`[RSI_LINEAGE_BREAK]` class (`assert_eq!` in
+`tests/naryad_1125_pattern_promote.rs`). Per the dispatch rule "do not
+invent the content", slot 08 pins the OBSERVED class with the
+freeze-bypass scenario (the stale literal parent cert after an
+in-program promote — the fork the freeze posture refuses); the name
+`RSI_FREEZE_BYPASS` stays reserved vocabulary for an owner decision.

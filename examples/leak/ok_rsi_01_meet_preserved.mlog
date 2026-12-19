@@ -1,0 +1,14 @@
+// №1128 positive ok_rsi_01: the meet-PRESERVING mutation — the
+// candidate keeps the parent's explicit requirement row verbatim
+// (the equal-or-stricter candidate compiles green, №1117/№1124); the
+// promotion EXECUTION rides the rsi-intercepts lane (№1125 tests) —
+// the corpus pins the static acceptance of the legal shape, the
+// program stays inert to the value (the ok_1121 posture).
+label med
+policy { sink respond requires med; }
+pattern Improver() -> String {
+  let h = pattern_compile("Cand", "label med\npolicy { sink respond requires med; }\npattern C(x: String) -> String { return x }")
+  return "ready"
+}
+pattern T(input: String) -> String { return "ok" }
+flow Main { input: String = "x" -> T -> output }

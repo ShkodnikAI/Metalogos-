@@ -1,0 +1,1 @@
+EXPECTED: RSI_UNVERIFIED_TRAINING — the training surface adapts on a direct model output; the self-generated data enters without a verification stamp (№1127, the unverified-training guard)

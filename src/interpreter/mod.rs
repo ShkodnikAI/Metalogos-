@@ -697,6 +697,22 @@ impl Interpreter {
         crate::builtins::gate_report::gate_report_core(&gates, args)
     }
 
+    /// №1127: `gate_charge` — the TW arm of the governor's budget
+    /// charge surface (the declared caps enforced; the shared core is
+    /// stateless over the records). Feature-gated: the DEFAULT build
+    /// never reaches this arm (the fail-closed registry stub, №748).
+    #[cfg(feature = "rsi-intercepts")]
+    pub fn gate_charge_arm(&self, args: &[Value]) -> Result<Value, String> {
+        let gates: Vec<crate::bytecode::CompiledGateDecl> = self
+            .gate_decls
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .values()
+            .cloned()
+            .collect();
+        crate::builtins::gate_charge::gate_charge_core(&gates, args)
+    }
+
     pub fn pattern_promote_archive(&self) -> std::sync::MutexGuard<'_, Vec<TwArchivedImpl>> {
         self.promote_archive
             .lock()

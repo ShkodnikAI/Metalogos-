@@ -123,6 +123,22 @@ impl Interpreter {
                 Value::String(s) => s,
                 other => format!("{}", other),
             };
+            // №1127 (issue #2339, plan RSI §5): the unverified-training
+            // guard on the mutate pairs — the same self-generated-data
+            // gate the adapt declaration carries. Feature-gated: the
+            // DEFAULT build stays byte-identical.
+            #[cfg(feature = "rsi-intercepts")]
+            {
+                let in_lab = self.label_of_expr(input_expr, 0);
+                let out_lab = self.label_of_expr(output_expr, 0);
+                crate::governor::guard_training_pair(
+                    "mutate",
+                    &input_str,
+                    &output_str,
+                    &in_lab,
+                    &out_lab,
+                )?;
+            }
             evaluated_examples.push((input_str, output_str));
         }
 

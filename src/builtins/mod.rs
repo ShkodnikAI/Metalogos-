@@ -554,6 +554,10 @@ pub mod skills;
 // sim_search (the snippet channel) / sim_page (the full document)
 // over the typed-memory corpus lane (read-only, public containers).
 pub mod gate_report;
+// №1127 (issue #2339, plan RSI §5): the improvement loop's budget
+// charge surface — the declared caps enforced, the crossing refuses
+// [RSI_BUDGET_ESCAPE] (the governor, src/governor.rs).
+pub mod gate_charge;
 pub mod pattern_compile;
 pub mod pattern_promote;
 pub mod pattern_source;

@@ -688,6 +688,22 @@ impl Vm {
         crate::builtins::gate_report::gate_report_core(&gates, args)
     }
 
+    /// №1127: `gate_charge` — the VM arm of the governor's budget
+    /// charge surface (the declared caps enforced; the shared core is
+    /// stateless over the wire records). Feature-gated: the DEFAULT
+    /// build never reaches this arm (the fail-closed registry stub, №748).
+    #[cfg(feature = "rsi-intercepts")]
+    pub fn gate_charge_invoke(&self, args: &[Value]) -> Result<Value, String> {
+        let gates: Vec<crate::bytecode::CompiledGateDecl> = self
+            .gate_decls
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .values()
+            .cloned()
+            .collect();
+        crate::builtins::gate_charge::gate_charge_core(&gates, args)
+    }
+
     /// №1125 (issue #2337, ADR-0240 §2/§4): the VM arm of
     /// `pattern_promote` — the shared core (`pattern_promote_core`: the
     /// digest binding, the operator approve, the lineage check and
@@ -2525,6 +2541,25 @@ impl Vm {
                             Value::String(s) => s,
                             other => format!("{}", other),
                         };
+                    // №1127 (issue #2339, plan RSI §5): the unverified-
+                    // training guard — the VM twin of the TW adapt arm.
+                    // The label shadow pops in lockstep (the FIRST popped
+                    // label belongs to the LAST argument — the output
+                    // popped first, its label first; the CallBuiltin
+                    // convention). Feature-gated: the DEFAULT build stays
+                    // byte-identical.
+                    #[cfg(feature = "rsi-intercepts")]
+                    {
+                        let out_lab = self.pop_label();
+                        let in_lab = self.pop_label();
+                        crate::governor::guard_training_pair(
+                            "adapt",
+                            &input_str,
+                            &output_str,
+                            &in_lab,
+                            &out_lab,
+                        )?;
+                    }
                     // Find the learnable by name and add the example
                     let mut found = false;
                     for (info, few_shot) in &mut self.learnables {
@@ -2595,6 +2630,24 @@ impl Vm {
                                 Value::String(s) => s,
                                 other => format!("{}", other),
                             };
+                        // №1127 (issue #2339, plan RSI §5): the
+                        // unverified-training guard on the mutate pairs —
+                        // the VM twin of the TW handle_mutate gate. The
+                        // label shadow pops in lockstep (the output popped
+                        // first, its label first). Feature-gated: the
+                        // DEFAULT build stays byte-identical.
+                        #[cfg(feature = "rsi-intercepts")]
+                        {
+                            let out_lab = self.pop_label();
+                            let in_lab = self.pop_label();
+                            crate::governor::guard_training_pair(
+                                "mutate",
+                                &input_str,
+                                &output_str,
+                                &in_lab,
+                                &out_lab,
+                            )?;
+                        }
                         new_examples.push((input_str, output_str));
                     }
 
@@ -4889,6 +4942,14 @@ impl Vm {
         #[cfg(feature = "rsi-intercepts")]
         if name == crate::builtins::gate_report::NAME_GATE_REPORT {
             return Some(self.gate_report_invoke(args));
+        }
+        // №1127: gate_charge — the improvement loop's budget charge (the
+        // governor: the declared caps enforced, the crossing refuses
+        // [RSI_BUDGET_ESCAPE]). Feature-gated: the DEFAULT build falls
+        // through to the fail-closed registry stub.
+        #[cfg(feature = "rsi-intercepts")]
+        if name == crate::builtins::gate_charge::NAME_GATE_CHARGE {
+            return Some(self.gate_charge_invoke(args));
         }
         // №1122 (issue #2334, ADR-0240 §2): pattern_source — the read-only
         // reification of a declared learnable pattern's source, over the

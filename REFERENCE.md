@@ -1,7 +1,7 @@
 # METALOGOS — Language Reference
 
 > **Version:** 0.42.1
-> **Synced with code:** 2026-12-17 (naryad №1125) · 588 builtins · 229 ADR files
+> **Synced with code:** 2026-12-19 (naryad №1126) · 589 builtins · 229 ADR files
 > **Single source of truth** for developers writing in Metalogos.
 > Contains the full list of built-in functions with signatures, types, descriptions, and examples,
 > as well as a reference for syntax, data types, and the CLI.
@@ -808,7 +808,7 @@ byte-identical on the TW and the VM lanes.
 
 ## 4. Built-in Functions (Builtins)
 
-> **Coverage note (v0.41):** This section documents **100%** of the 588 registered builtins (588 of 588): curated rows where present, handler `///`-doc rows otherwise; §6 is the generated full index over the registry.
+> **Coverage note (v0.41):** This section documents **100%** of the 589 registered builtins (589 of 589): curated rows where present, handler `///`-doc rows otherwise; §6 is the generated full index over the registry.
 > The §6 index at the bottom is generated from `src/builtins/registry.rs` (the authoritative list)
 > and pinned by `tests/reference_consistency.rs` — adding an undocumented builtin fails CI.
 >

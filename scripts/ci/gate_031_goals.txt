@@ -163,7 +163,7 @@ goal_sensitive_surface_bp: 4782
 # (110*10000)//145 = 7586 bp (the same-PR raise, №757).
 # №1125 (issue #2337): the sensitive-surface share moves 7660 -> 7674 with
 # the pattern_promote row (the machine source: sensitive_surface_share.py).
-fact_sensitive_surface_bp: 7674
+fact_sensitive_surface_bp: 7687
 # №1059 (gh#2207, ZG-11): the classification grows by the two Internal
 # reads (the №316 rows) — the fixed-denominator coverage dilutes:
 # 7625 bp (the floor 7600 stays).

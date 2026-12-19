@@ -225,7 +225,7 @@ impl Interpreter {
                 agent_name
             ));
         }
-        let pattern = self.patterns.get(&agent_name).cloned().ok_or_else(|| {
+        let pattern = self.pattern_lookup(&agent_name).ok_or_else(|| {
             format!(
                 "{fn_name}: no pattern '{agent_name}' in the program \
                  (SIM_ENV_UNKNOWN_AGENT) — declare `(input: String) -> String` \

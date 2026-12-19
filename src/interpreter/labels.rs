@@ -73,7 +73,7 @@ impl Interpreter {
                     acc = acc.join(&self.label_of_expr_env(a, depth, overlay));
                 }
                 if depth < RUNTIME_TAINT_DEPTH {
-                    if let Some(qualified) = self.patterns.get(&format!("{module}.{function}")) {
+                    if let Some(qualified) = self.pattern_lookup(&format!("{module}.{function}")) {
                         let param_names: Vec<String> =
                             qualified.params.iter().map(|p| p.name.clone()).collect();
                         acc = acc.join(&self.pattern_return_summary(
@@ -292,7 +292,7 @@ impl Interpreter {
         // ── the runtime inter-procedural half (the №952 replacement of
         // the static summary): walk the LIVE callee body's return sites.
         if depth < RUNTIME_TAINT_DEPTH {
-            if let Some(qualified) = self.patterns.get(name) {
+            if let Some(qualified) = self.pattern_lookup(name) {
                 let param_names: Vec<String> =
                     qualified.params.iter().map(|p| p.name.clone()).collect();
                 acc = acc.join(&self.pattern_return_summary(

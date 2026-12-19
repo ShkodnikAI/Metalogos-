@@ -1,0 +1,6 @@
+pattern Body(_t: String) -> String {
+  let h = read_file("alias_1119.tsv")
+  ws_send(h)
+  return "done"
+}
+flow Main { input: String = "x" -> Body -> output }

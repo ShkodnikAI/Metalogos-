@@ -825,6 +825,19 @@ OVERRIDES = {
     # the RSI dispatch is feature-gated, the default build refuses loudly.
     "pattern_compile": ("Source", "Internal", "Pure", "compiles a candidate pattern source inside the quarantine-sandbox posture — the full mlog check-grade audit refuses loudly ([CHECK_ID] classes), the candidate never activates (promote is №1125); the handle embeds caller-provided source (untrusted, №325 ingress default)"),
 
+    # №1125 (issue #2337, wave RSI-1, ADR-0240 §2/§4): the atomic activation —
+    # reads the runtime's own RETENTION store (the quarantine holding pen —
+    # the state read carries provenance, the Source role) and publishes into
+    # the pattern table. NOT the Sink role: a Sink classification would join
+    # the PreEvalGate family in the DEFAULT build (the №1116 totality pin),
+    # and the owner's directive keeps the default build byte-identical to
+    # the pre-RSI behavior — the promote rides its OWN ratchet (the I1
+    # digest binding, the I6 operator approve, the lineage chain), never
+    # the generic egress gate. The rollback is a promote of the parent
+    # content (Reversible — the №1118 generation chain never rewinds);
+    # the RSI dispatch is feature-gated (rsi-intercepts), the default
+    # build refuses loudly at the fail-closed shadow row.
+    "pattern_promote": ("Source", "Internal", "Reversible", "activates a retained candidate from the runtime's own quarantine store into the pattern table — the publication rides its own ratchet (the I1 digest binding, the I6 operator approve, the attest lineage), never the generic egress gate; the rollback is a promote of the parent content (№1118/№1125)"),
     "reflex_predict": ("Pure", "Public", "Pure", "local model compute on passed values"),
     "reflex_metrics": ("Pure", "Public", "Pure", "local compute on a passed model handle"),
     "reflex_generate": ("Source", "Internal", "Pure", "ingests untrusted model output (LlmOutput-equivalent per №201)"),

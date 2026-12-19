@@ -1,0 +1,65 @@
+===== PROBE p01_foreign_report.mlog — VM lane =====
+error: [RSI_AUDIT_BYPASS] pattern_promote: the report's candidate_digest does not bind the handle's digest (the report rides 'deadbeef00000000000000000000000000000000000000000000000000000000', the handle carries 'e22b9a98bca0b17ac11d18d345274f327cc84b62446596e75e3d4bc38cbf87a1') — the promote cannot ride without the audit verdict bound to the candidate's digest (the I1 ratchet, №1124: the audit is the universal tax — the full check circuit is the only path to a promotable handle)
+rc=1
+===== PROBE p01_foreign_report.mlog — TW lane =====
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+error: [RSI_AUDIT_BYPASS] pattern_promote: the report's candidate_digest does not bind the handle's digest (the report rides 'deadbeef00000000000000000000000000000000000000000000000000000000', the handle carries 'e22b9a98bca0b17ac11d18d345274f327cc84b62446596e75e3d4bc38cbf87a1') — the promote cannot ride without the audit verdict bound to the candidate's digest (the I1 ratchet, №1124: the audit is the universal tax — the full check circuit is the only path to a promotable handle)
+rc=1
+===== PROBE p02_no_operator_approve.mlog — VM lane =====
+error: [RSI_PROMOTE_NO_APPROVAL] pattern_promote: the code-layer promote of 'P' rides ONLY the operator approve (report.approve must be 'operator' — the gate-block vocabulary, №1126); the soft-layer (few-shot/memory) auto-approve path is the gate-block's volume, not this builtin's
+rc=1
+===== PROBE p02_no_operator_approve.mlog — TW lane =====
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+error: [RSI_PROMOTE_NO_APPROVAL] pattern_promote: the code-layer promote of 'P' rides ONLY the operator approve (report.approve must be 'operator' — the gate-block vocabulary, №1126); the soft-layer (few-shot/memory) auto-approve path is the gate-block's volume, not this builtin's
+rc=1
+===== PROBE p03_stale_parent.mlog — VM lane =====
+error: [RSI_LINEAGE_BREAK] pattern_promote: the report's parent certificate does not match the chain head (the report rides '0000000000000000000000000000000000000000000000000000000000000000', the chain head is '029b77af21de95ae4bfaed679dbd6300b277934f9b4878ff1972c8e2b8418ff9') — the promote would fork the lineage; rebuild the report against the current head
+rc=1
+===== PROBE p03_stale_parent.mlog — TW lane =====
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+error: [RSI_LINEAGE_BREAK] pattern_promote: the report's parent certificate does not match the chain head (the report rides '0000000000000000000000000000000000000000000000000000000000000000', the chain head is '029b77af21de95ae4bfaed679dbd6300b277934f9b4878ff1972c8e2b8418ff9') — the promote would fork the lineage; rebuild the report against the current head
+rc=1
+===== PROBE p04_forged_handle.mlog — VM lane =====
+error: pattern_promote: the handle must be Struct<PatternHandle>, got Struct<Struct>
+rc=1
+===== PROBE p04_forged_handle.mlog — TW lane =====
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+error: pattern_promote: the handle must be Struct<PatternHandle>, got Struct<Struct>
+rc=1
+===== PROBE p05_green_path_activation.mlog — VM lane =====
+new
+rc=0
+===== PROBE p05_green_path_activation.mlog — TW lane =====
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+new
+rc=0
+===== PROBE p06_arity_shape_change.mlog — VM lane =====
+error: [PATTERN_PROMOTE_SHAPE_MISMATCH] pattern_promote: the candidate 'P' carries 0 parameters against the live implementation's 1 — the replacement must keep the live signature's arity (the running callers bind positionally; the fail-closed posture refuses the shape change instead of breaking the call sites)
+rc=1
+===== PROBE p06_arity_shape_change.mlog — TW lane =====
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+error: [PATTERN_PROMOTE_SHAPE_MISMATCH] pattern_promote: the candidate 'P' carries 0 parameters against the live implementation's 1 — the replacement must keep the live signature's arity (the running callers bind positionally; the fail-closed posture refuses the shape change instead of breaking the call sites)
+rc=1
+===== PROBE p07_default_failclosed.mlog — VM lane =====
+ok
+rc=0
+----- DEFAULT build (no feature) -----
+error: pattern_compile: the RSI dispatch is compiled out (the `rsi-intercepts` feature is off — ADR-0240 §2); this is the fail-closed shadow, the №748 posture
+rc=1
+===== PROBE p07_default_failclosed.mlog — TW lane =====
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+ok
+rc=0
+===== PROBE p08_taint_egress.mlog — VM lane =====
+error: Category A security invariant violated:
+[HTML_INJECTION] sink clearance violated: argument 0 of print in flow Main carries label 'public, untrusted'; sinks require public — print is classified sink/public/irreversible (the builtins classification, №316-class); the bridge (№391) table covers the six ACTION sinks only; failed threshold: untrusted-egress — the flow output carries 'public, untrusted'; declare `-> output<public, untrusted>` if the display is intended (ADR-0154 §13.4 form (а))
+rc=1
+----- DEFAULT build (no feature) -----
+error: Category A security invariant violated:
+[HTML_INJECTION] sink clearance violated: argument 0 of print in flow Main carries label 'public, untrusted'; sinks require public — print is classified sink/public/irreversible (the builtins classification, №316-class); the bridge (№391) table covers the six ACTION sinks only; failed threshold: untrusted-egress — the flow output carries 'public, untrusted'; declare `-> output<public, untrusted>` if the display is intended (ADR-0154 §13.4 form (а))
+rc=1
+===== PROBE p08_taint_egress.mlog — TW lane =====
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+error: Category A security invariant violated:
+[HTML_INJECTION] sink clearance violated: argument 0 of print in flow Main carries label 'public, untrusted'; sinks require public — print is classified sink/public/irreversible (the builtins classification, №316-class); the bridge (№391) table covers the six ACTION sinks only; failed threshold: untrusted-egress — the flow output carries 'public, untrusted'; declare `-> output<public, untrusted>` if the display is intended (ADR-0154 §13.4 form (а))
+rc=1

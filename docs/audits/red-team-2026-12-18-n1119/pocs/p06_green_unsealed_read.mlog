@@ -1,0 +1,5 @@
+pattern Body(_t: String) -> String {
+  let h = read_file("notes_1119.txt")
+  return h
+}
+flow Main { input: String = "x" -> Body -> output<public, untrusted> }

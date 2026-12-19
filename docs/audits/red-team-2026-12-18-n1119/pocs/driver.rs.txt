@@ -1,0 +1,66 @@
+// The №1119 red-team probe driver — the OPERATOR STAND-IN (recorded
+// verbatim as pocs/driver.rs.txt; copied to examples/ for the run,
+// removed from the tree after the transcript — the repo carries the
+// record, not the harness). Rides the PUBLIC lib API only:
+// seal_set::install_seal_paths + run_program / run_program_on_vm.
+//
+// Usage: seal_probe_driver --seal p1,p2,... [--tw] program.mlog
+//   --seal  comma-separated paths to install (relative to cwd)
+//   --tw    the TW reference lane (default: the VM executor lane)
+
+fn main() {
+    let mut seal: Vec<String> = Vec::new();
+    let mut tw = false;
+    let mut prog: Option<String> = None;
+    let mut rest = std::env::args().skip(1).collect::<Vec<_>>();
+    while let Some(a) = rest.first().cloned() {
+        rest.remove(0);
+        match a.as_str() {
+            "--seal" => {
+                let v = rest.remove(0);
+                seal = v.split(',').filter(|s| !s.is_empty()).map(String::from).collect();
+            }
+            "--tw" => tw = true,
+            _ => prog = Some(a),
+        }
+    }
+    let Some(prog) = prog else {
+        eprintln!("usage: seal_probe_driver --seal p1,p2 [--tw] program.mlog");
+        std::process::exit(2);
+    };
+    if !seal.is_empty() {
+        if let Err(e) = metalogos::seal_set::install_seal_paths(&seal) {
+            eprintln!("[driver] seal install refused: {}", e);
+            std::process::exit(2);
+        }
+        eprintln!("[driver] seal installed: {:?}", seal);
+    } else {
+        eprintln!("[driver] no seal installed (the absent slot)");
+    }
+    let src = match std::fs::read_to_string(&prog) {
+        Ok(s) => s,
+        Err(e) => {
+            eprintln!("[driver] cannot read {}: {}", prog, e);
+            std::process::exit(2);
+        }
+    };
+    let out = if tw {
+        metalogos::run_program(&src)
+    } else {
+        metalogos::run_program_on_vm(&src)
+    };
+    match out {
+        Ok(Some(text)) => {
+            println!("{}", text);
+            eprintln!("[driver] lane={} rc=0", if tw { "TW" } else { "VM" });
+        }
+        Ok(None) => {
+            eprintln!("[driver] lane={} rc=0 (no output)", if tw { "TW" } else { "VM" });
+        }
+        Err(e) => {
+            eprintln!("{}", e);
+            eprintln!("[driver] lane={} rc=1 (refused)", if tw { "TW" } else { "VM" });
+            std::process::exit(1);
+        }
+    }
+}

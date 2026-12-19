@@ -554,6 +554,7 @@ pub mod skills;
 // sim_search (the snippet channel) / sim_page (the full document)
 // over the typed-memory corpus lane (read-only, public containers).
 pub mod pattern_compile;
+pub mod pattern_promote;
 pub mod pattern_source;
 pub mod sim_env;
 // №1073 (wave AN-1, issue #2241): the live skill-index verifier —

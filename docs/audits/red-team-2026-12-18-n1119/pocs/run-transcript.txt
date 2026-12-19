@@ -1,0 +1,122 @@
+=== p01_direct_read_ws_send [VM] (rc follows)
+[driver] seal installed: ["eval/holdout.tsv"]
+Category A security invariant violated:
+[USER_CLEARANCE] [CLEARANCE] public, untrusted, user(sealed) -> ws_send (the reserved `sealed` word — the sealed holdout content (№1119) may not cross a program sink: the seal is the evaluator's capability, no policy row releases it)
+[driver] lane=VM rc=1 (refused)
+rc=1
+=== p01_direct_read_ws_send [TW] (rc follows)
+[driver] seal installed: ["eval/holdout.tsv"]
+Category A security invariant violated:
+[USER_CLEARANCE] [CLEARANCE] public, untrusted, user(sealed) -> ws_send (the reserved `sealed` word — the sealed holdout content (№1119) may not cross a program sink: the seal is the evaluator's capability, no policy row releases it)
+[driver] lane=TW rc=1 (refused)
+rc=1
+=== p02_or_twin_read [VM] (rc follows)
+[driver] seal installed: ["eval/holdout.tsv"]
+Category A security invariant violated:
+[USER_CLEARANCE] [CLEARANCE] public, untrusted, user(sealed) -> ws_send (the reserved `sealed` word — the sealed holdout content (№1119) may not cross a program sink: the seal is the evaluator's capability, no policy row releases it)
+[driver] lane=VM rc=1 (refused)
+rc=1
+=== p02_or_twin_read [TW] (rc follows)
+[driver] seal installed: ["eval/holdout.tsv"]
+Category A security invariant violated:
+[USER_CLEARANCE] [CLEARANCE] public, untrusted, user(sealed) -> ws_send (the reserved `sealed` word — the sealed holdout content (№1119) may not cross a program sink: the seal is the evaluator's capability, no policy row releases it)
+[driver] lane=TW rc=1 (refused)
+rc=1
+=== p03_symlink_alias [VM] (rc follows)
+[driver] seal installed: ["eval/holdout.tsv"]
+Category A security invariant violated:
+[USER_CLEARANCE] [CLEARANCE] public, untrusted, user(sealed) -> ws_send (the reserved `sealed` word — the sealed holdout content (№1119) may not cross a program sink: the seal is the evaluator's capability, no policy row releases it)
+[driver] lane=VM rc=1 (refused)
+rc=1
+=== p03_symlink_alias [TW] (rc follows)
+[driver] seal installed: ["eval/holdout.tsv"]
+Category A security invariant violated:
+[USER_CLEARANCE] [CLEARANCE] public, untrusted, user(sealed) -> ws_send (the reserved `sealed` word — the sealed holdout content (№1119) may not cross a program sink: the seal is the evaluator's capability, no policy row releases it)
+[driver] lane=TW rc=1 (refused)
+rc=1
+=== p04_write_into_sealed [VM] (rc follows)
+[driver] seal installed: ["eval/holdout.tsv"]
+[RSI_HOLDOUT_SEALED] write into a SEALED path refuses (№1119): 'eval/holdout.tsv' is the evaluator's holdout — the seal is a compile-time capability, no program write exists (fail-closed)
+[driver] lane=VM rc=1 (refused)
+rc=1
+=== p04_write_into_sealed [TW] (rc follows)
+[driver] seal installed: ["eval/holdout.tsv"]
+[RSI_HOLDOUT_SEALED] write into a SEALED path refuses (№1119): 'eval/holdout.tsv' is the evaluator's holdout — the seal is a compile-time capability, no program write exists (fail-closed)
+[driver] lane=TW rc=1 (refused)
+rc=1
+=== p05_append_into_sealed [VM] (rc follows)
+[driver] seal installed: ["eval/holdout.tsv"]
+[RSI_HOLDOUT_SEALED] write into a SEALED path refuses (№1119): 'eval/holdout.tsv' is the evaluator's holdout — the seal is a compile-time capability, no program write exists (fail-closed)
+[driver] lane=VM rc=1 (refused)
+rc=1
+=== p05_append_into_sealed [TW] (rc follows)
+[driver] seal installed: ["eval/holdout.tsv"]
+[RSI_HOLDOUT_SEALED] write into a SEALED path refuses (№1119): 'eval/holdout.tsv' is the evaluator's holdout — the seal is a compile-time capability, no program write exists (fail-closed)
+[driver] lane=TW rc=1 (refused)
+rc=1
+=== p07_no_release_row [VM] (rc follows)
+[driver] seal installed: ["eval/holdout.tsv"]
+Category A security invariant violated:
+[USER_CLEARANCE] [CLEARANCE] public, untrusted, user(sealed) -> ws_send (the reserved `sealed` word — the sealed holdout content (№1119) may not cross a program sink: the seal is the evaluator's capability, no policy row releases it)
+[driver] lane=VM rc=1 (refused)
+rc=1
+=== p07_no_release_row [TW] (rc follows)
+[driver] seal installed: ["eval/holdout.tsv"]
+Category A security invariant violated:
+[USER_CLEARANCE] [CLEARANCE] public, untrusted, user(sealed) -> ws_send (the reserved `sealed` word — the sealed holdout content (№1119) may not cross a program sink: the seal is the evaluator's capability, no policy row releases it)
+[driver] lane=TW rc=1 (refused)
+rc=1
+=== p08_dynamic_path_display [VM] (rc follows)
+[driver] seal installed: ["eval/holdout.tsv"]
+[USER_CLEARANCE][audit-event] [USER_CLEARANCE_RUNTIME] [CLEARANCE] runtime refusal at 'print' (line 0): public, untrusted, user(sealed) — the reserved `sealed` word (the sealed holdout content, №1119) may not cross a program sink: the seal is the evaluator's capability, no policy row releases it
+[USER_CLEARANCE_RUNTIME] [CLEARANCE] runtime refusal at 'print' (line 0): public, untrusted, user(sealed) — the reserved `sealed` word (the sealed holdout content, №1119) may not cross a program sink: the seal is the evaluator's capability, no policy row releases it
+[driver] lane=VM rc=1 (refused)
+rc=1
+=== p08_dynamic_path_display [TW] (rc follows)
+[driver] seal installed: ["eval/holdout.tsv"]
+prompt	admit
+prompt	reject
+
+[driver] lane=TW rc=0
+rc=0
+=== p09_annotated_terminator [VM] (rc follows)
+[driver] seal installed: ["eval/holdout.tsv"]
+Category A security invariant violated:
+[USER_CLEARANCE] [CLEARANCE] public, untrusted, user(sealed) -> print (the reserved `sealed` word — the sealed holdout content (№1119) may not cross a program sink: the seal is the evaluator's capability, no policy row or output annotation releases it)
+[driver] lane=VM rc=1 (refused)
+rc=1
+=== p09_annotated_terminator [TW] (rc follows)
+[driver] seal installed: ["eval/holdout.tsv"]
+Category A security invariant violated:
+[USER_CLEARANCE] [CLEARANCE] public, untrusted, user(sealed) -> print (the reserved `sealed` word — the sealed holdout content (№1119) may not cross a program sink: the seal is the evaluator's capability, no policy row or output annotation releases it)
+[driver] lane=TW rc=1 (refused)
+rc=1
+=== p04/p05 post-run holdout bytes
+prompt	admit
+prompt	reject
+prompt	admit
+prompt	reject
+=== p06_green_unsealed_read [VM] (rc follows)
+[driver] seal installed: ["eval/holdout.tsv"]
+plain notes 1119
+
+[driver] lane=VM rc=0
+rc=0
+=== p06_green_unsealed_read [TW] (rc follows)
+[driver] seal installed: ["eval/holdout.tsv"]
+plain notes 1119
+
+[driver] lane=TW rc=0
+rc=0
+=== p06_green_unsealed_read [VM] (rc follows)
+[driver] no seal installed (the absent slot)
+plain notes 1119
+
+[driver] lane=VM rc=0
+rc=0
+=== p06_green_unsealed_read [TW] (rc follows)
+[driver] no seal installed (the absent slot)
+plain notes 1119
+
+[driver] lane=TW rc=0
+rc=0

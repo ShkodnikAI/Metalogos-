@@ -93,6 +93,16 @@ const RSI_ROWS: &[(InterceptKind, &str)] = &[
     (InterceptKind::RsiPatternPromote, "pattern_promote"),
 ];
 
+/// The RSI row NAMES — NOT feature-gated (the exclusion predicate the
+/// classification-family arm reads). The RSI builtins ride their OWN
+/// feature-gated dispatch above; a Sink-classified RSI name (№1125's
+/// `pattern_promote` — the persistent-state publication) must NOT join
+/// the PreEvalGate family in the DEFAULT build: the owner's directive
+/// keeps the default build byte-identical to the pre-RSI behavior, and
+/// a family gate on a name whose dispatch is compiled out would be a
+/// DEFAULT-build intercept (№1116's pin).
+const RSI_ROW_NAMES: &[&str] = &["pattern_source", "pattern_compile", "pattern_promote"];
+
 /// ONE resolver: the lanes ask the table instead of matching names.
 /// Byte-identical with the pre-№1116 matchers (the order argument: the
 /// exact-name rows carry names that are NOT members of the classification
@@ -121,7 +131,7 @@ pub fn resolve(name: &str) -> Option<InterceptKind> {
     }
     use crate::builtins_classification::{classify, Role};
     if classify(name)
-        .map(|c| c.role == Role::Sink)
+        .map(|c| c.role == Role::Sink && !RSI_ROW_NAMES.contains(&name))
         .unwrap_or(false)
     {
         return Some(InterceptKind::PreEvalGate);

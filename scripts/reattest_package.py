@@ -21,7 +21,7 @@ import re
 import sys
 from pathlib import Path
 
-REPO = Path("/home/z/my-project")
+REPO = Path(__file__).resolve().parent.parent
 PKG = REPO / "docs" / "compliance" / "attestation-map-v1.txt"
 US = "\x1f"
 

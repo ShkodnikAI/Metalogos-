@@ -353,6 +353,7 @@ pad_left|3|3
 pad_right|3|3
 parse_json|1|2
 pattern_compile|1|2
+pattern_promote|2|2
 pattern_source|1|1
 pdf_add_image|4|6
 pdf_add_page|3|3

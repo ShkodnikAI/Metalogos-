@@ -197,6 +197,7 @@ fn generate_runtime_model_recheck_loud_error() {
             profile: CompiledVisionProfile::Fp16,
         }],
         origin_decls: vec![],
+        shadow_sources: Vec::new(), // №1120: no shadow sources (the hand-built fixture)
         spec_decls: vec![],
         deny_handlers: vec![],
         db_url: None,

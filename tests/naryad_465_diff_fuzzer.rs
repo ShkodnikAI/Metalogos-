@@ -1493,6 +1493,11 @@ fn walk_decl(d: &metalogos::ast::Declaration, kinds: &mut Kinds) {
         D::Origin(_) => {
             kinds.insert("origin".to_string());
         }
+        D::Shadow(_) => {
+            // №1120: the typed shadow declaration — anonymous, no body
+            // to walk (the G6 posture).
+            kinds.insert("shadow".to_string());
+        }
     }
 }
 

@@ -427,6 +427,7 @@ fn n385_vm_runtime_sink_refusal_carries_classifier_stamp() {
         reflex_gen_decls: vec![],
         vision_decls: vec![],
         origin_decls: vec![],
+        shadow_sources: Vec::new(), // №1120: no shadow sources (the hand-built fixture)
         spec_decls: vec![],
         deny_handlers: vec![],
         db_url: None,

@@ -31,6 +31,7 @@ use super::reflex::builtin_reflex_generate_stub;
 // the stable vision rows (vision_list/save/load) keep their stub imports
 // ungated (the rows compile in the default build).
 use super::dt_cost::{builtin_dt_cost, builtin_dt_cost_total};
+use super::gate_report::builtin_gate_report_stub;
 use super::grade::{builtin_grade_exact, builtin_grade_rubric};
 use super::graph::builtin_graph_compile;
 use super::pattern_compile::builtin_pattern_compile_stub;
@@ -1442,6 +1443,8 @@ pub const BUILTIN_REGISTRY: &[BuiltinSpec] = &[
     spec!("pattern_compile", 1, 2, "reflex"; builtin_pattern_compile_stub, "Struct<PatternHandle>{name:untrusted,kind:internal,digest:internal,sandbox:untrusted,clearance:internal,verdict:internal,grants:internal}", "experimental"),
     // №1125 (issue #2337, wave RSI-1 "Substrate", ADR-0240 §2/§4): the atomic activation of a compiled candidate — ONE publication of a new immutable pattern-table generation through the №1118 RCU mechanism, ONLY with a digest-bound gate-report ([RSI_AUDIT_BYPASS] otherwise), the attest-lineage append ([RSI_LINEAGE_BREAK] on a stale parent or a drifted link — drift freezes the surface), the old implementation archived, the operator approve required for the code layer ([RSI_PROMOTE_NO_APPROVAL]); the fail-closed shadow row (the №1122 shape): WITH the `rsi-intercepts` feature the TW and the VM intercept BEFORE this row; the DEFAULT build refuses loudly here
     spec!("pattern_promote", 2, 2, "reflex"; builtin_pattern_promote_stub, "Struct<PatternPromoted>{name:untrusted,seq:internal,generation:internal,cert:internal,parent_cert:internal,mutation_digest:internal,audit_verdict:internal,archived:internal}", "experimental"),
+    // №1126 (issue #2338, wave RSI-1 "Substrate", plan RSI §4.1): the gate-report — the declared improvement contract's typed verdict surface: the operator approve word (the I6 unlock vocabulary, №1125), the №1120 shadow source word, the budget caps (the EXECUTION is №1127), the digest binding inputs (the №1125 contract shape — the promote re-verifies independently), the №485 majority baseline pinned on the quality block; an undeclared gate refuses [GATE_NOT_FOUND]; the fail-closed shadow row (the №1122 shape): WITH the `rsi-intercepts` feature the TW and the VM intercept BEFORE this row; the DEFAULT build refuses loudly here
+    spec!("gate_report", 5, 5, "reflex"; builtin_gate_report_stub, "Struct<GateReport>{gate:untrusted,target:untrusted,security:internal,approve:internal,shadow_source:internal,requests:internal,min_delta:internal,candidate_digest:internal,digest_bound:internal,parent_cert_sha256:internal,fitness_report_digest:internal,budget_spent:internal,quality_metric:internal,quality_op:internal,quality_threshold:internal,quality_heldout:internal,quality_baseline:internal,quality_margin:internal,regression_suite:internal,regression_max_drop:internal,cost_label:internal,cost_op:internal,cost_bound:internal,budget_llm_calls:internal,budget_epochs:internal,budget_wall:internal}", "experimental"),
 ];
 
 /// Total number of registered builtins.

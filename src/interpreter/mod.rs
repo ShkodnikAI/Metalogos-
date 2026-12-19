@@ -200,6 +200,10 @@ pub struct Interpreter {
     /// №1125: the attest-lineage chain (the §4.3 form; the hash-SSOT
     /// certs; the drift→freeze flag).
     promote_lineage: std::sync::Mutex<crate::builtins::pattern_promote::LineageStore>,
+    /// №1126: the declared gate contracts (the TW store — the same
+    /// compiled records the VM keeps from the wire).
+    gate_decls:
+        std::sync::Mutex<std::collections::HashMap<String, crate::bytecode::CompiledGateDecl>>,
     /// №1125: the archive of REPLACED pattern implementations (the old
     /// version is a stepping stone — never deleted; the read-only
     /// accessor, no new builtin).
@@ -473,6 +477,7 @@ impl Interpreter {
             promote_lineage: std::sync::Mutex::new(
                 crate::builtins::pattern_promote::LineageStore::default(),
             ),
+            gate_decls: std::sync::Mutex::new(std::collections::HashMap::new()),
             promote_archive: std::sync::Mutex::new(Vec::new()),
             pattern_generation: std::sync::atomic::AtomicU64::new(0),
             pattern_generation_overlay: std::sync::Mutex::new(HashMap::new()),
@@ -667,6 +672,31 @@ impl Interpreter {
 
     /// №1125: the archive of replaced implementations (the old version
     /// is never deleted — the §5 plan's stepping stone).
+    /// №1126: register a declared gate contract (the declaration walk;
+    /// the redefinition replaces — the TW redefinition semantics).
+    pub fn gate_decl_register(&self, decl: crate::bytecode::CompiledGateDecl) {
+        self.gate_decls
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .insert(decl.name.clone(), decl);
+    }
+
+    /// №1126: `gate_report` — the TW arm of the gate-report surface
+    /// (the declared contracts' typed verdict; the shared core is
+    /// stateless over the records). Feature-gated: the DEFAULT build
+    /// never reaches this arm (the fail-closed registry stub, №748).
+    #[cfg(feature = "rsi-intercepts")]
+    pub fn gate_report_arm(&self, args: &[Value]) -> Result<Value, String> {
+        let gates: Vec<crate::bytecode::CompiledGateDecl> = self
+            .gate_decls
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .values()
+            .cloned()
+            .collect();
+        crate::builtins::gate_report::gate_report_core(&gates, args)
+    }
+
     pub fn pattern_promote_archive(&self) -> std::sync::MutexGuard<'_, Vec<TwArchivedImpl>> {
         self.promote_archive
             .lock()

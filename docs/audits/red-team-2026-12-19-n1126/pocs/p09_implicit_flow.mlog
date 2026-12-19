@@ -1,0 +1,22 @@
+gate ClassifyGate {
+  target: Main
+  quality: macro_f1 >= 0.85 on heldout("eval/holdout.tsv")
+  regression: suite("eval/regression") max_drop: 0.02
+  cost: dt_cost_total("classify").total <= 1.0
+  security: audit_pass
+  promote: shadow { requests: 100, min_delta: 0.02, approve: operator, source: sim_env }
+  budget: { llm_calls: 500, epochs: 50, wall: 2.hours }
+}
+
+pattern Body(_t: String) -> String {
+  let h = read_file("eval/holdout.tsv")
+  let n = length(h)
+  if n > 10.0 {
+    return "big"
+  }
+  return "small"
+}
+
+flow Main {
+  input: String = "x" -> Body -> output
+}

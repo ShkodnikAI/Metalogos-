@@ -237,6 +237,24 @@ impl Interpreter {
                         Value::String(s) => s,
                         other => format!("{}", other),
                     };
+                    // №1127 (issue #2339, plan RSI §5): the unverified-
+                    // training guard — self-generated (model-output taint)
+                    // data enters the training surface ONLY with a passing
+                    // verification stamp (grade_exact / sim_env / battery);
+                    // unverified taint refuses [RSI_UNVERIFIED_TRAINING].
+                    // Feature-gated: the DEFAULT build stays byte-identical.
+                    #[cfg(feature = "rsi-intercepts")]
+                    {
+                        let in_lab = self.label_of_expr(&a.input_example, 0);
+                        let out_lab = self.label_of_expr(&a.output_example, 0);
+                        crate::governor::guard_training_pair(
+                            "adapt",
+                            &input_str,
+                            &output_str,
+                            &in_lab,
+                            &out_lab,
+                        )?;
+                    }
                     if let Some(learnable) = self.learnable_patterns.get_mut(&a.pattern_name) {
                         learnable
                             .few_shot
@@ -776,6 +794,14 @@ impl Interpreter {
         #[cfg(feature = "rsi-intercepts")]
         if name == crate::builtins::gate_report::NAME_GATE_REPORT {
             return self.gate_report_arm(&args);
+        }
+        // №1127: gate_charge — the improvement loop's budget charge (the
+        // governor: the declared caps enforced, the crossing refuses
+        // [RSI_BUDGET_ESCAPE]). Feature-gated: the DEFAULT build falls
+        // to the fail-closed registry stub.
+        #[cfg(feature = "rsi-intercepts")]
+        if name == crate::builtins::gate_charge::NAME_GATE_CHARGE {
+            return self.gate_charge_arm(&args);
         }
         // Наряд №187: reflex_metrics / reflex_list — introspection (read-only).
         // Same dispatch pattern as reflex_predict, but read-only.
@@ -2556,6 +2582,11 @@ impl Interpreter {
                 #[cfg(feature = "rsi-intercepts")]
                 if name == crate::builtins::gate_report::NAME_GATE_REPORT {
                     return self.gate_report_arm(&eval_args);
+                }
+                // №1127: the expression-path twin (the same arm).
+                #[cfg(feature = "rsi-intercepts")]
+                if name == crate::builtins::gate_charge::NAME_GATE_CHARGE {
+                    return self.gate_charge_arm(&eval_args);
                 }
                 // Наряд №193: reflex_generate — text generation (ADR-0120).
                 if name == crate::reflex_ops::NAME_REFLEX_GENERATE {

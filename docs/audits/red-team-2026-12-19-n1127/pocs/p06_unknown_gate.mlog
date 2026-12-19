@@ -1,0 +1,6 @@
+gate G { security: audit_pass, budget: { llm_calls: 5 } }
+pattern Out(x: String) -> String {
+  let r = gate_charge("Nope", { llm_calls: 1, epochs: 0 })
+  return "ok"
+}
+flow Main { input: String = "x" -> Out -> output }

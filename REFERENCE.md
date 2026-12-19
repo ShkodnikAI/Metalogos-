@@ -1,7 +1,7 @@
 # METALOGOS — Language Reference
 
 > **Version:** 0.42.1
-> **Synced with code:** 2026-12-19 (naryad №1126) · 589 builtins · 229 ADR files
+> **Synced with code:** 2026-12-19 (naryad №1127) · 590 builtins · 229 ADR files
 > **Single source of truth** for developers writing in Metalogos.
 > Contains the full list of built-in functions with signatures, types, descriptions, and examples,
 > as well as a reference for syntax, data types, and the CLI.
@@ -804,11 +804,69 @@ inputs; the declaration itself emits the typed line
 `[AUDIT] gate.declared: name=<n> target=<t> security=audit_pass` —
 byte-identical on the TW and the VM lanes.
 
+### 3.9. The governor — the budget execution of the improvement loop (№1127, plan RSI §5)
+
+The `budget { llm_calls, epochs, wall }` caps of the gate block are
+ENFORCED on the improvement loop by the governor (`gate_charge`, §4 —
+feature-gated `rsi-intercepts`): every charge reports the loop's
+consumption against the declared caps, and crossing ANY cap refuses
+`[RSI_BUDGET_ESCAPE]` BEFORE the spend is recorded (fail-closed) —
+byte-identical on both lanes (the refusal names the cap and the
+charge, never a clock reading). The `wall` cap rides the MONOTONIC
+clock only; the clock starts on the gate's FIRST charge. Every charge
+lands on the dt_cost contour (№1071, digest-only) under the label
+`gate:<name>:llm_calls` / `gate:<name>:epochs`, so
+`dt_cost_total("gate:G:llm_calls")` reads the loop's economics back.
+EVERY governor refusal appends ONE digest-only DecisionTrace row whose
+degradation marker names its subject — the loud `Degraded(...)` form of
+ADR-0165: degradation is typed and inspectable, a quiet mock is
+forbidden. The rollback has NO separate mechanic: the rollback IS the
+promote of the PARENT's content through №1118/№1125 — a NEW generation,
+the lineage chain never rewinds. The operator freeze is not lifted
+automatically (the ADR-0200 decision-6 posture; the pin stays green).
+
+The unverified-training guard (№1127): self-generated data — the
+model-output taint the runtime labels carry (`Integrity::Untrusted` on
+the `call_llm` family, the №952 second line) — enters the training
+surfaces (`adapt add_example`, the mutate `add_example` pairs) ONLY
+with a passing verification stamp: `grade_exact` / `sim_env` /
+`battery` mint digest-only stamps on a PASSING verdict. Unverified
+taint refuses `[RSI_UNVERIFIED_TRAINING]` — the continuation of the
+TAINT_PERSISTENCE discipline and the W4 held-out invariant. Hand-written
+literals (the bottom label) pass freely; a verified trajectory passes.
+The guard rides the `rsi-intercepts` feature — the DEFAULT build stays
+byte-identical (the №1116 owner directive). THE DOCUMENTED BOUNDARY
+(red-team pass 2026-12-19, probe p10): the guard is a gate over the №952
+runtime LABELS — the sanctioned sanitizer semantics (`redact`, №274/
+№326/№327, one rule two lanes) restore the integrity axis by design, so
+a sanitizer-laundered trajectory is NOT caught; the closure (the
+training-provenance axis or mandatory verification) is a separate owner
+decision — NO new label axis in this wave (the №1119/№1126 boundary).
+
+```mlog
+// doc-test: skip — the governor surface is feature-gated (`rsi-intercepts`);
+// the DEFAULT build refuses at the fail-closed shadow row (№748), the
+// same posture the §3.8 gate block documents. The charge rides a
+// pattern/flow body (a declaration form cannot hold it).
+gate G {
+  target: Out
+  security: audit_pass
+  budget: { llm_calls: 500, epochs: 50, wall: 2.hours }
+}
+pattern Out(x: String) -> String {
+  let r = gate_charge("G", { llm_calls: 3, epochs: 1 })
+    // {GateCharged: gate, llm_calls_spent: 3, epochs_spent: 1, caps, wall_cap}
+  let t = dt_cost_total("gate:G:llm_calls")   // the spend billed on the №1071 contour
+  return str(json_get(r, "llm_calls_spent"))
+}
+flow Main { input: String = "x" -> Out -> output }
+```
+
 ---
 
 ## 4. Built-in Functions (Builtins)
 
-> **Coverage note (v0.41):** This section documents **100%** of the 589 registered builtins (589 of 589): curated rows where present, handler `///`-doc rows otherwise; §6 is the generated full index over the registry.
+> **Coverage note (v0.41):** This section documents **100%** of the 590 registered builtins (590 of 590): curated rows where present, handler `///`-doc rows otherwise; §6 is the generated full index over the registry.
 > The §6 index at the bottom is generated from `src/builtins/registry.rs` (the authoritative list)
 > and pinned by `tests/reference_consistency.rs` — adding an undocumented builtin fails CI.
 >
@@ -2813,7 +2871,7 @@ sets: the C1 attest-bundle format and the rule-mapping registry —
 
 <!-- BEGIN GENERATED BUILTIN INDEX (scripts/gen_reference.py — do not edit inside) -->
 
-## 6. Builtin Index — 589 registered builtins — the three maturity tiers: stable 528 / experimental 40 / parked 21 (№809: the C3(a) levels)
+## 6. Builtin Index — 590 registered builtins — the three maturity tiers: stable 528 / experimental 41 / parked 21 (№809: the C3(a) levels)
 
 > Generated from `BUILTIN_REGISTRY` (`src/builtins/registry.rs`) by `scripts/gen_reference.py` — the SSOT per `AGENTS.md` §5. Arity follows ADR-0095 (`variadic` = any count). Descriptions are imported from the curated sections above when present, otherwise from the handler's doc comment; `TODO(doc)` marks a description nobody has written yet — `tests/reference_consistency.rs` keeps the NAMES at 100%, humans keep the prose honest. The sections read by MATURITY TIER (№809): the `stable` tier is the primary reference; `experimental` and `parked` are explicitly separated so a reader never mistakes a gated builtin for an always-available one.
 
@@ -3578,7 +3636,7 @@ sets: the C1 attest-bundle format and the rule-mapping registry —
 | `xml_parse(...)` | 1 | — | `xml_parse(xml) -> Struct<XmlNode>{tag, attrs, text, children}` — the general tree. The depth cap (256) and the node cap (10 000) both fail LOUD: the recursive build must not blow the stack on an adversarial chain. | stable |
 
 
-### Tier `experimental` — the opt-in tier (present, maturing, may change) (40)
+### Tier `experimental` — the opt-in tier (present, maturing, may change) (41)
 
 #### `db` — 1 builtin(s)
 
@@ -3631,11 +3689,12 @@ sets: the C1 attest-bundle format and the rule-mapping registry —
 | `sim_page(...)` | 2 | — | `sim_page(corpus, id) -> Struct<SimPage>{id, title, body, links}` — the full-document channel: the whole text by id, the title (the first line), the body (the rest) and the internal links (the `[[id]]` mentions, in the order of the appearance, deduplicated). | experimental |
 | `sim_search(...)` | 3 | — | `sim_search(corpus, query, k) -> List<Struct<SimHit>{id, score, snippet}>` — the snippet channel of the simulated environment: the BM25 ranking over the container texts, the deterministic order, the hard snippet and result limits. | experimental |
 
-#### `reflex` — 6 builtin(s)
+#### `reflex` — 7 builtin(s)
 
 | Builtin | Arity | Signature (curated) | Description | Tier |
 |---|---|---|---|---|
 | `attest_verify(...)` | 1 | `(Reflex) -> Struct` | Read-only provenance verification against the stored certificate. Re-serializes the live weights (the hash must match `weights_sha256`), recomputes the spec hash from the CURRENT declarations and compares the three hashes. `ok: true` means provenance consistency — NEVER quality. `level`: `unfiltered` (every W1 dataset — decision 5), `unsigned`/`signed` (the certificate's ledger-anchor levels, from W4), `none` (no certificate). Refusal codes in `reason`: `[ATTESTATION_STALE]` (the changed spec field is named), `[ATTESTATION_EMBED_MISMATCH]`, `[ATTESTATION_WEIGHTS_CHANGED]`; `[ATTESTATION_DATA_CHANGED]` is informational, not a refusal. | experimental |
+| `gate_charge(...)` | 2 | — | The DEFAULT-build fail-closed shadow row (№748) — loud on both lanes, byte-identical. | experimental |
 | `gate_report(...)` | 5 | — | The DEFAULT-build fail-closed shadow row (№748) — loud on both lanes, byte-identical. | experimental |
 | `pattern_compile(...)` | 1..2 | `(String, Struct) -> Struct` | The candidate compile inside the quarantine-sandbox posture: the FULL static audit (the same `mlog check` circuit — `semantic::check_program` over the candidate's own declarations, the №98 `[CHECK_ID]` promotion included) refuses LOUDLY on every finding; the candidate NEVER activates (the pattern table is promote's volume, №1125 — the name does not resolve until then). 1..2 arity: the ONE-arg form IS the empty opts (the grammar's struct literal carries at least one field); opts keys `sandbox` / `gate` (the №281 unknown-key loud refusal). The named sandbox contract must EXIST in the running program (both lanes resolve it — the TW from its decls map, the VM from `Program::sandbox_decls`); a `gate` name refuses `[PATTERN_GATE_UNAVAILABLE]` until №1126 lands (the fail-closed posture). The digest binds (name, kind, sandbox, gate, src_sha256, profile_sha256, grants_sha256) — the opts SIGNATURE rides it; byte-identical across the lanes and deterministic across calls. №1124 (issue #2336, ADR-0240 §3) rides the I1+I3 ratchet: the candidate body CANNOT issue grants — a `grant_issue`/`grant_subgrant` call refuses `[RSI_SELF_GRANT]` (the issuance is OPERATOR-only, ADR-0155; the parent's grants cannot flow into the candidate by construction — the opaque grant value cannot ride the String source); the cross-generation meet ratchet refuses a candidate whose category meet weakens the RUNNING program's floor with `[RSI_CLEARANCE_LOOSENING]` (the category name rides the refusal; ONE shared builder, byte-identical); the handle carries `verdict` (`"pass"` — the handle cannot exist without the full audit passing) and `grants` (the narrowing digest — the candidate holds NO grants by construction); a promote attempt without the audit verdict refuses `[RSI_AUDIT_BYPASS]` (the class + the semantics here, the promote builtin is №1125's volume). The handle rides `public, untrusted` (the caller-provided source — the №325 ingress default; ONE rule, the static and the runtime twins). Refused candidates are ARCHIVED, never deleted (the §5 plan's stepping stone — the read-only archive accessors both lanes). | experimental |
 | `pattern_promote(...)` | 2 | `(Struct, Struct) -> Struct` | The atomic ACTIVATION of a compiled candidate: ONE publication of a new immutable pattern-table generation through the №1118 RCU mechanism (the VM swaps the `Arc` snapshot, the TW publishes into the generation overlay — never a `make_mut`, never an in-place mutation). EXACTLY 2 arguments: the `PatternHandle` (№1123) and the gate-report Struct with the FIXED vocabulary {candidate_digest, audit_verdict, parent_cert_sha256, fitness_report_digest, budget_spent, approve, actor?} — an unknown field refuses loudly (№281). I1: the report is valid ONLY when its `candidate_digest` binds the handle's digest and `audit_verdict` is `"pass"` — a promote without a report, with a foreign report, or under a digest this process never compiled refuses `[RSI_AUDIT_BYPASS]` (ONE shared builder, byte-identical on both lanes). I6: the pattern table IS the code layer — the report's `approve` must be `"operator"` (the gate-block vocabulary, №1126); anything else refuses `[RSI_PROMOTE_NO_APPROVAL]` (the soft-layer auto path is the gate-block's volume). The attest-lineage (the §4.3 form): every promote appends ONE hash-SSOT record {seq, parent_cert_sha256, mutation_digest, fitness_report_digest, audit_verdict, budget_spent, actor, handle_digest, pattern_name, generation} whose cert is the sha256 over the canonical JSON of the other fields (the `nn/attest.rs:124` form); the report's `parent_cert_sha256` must name the CURRENT chain head (or the genesis anchor on the empty chain) — a stale parent or a drifted link refuses `[RSI_LINEAGE_BREAK]` and FREEZES the promote surface (the ADR-0200 drift→freeze posture; the chain verifies by re-hashing — the replay contract). The retained candidate re-rides the SAME compile window before activation (parse → the structural contract → the full audit → the I3 scan → the meet ratchet) — a digest drift refuses and freezes. The old implementation moves to the promote archive (never deleted); the rollback is №1118's form — the parent content promoted back as a NEW generation (the chain never rewinds); a replacement that changes the live signature's arity refuses `[PATTERN_PROMOTE_SHAPE_MISMATCH]` (the callers bind positionally). The learnable candidates do NOT promote here (the distill lane's volume). The RSI dispatch is feature-gated (`rsi-intercepts`): the DEFAULT build refuses loudly at the fail-closed shadow row (ADR-0240 §2). The in-flight pin semantics: on the VM lane a promote between nested calls cannot shift an in-flight frame's resolution (№1118 — the frame reads its pin); the flow-level steps resolve against the live generation on both lanes. | experimental |
@@ -4308,6 +4367,7 @@ sets: the C1 attest-bundle format and the rule-mapping registry —
 | `pattern_compile` | source | internal | pure | compiles a candidate pattern source inside the quarantine-sandbox posture — the full mlog check-grade audit refuses loudly ([CHECK_ID] classes), the candidate never activates (promote is №1125); the handle embeds caller-provided source (untrusted, №325 ingress default) |
 | `pattern_promote` | source | internal | reversible | activates a retained candidate from the runtime's own quarantine store into the pattern table — the publication rides its own ratchet (the I1 digest binding, the I6 operator approve, the attest lineage), never the generic egress gate; the rollback is a promote of the parent content (№1118/№1125) |
 | `gate_report` | source | internal | reversible | reads the DECLARED gate contract (the improvement block, №1126) plus the caller's digest inputs and assembles the typed verdict Struct — a pure projection of process-own facts, no egress, no persistence, no mutation; the promote down-chain re-verifies everything independently (№1125), the honest NOT-Sink note — a Sink role would join the PreEvalGate family in the DEFAULT build and break the byte-identity directive (№1125 posture) |
+| `gate_charge` | source | internal | reversible | charges the improvement loop's consumption against the DECLARED gate budget (№1127, the governor): the caps are the contract's own facts, the enforcement refuses [RSI_BUDGET_ESCAPE] on the crossing, the spend rides the digest-only dt_cost contour — process-own accounting, no egress, no persistence of caller data; the honest NOT-Sink note — a Sink role would join the PreEvalGate family in the DEFAULT build and break the byte-identity directive (the №1126 gate_report posture) |
 
 <!-- END GENERATED BUILTIN CLASSIFICATION -->
 

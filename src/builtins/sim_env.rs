@@ -619,6 +619,13 @@ pub fn run_core(
         };
         if matches!(fields.get("pass"), Some(Value::Bool(true))) {
             passed += 1;
+            // №1127 (issue #2339, plan RSI §5): the sim_env verification
+            // surface stamps the TRAJECTORY on a passing verdict — the
+            // answer is already stamped by the grade_exact call above
+            // (given = the answer); the question input is stamped here so
+            // a self-generated prompt of a verified trajectory rides the
+            // same ledger. Digest-only (the payload never rides it).
+            crate::governor::mark_verified(&q.text);
         }
     }
     let pass_rate = if total == 0 {

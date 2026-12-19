@@ -1524,6 +1524,13 @@ pub(crate) fn measure_battery_accuracy(
             Ok(actual) => {
                 if actual.trim() == expected.trim() {
                     correct += 1;
+                    // №1127 (issue #2339, plan RSI §5): the golden-task
+                    // battery verification surface — a CORRECT answer
+                    // stamps the verified trajectory (input, actual) into
+                    // the governor's digest-only ledger; the
+                    // unverified-training guard reads the stamps back.
+                    crate::governor::mark_verified(input);
+                    crate::governor::mark_verified(&actual);
                 }
                 held_pairs.push((expected.clone(), Some(actual)));
             }

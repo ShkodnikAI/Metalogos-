@@ -1,0 +1,8 @@
+learnable pattern P(x: String) -> String { prompt: "answer {x}" }
+pattern Launder(x: String) -> String {
+  let a = call_llm("sys", x)
+  let clean = redact(a, "secrets")
+  return clean
+}
+adapt P add_example(Launder("q"), Launder("q"))
+flow Main { input: String = "q" -> P -> output }

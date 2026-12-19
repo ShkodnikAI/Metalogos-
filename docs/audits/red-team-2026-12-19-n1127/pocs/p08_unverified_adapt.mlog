@@ -1,0 +1,3 @@
+learnable pattern P(x: String) -> String { prompt: "answer {x}" }
+adapt P add_example(call_llm("sys", "q"), call_llm("sys", "q"))
+flow Main { input: String = "q" -> P -> output }

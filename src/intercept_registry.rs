@@ -64,6 +64,10 @@ pub enum InterceptKind {
     /// №1125 (RSI-1): pattern_promote — the atomic Arc generation.
     #[cfg(feature = "rsi-intercepts")]
     RsiPatternPromote,
+    /// №1127 (RSI-1): gate_charge — the improvement loop's budget charge
+    /// (the governor, the declared caps enforced).
+    #[cfg(feature = "rsi-intercepts")]
+    RsiGateCharge,
 }
 
 // ── the exact-name rows (per-domain groups, append-only) ────────────────
@@ -91,6 +95,7 @@ const RSI_ROWS: &[(InterceptKind, &str)] = &[
     (InterceptKind::RsiPatternSource, "pattern_source"),
     (InterceptKind::RsiPatternCompile, "pattern_compile"),
     (InterceptKind::RsiPatternPromote, "pattern_promote"),
+    (InterceptKind::RsiGateCharge, "gate_charge"),
 ];
 
 /// The RSI row NAMES — NOT feature-gated (the exclusion predicate the
@@ -101,7 +106,12 @@ const RSI_ROWS: &[(InterceptKind, &str)] = &[
 /// keeps the default build byte-identical to the pre-RSI behavior, and
 /// a family gate on a name whose dispatch is compiled out would be a
 /// DEFAULT-build intercept (№1116's pin).
-const RSI_ROW_NAMES: &[&str] = &["pattern_source", "pattern_compile", "pattern_promote"];
+const RSI_ROW_NAMES: &[&str] = &[
+    "pattern_source",
+    "pattern_compile",
+    "pattern_promote",
+    "gate_charge",
+];
 
 /// ONE resolver: the lanes ask the table instead of matching names.
 /// Byte-identical with the pre-№1116 matchers (the order argument: the

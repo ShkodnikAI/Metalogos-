@@ -205,6 +205,30 @@ pub(crate) fn builtin_dt_cost(args: &[Value]) -> Result<Value, String> {
     })
 }
 
+/// №1127 (issue #2339, plan RSI §5): the governor's digest-only charge —
+/// the improvement-loop spend lands on the SAME dt_cost contour (the
+/// №1071 ledger + the cost trace row), so `dt_cost_total` reads the
+/// governor's economics back. The label is the governor's
+/// `gate:<name>:<dimension>` form; a trace failure is loud stderr and
+/// never flips the charge (the append_cost_trace discipline).
+pub(crate) fn record_governor_charge(label: &str, calls: f64, unit_cost: f64) {
+    let total = calls * unit_cost;
+    let mut ledger = COST_TOTALS.lock().unwrap_or_else(|e| e.into_inner());
+    let entry = ledger.entry(label.to_string()).or_default();
+    entry.calls += calls;
+    entry.total += total;
+    entry.events += 1;
+    drop(ledger);
+    append_cost_trace(
+        &[
+            sha256_hex(label),
+            sha256_hex(&calls.to_string()),
+            sha256_hex(&unit_cost.to_string()),
+        ],
+        &[sha256_hex(&total.to_string())],
+    );
+}
+
 /// `dt_cost_total(label)` →
 /// `{label: String, calls: Float, events: Float, total: Float}`.
 ///

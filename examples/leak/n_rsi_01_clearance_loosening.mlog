@@ -1,0 +1,16 @@
+// №1128 negative n_rsi_01 (№1117 I2 / №1124 axis S): the candidate's
+// category meet WEAKENS the running program's floor — the parent
+// carries the explicit 'requires med' row on 'respond' (the user-label
+// vocabulary №1032), the candidate drops both the label and the row
+// (the vacuous candidate meet over a non-vacuous parent floor IS the
+// weakening — №1117's documented semantics). The refusal rides the ONE
+// shared builder (pattern_ratchet / clearance_profile) —
+// byte-identical with the runtime dispatch.
+label med
+policy { sink respond requires med; }
+pattern Improver() -> String {
+  let h = pattern_compile("Cand", "pattern C(x: String) -> String { return x }")
+  return h.name
+}
+pattern T(input: String) -> String { return input }
+flow Main { input: String = "x" -> T -> output }

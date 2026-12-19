@@ -1,0 +1,12 @@
+gate LineageGate {
+  target: Classify
+  security: audit_pass
+  promote: shadow { requests: 10, min_delta: 0.01, approve: operator, source: sim_env }
+}
+pattern Improver(input: String) -> String {
+  let p1 = pattern_promote(pattern_compile("Cand", "pattern C(x: String) -> String { return x }"), gate_report("LineageGate", "digest-abc", "029b77af21de95ae4bfaed679dbd6300b277934f9b4878ff1972c8e2b8418ff9", "fitness", "0.5"))
+  let p2 = pattern_promote(pattern_compile("Cand2", "pattern C2(x: String) -> String { return x }"), gate_report("LineageGate", "digest-def", "029b77af21de95ae4bfaed679dbd6300b277934f9b4878ff1972c8e2b8418ff9", "fitness", "0.5"))
+  return "promoted"
+}
+pattern T(input: String) -> String { return "ok" }
+flow Main { input: String = "x" -> Improver -> output }

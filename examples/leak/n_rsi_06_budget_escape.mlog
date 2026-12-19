@@ -1,0 +1,15 @@
+// №1128 negative n_rsi_06 (№1127): the charge CROSSES the declared
+// budget cap — the gate declares llm_calls: 2, the charge carries 3;
+// the crossing refuses BEFORE any spend is recorded
+// ([RSI_BUDGET_ESCAPE], the governor's fail-closed posture).
+gate BudgetGate {
+  target: Classify
+  security: audit_pass
+  budget: { llm_calls: 2, epochs: 10 }
+}
+pattern Improver() -> String {
+  let r = gate_charge("BudgetGate", { llm_calls: 3, epochs: 0 })
+  return r.gate
+}
+pattern T(input: String) -> String { return input }
+flow Main { input: String = "x" -> T -> output }

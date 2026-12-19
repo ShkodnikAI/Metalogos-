@@ -1,0 +1,10 @@
+learnable pattern trainer(text: String) -> String {
+  prompt: "answer the question"
+}
+pattern Improver(input: String) -> String {
+  let x = call_llm(input)
+  adapt trainer add_example("in", x)
+  return "ok"
+}
+pattern T(input: String) -> String { return "ok" }
+flow Main { input: String = "x" -> T -> output }

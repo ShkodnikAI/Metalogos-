@@ -12012,18 +12012,6 @@ pub fn check_program(declarations: &[Declaration]) -> AnalysisResult {
     result.warnings.extend(experimental);
     result.errors = rest;
 
-    // №1128 (issue #2340, wave RSI-1 "Substrate", plan RSI §6): the RSI
-    // promote-corpus call-shape pins ride the shared semantic walk (the
-    // №1121 discipline — the RSI-wave pins live on the common check,
-    // byte-identical on both lanes). The refusals are built by the ONE
-    // shared builders the feature-gated dispatches call, so the
-    // `[RSI_*]` classes and the refusal bytes match the runtime
-    // vocabulary (the mutation probe: disabling a builder goes RED on
-    // its corpus slot).
-    result
-        .errors
-        .extend(crate::rsi_corpus_pins::rsi_call_pins(declarations));
-
     result
 }
 

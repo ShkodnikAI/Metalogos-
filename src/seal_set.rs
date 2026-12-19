@@ -128,19 +128,6 @@ pub fn seal_hit_canonical(canonical: &std::path::Path) -> bool {
         .contains(&canonical.to_string_lossy().to_string())
 }
 
-/// The ONE shared write-refusal builder — the runtime resolution
-/// (`sandbox_path_ex`, №1119), and the №1128 static twin (the corpus
-/// pin) build the SAME bytes (byte-identity by construction).
-pub fn seal_write_refusal(path: &str) -> String {
-    crate::interpreter::values::coded_error(
-        crate::interpreter::values::CODE_RSI_HOLDOUT_SEALED,
-        format!(
-            "write into a SEALED path refuses (№1119): '{}' is the evaluator's holdout — the seal is a compile-time capability, no program write exists (fail-closed)",
-            path
-        ),
-    )
-}
-
 /// The label-site lookup on the RAW path form: the declared raw form
 /// answers with NO syscall; a miss canonicalizes ONCE (the read is
 /// syscall-bound anyway — the E1 micro-measurement, the naryad test).

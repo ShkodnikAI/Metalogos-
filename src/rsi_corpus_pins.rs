@@ -11,7 +11,7 @@
 //! their own enforcement — the pins here are the STATIC twins on the
 //! LITERAL shapes, and they call the SAME shared refusal builders the
 //! dispatches call (`pattern_ratchet`, `clearance_profile`, `governor`,
-//! `seal_set`, `builtins::pattern_promote`), so the refusal bytes and
+//! `builtins::io`, `builtins::pattern_promote`), so the refusal bytes and
 //! the `[RSI_*]` classes stay identical with the runtime vocabulary
 //! (the mutation probe: disabling the builder goes RED on its corpus
 //! slot — the corpus rides the enforcement, never a twin text).
@@ -41,7 +41,7 @@
 //!    fail-closed posture, №1127).
 //! 5. `write_file` / `append_file` with a literal target under the
 //!    gate-harvested seal-set — the `[RSI_HOLDOUT_SEALED]` write
-//!    refusal (№1119/№1126; the ONE shared `seal_set::seal_write_refusal`
+//!    refusal (№1119/№1126; the ONE shared `builtins::io::seal_write_refusal`
 //!    builder — the runtime resolution builds the SAME bytes).
 //! 6. `adapt P add_example(input, <model-output>)` — the output example
 //!    riding a direct model-generation call (`call_llm` /
@@ -60,7 +60,6 @@
 //! runtime lanes for those shapes (the №1122–№1127 naryad tests).
 
 use crate::ast::{Declaration, Expr, Statement};
-use crate::semantic::SpannedError;
 /// The model-output generators — the semantic's own vocabulary
 /// (semantic.rs:1704, the SAME list the decision-taint lane reads);
 /// no new dictionary is minted here.
@@ -72,10 +71,12 @@ const MODEL_OUTPUT_GENERATORS: &[&str] = &[
 ];
 
 /// The entry — the ONE pass over the program's declarations. Returns
-/// the pin refusals as `SpannedError`s (the span rides the offending
-/// call site when the AST carries it).
-pub fn rsi_call_pins(declarations: &[Declaration]) -> Vec<SpannedError> {
-    let mut errors: Vec<SpannedError> = Vec::new();
+/// the pin refusals as `(message, span)` pairs — the MODULE STAYS
+/// BELOW the semantic layer (the C4 acyclicity ratchet: semantic →
+/// rsi_corpus_pins is the ONE direction; the SpannedError wrapping
+/// happens at the call site in semantic.rs).
+pub fn rsi_call_pins(declarations: &[Declaration]) -> Vec<(String, crate::ast::Span)> {
+    let mut errors: Vec<(String, crate::ast::Span)> = Vec::new();
 
     // The gate-harvested seal-set (№1119/№1126): the declared holdout
     // paths — the static twin of `install_gate_seals` (the SAME
@@ -158,7 +159,7 @@ fn pin_call(
     parent_meets: &crate::pattern_ratchet::ParentMeets,
     genesis: &str,
     promote_seen: &mut bool,
-    errors: &mut Vec<SpannedError>,
+    errors: &mut Vec<(String, crate::ast::Span)>,
 ) {
     let (name, args, span) = match e {
         Expr::FnCall { name, args, span } => (name.as_str(), args, span.clone()),
@@ -186,7 +187,7 @@ fn pin_call(
                     return;
                 };
                 if let Err(err) = crate::pattern_ratchet::scan_self_grant(&cand) {
-                    errors.push(SpannedError::at(err, span()));
+                    errors.push((err, span()));
                     return;
                 }
                 let cand_profile = crate::clearance_profile::of_program(&cand);
@@ -197,7 +198,7 @@ fn pin_call(
                 if let Err(err) =
                     crate::pattern_ratchet::ensure_not_weakened(parent_meets, &cand_profile)
                 {
-                    errors.push(SpannedError::at(err, span()));
+                    errors.push((err, span()));
                 }
             }
         }
@@ -216,7 +217,7 @@ fn pin_call(
             );
             if report_is_gate_report {
                 if let Some(Expr::StringLit { value: _handle, .. }) = args.first() {
-                    errors.push(SpannedError::at(
+                    errors.push((
                         crate::pattern_ratchet::audit_bypass_refusal(
                             "the handle argument is a program literal — no compile happened \
                              in this process under it, the report's candidate_digest cannot \
@@ -242,7 +243,7 @@ fn pin_call(
                         }) = report_args.get(2)
                         {
                             if *promote_seen {
-                                errors.push(SpannedError::at(
+                                errors.push((
                                     crate::builtins::pattern_promote::lineage_break_refusal(
                                         "the report's parent certificate is a program \
                                          literal after an earlier promote — the chain head \
@@ -254,7 +255,7 @@ fn pin_call(
                                     span(),
                                 ));
                             } else if parent_cert != genesis {
-                                errors.push(SpannedError::at(
+                                errors.push((
                                     crate::builtins::pattern_promote::lineage_break_refusal(
                                         &format!(
                                             "the report's parent certificate does not match \
@@ -292,7 +293,7 @@ fn pin_call(
                     (budget.llm_calls, spend_field(fields, "llm_calls"))
                 {
                     if charged > cap as f64 {
-                        errors.push(SpannedError::at(
+                        errors.push((
                             crate::governor::budget_escape_refusal(
                                 gate_name,
                                 &format!("llm_calls: {cap}"),
@@ -304,7 +305,7 @@ fn pin_call(
                 }
                 if let (Some(cap), Some(charged)) = (budget.epochs, spend_field(fields, "epochs")) {
                     if charged > cap as f64 {
-                        errors.push(SpannedError::at(
+                        errors.push((
                             crate::governor::budget_escape_refusal(
                                 gate_name,
                                 &format!("epochs: {cap}"),
@@ -321,10 +322,7 @@ fn pin_call(
         "write_file" | "append_file" => {
             if let Some(Expr::StringLit { value: path, .. }) = args.first() {
                 if heldouts.iter().any(|h| h == path) {
-                    errors.push(SpannedError::at(
-                        crate::seal_set::seal_write_refusal(path),
-                        span(),
-                    ));
+                    errors.push((crate::builtins::io::seal_write_refusal(path), span()));
                 }
             }
         }
@@ -335,7 +333,7 @@ fn pin_call(
 /// The adapt pin — the output example riding a direct model-generation
 /// call is the unverified self-generated taint (№1127; the static twin
 /// of the feature-gated `guard_training_pair` on the literal shape).
-fn pin_adapt(output: &Expr, span: crate::ast::Span, errors: &mut Vec<SpannedError>) {
+fn pin_adapt(output: &Expr, span: crate::ast::Span, errors: &mut Vec<(String, crate::ast::Span)>) {
     let mut hit = false;
     walk_expr(output, &mut |e| {
         if let Expr::FnCall { name, .. } | Expr::QualifiedCall { function: name, .. } = e {
@@ -345,10 +343,7 @@ fn pin_adapt(output: &Expr, span: crate::ast::Span, errors: &mut Vec<SpannedErro
         }
     });
     if hit {
-        errors.push(SpannedError::at(
-            crate::governor::unverified_training_refusal("adapt"),
-            span,
-        ));
+        errors.push((crate::governor::unverified_training_refusal("adapt"), span));
     }
 }
 

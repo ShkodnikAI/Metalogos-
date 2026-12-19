@@ -407,7 +407,18 @@ fn n325_leak_suite_corpus_is_closed() {
             .to_uppercase();
         let src = std::fs::read_to_string(&p).unwrap();
         match metalogos::compile_program(&src) {
-            Ok(_) => panic!("leak corpus hole: {stem} compiled but must not"),
+            Ok(_) => {
+                // №1121 (issue #2332): the RSI-era declaration pins ride the
+                // SHARED semantic check — the negative detection surface is
+                // compile_program OR check_program (the runner's contract;
+                // the same surface here). A negative that compiles AND
+                // passes the check is the open hole.
+                let result = metalogos::check_program(&src).expect("check runs");
+                assert!(
+                    !result.errors.is_empty(),
+                    "leak corpus hole: {stem} compiled AND passed the check but must not"
+                );
+            }
             Err(e) => {
                 let got_class = e
                     .lines()

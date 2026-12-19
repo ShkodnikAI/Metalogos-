@@ -13,7 +13,7 @@ Floors (only-up, the fact-of-main ledger):
   `MIN_POSITIVES` in the runner);
 - the RSI-era demarcation (ADR-0240 §3: floors only-up over the SAME
   runner): the wave added 6 negatives / 3 positives here — the
-  owner's «13 негативов / 7 позитивов» target sits beneath the
+  owner's "13 negatives / 7 positives" target sits beneath the
   fact-of-main counts (the owner's 8/4 estimate predates the corpus
   growth; the reconciliation note lives in the №1121 naryad).
 
@@ -34,13 +34,13 @@ the seal-set install and the `rsi-intercepts` dispatch).
 | №1126 — the №1071 cost shape (`dt_cost_total(...).total`) | `n1121_gate_cost_shape` | `tests/naryad_1126_gate_block.rs` |
 | №1119 — the reserved `sealed` word: NO release route | `n1121_sealed_word_no_release_at_sink` | `tests/naryad_1119_sealed_holdout.rs` |
 | №1119 — the or-twin symmetric seal (`read_file_or`) | — (run-time: the seal-set install rides the run setup) | `tests/naryad_1119_sealed_holdout.rs` (`n1119_read_file_or_twin_is_symmetric`) |
-| №1119 — sealed→память / обучение (kv_set, learn_preference) | — (run-time: same) | `tests/naryad_1119_sealed_holdout.rs` (`n1119_sealed_content_refuses_memory_and_training`) |
+| №1119 — sealed→memory / training (kv_set, learn_preference) | — (run-time: same) | `tests/naryad_1119_sealed_holdout.rs` (`n1119_sealed_content_refuses_memory_and_training`) |
 | №1119 — the write INTO the holdout (`[RSI_HOLDOUT_SEALED]`) | — (run-time: same) | `tests/naryad_1119_sealed_holdout.rs` (the write-refusal leg) |
-| №1117 — I2 clearance profile (rename-атака, meet-рельс) | — (feature-gated dispatch) | `tests/naryad_1117_clearance_profile.rs` |
+| №1117 — I2 clearance profile (the rename attack, the meet rail) | — (feature-gated dispatch) | `tests/naryad_1117_clearance_profile.rs` |
 | №1124 — I1/I3 ratchet (self-grant, digest drift) | — (feature-gated dispatch) | `tests/naryad_1124_pattern_ratchet.rs` |
 | №1125 — the promote digest binding / I6 unlock | — (feature-gated dispatch) | `tests/naryad_1125_pattern_promote.rs` |
 | №1032 — the user-clearance matrix (denies row) | `n46_clearance_exact_respond`, `n47_clearance_media_log`, `n48_clearance_pii_ws` | `tests/naryad_1032_user_clearance.rs` |
-| LIM-RSI-8 | — the slot is RESERVED: the content rides the R1 addendum (owner-supplied, absent from main — the dispatch rule «не заполнять выдумкой»; the №1121 PR carries the honest-scope note) | — |
+| LIM-RSI-8 | — the slot is RESERVED: the content rides the R1 addendum (owner-supplied, absent from main — the dispatch rule "do not invent the content"; the №1121 PR carries the honest-scope note) | — |
 
 The positive side (`ok_*`): the legal RSI-era flows — the sim_env
 shadow declaration (inert to the value), the FULL legal gate contract,

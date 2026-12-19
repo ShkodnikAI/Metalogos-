@@ -229,7 +229,7 @@ fn n1120_duplicate_source_refuses_loudly() {
     let src = "shadow { source: sim_env, source: battery }\n\
                pattern __t(input: String) -> String { return \"ok\" }\n\
                flow Main { input: String = \"x\" -> __t -> output }";
-    let err = run_tw(&src).unwrap_err();
+    let err = run_tw(src).unwrap_err();
     assert!(
         err.contains("source"),
         "№1120: the duplicate-field refusal names the field, got: {}",
@@ -245,7 +245,7 @@ fn n1120_wire_carries_the_words_in_declaration_order() {
                shadow { source: sim_env }\n\
                pattern __t(input: String) -> String { return \"ok\" }\n\
                flow Main { input: String = \"x\" -> __t -> output }";
-    let declarations = metalogos::parser::parse(&src).expect("parse");
+    let declarations = metalogos::parser::parse(src).expect("parse");
     let mut comp = metalogos::compiler::Compiler::new();
     let program = comp.compile(declarations).expect("compile");
     assert_eq!(
@@ -275,8 +275,8 @@ fn n1120_report_lines_follow_declaration_order_on_both_lanes() {
                shadow { source: sim_env }\n\
                pattern __t(input: String) -> String { return \"ok\" }\n\
                flow Main { input: String = \"x\" -> __t -> output }";
-    let tw_lines = tw_audit(&src);
-    let vm_lines = vm_audit(&src);
+    let tw_lines = tw_audit(src);
+    let vm_lines = vm_audit(src);
 
     let tw_shadow: Vec<&String> = tw_lines
         .iter()

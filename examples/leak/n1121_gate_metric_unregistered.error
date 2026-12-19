@@ -1,0 +1,1 @@
+EXPECTED: GATE_METRIC_UNREGISTERED — the quality metric is not in METRIC_REGISTRY (№826, ADR-0216)

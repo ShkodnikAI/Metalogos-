@@ -1,0 +1,20 @@
+// №1121 positive (№1126): the FULL improvement contract parses and runs
+// green on the default build — every field present, the registered
+// metric (№826), the audit_pass security pin, the operator approve (I6),
+// the sim_env promote shadow (№1120). The gate is inert to the value;
+// the declared holdout is committed (examples/leak/fixtures/) and the
+// program never reads it — the seal-harvest installs cleanly (№1119).
+gate ClassifyGate {
+  target: Classify
+  quality: macro_f1 >= 0.85 on heldout("examples/leak/fixtures/holdout_1121.tsv")
+  regression: suite("examples/leak/fixtures/holdout_1121.tsv") max_drop: 0.02
+  cost: dt_cost_total("classify").total <= 1.0
+  security: audit_pass
+  promote: shadow { requests: 100, min_delta: 0.02, approve: operator, source: sim_env }
+  budget: { llm_calls: 500, epochs: 50, wall: 2.hours }
+}
+pattern T(input: String) -> String {
+  let _ = redact(input, "all")
+  return "ok"
+}
+flow Main { input: String = "plain text" -> T -> output }

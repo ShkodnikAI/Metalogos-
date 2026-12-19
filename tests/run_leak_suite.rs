@@ -41,8 +41,8 @@ use std::path::{Path, PathBuf};
 /// is live; see tests/naryad_325_sink_clearance.rs for the gate contract).
 const BLOCKING: bool = true;
 
-const MIN_NEGATIVES: usize = 25;
-const MIN_POSITIVES: usize = 15;
+const MIN_NEGATIVES: usize = 78;
+const MIN_POSITIVES: usize = 33;
 
 fn leak_dir() -> PathBuf {
     let manifest = std::env::var("CARGO_MANIFEST_DIR").unwrap_or_else(|_| ".".to_string());
@@ -72,15 +72,19 @@ fn parse_expected(path: &Path) -> Result<(String, String), String> {
 
 /// Extract the failure CLASS from a compile error: the `[CHECK_ID]`
 /// prefix of audit findings (№98 promotion format), else "COMPILE".
+/// №1121: the id vocabulary grows the HYPHENATED limit family —
+/// `LIM-RSI-6` (№1120) and the LIM-RSI-* register the RSI wave pins on
+/// the shared semantic check; a hyphen inside `[...]` no longer hides
+/// the class from the corpus verdict.
 fn error_class(err: &str) -> String {
     for line in err.lines() {
         if let Some(start) = line.find('[') {
             if let Some(end_rel) = line[start + 1..].find(']') {
                 let id = &line[start + 1..start + 1 + end_rel];
                 let is_id = !id.is_empty()
-                    && id
-                        .chars()
-                        .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_');
+                    && id.chars().all(|c| {
+                        c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_' || c == '-'
+                    });
                 if is_id {
                     return id.to_string();
                 }
@@ -134,7 +138,30 @@ fn leak_negatives_report() {
             }
         };
         let source = fs::read_to_string(mlog).unwrap();
-        match metalogos::compile_program(&source) {
+        // №1121: the negative detection surface is the COMPILE gate
+        // (compile_program — the №98 audit + the sink-clearance walk)
+        // OR the FULL static semantic check (check_program — where the
+        // RSI-wave declaration pins live by construction: the №1120
+        // LIM-RSI-6 refusal and the №1126 gate-contract pins ride the
+        // shared semantic walk, byte-identical on both lanes). A
+        // negative is caught when EITHER surface refuses with the
+        // expected class; a negative that compiles AND passes the check
+        // is the open hole. The corpus contract itself (BLOCKING, the
+        // run_program positives, the same runner) is unchanged.
+        let verdict: Result<String, String> = match metalogos::compile_program(&source) {
+            Err(err) => Err(err),
+            Ok(_) => match metalogos::check_program(&source) {
+                Err(err) => Err(err),
+                Ok(result) if !result.errors.is_empty() => Err(result
+                    .errors
+                    .iter()
+                    .map(|e| e.message.clone())
+                    .collect::<Vec<_>>()
+                    .join("\n")),
+                Ok(_) => Ok(String::new()),
+            },
+        };
+        match verdict {
             Ok(_) => {
                 // The hole is open for this scenario (expected pre-№325).
                 not_caught += 1;

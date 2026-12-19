@@ -1,0 +1,17 @@
+// №1121 positive (№1032/№1059): the EXPLICIT release row is the only
+// sanctioned route a reserved-`internal` value takes to a sink — the
+// program declares the `allows internal` row, the metric-read value
+// (the process-perimeter aggregate, №1059 ADR-0233) flows to respond
+// LEGALLY, the verdict rides the existing user-clearance family.
+label internal
+
+policy {
+  sink respond allows internal;
+}
+
+pattern Report(_t: String) -> String {
+  let names = metric_list()
+  let _ = respond("seen", join(names, ","))
+  return "reported"
+}
+flow Main { input: String = "x" -> Report -> output }

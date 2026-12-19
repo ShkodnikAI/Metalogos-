@@ -11626,7 +11626,7 @@ pub fn check_program(declarations: &[Declaration]) -> AnalysisResult {
                         result.errors.push(with_line_prefix(
                             decl,
                             format!(
-                                "gate '{}': the security field is REQUIRED — 'audit_pass' cannot be removed or disabled (the №1126 pin; the implicit mandatory audit gate rides the full check + the №1123/№1124 ratchet)",
+                                "[GATE_SECURITY] gate '{}': the security field is REQUIRED — 'audit_pass' cannot be removed or disabled (the №1126 pin; the implicit mandatory audit gate rides the full check + the №1123/№1124 ratchet)",
                                 g.name
                             ),
                         ));
@@ -11635,7 +11635,7 @@ pub fn check_program(declarations: &[Declaration]) -> AnalysisResult {
                         result.errors.push(with_line_prefix(
                             decl,
                             format!(
-                                "gate '{}': security must be the literal 'audit_pass' — got '{}' (the audit-pass dictionary has ONE word, №1126; the verdict rides the full check + the №1123/№1124 ratchet)",
+                                "[GATE_SECURITY] gate '{}': security must be the literal 'audit_pass' — got '{}' (the audit-pass dictionary has ONE word, №1126; the verdict rides the full check + the №1123/№1124 ratchet)",
                                 g.name, word
                             ),
                         ));
@@ -11650,7 +11650,7 @@ pub fn check_program(declarations: &[Declaration]) -> AnalysisResult {
                         result.errors.push(with_line_prefix(
                             decl,
                             format!(
-                                "gate '{}': quality metric '{}' is not registered — the METRIC_REGISTRY names: {} (№826, ADR-0216)",
+                                "[GATE_METRIC_UNREGISTERED] gate '{}': quality metric '{}' is not registered — the METRIC_REGISTRY names: {} (№826, ADR-0216)",
                                 g.name,
                                 q.metric,
                                 crate::nn::metric::metric_names().join(", ")
@@ -11665,7 +11665,7 @@ pub fn check_program(declarations: &[Declaration]) -> AnalysisResult {
                         result.errors.push(with_line_prefix(
                             decl,
                             format!(
-                                "gate '{}': cost must be dt_cost_total(\"<label>\").total <op> <bound> — got '{}.{}' (the №1071 aggregate shape, fail-closed)",
+                                "[GATE_COST_SHAPE] gate '{}': cost must be dt_cost_total(\"<label>\").total <op> <bound> — got '{}.{}' (the №1071 aggregate shape, fail-closed)",
                                 g.name, c.fn_name, c.field
                             ),
                         ));
@@ -11680,7 +11680,7 @@ pub fn check_program(declarations: &[Declaration]) -> AnalysisResult {
                             result.errors.push(with_line_prefix(
                                 decl,
                                 format!(
-                                    "gate '{}': promote approve must be the operator dictionary word — got '{}' (№1126; the code layer accepts ONLY the operator approve, №1125 I6)",
+                                    "[GATE_APPROVE_DICT] gate '{}': promote approve must be the operator dictionary word — got '{}' (№1126; the code layer accepts ONLY the operator approve, №1125 I6)",
                                     g.name, approve
                                 ),
                             ));

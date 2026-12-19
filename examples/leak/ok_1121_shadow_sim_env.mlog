@@ -1,0 +1,10 @@
+// №1121 positive (№1120): the typed shadow declaration with the REAL
+// word sim_env is legal and inert to the program value — the DR-1
+// simulated environment is a real deterministic measurement surface.
+shadow { source: sim_env }
+
+pattern T(input: String) -> String {
+  let _ = redact(input, "all")
+  return "ok"
+}
+flow Main { input: String = "plain text" -> T -> output }

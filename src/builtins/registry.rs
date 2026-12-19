@@ -31,6 +31,7 @@ use super::reflex::builtin_reflex_generate_stub;
 // the stable vision rows (vision_list/save/load) keep their stub imports
 // ungated (the rows compile in the default build).
 use super::dt_cost::{builtin_dt_cost, builtin_dt_cost_total};
+use super::gate_charge::builtin_gate_charge_stub;
 use super::gate_report::builtin_gate_report_stub;
 use super::grade::{builtin_grade_exact, builtin_grade_rubric};
 use super::graph::builtin_graph_compile;
@@ -1445,6 +1446,8 @@ pub const BUILTIN_REGISTRY: &[BuiltinSpec] = &[
     spec!("pattern_promote", 2, 2, "reflex"; builtin_pattern_promote_stub, "Struct<PatternPromoted>{name:untrusted,seq:internal,generation:internal,cert:internal,parent_cert:internal,mutation_digest:internal,audit_verdict:internal,archived:internal}", "experimental"),
     // №1126 (issue #2338, wave RSI-1 "Substrate", plan RSI §4.1): the gate-report — the declared improvement contract's typed verdict surface: the operator approve word (the I6 unlock vocabulary, №1125), the №1120 shadow source word, the budget caps (the EXECUTION is №1127), the digest binding inputs (the №1125 contract shape — the promote re-verifies independently), the №485 majority baseline pinned on the quality block; an undeclared gate refuses [GATE_NOT_FOUND]; the fail-closed shadow row (the №1122 shape): WITH the `rsi-intercepts` feature the TW and the VM intercept BEFORE this row; the DEFAULT build refuses loudly here
     spec!("gate_report", 5, 5, "reflex"; builtin_gate_report_stub, "Struct<GateReport>{gate:untrusted,target:untrusted,security:internal,approve:internal,shadow_source:internal,requests:internal,min_delta:internal,candidate_digest:internal,digest_bound:internal,parent_cert_sha256:internal,fitness_report_digest:internal,budget_spent:internal,quality_metric:internal,quality_op:internal,quality_threshold:internal,quality_heldout:internal,quality_baseline:internal,quality_margin:internal,regression_suite:internal,regression_max_drop:internal,cost_label:internal,cost_op:internal,cost_bound:internal,budget_llm_calls:internal,budget_epochs:internal,budget_wall:internal}", "experimental"),
+    // №1127 (issue #2339, wave RSI-1 "Substrate", plan RSI §5): the improvement loop's budget charge surface — the loop reports its consumption against the DECLARED gate budget (№1126), the crossing cap refuses [RSI_BUDGET_ESCAPE] (the governor, src/governor.rs: the Degraded(t) trace row per refusal, the digest-only dt_cost charges); an undeclared gate refuses [GATE_NOT_FOUND]; the fail-closed shadow row (the №1122 shape): WITH the `rsi-intercepts` feature the TW and the VM intercept BEFORE this row; the DEFAULT build refuses loudly here
+    spec!("gate_charge", 2, 2, "reflex"; builtin_gate_charge_stub, "Struct<GateCharged>{gate:untrusted,llm_calls_spent:internal,epochs_spent:internal,llm_calls_cap:internal,epochs_cap:internal,wall_cap:internal}", "experimental"),
 ];
 
 /// Total number of registered builtins.

@@ -181,6 +181,7 @@ format|0|*
 format_date|2|2
 fuzzy_find_best|2|2
 fuzzy_match|2|2
+gate_charge|2|2
 gate_report|5|5
 generate_key|0|*
 geo_distance|2|5

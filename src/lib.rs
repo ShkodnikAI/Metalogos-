@@ -104,6 +104,11 @@ pub mod property;
 /// shared sandbox seam, the reserved `sealed` user word on the loaded
 /// strings (NO new label axis), the fail-closed write refusal.
 pub mod seal_set;
+// №1127 (issue #2339, ADR-0240 §5): the improvement-loop governor — the
+// budget execution of the declared gate block (№1126), the loud
+// Degraded(t) trace on every refusal, the digest-only verification
+// ledger and the unverified-training guard.
+pub mod governor;
 pub mod sink_receipt;
 /// №1067 (MX-006, issue #2220): the skill registry — the host-owned
 /// store (provenance path/repo + sha256, the pending → approved

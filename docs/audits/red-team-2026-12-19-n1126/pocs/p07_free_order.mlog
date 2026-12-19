@@ -1,0 +1,13 @@
+gate ClassifyGate {
+  budget: { llm_calls: 500, epochs: 50, wall: 2.hours }
+  security: audit_pass
+  cost: dt_cost_total("classify").total <= 1.0
+  promote: shadow { source: sim_env, approve: operator, min_delta: 0.02, requests: 100 }
+  regression: suite("eval/regression") max_drop: 0.02
+  quality: macro_f1 >= 0.85 on heldout("eval/holdout.tsv")
+  target: Main
+}
+
+flow Main {
+  input: String = "x" -> output
+}

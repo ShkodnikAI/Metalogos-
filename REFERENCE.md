@@ -1,7 +1,7 @@
 # METALOGOS — Language Reference
 
 > **Version:** 0.42.1
-> **Synced with code:** 2026-12-17 (naryad №1125) · 588 builtins · 229 ADR files
+> **Synced with code:** 2026-12-19 (naryad №1126) · 589 builtins · 229 ADR files
 > **Single source of truth** for developers writing in Metalogos.
 > Contains the full list of built-in functions with signatures, types, descriptions, and examples,
 > as well as a reference for syntax, data types, and the CLI.
@@ -762,11 +762,53 @@ and the VM lanes (the «uncalibrated» posture: the honest field travels
 with the report, never a comment). The declaration is inert to the
 program value.
 
+### 3.8. The `gate` declaration (№1126, plan RSI §4.1 — the improvement contract)
+
+```mlog
+// doc-test: skip
+gate ClassifyGate {
+  target: Classify
+  quality: macro_f1 >= 0.85 on heldout("eval/holdout.tsv")
+  regression: suite("eval/regression.tsv") max_drop: 0.02
+  cost: dt_cost_total("classify").total <= 1.0
+  security: audit_pass
+  promote: shadow { requests: 100, min_delta: 0.02, approve: operator, source: sim_env }
+  budget: { llm_calls: 500, epochs: 50, wall: 2.hours }
+}
+```
+
+The improvement-contract block (the fields are free-order; a comma
+between them is optional — the plan's line-wise form parses). Pins:
+the `security` field is REQUIRED and MUST be the literal `audit_pass`
+— removing or substituting it refuses at the semantic check (the
+implicit mandatory audit gate rides the full check + the №1123/№1124
+ratchet on the dispatch); the quality metric name must be a
+METRIC_REGISTRY name (№826/ADR-0216 — the unregistered name refuses,
+naming the registered set); the cost expression is the №1071
+`dt_cost_total("<label>").total` aggregate shape (fail-closed); the
+promote block's `approve` accepts ONLY the operator dictionary word
+(the I6 unlock vocabulary of №1125) and its `source` rides the №1120
+typed words (`production` refuses loudly `[LIM-RSI-6]` until RSI-3);
+the №485 majority baseline is mandatory on the quality gate (the
+report pins `quality_baseline: "majority"` with the 0.05 margin
+default). The `on heldout("path")` clause closes №1119's deferred
+slot: the path HARVESTS into the seal-set at the declaration
+processing (the holdout is written before the seal; an unresolvable
+path refuses loudly) — a program read of the sealed holdout refuses
+with the reserved `sealed` word exactly as №1119 pins. The budget
+fields ride the report; the EXECUTION of the budget (degradation,
+rollback) is №1127. The typed verdict surface is the `gate_report`
+builtin (see §4): the report carries the operator word, the
+`shadow_source` literal, the budget caps and the digest-binding
+inputs; the declaration itself emits the typed line
+`[AUDIT] gate.declared: name=<n> target=<t> security=audit_pass` —
+byte-identical on the TW and the VM lanes.
+
 ---
 
 ## 4. Built-in Functions (Builtins)
 
-> **Coverage note (v0.41):** This section documents **100%** of the 588 registered builtins (588 of 588): curated rows where present, handler `///`-doc rows otherwise; §6 is the generated full index over the registry.
+> **Coverage note (v0.41):** This section documents **100%** of the 589 registered builtins (589 of 589): curated rows where present, handler `///`-doc rows otherwise; §6 is the generated full index over the registry.
 > The §6 index at the bottom is generated from `src/builtins/registry.rs` (the authoritative list)
 > and pinned by `tests/reference_consistency.rs` — adding an undocumented builtin fails CI.
 >
@@ -2771,7 +2813,7 @@ sets: the C1 attest-bundle format and the rule-mapping registry —
 
 <!-- BEGIN GENERATED BUILTIN INDEX (scripts/gen_reference.py — do not edit inside) -->
 
-## 6. Builtin Index — 588 registered builtins — the three maturity tiers: stable 528 / experimental 39 / parked 21 (№809: the C3(a) levels)
+## 6. Builtin Index — 589 registered builtins — the three maturity tiers: stable 528 / experimental 40 / parked 21 (№809: the C3(a) levels)
 
 > Generated from `BUILTIN_REGISTRY` (`src/builtins/registry.rs`) by `scripts/gen_reference.py` — the SSOT per `AGENTS.md` §5. Arity follows ADR-0095 (`variadic` = any count). Descriptions are imported from the curated sections above when present, otherwise from the handler's doc comment; `TODO(doc)` marks a description nobody has written yet — `tests/reference_consistency.rs` keeps the NAMES at 100%, humans keep the prose honest. The sections read by MATURITY TIER (№809): the `stable` tier is the primary reference; `experimental` and `parked` are explicitly separated so a reader never mistakes a gated builtin for an always-available one.
 
@@ -3006,9 +3048,9 @@ sets: the C1 attest-bundle format and the rule-mapping registry —
 | `mcp_call(...)` | 4 | — | №413 (issue #558, ADR-0169 §3.1 extension): the MCP contour's failure taxonomy (`MCP_SPAWN_FAILED`, `MCP_TIMEOUT`, `MCP_IO_ERROR`, `MCP_PROTOCOL_ERROR`, `MCP_TOOL_NOT_FOUND`, `MCP_TOOL_ERROR`, `MCP_NOT_ALLOWLISTED`) already sits at position 0 of the error strings the contour raises — it is now whitelisted for the `try` classifier in `values::ORIGIN_STAMPED_CODES`. The wrapper below no longer buries those stamps mid-message. | stable |
 | `mcp_list_tools(...)` | 2 | — | `mcp_list_tools(command, args_list) -> List[Struct{name, description, input_schema}]`. | stable |
 | `print(...)` | 1 | `String -> String` | Prints a string to stdout, returns it | stable |
-| `read_file(...)` | 1 | `String -> String` | Reads a file. **Missing file** — a LOUD `[IO_ERROR]` refusal since v0.28.0 (№563: the №531 transition ended with the release; the №514 rule, gh#798: softness lives in the `_or` name — the explicit fallback is `read_file_or(path, default)`), everything else is loud (`*_or` — soft, the rest — loud). **A file that exists (or passed the sandbox) but cannot be opened/read** — a configuration/environment error, refused LOUDLY with `[IO_ERROR]` and the OS reason (№481): the old silent "" masked real defects. Sandbox violations (absolute path, `..`, symlink escape, broken symlink) are a loud `[SANDBOX_VIOLATION]` error (Naryad #254) | stable |
-| `read_file_or(...)` | 2 | `String, String -> String` | The explicit-silence twin of `read_file` (№507 — the `_or` symmetry with `env_or`, №481). **Missing file** — the caller's default (announced on the audit stderr: the path, never the value). Every other branch is byte-identical to `read_file`: sandbox violations and the №455 deny-list stay loud `[SANDBOX_VIOLATION]`, open/read failures stay loud `[IO_ERROR]` — the explicit silence never bypasses them | stable |
-| `write_file(...)` | 2 | `String, String -> String` | Writes a file (overwrite). Returns `"ok"` or `""` on an OS-level error; sandbox violations are a loud `[SANDBOX_VIOLATION]` error (Naryad #254). The clearance gate covers BOTH axes: a private label refuses (`SECRET_LEAK`), an UNTRUSTED argument refuses (`TAINT_PERSISTENCE`, the `untrusted-egress` threshold — №1025: the file is a durable store; the sanitizers cure as in the output family) | stable |
+| `read_file(...)` | 1 | `String -> String` | Reads a file. **Missing file** — a LOUD `[IO_ERROR]` refusal since v0.28.0 (№563: the №531 transition ended with the release; the №514 rule, gh#798: softness lives in the `_or` name — the explicit fallback is `read_file_or(path, default)`), everything else is loud (`*_or` — soft, the rest — loud). **A file that exists (or passed the sandbox) but cannot be opened/read** — a configuration/environment error, refused LOUDLY with `[IO_ERROR]` and the OS reason (№481): the old silent "" masked real defects. Sandbox violations (absolute path, `..`, symlink escape, broken symlink) are a loud `[SANDBOX_VIOLATION]` error (Naryad #254). **A SEALED path** (№1119, the gate declarations' holdout — the seal-set is a compile-time capability): the read LOADS, and the string carries the reserved `sealed` user word — every gated sink/memory/training refuses it with NO release (the derived computation stays legal; the write INTO the path refuses `[RSI_HOLDOUT_SEALED]`) | stable |
+| `read_file_or(...)` | 2 | `String, String -> String` | The explicit-silence twin of `read_file` (№507 — the `_or` symmetry with `env_or`, №481). **Missing file** — the caller's default (announced on the audit stderr: the path, never the value). Every other branch is byte-identical to `read_file`: sandbox violations and the №455 deny-list stay loud `[SANDBOX_VIOLATION]`, open/read failures stay loud `[IO_ERROR]` — the explicit silence never bypasses them. №1119: the twin labels SYMMETRICALLY — a sealed read carries the reserved `sealed` word exactly like the base read (the default value on a missing file never carries it) | stable |
+| `write_file(...)` | 2 | `String, String -> String` | Writes a file (overwrite). Returns `"ok"` or `""` on an OS-level error; sandbox violations are a loud `[SANDBOX_VIOLATION]` error (Naryad #254). The clearance gate covers BOTH axes: a private label refuses (`SECRET_LEAK`), an UNTRUSTED argument refuses (`TAINT_PERSISTENCE`, the `untrusted-egress` threshold — №1025: the file is a durable store; the sanitizers cure as in the output family). **A SEALED path target refuses loudly `[RSI_HOLDOUT_SEALED]`** (№1119 — the holdout is the evaluator's capability, no program write exists; the refusal is built at the ONE shared resolution, byte-identical on both lanes) | stable |
 
 #### `jobs` — 6 builtin(s)
 
@@ -3536,7 +3578,7 @@ sets: the C1 attest-bundle format and the rule-mapping registry —
 | `xml_parse(...)` | 1 | — | `xml_parse(xml) -> Struct<XmlNode>{tag, attrs, text, children}` — the general tree. The depth cap (256) and the node cap (10 000) both fail LOUD: the recursive build must not blow the stack on an adversarial chain. | stable |
 
 
-### Tier `experimental` — the opt-in tier (present, maturing, may change) (39)
+### Tier `experimental` — the opt-in tier (present, maturing, may change) (40)
 
 #### `db` — 1 builtin(s)
 
@@ -3589,11 +3631,12 @@ sets: the C1 attest-bundle format and the rule-mapping registry —
 | `sim_page(...)` | 2 | — | `sim_page(corpus, id) -> Struct<SimPage>{id, title, body, links}` — the full-document channel: the whole text by id, the title (the first line), the body (the rest) and the internal links (the `[[id]]` mentions, in the order of the appearance, deduplicated). | experimental |
 | `sim_search(...)` | 3 | — | `sim_search(corpus, query, k) -> List<Struct<SimHit>{id, score, snippet}>` — the snippet channel of the simulated environment: the BM25 ranking over the container texts, the deterministic order, the hard snippet and result limits. | experimental |
 
-#### `reflex` — 5 builtin(s)
+#### `reflex` — 6 builtin(s)
 
 | Builtin | Arity | Signature (curated) | Description | Tier |
 |---|---|---|---|---|
 | `attest_verify(...)` | 1 | `(Reflex) -> Struct` | Read-only provenance verification against the stored certificate. Re-serializes the live weights (the hash must match `weights_sha256`), recomputes the spec hash from the CURRENT declarations and compares the three hashes. `ok: true` means provenance consistency — NEVER quality. `level`: `unfiltered` (every W1 dataset — decision 5), `unsigned`/`signed` (the certificate's ledger-anchor levels, from W4), `none` (no certificate). Refusal codes in `reason`: `[ATTESTATION_STALE]` (the changed spec field is named), `[ATTESTATION_EMBED_MISMATCH]`, `[ATTESTATION_WEIGHTS_CHANGED]`; `[ATTESTATION_DATA_CHANGED]` is informational, not a refusal. | experimental |
+| `gate_report(...)` | 5 | — | The DEFAULT-build fail-closed shadow row (№748) — loud on both lanes, byte-identical. | experimental |
 | `pattern_compile(...)` | 1..2 | `(String, Struct) -> Struct` | The candidate compile inside the quarantine-sandbox posture: the FULL static audit (the same `mlog check` circuit — `semantic::check_program` over the candidate's own declarations, the №98 `[CHECK_ID]` promotion included) refuses LOUDLY on every finding; the candidate NEVER activates (the pattern table is promote's volume, №1125 — the name does not resolve until then). 1..2 arity: the ONE-arg form IS the empty opts (the grammar's struct literal carries at least one field); opts keys `sandbox` / `gate` (the №281 unknown-key loud refusal). The named sandbox contract must EXIST in the running program (both lanes resolve it — the TW from its decls map, the VM from `Program::sandbox_decls`); a `gate` name refuses `[PATTERN_GATE_UNAVAILABLE]` until №1126 lands (the fail-closed posture). The digest binds (name, kind, sandbox, gate, src_sha256, profile_sha256, grants_sha256) — the opts SIGNATURE rides it; byte-identical across the lanes and deterministic across calls. №1124 (issue #2336, ADR-0240 §3) rides the I1+I3 ratchet: the candidate body CANNOT issue grants — a `grant_issue`/`grant_subgrant` call refuses `[RSI_SELF_GRANT]` (the issuance is OPERATOR-only, ADR-0155; the parent's grants cannot flow into the candidate by construction — the opaque grant value cannot ride the String source); the cross-generation meet ratchet refuses a candidate whose category meet weakens the RUNNING program's floor with `[RSI_CLEARANCE_LOOSENING]` (the category name rides the refusal; ONE shared builder, byte-identical); the handle carries `verdict` (`"pass"` — the handle cannot exist without the full audit passing) and `grants` (the narrowing digest — the candidate holds NO grants by construction); a promote attempt without the audit verdict refuses `[RSI_AUDIT_BYPASS]` (the class + the semantics here, the promote builtin is №1125's volume). The handle rides `public, untrusted` (the caller-provided source — the №325 ingress default; ONE rule, the static and the runtime twins). Refused candidates are ARCHIVED, never deleted (the §5 plan's stepping stone — the read-only archive accessors both lanes). | experimental |
 | `pattern_promote(...)` | 2 | `(Struct, Struct) -> Struct` | The atomic ACTIVATION of a compiled candidate: ONE publication of a new immutable pattern-table generation through the №1118 RCU mechanism (the VM swaps the `Arc` snapshot, the TW publishes into the generation overlay — never a `make_mut`, never an in-place mutation). EXACTLY 2 arguments: the `PatternHandle` (№1123) and the gate-report Struct with the FIXED vocabulary {candidate_digest, audit_verdict, parent_cert_sha256, fitness_report_digest, budget_spent, approve, actor?} — an unknown field refuses loudly (№281). I1: the report is valid ONLY when its `candidate_digest` binds the handle's digest and `audit_verdict` is `"pass"` — a promote without a report, with a foreign report, or under a digest this process never compiled refuses `[RSI_AUDIT_BYPASS]` (ONE shared builder, byte-identical on both lanes). I6: the pattern table IS the code layer — the report's `approve` must be `"operator"` (the gate-block vocabulary, №1126); anything else refuses `[RSI_PROMOTE_NO_APPROVAL]` (the soft-layer auto path is the gate-block's volume). The attest-lineage (the §4.3 form): every promote appends ONE hash-SSOT record {seq, parent_cert_sha256, mutation_digest, fitness_report_digest, audit_verdict, budget_spent, actor, handle_digest, pattern_name, generation} whose cert is the sha256 over the canonical JSON of the other fields (the `nn/attest.rs:124` form); the report's `parent_cert_sha256` must name the CURRENT chain head (or the genesis anchor on the empty chain) — a stale parent or a drifted link refuses `[RSI_LINEAGE_BREAK]` and FREEZES the promote surface (the ADR-0200 drift→freeze posture; the chain verifies by re-hashing — the replay contract). The retained candidate re-rides the SAME compile window before activation (parse → the structural contract → the full audit → the I3 scan → the meet ratchet) — a digest drift refuses and freezes. The old implementation moves to the promote archive (never deleted); the rollback is №1118's form — the parent content promoted back as a NEW generation (the chain never rewinds); a replacement that changes the live signature's arity refuses `[PATTERN_PROMOTE_SHAPE_MISMATCH]` (the callers bind positionally). The learnable candidates do NOT promote here (the distill lane's volume). The RSI dispatch is feature-gated (`rsi-intercepts`): the DEFAULT build refuses loudly at the fail-closed shadow row (ADR-0240 §2). The in-flight pin semantics: on the VM lane a promote between nested calls cannot shift an in-flight frame's resolution (№1118 — the frame reads its pin); the flow-level steps resolve against the live generation on both lanes. | experimental |
 | `pattern_source(...)` | 1 | `(String) -> String` | Read-only reification of a declared learnable pattern's source text: the parse-time capture (`LearnablePatternDecl.source` — the parser is the ONE fill point) rides out VERBATIM, byte-identical on the TW and the VM lanes (both carry the same string in their compiled records), deterministic across repeated calls. The returned string rides the PATTERN's own label — the join of its parameter annotations (ADR-0154), so the taint of the source is not lost by the reification. An unknown name refuses loudly: `[PATTERN_NOT_FOUND]`. The RSI dispatch is feature-gated (`rsi-intercepts`): the DEFAULT build carries no RSI dispatch and refuses loudly at the fail-closed shadow row (ADR-0240 §2). Read-only: nothing writes into the pattern table (that is №1123/№1125's volume). | experimental |
@@ -4264,6 +4307,7 @@ sets: the C1 attest-bundle format and the rule-mapping registry —
 | `pattern_source` | source | internal | pure | read-only reification of a declared learnable pattern's source — the parse-time capture rides out verbatim with the pattern's own label (ADR-0154); the RSI dispatch is feature-gated (ADR-0240 §2), the default build refuses loudly (№1122) |
 | `pattern_compile` | source | internal | pure | compiles a candidate pattern source inside the quarantine-sandbox posture — the full mlog check-grade audit refuses loudly ([CHECK_ID] classes), the candidate never activates (promote is №1125); the handle embeds caller-provided source (untrusted, №325 ingress default) |
 | `pattern_promote` | source | internal | reversible | activates a retained candidate from the runtime's own quarantine store into the pattern table — the publication rides its own ratchet (the I1 digest binding, the I6 operator approve, the attest lineage), never the generic egress gate; the rollback is a promote of the parent content (№1118/№1125) |
+| `gate_report` | source | internal | reversible | reads the DECLARED gate contract (the improvement block, №1126) plus the caller's digest inputs and assembles the typed verdict Struct — a pure projection of process-own facts, no egress, no persistence, no mutation; the promote down-chain re-verifies everything independently (№1125), the honest NOT-Sink note — a Sink role would join the PreEvalGate family in the DEFAULT build and break the byte-identity directive (№1125 posture) |
 
 <!-- END GENERATED BUILTIN CLASSIFICATION -->
 

@@ -118,6 +118,10 @@ pub enum Declaration {
     /// `shadow { source: sim_env | battery | production }` (№1120, G6:
     /// the typed shadow source — honesty in the type)
     Shadow(ShadowDecl),
+    /// `gate Name { target, quality, regression, cost, security,
+    /// promote, budget }` (№1126, plan RSI §4.1 — the improvement
+    /// contract)
+    Gate(GateDecl),
     /// `test "name" { <statements> }` (Наряд №120)
     /// Isolated test block: runs statements, catches assert_* failures.
     Test(TestDecl),
@@ -324,6 +328,7 @@ impl Declaration {
             // №1120: the shadow declaration is anonymous — it names a
             // SOURCE, not a target (the typed G6 posture).
             Declaration::Shadow(_) => None,
+            Declaration::Gate(d) => Some(&d.name),
             Declaration::Test(d) => Some(&d.name),
             Declaration::ContextBudget(d) => Some(&d.pattern_name),
             Declaration::TypeAlias(d) => Some(&d.alias),
@@ -380,6 +385,7 @@ impl Declaration {
             Declaration::Mutate(_) => "mutate",
             Declaration::Eval(_) => "eval",
             Declaration::Shadow(_) => "shadow",
+            Declaration::Gate(_) => "gate",
             Declaration::Test(_) => "test",
             Declaration::Pattern(_) => "pattern",
             Declaration::LearnablePattern(_) => "learnable_pattern",
@@ -451,6 +457,12 @@ impl Declaration {
                 d.pattern_name, d.metric, d.threshold
             ),
             Declaration::Shadow(d) => format!("shadow {{ source: {} }}", d.source.as_word()),
+            Declaration::Gate(d) => format!(
+                "gate {} {{ target: {}, security: {} }}",
+                d.name,
+                d.target.as_deref().unwrap_or("?"),
+                d.security.as_deref().unwrap_or("?")
+            ),
             Declaration::Pattern(d) => {
                 let params: Vec<String> = d
                     .params
@@ -622,6 +634,7 @@ impl Declaration {
             Declaration::Mutate(d) => &d.span,
             Declaration::Eval(d) => &d.span,
             Declaration::Shadow(d) => &d.span,
+            Declaration::Gate(d) => &d.span,
             Declaration::Test(d) => &d.span,
             Declaration::Pattern(d) => &d.span,
             Declaration::LearnablePattern(d) => &d.span,
@@ -1347,6 +1360,86 @@ pub struct ShadowDecl {
     /// The typed source — the field is REQUIRED (the parse refuses
     /// loudly without it; the №508 free-order discipline).
     pub source: ShadowSource,
+}
+
+// ── Gate block (№1126, plan RSI §4.1) ──────────────────────────────
+/// The `quality` field: `macro_f1 >= 0.85 on heldout("path")` — the
+/// metric name is METRIC_REGISTRY-checked at the semantic pass (№826),
+/// the heldout path (when declared) harvests into the seal-set (№1119).
+#[derive(Debug, Clone)]
+pub struct GateQuality {
+    pub metric: String,
+    /// ">=" | ">" — the grammar-restricted comparison.
+    pub op: String,
+    pub threshold: f64,
+    /// The holdout path — the seal-set harvest (№1126: the №1119
+    /// deferred syntax slot).
+    pub heldout: Option<String>,
+}
+
+/// The `regression` field: `suite("path") max_drop: 0.02` — the
+/// anti-forgetting rail.
+#[derive(Debug, Clone)]
+pub struct GateRegression {
+    pub suite: String,
+    pub max_drop: f64,
+}
+
+/// The `cost` field: `dt_cost_total("label").total <= 1.0` — the №1071
+/// aggregate; the fn name and the field are pinned at the semantic
+/// pass (the contract shape, fail-closed).
+#[derive(Debug, Clone)]
+pub struct GateCost {
+    pub fn_name: String,
+    pub label: String,
+    pub field: String,
+    /// "<=" | "<" — the grammar-restricted comparison.
+    pub op: String,
+    pub bound: f64,
+}
+
+/// The `promote` field: `shadow { requests, min_delta, approve, source }`
+/// — the №1120 typed WORDS ride (`shadow_source_literal`), but the
+/// block shape is the promote's OWN (the standalone №1120 shadow stays
+/// source-only — its pin holds). `approve` must be the operator
+/// dictionary word (the semantic pin — the I6 unlock vocabulary).
+#[derive(Debug, Clone)]
+pub struct GatePromote {
+    pub requests: Option<u64>,
+    pub min_delta: Option<f64>,
+    pub approve: Option<String>,
+    pub source: Option<ShadowSource>,
+}
+
+/// The `budget` field: `{ llm_calls: 500, epochs: 50, wall: 2.hours }` —
+/// the caps land in the gate report; the EXECUTION of the budget is
+/// №1127 (this naryad transports the declaration).
+#[derive(Debug, Clone)]
+pub struct GateBudget {
+    pub llm_calls: Option<u64>,
+    pub epochs: Option<u64>,
+    /// The declared literal form, e.g. `"2.hours"` (amount + unit word).
+    pub wall: Option<String>,
+}
+
+/// `gate Name { target, quality, regression, cost, security, promote,
+/// budget }` (№1126, plan RSI §4.1) — the improvement-contract block.
+/// The №508 free-order body; the `security` field is REQUIRED and
+/// pinned to the literal `audit_pass` at the semantic check (the
+/// removal/disabling is impossible — the naryad pin).
+#[derive(Debug, Clone)]
+pub struct GateDecl {
+    pub span: Span,
+    pub name: String,
+    pub target: Option<String>,
+    pub quality: Option<GateQuality>,
+    pub regression: Option<GateRegression>,
+    pub cost: Option<GateCost>,
+    /// The REQUIRED audit verdict — the semantic pin forces the exact
+    /// literal `audit_pass` (full check + the №1123/№1124 ratchet).
+    pub security: Option<String>,
+    pub promote: Option<GatePromote>,
+    pub budget: Option<GateBudget>,
 }
 
 // ── Memory (M4) ────────────────────────────────────────────────

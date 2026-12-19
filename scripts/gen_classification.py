@@ -838,6 +838,7 @@ OVERRIDES = {
     # the RSI dispatch is feature-gated (rsi-intercepts), the default
     # build refuses loudly at the fail-closed shadow row.
     "pattern_promote": ("Source", "Internal", "Reversible", "activates a retained candidate from the runtime's own quarantine store into the pattern table — the publication rides its own ratchet (the I1 digest binding, the I6 operator approve, the attest lineage), never the generic egress gate; the rollback is a promote of the parent content (№1118/№1125)"),
+    "gate_report": ("Source", "Internal", "Reversible", "reads the DECLARED gate contract (the improvement block, №1126) plus the caller's digest inputs and assembles the typed verdict Struct — a pure projection of process-own facts, no egress, no persistence, no mutation; the promote down-chain re-verifies everything independently (№1125), the honest NOT-Sink note — a Sink role would join the PreEvalGate family in the DEFAULT build and break the byte-identity directive (№1125 posture)"),
     "reflex_predict": ("Pure", "Public", "Pure", "local model compute on passed values"),
     "reflex_metrics": ("Pure", "Public", "Pure", "local compute on a passed model handle"),
     "reflex_generate": ("Source", "Internal", "Pure", "ingests untrusted model output (LlmOutput-equivalent per №201)"),

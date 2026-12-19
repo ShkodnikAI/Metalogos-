@@ -8,6 +8,21 @@ impl Interpreter {
     // №532 tail: report/parse-only catch-all, no security decision reads this arm (docs/wildcard-tail-ledger.md)
     /// Run a complete .mlog program.
     pub fn run(&mut self, declarations: Vec<Declaration>) -> Result<Option<String>, String> {
+        // №1126: the gate block's heldout paths harvest into the
+        // seal-set BEFORE the declaration walk (the №1119 slot — the
+        // holdout is written before the seal; an unresolvable path
+        // refuses loudly). The SAME install the VM lane rides from the
+        // wire — the seal is lane-independent by construction.
+        {
+            let gates: Vec<crate::bytecode::CompiledGateDecl> = declarations
+                .iter()
+                .filter_map(|d| match d {
+                    Declaration::Gate(g) => Some(crate::bytecode::CompiledGateDecl::from_ast(g)),
+                    _ => None,
+                })
+                .collect();
+            crate::builtins::gate_report::install_gate_seals(&gates)?;
+        }
         // №1058: the deterministic jobs state per program entry — the
         // rung resets to the KV default, the jobs-schema snapshot and the
         // clock clear (the declaration walk below re-asserts both from
@@ -318,6 +333,15 @@ impl Interpreter {
                         "[AUDIT] shadow.declared: source={}",
                         s.source.as_word()
                     ));
+                }
+                Declaration::Gate(g) => {
+                    // №1126: the improvement contract — register the
+                    // compiled record (the gate_report arm reads it) and
+                    // emit the typed report line (the SAME bytes the VM
+                    // lane emits from the wire).
+                    let compiled = crate::bytecode::CompiledGateDecl::from_ast(&g);
+                    self.push_audit(crate::builtins::gate_report::gate_audit_line(&compiled));
+                    self.gate_decl_register(compiled);
                 }
                 Declaration::Flow(f) => {
                     // Execute rules before flow (they modify entity state)
@@ -745,6 +769,13 @@ impl Interpreter {
         #[cfg(feature = "rsi-intercepts")]
         if name == crate::builtins::pattern_promote::NAME_PATTERN_PROMOTE {
             return self.pattern_promote_arm(&args);
+        }
+        // №1126: gate_report — the declared contract's typed verdict
+        // (the I6 unlock vocabulary carrier). Feature-gated: the
+        // DEFAULT build falls to the fail-closed registry stub.
+        #[cfg(feature = "rsi-intercepts")]
+        if name == crate::builtins::gate_report::NAME_GATE_REPORT {
+            return self.gate_report_arm(&args);
         }
         // Наряд №187: reflex_metrics / reflex_list — introspection (read-only).
         // Same dispatch pattern as reflex_predict, but read-only.
@@ -2520,6 +2551,11 @@ impl Interpreter {
                 #[cfg(feature = "rsi-intercepts")]
                 if name == crate::builtins::pattern_promote::NAME_PATTERN_PROMOTE {
                     return self.pattern_promote_arm(&eval_args);
+                }
+                // №1126: the expression-path twin (the same arm).
+                #[cfg(feature = "rsi-intercepts")]
+                if name == crate::builtins::gate_report::NAME_GATE_REPORT {
+                    return self.gate_report_arm(&eval_args);
                 }
                 // Наряд №193: reflex_generate — text generation (ADR-0120).
                 if name == crate::reflex_ops::NAME_REFLEX_GENERATE {

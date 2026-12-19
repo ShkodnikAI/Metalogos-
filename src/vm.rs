@@ -166,6 +166,10 @@ pub struct Vm {
     /// holding pen — the RETAINED successful candidates (never by name,
     /// never in the pattern table; the promote is the ONLY reader).
     pattern_candidates: std::sync::Mutex<Vec<crate::builtins::pattern_promote::CandidateRecord>>,
+    /// №1126: the declared gate contracts (from the wire — the SAME
+    /// compiled records the TW declaration walk keeps).
+    gate_decls:
+        std::sync::Mutex<std::collections::HashMap<String, crate::bytecode::CompiledGateDecl>>,
     /// №1125: the attest-lineage chain (the §4.3 form; the hash-SSOT
     /// certs; the drift→freeze flag) — the VM's own store, byte-parity
     /// with the TW's chain for the same promote sequence.
@@ -537,6 +541,7 @@ impl Vm {
             promote_lineage: std::sync::Mutex::new(
                 crate::builtins::pattern_promote::LineageStore::default(),
             ),
+            gate_decls: std::sync::Mutex::new(std::collections::HashMap::new()),
             promote_archive: std::sync::Mutex::new(Vec::new()),
             learnable_register_cursor: None,
             builtins: shared_builtins_registry(),
@@ -666,6 +671,21 @@ impl Vm {
                 _ => {}
             }
         }
+    }
+
+    /// №1126: `gate_report` — the VM arm (the wire records; the shared
+    /// core is stateless over them). Feature-gated: the DEFAULT build
+    /// never reaches this arm (the fail-closed registry stub, №748).
+    #[cfg(feature = "rsi-intercepts")]
+    pub fn gate_report_invoke(&self, args: &[Value]) -> Result<Value, String> {
+        let gates: Vec<crate::bytecode::CompiledGateDecl> = self
+            .gate_decls
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .values()
+            .cloned()
+            .collect();
+        crate::builtins::gate_report::gate_report_core(&gates, args)
     }
 
     /// №1125 (issue #2337, ADR-0240 §2/§4): the VM arm of
@@ -1038,6 +1058,20 @@ impl Vm {
         for word in &program.shadow_sources {
             self.push_audit(format!("[AUDIT] shadow.declared: source={}", word));
         }
+        // №1126: the improvement contracts — the seal harvest (the
+        // №1119 heldout slot: install BEFORE the run — the SAME set
+        // both lanes build) + the typed report lines (the SAME bytes
+        // the TW declaration walk emits) + the wire registration (the
+        // gate_report arm reads these records).
+        {
+            let gates: Vec<crate::bytecode::CompiledGateDecl> = program.gate_decls.clone();
+            crate::builtins::gate_report::install_gate_seals(&gates)?;
+            let mut store = self.gate_decls.lock().unwrap_or_else(|e| e.into_inner());
+            for g in &gates {
+                self.push_audit(crate::builtins::gate_report::gate_audit_line(g));
+                store.insert(g.name.clone(), g.clone());
+            }
+        }
 
         // ── №409 (candidate C2): the db connection is LAZY ────────
         // The eager path opened the connection (in-memory sqlite or file)
@@ -1252,6 +1286,10 @@ impl Vm {
         // discipline (cleared before the reload; load_program re-seeds).
         self.spec_registry = HashMap::new();
         self.vision_decls = HashMap::new();
+        self.gate_decls
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clear();
         self.origin_decls = HashMap::new();
         // Learnables: cleared then RE-REGISTERED by load_program (№495 —
         // the table now populates from the program's declarations, which
@@ -4845,6 +4883,13 @@ impl Vm {
         if name == crate::builtins::pattern_promote::NAME_PATTERN_PROMOTE {
             return Some(self.pattern_promote_invoke(args));
         }
+        // №1126: gate_report — the declared contract's typed verdict.
+        // Feature-gated: the DEFAULT build falls to the fail-closed
+        // registry stub.
+        #[cfg(feature = "rsi-intercepts")]
+        if name == crate::builtins::gate_report::NAME_GATE_REPORT {
+            return Some(self.gate_report_invoke(args));
+        }
         // №1122 (issue #2334, ADR-0240 §2): pattern_source — the read-only
         // reification of a declared learnable pattern's source, over the
         // VM's OWN learnable records (the parse-time capture the compiler
@@ -5586,6 +5631,7 @@ impl Vm {
                 reflex_decls: Vec::new(),
                 spec_decls: Vec::new(),
                 shadow_sources: Vec::new(), // №1120: no shadow sources (the hand-built fixture)
+                gate_decls: Vec::new(),     // №1126: no gate contracts (the hand-built fixture)
                 origin_decls: Vec::new(),
                 reflex_seq_decls: Vec::new(),
                 reflex_gen_decls: Vec::new(),
@@ -5697,6 +5743,7 @@ impl Vm {
                     reflex_decls: Vec::new(),
                     spec_decls: Vec::new(),
                     shadow_sources: Vec::new(), // №1120: no shadow sources (the hand-built fixture)
+                    gate_decls: Vec::new(),     // №1126: no gate contracts (the hand-built fixture)
                     origin_decls: Vec::new(),
                     reflex_seq_decls: Vec::new(),
                     reflex_gen_decls: Vec::new(),

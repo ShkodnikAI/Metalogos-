@@ -135,6 +135,7 @@ fn n415_legacy_wire_still_loads_and_runs() {
         vision_decls: vec![],
         origin_decls: vec![],
         shadow_sources: Vec::new(), // №1120: no shadow sources (the hand-built fixture)
+        gate_decls: Vec::new(),     // №1126: no gate contracts (the hand-built fixture)
         spec_decls: vec![],
         deny_handlers: vec![],
         db_url: None,
@@ -191,6 +192,7 @@ fn n415_out_of_range_ref_fails_loudly() {
         vision_decls: vec![],
         origin_decls: vec![],
         shadow_sources: Vec::new(), // №1120: no shadow sources (the hand-built fixture)
+        gate_decls: Vec::new(),     // №1126: no gate contracts (the hand-built fixture)
         spec_decls: vec![],
         deny_handlers: vec![],
         db_url: None,

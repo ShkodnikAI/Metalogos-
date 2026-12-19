@@ -623,7 +623,8 @@ pub fn break_outside_loop_violations(declarations: &[Declaration]) -> Vec<Spanne
             | Declaration::Spec(_)
             | Declaration::Label(_)
             | Declaration::Policy(_)
-            | Declaration::Shadow(_) => {}
+            | Declaration::Shadow(_)
+            | Declaration::Gate(_) => {}
         }
     }
     errors
@@ -11612,6 +11613,85 @@ pub fn check_program(declarations: &[Declaration]) -> AnalysisResult {
                         decl,
                         "[LIM-RSI-6] shadow source 'production' refuses loudly until RSI-3 — the typed shadow of RSI-1 measures sim_env | battery only (№1120, G6); the honest production contour opens in RSI-3".to_string(),
                     ));
+                }
+            }
+            Declaration::Gate(g) => {
+                // №1126 (plan RSI §4.1): THE SECURITY PIN — the field is
+                // REQUIRED and pinned to the literal `audit_pass`.
+                // Removing it or substituting the word is impossible:
+                // the implicit mandatory gate rides the full check +
+                // the №1123/№1124 ratchet on the dispatch.
+                match g.security.as_deref() {
+                    None => {
+                        result.errors.push(with_line_prefix(
+                            decl,
+                            format!(
+                                "gate '{}': the security field is REQUIRED — 'audit_pass' cannot be removed or disabled (the №1126 pin; the implicit mandatory audit gate rides the full check + the №1123/№1124 ratchet)",
+                                g.name
+                            ),
+                        ));
+                    }
+                    Some(word) if word != "audit_pass" => {
+                        result.errors.push(with_line_prefix(
+                            decl,
+                            format!(
+                                "gate '{}': security must be the literal 'audit_pass' — got '{}' (the audit-pass dictionary has ONE word, №1126; the verdict rides the full check + the №1123/№1124 ratchet)",
+                                g.name, word
+                            ),
+                        ));
+                    }
+                    _ => {}
+                }
+                // №826 (ADR-0216): the quality metric name is ONLY a
+                // METRIC_REGISTRY name — an unregistered name refuses
+                // loudly (the reflex_train convention).
+                if let Some(q) = &g.quality {
+                    if crate::nn::metric::find_metric(&q.metric).is_none() {
+                        result.errors.push(with_line_prefix(
+                            decl,
+                            format!(
+                                "gate '{}': quality metric '{}' is not registered — the METRIC_REGISTRY names: {} (№826, ADR-0216)",
+                                g.name,
+                                q.metric,
+                                crate::nn::metric::metric_names().join(", ")
+                            ),
+                        ));
+                    }
+                }
+                // The №1071 contract shape: the cost expression is the
+                // dt_cost_total aggregate's .total field — nothing else.
+                if let Some(c) = &g.cost {
+                    if c.fn_name != "dt_cost_total" || c.field != "total" {
+                        result.errors.push(with_line_prefix(
+                            decl,
+                            format!(
+                                "gate '{}': cost must be dt_cost_total(\"<label>\").total <op> <bound> — got '{}.{}' (the №1071 aggregate shape, fail-closed)",
+                                g.name, c.fn_name, c.field
+                            ),
+                        ));
+                    }
+                }
+                // The promote block pins: the approve dictionary has ONE
+                // word in №1126 (the I6 unlock vocabulary, №1125), and
+                // the typed source rides the №1120 LIM-RSI-6 pin.
+                if let Some(p) = &g.promote {
+                    if let Some(approve) = &p.approve {
+                        if approve != "operator" {
+                            result.errors.push(with_line_prefix(
+                                decl,
+                                format!(
+                                    "gate '{}': promote approve must be the operator dictionary word — got '{}' (№1126; the code layer accepts ONLY the operator approve, №1125 I6)",
+                                    g.name, approve
+                                ),
+                            ));
+                        }
+                    }
+                    if p.source == Some(crate::ast::ShadowSource::Production) {
+                        result.errors.push(with_line_prefix(
+                            decl,
+                            "[LIM-RSI-6] gate promote shadow source 'production' refuses loudly until RSI-3 — the typed shadow of RSI-1 measures sim_env | battery only (№1126, the №1120 pin)".to_string(),
+                        ));
+                    }
                 }
             }
             Declaration::Flow(f) => {

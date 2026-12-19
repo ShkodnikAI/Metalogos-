@@ -734,6 +734,9 @@ pattern Приветствие(кто: String) -> String { ... }
 ### 3.7. The `shadow` declaration (№1120, Shadow G6 — honesty in the type)
 
 ```mlog
+// no-run — parsing only: the semantic refusal of `production` (LIM-RSI-6)
+// is outside the doc-test TW lane (the raw interpreter runs no semantic
+// walk); the refusal itself is pinned by tests/naryad_1120_shadow_source.rs
 shadow { source: sim_env }
 shadow { source: battery }
 shadow { source: production }   // parses, but refuses loudly — see below

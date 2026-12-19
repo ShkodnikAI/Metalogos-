@@ -2753,6 +2753,10 @@ test "test name" {
 
 Run with: `mlog test file.mlog`. The `--filter=substring` flag filters tests by a substring in their name.
 
+### 5.20. The leak corpus (the BLOCKING gate, №317 → №1121)
+
+The adversarial corpus lives in [`examples/leak/`](examples/leak/): `n*.mlog` programs that MUST refuse (each `.error` file pins the expected refusal CLASS — the `[CHECK_ID]` vocabulary: `SECRET_LEAK`, `UNTRUSTED_EGRESS_NETWORK`, `USER_CLEARANCE`, `LIM-RSI-6`, `GATE_SECURITY`, …) and `ok_*.mlog` legal flows with the fixed output (`.expected`). The runner (`tests/run_leak_suite.rs`) is BLOCKING: a negative that compiles, a positive whose output drifts, or a class mismatch fails CI. The floors are only-up — after №1121: 78 negatives / 33 positives (the RSI-era ledger and the mechanism → case mutation table: [`examples/leak/README.md`](examples/leak/README.md)). The corpus sits OUTSIDE the golden cycle by design (the golden scan is non-recursive).
+
 ---
 
 ## 6. Stdlib (standard library)

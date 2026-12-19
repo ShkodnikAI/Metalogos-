@@ -1,0 +1,9 @@
+// №1121 negative (№1126): the security field has ONE dictionary word —
+// substituting 'audit_pass' refuses; the implicit mandatory audit gate
+// cannot be weakened by the contract.
+gate G {
+  target: Classify
+  security: audit_pass
+}
+pattern T(input: String) -> String { return input }
+flow Main { input: String = "x" -> T -> output }

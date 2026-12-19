@@ -1,0 +1,1 @@
+EXPECTED: GATE_COST_SHAPE — the cost must be dt_cost_total("<label>").total <op> <bound> (№1071)

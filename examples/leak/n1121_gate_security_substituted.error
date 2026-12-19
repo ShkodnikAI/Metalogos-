@@ -1,0 +1,1 @@
+EXPECTED: GATE_SECURITY — the security dictionary has ONE word: audit_pass (the implicit mandatory gate)

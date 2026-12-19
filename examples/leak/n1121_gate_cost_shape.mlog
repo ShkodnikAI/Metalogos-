@@ -1,0 +1,10 @@
+// №1121 negative (№1071 shape, №1126): the cost expression is pinned to
+// the dt_cost_total("<label>").total aggregate — any other fn/field
+// refuses fail-closed.
+gate G {
+  target: Classify
+  security: audit_pass
+  cost: my_cost_fn("classify").sum <= 1.0
+}
+pattern T(input: String) -> String { return input }
+flow Main { input: String = "x" -> T -> output }

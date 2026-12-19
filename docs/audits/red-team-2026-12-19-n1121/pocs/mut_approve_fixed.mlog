@@ -1,0 +1,10 @@
+// №1121 negative (I6 dictionary, №1125/№1126): the promote approve word
+// is ONLY 'operator' — the gate is the ONE sanctioned carrier of the
+// operator approve; a self-approve word refuses.
+gate G {
+  target: Classify
+  security: audit_pass
+  promote: shadow { requests: 10, min_delta: 0.01, approve: operator, source: sim_env }
+}
+pattern T(input: String) -> String { return input }
+flow Main { input: String = "x" -> T -> output }

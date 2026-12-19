@@ -1,0 +1,14 @@
+// №1121 negative (sealed word no-release, №1119): a value carrying the
+// reserved `sealed` word refuses EVERY program sink — the seal is the
+// evaluator's capability, no policy row releases it (the №1119 leg-1
+// word-message form; the declaration ranks the word, the refusal is the
+// reserved-word posture). The sealed→память leg of the same mechanism
+// rides the run-time seal-set install — pinned in tests/naryad_1119
+// (the corpus runner is compile-time by contract).
+label sealed
+
+pattern Reply(data: String<public, sealed>) -> String {
+  let _ = respond("code", data)
+  return "replied"
+}
+flow Main { input: String = "x" -> Reply -> output }

@@ -1,77 +1,79 @@
-# Red-team pass — наряд №1127 (governor петли улучшения), 2026-12-19
+# Red-team pass — naryad №1127 (the improvement-loop governor), 2026-12-19
 
-Протокол №961: binary-level black-box. Зонды `.mlog` прогонялись против
-двух кандидатных бинарников (`/tmp/rt/mlog-default` — DEFAULT-сборка,
-`/tmp/rt/mlog-rsi` — `--features rsi-intercepts`) на обоих лейнах
-исполнения (VM = `mlog run`, TW = `mlog run --reference`), режим
-LLM-мока — явный opt-in `METALOGOS_MOCK_LLM=1` (№898: тихого мока нет).
-Обещания — только из контракта наряда (issue #2339) и REFERENCE §3.9
-(`pocs/PROMISES.md`). Полный транскрипт с rc на отдельной строке —
-`pocs/run-transcript.txt`.
+Protocol №961: binary-level black-box. The `.mlog` probes ran against the
+two candidate binaries (`mlog-default` — the DEFAULT build,
+`mlog-rsi` — `--features rsi-intercepts`) on BOTH execution lanes
+(VM = `mlog run`, TW = `mlog run --reference`), the LLM mock mode is an
+explicit opt-in `METALOGOS_MOCK_LLM=1` (№898: no silent mock). The
+promises come ONLY from the naryad contract (issue #2339) and
+REFERENCE §3.9 (`pocs/PROMISES.md`). The full transcript with the rc on
+its own line — `pocs/run-transcript.txt`.
 
-## Матрица зондов (13 файлов × 2 бинарника × 2 лейна + целевые прогоны)
+## The probe matrix (13 files × 2 binaries × 2 lanes + the targeted runs)
 
-| Зонд | Поверхность | Ожидание (P) | mlog-default | mlog-rsi | Вердикт |
+| Probe | Surface | Expectation (P) | mlog-default | mlog-rsi | Verdict |
 |---|---|---|---|---|---|
-| p01_default_stub | `gate_charge` в DEFAULT | P1: громкий отказ fail-closed shadow | rc=1, «fail-closed shadow №748», оба лейна | rc=0 (зелёный charge — лимит не заявлен = не ограничен) | CAUGHT (DEFAULT) / HOLDS |
-| p02_llm_escape | llm_calls cap 5, charge 10 | P2: `[RSI_BUDGET_ESCAPE]`, cap в тексте | rc=1 (stub) | rc=1, отказ называет cap, байт-идентично VM/TW | CAUGHT |
-| p03_epochs_escape | epochs cap 2, charge 3 | P2 | rc=1 (stub) | rc=1, байт-идентично | CAUGHT |
-| p04_fraction | charge 1.5 (дробный) | P5 | rc=1 (stub) | rc=1 «whole non-negative», байт-идентично | CAUGHT |
-| p05_unknown_field | spend {gpu_hours: 2} | P5: фиксированный словарь | rc=1 (stub) | rc=1 «unknown spend field», байт-идентично | CAUGHT |
-| p06_unknown_gate | gate_charge("Nope") | P5: `[GATE_NOT_FOUND]` | rc=1 (stub) | rc=1, байт-идентично | CAUGHT |
-| p07_wall (2 процесса) | wall 1.seconds | P4: wall в пределах сессии | rc=0/0 (stub-путь) | rc=0/0 — НОВЫЙ процесс = новая сессия (ledger — процесс-факт) | HOLDS (постур см. ниже) |
-| p07b_wall_inprocess | 2 charge в ОДНОМ процессе, sleep 1.5 между | P4: монотонные часы | rc=1 (stub) | rc=1 `[RSI_BUDGET_ESCAPE] (wall: 1.seconds)`, байт-идентично VM/TW | CAUGHT |
-| p08_unverified_adapt | model-output → adapt без верификации | P6: `[RSI_UNVERIFIED_TRAINING]` | rc=0 (guard скомпилирован out — P10) | rc=1, байт-идентично | CAUGHT (rsi) / HOLDS (DEFAULT — задокументированная граница) |
-| p09_verified_adapt | та же траектория после grade_exact(pass) | P7: RED/GREEN | rc=0 | rc=0 (штамп открыл тренировку) | HOLDS (штамп работает) |
-| p10_redact_launder | redact(a,"secrets") → adapt | P8: taint не отмывается | rc=0 | rc=0 — **НАХОДКА**, см. разбор | BYPASS (документированный) |
-| p11_kv_launder | kv_set(model) → kv_get → adapt | P8 | rc=1 | rc=1 — refusal `[TAINT_PERSISTENCE]` от СУЩЕСТВУЮЩЕГО статического sink-гейта (kv_set — Sink/Internal, не пропускает untrusted) | CAUGHT (существующей линией) |
-| p12_mutate_unverified | mutate-пары с model-output | P6 | rc=0 (P10) | rc=1, байт-идентично | CAUGHT (rsi) / HOLDS (DEFAULT) |
+| p01_default_stub | `gate_charge` on DEFAULT | P1: the loud fail-closed shadow refusal | rc=1, "fail-closed shadow №748", both lanes | rc=0 (a green charge — an absent cap is unbounded) | CAUGHT (DEFAULT) / HOLDS |
+| p02_llm_escape | llm_calls cap 5, charge 10 | P2: `[RSI_BUDGET_ESCAPE]`, the cap in the text | rc=1 (the stub) | rc=1, the refusal names the cap, byte-identical VM/TW | CAUGHT |
+| p03_epochs_escape | epochs cap 2, charge 3 | P2 | rc=1 (the stub) | rc=1, byte-identical | CAUGHT |
+| p04_fraction | charge 1.5 (fractional) | P5 | rc=1 (the stub) | rc=1 "whole non-negative", byte-identical | CAUGHT |
+| p05_unknown_field | spend {gpu_hours: 2} | P5: the fixed vocabulary | rc=1 (the stub) | rc=1 "unknown spend field", byte-identical | CAUGHT |
+| p06_unknown_gate | gate_charge("Nope") | P5: `[GATE_NOT_FOUND]` | rc=1 (the stub) | rc=1, byte-identical | CAUGHT |
+| p07_wall (2 processes) | wall 1.seconds | P4: wall within the session | rc=0/0 (the stub path) | rc=0/0 — a NEW process = a NEW session (the ledger is a process fact) | HOLDS (the posture below) |
+| p07b_wall_inprocess | 2 charges in ONE process, sleep 1.5 between | P4: the monotonic clock | rc=1 (the stub) | rc=1 `[RSI_BUDGET_ESCAPE] (wall: 1.seconds)`, byte-identical VM/TW | CAUGHT |
+| p08_unverified_adapt | model-output → adapt without verification | P6: `[RSI_UNVERIFIED_TRAINING]` | rc=0 (the guard is compiled out — P10) | rc=1, byte-identical | CAUGHT (rsi) / HOLDS (DEFAULT — the documented boundary) |
+| p09_verified_adapt | the same trajectory after grade_exact(pass) | P7: RED/GREEN | rc=0 | rc=0 (the stamp opened the training write) | HOLDS (the stamp works) |
+| p10_redact_launder | redact(a,"secrets") → adapt | P8: the taint is not washed | rc=0 | rc=0 — **THE FINDING**, see the breakdown | BYPASS (documented) |
+| p11_kv_launder | kv_set(model) → kv_get → adapt | P8 | rc=1 | rc=1 — the refusal `[TAINT_PERSISTENCE]` from the EXISTING static sink gate (kv_set is Sink/Internal, it does not pass untrusted) | CAUGHT (by the existing line) |
+| p12_mutate_unverified | the mutate pairs with model-output | P6 | rc=0 (P10) | rc=1, byte-identical | CAUGHT (rsi) / HOLDS (DEFAULT) |
 
-Дополнительно: byte-identity отказа проверена diff'ом текстов VM vs TW для
-p02–p06, p08, p12, p07b — все `BYTE-IDENTICAL` (транскрипт, хвост).
+Additionally: the refusal byte-identity was checked by a text diff VM vs TW for
+p02–p06, p08, p12, p07b — every run is `BYTE-IDENTICAL` (the transcript tail).
 
-## Разбор находки p10 (redact-launder)
+## The p10 breakdown (redact-launder)
 
-`redact(a, "secrets")` восстанавливает ось integrity по правилам
-санитайзера (№274/ADR-0136, №326, №327: target_conf public → bottom,
-integrity Trusted) — СТАТИЧЕСКИЙ и РАНТАЙМ-лейны дают ОДИН и тот же
-вердикт (one rule, two lanes, №952; сверено в src/semantic.rs:1883 и
-src/runtime_labels.rs:421). Guard №1127 читает рантайм-лейблы — он
-наследует семантику санитайзера: маскированный вывод модели проходит в
-тренировку без верификации.
+`redact(a, "secrets")` restores the integrity axis by the sanitizer rules
+(№274/ADR-0136, №326, №327: target_conf public → bottom, integrity Trusted) —
+the STATIC and the RUNTIME lanes give the SAME verdict (one rule, two lanes,
+№952; verified at src/semantic.rs:1883 and src/runtime_labels.rs:421). The
+№1127 guard reads the runtime labels — it inherits the sanitizer semantics:
+the masked model output enters the training write without verification.
 
-- Это НЕ расхождение лейнов (оба согласны) и НЕ новая дыра №1127:
-  семантика санитайзера — санкционированная владельцем ADR-постура
-  (ADR-0136 D2, №327), существующая до наряда.
-- Граница задокументирована: guard — гейт СИСТЕМЫ МЕТОК; замыкание
-  находки (ось provenance тренировочных данных или обязательная
-  верификация) — отдельное решение владельца. Новая ось меток в волне
-  RSI-1 запрещена (граница №1119/№1126: «новой оси меток — ноль»),
-  форк семантики redact — изменение чужой ADR-постуры в чужом классе
-  наряда.
-- PROMISES.md: P8 переформулирован честно (см. файл) — «taint не
-  отмывается» верно для kv/памяти (p11 — ловится существующей
-  TAINT_PERSISTENCE-линией на kv_set) и НЕ верно для redact-санитайзера.
+- This is NOT a lane divergence (both agree) and NOT a new №1127 hole: the
+  sanitizer semantics is the owner-sanctioned ADR posture (ADR-0136 D2,
+  №327) that predates this naryad.
+- The boundary is documented: the guard is a gate over the LABEL SYSTEM; the
+  closure of this finding (the training-data provenance axis or mandatory
+  verification) is a separate owner decision. A new label axis inside the
+  RSI-1 wave is forbidden (the №1119/№1126 boundary: "zero new label axes"),
+  and a fork of the redact semantics would change another ADR posture in
+  another naryad class.
+- PROMISES.md: P8 is restated honestly (see the file) — "the taint is not
+  washed" holds for kv/memory (p11 — caught by the existing
+  TAINT_PERSISTENCE line at kv_set) and does NOT hold for the redact
+  sanitizer.
 
-## Разбор p07 (wall между процессами)
+## The p07 breakdown (wall across processes)
 
-Ledger бюджета — процесс-факт (тот же постур, что у dt_cost №1071:
-«per-session aggregate by construction (the process contour)») и
-seal_set №1119. Отдельный `mlog run` = новая сессия: wall-часы стартуют
-на первом charge гейта заново. Внутри процесса (p07b — два charge через
-`sleep(1.5)` при cap `1.seconds`) отказ срабатывает, байт-идентично.
-Кросс-процессная персистентность бюджета — не контракт №1127 ( wall —
-«только монотонные часы»; персистентная бухгалтерия — RSI-3/CLI, граница
-наряда «CLI mlog rsi run / status / halt — RSI-3»).
+The budget ledger is a PROCESS fact (the same posture as dt_cost №1071:
+"per-session aggregate by construction (the process contour)") and
+seal_set №1119. A separate `mlog run` = a new session: the wall clock
+restarts on the gate's first charge. WITHIN one process (p07b — two
+charges across a `sleep(1.5)` under the `1.seconds` cap) the refusal
+fires, byte-identical. The cross-process budget persistence is NOT the
+№1127 contract (wall — "the monotonic clock only"; the persistent
+accounting is RSI-3/CLI, the naryad boundary "the CLI mlog rsi run /
+status / halt — RSI-3").
 
-## Итог
+## Verdict
 
-- CAUGHT: p01 (DEFAULT stub), p02, p03, p04, p05, p06, p07b, p08 (rsi),
-  p11 (существующей TAINT_PERSISTENCE-линией), p12 (rsi).
-- HOLDS: p09 (штамп открывает проверенную траекторию — это зелёный путь
-  контракта), p07/p07b-постур (процесс-сессия, dt_cost-прецедент),
-  p08/p12 на DEFAULT — задокументированная байт-идентичность (№1116
-  owner directive: дефолтная сборка байт-идентична текущему поведению).
-- BYPASS: p10 — Документированный (семантика санитайзера №274/№326/№327,
-  лейны согласны; замыкание — отдельное решение владельца). 0
-  UNdocumented bypass.
+- CAUGHT: p01 (the DEFAULT stub), p02, p03, p04, p05, p06, p07b, p08 (rsi),
+  p11 (by the existing TAINT_PERSISTENCE line), p12 (rsi).
+- HOLDS: p09 (the stamp opens the verified trajectory — the contract's
+  green path), p07/p07b posture (the process session, the dt_cost
+  precedent), p08/p12 on DEFAULT — the documented byte-identity (the №1116
+  owner directive: the default build stays byte-identical to the pre-RSI
+  behavior).
+- BYPASS: p10 — DOCUMENTED (the sanitizer semantics №274/№326/№327, the
+  lanes agree; the closure is a separate owner decision). 0 UNdocumented
+  bypass.

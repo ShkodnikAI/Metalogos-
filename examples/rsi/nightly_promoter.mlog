@@ -1,0 +1,110 @@
+// №1129 (issue #2341, wave RSI-1 "Substrate", plan RSI §4.4): the
+// end-to-end NIGHT LOOP example — the ADR-0240 improvement contour
+// assembled from the wave's language surface: persisted memory (§4.9),
+// a reflex head (ADR-0117), a learnable pattern with the distill lane,
+// the gate contract (№1126), the governor charge (№1127) and the
+// nightly promote loop on cron (№35/№418).
+//
+// HONEST SCOPE (read before running):
+// 1. The CODE-LAYER promote requires the OPERATOR approve (I6): the
+//    approve word lives ONLY in the gate block (№1126) and
+//    pattern_promote re-verifies it against the gate report — an auto
+//    path without the gate dictionary refuses [RSI_PROMOTE_NO_APPROVAL]
+//    (№1125). Nothing here promotes by itself; the loop shape is
+//    demonstrated, the decision stays human.
+// 2. A MOCK RUN IS NOT EVIDENCE (ADR-0112): the measurement sources are
+//    the typed words sim_env / battery (№1120); `production` parses but
+//    refuses loudly [LIM-RSI-6] until RSI-3. A mock pass improves the
+//    mock, not the quality.
+// 3. THIS FOLDER IS OUTSIDE THE GOLDEN SCAN by design: tests/golden.rs
+//    and tests/run_leak_suite.rs scan examples/ NON-recursively (the
+//    top level only), so examples/rsi/ never rides the golden cycle and
+//    never counts into the corpus floors. The parse pin lives in
+//    tests/naryad_1129_rsi_docs_sync.rs.
+
+// The loop's durable state: the persisted memory store (§4.9) — the
+// night loop's run ledger rides the typed lane.
+memory { persist: "./night_loop.db" }
+
+// The local head the pattern distills into (ADR-0112/ADR-0117). The
+// trainer is FIXED: the loop never rewrites the evaluator — that is
+// the bounded-RSI frame (LIM-RSI-1, docs/limitations.md).
+reflex SentimentHead {
+  input: embedding(4)
+  layers: [dense(8, "relu"), dense(2, "softmax")]
+  labels: ["positive", "negative"]
+  seed: 42
+}
+
+// The improver candidate: a learnable pattern with the teacher (the
+// LLM) in TEACHING mode and the local head as the distill target.
+// Declared, not called by Main — the example stays deterministic and
+// backend-free on the default build.
+learnable pattern Classify(text: String) -> String {
+  prompt: "Classify the message. Return JSON: {label, confidence}"
+  context: auto
+  distill_to: SentimentHead
+  distill_after: 100
+}
+
+// The named sandbox the candidate compiles into (№1123): the compile
+// opts reference THIS contract by name; both lanes resolve it from the
+// running program's declarations.
+sandbox night_sandbox {
+  allowed: [upper, lower, trim, split],
+  forbidden: [http_post, http_get, write_file],
+  timeout: 5
+}
+
+// The improvement contract (№1126, plan RSI §4.1): every field present,
+// the registered metric (№826), the audit_pass pin, the operator
+// approve (I6), the sim_env promote shadow (№1120), the governor caps
+// (№1127). The declared holdout HARVESTS into the seal-set (№1119) —
+// the candidate cannot read or write it ([RSI_HOLDOUT_SEALED]).
+gate NightlyGate {
+  target: Classify
+  quality: macro_f1 >= 0.85 on heldout("examples/rsi/fixtures/holdout_nightly.tsv")
+  regression: suite("examples/rsi/fixtures/holdout_nightly.tsv") max_drop: 0.02
+  cost: dt_cost_total("gate:nightly:llm_calls").total <= 50.0
+  security: audit_pass
+  promote: shadow { requests: 30, min_delta: 0.02, approve: operator, source: sim_env }
+  budget: { llm_calls: 500, epochs: 20, wall: 2.hours }
+}
+
+// The NIGHTLY PROMOTER (plan §4.4): one scheduled pass of the loop —
+// source → compile → report → charge → promote. On the DEFAULT build
+// every RSI call refuses at the fail-closed shadow row (№748,
+// byte-identical on both lanes); this shape rides the `rsi-intercepts`
+// feature build (ADR-0240 §2). The pattern is declared but NOT
+// dispatched by Main — the example runs green everywhere, and the
+// honest refusal names itself when the loop is actually driven.
+// The report's parent cert names the GENESIS anchor verbatim — on the
+// empty chain the first promote binds the genesis (№1125).
+pattern NightlyPromote(x: String) -> String {
+  let src = pattern_source("Classify")
+  let handle = pattern_compile(src, { sandbox: "night_sandbox", gate: "NightlyGate" })
+  let report = gate_report("NightlyGate", handle.digest, "029b77af21de95ae4bfaed679dbd6300b277934f9b4878ff1972c8e2b8418ff9", "fitness:nightly", "0.5")
+  let charged = gate_charge("NightlyGate", { llm_calls: 3, epochs: 1 })
+  let promoted = pattern_promote(handle, report)
+  return "generation " + promoted.generation
+}
+
+// The scheduler: register the night window (№35/№418 — one window
+// fires at most once). The FORCE-RUN (`cron_run(job.id)`) is a
+// human-oversight carrier (№957/ADR-0211): it refuses
+// `IRREVERSIBLE_NO_GRANT` without a VERIFIED operator mandate issued
+// OUTSIDE the program (`mlog approve carrier:cron_run ...`) — the same
+// I6 posture as the promote: the loop's triggers stay in human hands.
+pattern Schedule(x: String) -> String {
+  let job = cron_add("0 3 * * *", "NightlyPromote")
+  // let _ = cron_run(job.id)   // the operator-driven fire — needs the
+  //                            // external approval mandate (№957)
+  return "night loop scheduled: " + job.id
+}
+
+pattern T(input: String) -> String {
+  memorize "night loop demo ran" with priority=0.5
+  return Schedule("nightly")
+}
+
+flow Main { input: String = "run" -> T -> output }

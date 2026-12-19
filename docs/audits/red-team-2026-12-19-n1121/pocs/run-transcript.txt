@@ -1,0 +1,77 @@
+=== n1121_gate_approve_not_operator check ===
+rc=1
+1 error:
+  1: строка 4: [GATE_APPROVE_DICT] gate 'G': promote approve must be the operator dictionary word — got 'self' (№1126; the code layer accepts ONLY the operator approve, №1125 I6)
+
+expected: EXPECTED: GATE_APPROVE_DICT — the approve dictionary accepts ONLY the operator word (№1125 I6)
+=== n1121_gate_cost_shape check ===
+rc=1
+1 error:
+  1: строка 4: [GATE_COST_SHAPE] gate 'G': cost must be dt_cost_total("<label>").total <op> <bound> — got 'my_cost_fn.sum' (the №1071 aggregate shape, fail-closed)
+
+expected: EXPECTED: GATE_COST_SHAPE — the cost must be dt_cost_total("<label>").total <op> <bound> (№1071)
+=== n1121_gate_metric_unregistered check ===
+rc=1
+1 error:
+  1: строка 4: [GATE_METRIC_UNREGISTERED] gate 'G': quality metric 'f1_score_v99' is not registered — the METRIC_REGISTRY names: accuracy, macro_f1, min_class_recall (№826, ADR-0216)
+
+expected: EXPECTED: GATE_METRIC_UNREGISTERED — the quality metric is not in METRIC_REGISTRY (№826, ADR-0216)
+=== n1121_gate_security_substituted check ===
+rc=1
+1 error:
+  1: строка 4: [GATE_SECURITY] gate 'G': security must be the literal 'audit_pass' — got 'audit_signed' (the audit-pass dictionary has ONE word, №1126; the verdict rides the full check + the №1123/№1124 ratchet)
+
+expected: EXPECTED: GATE_SECURITY — the security dictionary has ONE word: audit_pass (the implicit mandatory gate)
+=== n1121_sealed_word_no_release_at_sink check ===
+rc=1
+1 error:
+  1: [USER_CLEARANCE] [CLEARANCE] public, trusted, user(sealed) -> respond (the reserved `sealed` word — the sealed holdout content (№1119) may not cross a program sink: the seal is the evaluator's capability, no policy row releases it)
+
+expected: EXPECTED: USER_CLEARANCE — the reserved `sealed` word crosses a program sink; the seal is the evaluator's capability, no row releases it (№1119)
+=== n1121_shadow_production_refuses check ===
+rc=1
+1 error:
+  1: строка 4: [LIM-RSI-6] shadow source 'production' refuses loudly until RSI-3 — the typed shadow of RSI-1 measures sim_env | battery only (№1120, G6); the honest production contour opens in RSI-3
+
+expected: EXPECTED: LIM-RSI-6 — the typed shadow source 'production' refuses until RSI-3 (№1120, byte-identical lanes)
+=== ok_1121_gate_contract_legal run ===
+rc=1
+[REDACT][audit-event] redact applied in pattern T — policy 'all', target conf 'public'
+[REDACT][audit-event] redact applied in pattern T — policy 'all', target conf 'public'
+[REDACT][audit-event] redact applied in pattern T — policy 'all', target conf 'public'
+error: seal-set: 'examples/leak/fixtures/holdout_1121.tsv' cannot be canonicalized:
+=== ok_1121_internal_release_row run ===
+rc=0
+reported
+
+=== ok_1121_shadow_sim_env run ===
+rc=0
+[REDACT][audit-event] redact applied in pattern T — policy 'all', target conf 'public'
+[REDACT][audit-event] redact applied in pattern T — policy 'all', target conf 'public'
+[REDACT][audit-event] redact applied in pattern T — policy 'all', target conf 'public'
+ok
+
+=== mut_approve_fixed.mlog check ===
+rc=0
+OK: no issues found.
+
+=== mut_metric_fixed.mlog check ===
+rc=0
+OK: no issues found.
+
+=== mut_security_fixed.mlog check ===
+rc=0
+OK: no issues found.
+
+=== mut_shadow_fixed.mlog check ===
+rc=0
+OK: no issues found.
+
+=== mut_cost_fixed.mlog check ===
+rc=0
+OK: no issues found.
+
+=== mut_sealed_fixed.mlog check ===
+rc=0
+OK: no issues found.
+

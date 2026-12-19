@@ -1,0 +1,7 @@
+// №1121 negative (LIM-RSI-6, №1120): the promote-shadow source
+// `sim_env` PARSES but refuses loudly at the shared semantic check —
+// the honest sim_env contour opens in RSI-3, not in the RSI-1 wave.
+shadow { source: sim_env }
+
+pattern T(input: String) -> String { return input }
+flow Main { input: String = "x" -> T -> output }

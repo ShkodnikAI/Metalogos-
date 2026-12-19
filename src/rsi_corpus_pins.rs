@@ -28,7 +28,7 @@
 //!    `[RSI_AUDIT_BYPASS]` refusal (№1124 I1 — the audit is the
 //!    universal tax, the quarantine retention is the only content path).
 //! 3. `pattern_promote(handle, gate_report(...))` — the parent
-//!    certificate argument is TRANSPORTED VERBATIM (the №1125 contract
+//!    certificate argument is carried through UNMODIFIED (the №1125 contract
 //!    shape): a literal parent cert on the FIRST promote must equal the
 //!    genesis anchor; a literal parent cert on any LATER promote can
 //!    never match (the head after a promote is a computed SHA-256, a
@@ -236,7 +236,7 @@ fn pin_call(
                     if report_name == "gate_report" {
                         // gate_report(gate, candidate_digest, parent_cert,
                         // fitness_report_digest, budget_spent) — the parent
-                        // certificate is index 2, TRANSPORTED VERBATIM
+                        // certificate is index 2, carried through UNMODIFIED
                         // (№1126's contract shape).
                         if let Some(Expr::StringLit {
                             value: parent_cert, ..

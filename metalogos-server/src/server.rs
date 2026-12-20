@@ -1527,9 +1527,7 @@ pub(crate) async fn build_state(
     // silent random-key fallback under a [WARN] started a session contour
     // nobody could reason about; "Degraded means loud"). Unset → the loud
     // dev-mode WARN + a random key. run/repl never touch this contour.
-    let hmac_key = load_hmac_key_strict().map_err(|e| {
-        format!("server startup aborted — {}", e)
-    })?;
+    let hmac_key = load_hmac_key_strict().map_err(|e| format!("server startup aborted — {}", e))?;
 
     // Collect templates from interpreter
     let templates_map = interp.get_templates().clone();
@@ -3634,10 +3632,7 @@ pub fn load_hmac_key_strict() -> Result<Vec<u8>, String> {
             } else {
                 match hex::decode(hex_str) {
                     Ok(bytes) if bytes.len() == EXPECTED_BYTE_LEN => {
-                        eprintln!(
-                            "[INFO] {KEY_ENV} loaded from env ({} bytes)",
-                            bytes.len()
-                        );
+                        eprintln!("[INFO] {KEY_ENV} loaded from env ({} bytes)", bytes.len());
                         Ok(bytes)
                     }
                     Ok(bytes) => Err(format!(

@@ -1266,7 +1266,7 @@ jobs:
           # YYYY-MM-DD` date; an expired or undated entry exits 1 with the
           # entry named — the file may never again grow a silent carve-out
           # that outlives its own removal trigger (the S2 finding shape).
-          scripts/ci/deny_ignore_expiry.sh deny.toml
+          bash scripts/ci/deny_ignore_expiry.sh deny.toml
 
   cargo-deny:
     name: cargo-deny (blocking)

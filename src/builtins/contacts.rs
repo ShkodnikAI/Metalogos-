@@ -23,7 +23,7 @@ struct CardSession {
 static CARD_SESSIONS: Lazy<Mutex<HashMap<String, CardSession>>> =
     Lazy::new(|| Mutex::new(HashMap::new()));
 
-// ── Helpers ──────────────────────────────────────────────────────────
+// ── Helpers ──────────────────────────────────────────────────────
 
 /// Extract a string (or Secret) Value or return an error.
 /// Accepts both Value::String and Value::Secret so that password
@@ -72,12 +72,12 @@ fn gen_uid() -> String {
     )
 }
 
-/// Build a reqwest blocking client.
-fn build_client() -> Result<reqwest::blocking::Client, String> {
-    reqwest::blocking::Client::builder()
-        .danger_accept_invalid_certs(true) // Self-hosted CardDAV servers often use self-signed
-        .build()
-        .map_err(|e| format!("card_connect: failed to build HTTP client: {}", e))
+/// №1134 (issue #2384): the CardDAV client rides the shared TLS perimeter
+/// (`dav_tls::build_dav_client`) — verification is ALWAYS on; a self-signed
+/// endpoint is allowed ONLY by naming the exact host in
+/// METALOGOS_DAV_ALLOW_SELF_SIGNED, and the bypass prints a loud audit event.
+fn build_client(url: &str, surface: &str) -> Result<reqwest::blocking::Client, String> {
+    super::dav_tls::build_dav_client(url, surface).map(|(client, _decision)| client)
 }
 
 /// Execute a PROPFIND request to discover addressbook-home-set.
@@ -129,9 +129,9 @@ fn propfind_home_set(
     Ok(format!("{}/addressbooks/", url.trim_end_matches('/')))
 }
 
-// ═══════════════════════════════════════════════════════════════════════
+// ═════════════════════════════════════════════════════════════════════
 // CardDAV builtins
-// ═══════════════════════════════════════════════════════════════════════
+// ═════════════════════════════════════════════════════════════════════
 
 /// `card_connect(url, user, pass)` → session_id
 ///
@@ -145,7 +145,7 @@ pub fn builtin_card_connect(args: &[Value]) -> Result<Value, String> {
     let user = str_arg(args, 1, "card_connect")?;
     let pass = str_arg(args, 2, "card_connect")?;
 
-    let client = build_client()?;
+    let client = build_client(&url, "card_connect")?;
 
     // Try PROPFIND to discover addressbook-home-set
     let home_set = propfind_home_set(&client, &url, &user, &pass).ok();
@@ -186,7 +186,7 @@ pub fn builtin_card_list(args: &[Value]) -> Result<Value, String> {
 
     let home_url = session.home_set.as_deref().unwrap_or(session.url.as_str());
 
-    let client = build_client()?;
+    let client = build_client(home_url, "card_list")?;
 
     // PROPFIND Depth:1 on the home set to list address books
     let body = r#"<?xml version="1.0" encoding="utf-8"?>
@@ -282,7 +282,7 @@ pub fn builtin_card_contacts(args: &[Value]) -> Result<Value, String> {
         "card_contacts: no CardDAV session found — call card_connect first".to_string()
     })?;
 
-    let client = build_client()?;
+    let client = build_client(&addressbook_id, "card_contacts")?;
 
     // CardDAV addressbook-query REPORT (RFC 6352 §8.6)
     let filter_xml = if query.is_empty() {
@@ -405,7 +405,7 @@ pub fn builtin_card_read(args: &[Value]) -> Result<Value, String> {
         "card_read: no CardDAV session found — call card_connect first".to_string()
     })?;
 
-    let client = build_client()?;
+    let client = build_client(&contact_url, "card_read")?;
 
     let resp = client
         .get(&contact_url)
@@ -476,7 +476,7 @@ pub fn builtin_card_create(args: &[Value]) -> Result<Value, String> {
         "card_create: no CardDAV session found — call card_connect first".to_string()
     })?;
 
-    let client = build_client()?;
+    let client = build_client(&addressbook_id, "card_create")?;
 
     // PUT the new .vcf file
     let url = format!("{}/{}.vcf", addressbook_id.trim_end_matches('/'), uid);
@@ -519,7 +519,7 @@ pub fn builtin_card_update(args: &[Value]) -> Result<Value, String> {
         "card_update: no CardDAV session found — call card_connect first".to_string()
     })?;
 
-    let client = build_client()?;
+    let client = build_client(&contact_url, "card_update")?;
 
     // GET the existing contact
     let get_resp = client
@@ -583,7 +583,7 @@ pub fn builtin_card_delete(args: &[Value]) -> Result<Value, String> {
         "card_delete: no CardDAV session found — call card_connect first".to_string()
     })?;
 
-    let client = build_client()?;
+    let client = build_client(&contact_url, "card_delete")?;
 
     // GET the ETag first for If-Match
     let get_resp = client
@@ -636,7 +636,7 @@ pub fn builtin_card_search(args: &[Value]) -> Result<Value, String> {
 
     let home_url = session.home_set.as_deref().unwrap_or(session.url.as_str());
 
-    let client = build_client()?;
+    let client = build_client(home_url, "card_search")?;
 
     // First, list address books
     let list_body = r#"<?xml version="1.0" encoding="utf-8"?>
@@ -772,9 +772,9 @@ pub fn builtin_card_search(args: &[Value]) -> Result<Value, String> {
     ))
 }
 
-// ═══════════════════════════════════════════════════════════════════════
+// ═════════════════════════════════════════════════════════════════════
 // vCard parsing and generation
-// ═══════════════════════════════════════════════════════════════════════
+// ═════════════════════════════════════════════════════════════════════
 
 /// `vcard_parse(text)` → JSON object
 ///
@@ -888,9 +888,9 @@ pub fn builtin_vcard_generate(args: &[Value]) -> Result<Value, String> {
     Ok(Value::String(vcard))
 }
 
-// ═══════════════════════════════════════════════════════════════════════
+// ═════════════════════════════════════════════════════════════════════
 // Internal vCard utilities
-// ═══════════════════════════════════════════════════════════════════════
+// ═════════════════════════════════════════════════════════════════════
 
 /// Parse a vCard text into a JSON Value.
 fn vcard_to_json(text: &str) -> Result<serde_json::Value, String> {
@@ -1074,9 +1074,9 @@ fn append_vcard_prop(vcard: &mut String, prop: &str, value: &serde_json::Value) 
     }
 }
 
-// ═══════════════════════════════════════════════════════════════════════
+// ═════════════════════════════════════════════════════════════════════
 // Inline tests
-// ═══════════════════════════════════════════════════════════════════════
+// ═════════════════════════════════════════════════════════════════════
 
 #[cfg(test)]
 mod tests {

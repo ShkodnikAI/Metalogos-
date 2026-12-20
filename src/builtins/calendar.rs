@@ -26,7 +26,7 @@ static CAL_SESSIONS: Lazy<Mutex<HashMap<String, CalSession>>> =
 
 use zeroize::Zeroizing;
 
-// ── Helpers ──────────────────────────────────────────────────────────
+// ── Helpers ──────────────────────────────────────────────────────
 
 /// Extract a string (or Secret) Value or return an error.
 /// Accepts both Value::String and Value::Secret so that password
@@ -86,13 +86,13 @@ fn gen_uid() -> String {
     )
 }
 
-/// Build a reqwest blocking client.
+/// №1134 (issue #2384): the CalDAV client rides the shared TLS perimeter
+/// (`dav_tls::build_dav_client`) — verification is ALWAYS on; a self-signed
+/// endpoint is allowed ONLY by naming the exact host in
+/// METALOGOS_DAV_ALLOW_SELF_SIGNED, and the bypass prints a loud audit event.
 /// (Basic auth is set per-request, not on the client itself.)
-fn build_client() -> Result<reqwest::blocking::Client, String> {
-    reqwest::blocking::Client::builder()
-        .danger_accept_invalid_certs(true) // Self-hosted CalDAV servers often use self-signed
-        .build()
-        .map_err(|e| format!("cal_connect: failed to build HTTP client: {}", e))
+fn build_client(url: &str, surface: &str) -> Result<reqwest::blocking::Client, String> {
+    super::dav_tls::build_dav_client(url, surface).map(|(client, _decision)| client)
 }
 
 /// Execute a PROPFIND request to discover calendar-home-set.
@@ -145,7 +145,7 @@ fn propfind_home_set(
     Ok(format!("{}/calendars/", url.trim_end_matches('/')))
 }
 
-// ── CalDAV builtins ──────────────────────────────────────────────────
+// ── CalDAV builtins ──────────────────────────────────────────────
 
 /// `cal_connect(url, user, pass)` → session_id
 ///
@@ -159,7 +159,7 @@ pub fn builtin_cal_connect(args: &[Value]) -> Result<Value, String> {
     let user = str_arg(args, 1, "cal_connect")?;
     let pass = zero_str_arg(args, 2, "cal_connect")?;
 
-    let client = build_client()?;
+    let client = build_client(&url, "cal_connect")?;
 
     // Try PROPFIND to discover calendar-home-set
     let home_set = propfind_home_set(&client, &url, &user, &pass).ok();
@@ -200,7 +200,7 @@ pub fn builtin_cal_list(args: &[Value]) -> Result<Value, String> {
 
     let home_url = session.home_set.as_deref().unwrap_or(session.url.as_str());
 
-    let client = build_client()?;
+    let client = build_client(home_url, "cal_list")?;
 
     // PROPFIND Depth:1 on the home set to list calendars
     let body = r#"<?xml version="1.0" encoding="utf-8"?>
@@ -300,7 +300,7 @@ pub fn builtin_cal_events(args: &[Value]) -> Result<Value, String> {
         "cal_events: no CalDAV session found — call cal_connect first".to_string()
     })?;
 
-    let client = build_client()?;
+    let client = build_client(&calendar_id, "cal_events")?;
 
     // CalDAV calendar-query REPORT (RFC 4791 §7.8)
     let body = format!(
@@ -391,7 +391,7 @@ pub fn builtin_cal_read(args: &[Value]) -> Result<Value, String> {
         .next()
         .ok_or_else(|| "cal_read: no CalDAV session found".to_string())?;
 
-    let client = build_client()?;
+    let client = build_client(&event_uid, "cal_read")?;
 
     let resp = client
         .get(&event_uid)
@@ -471,7 +471,7 @@ pub fn builtin_cal_create(args: &[Value]) -> Result<Value, String> {
         .next()
         .ok_or_else(|| "cal_create: no CalDAV session found".to_string())?;
 
-    let client = build_client()?;
+    let client = build_client(&cal_id, "cal_create")?;
 
     // PUT the .ics resource
     let event_url = format!("{}/{}.ics", cal_id.trim_end_matches('/'), uid);
@@ -515,7 +515,7 @@ pub fn builtin_cal_update(args: &[Value]) -> Result<Value, String> {
         .next()
         .ok_or_else(|| "cal_update: no CalDAV session found".to_string())?;
 
-    let client = build_client()?;
+    let client = build_client(&event_uid, "cal_update")?;
 
     let resp = client
         .get(&event_uid)
@@ -633,7 +633,7 @@ pub fn builtin_cal_delete(args: &[Value]) -> Result<Value, String> {
         .next()
         .ok_or_else(|| "cal_delete: no CalDAV session found".to_string())?;
 
-    let client = build_client()?;
+    let client = build_client(&event_uid, "cal_delete")?;
 
     // First GET to obtain ETag for If-Match
     let get_resp = client
@@ -685,7 +685,7 @@ pub fn builtin_cal_freebusy(args: &[Value]) -> Result<Value, String> {
         .next()
         .ok_or_else(|| "cal_freebusy: no CalDAV session found".to_string())?;
 
-    let client = build_client()?;
+    let client = build_client(&calendar_id, "cal_freebusy")?;
 
     // CalDAV free-busy-query REPORT (RFC 4791 §7.10)
     let body = format!(

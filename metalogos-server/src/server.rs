@@ -1522,9 +1522,12 @@ pub(crate) async fn build_state(
     // db, db before schema — both land).
     interp.replay_schemas();
 
-    // Наряд №29 §2.1: HMAC key from env (METALOGOS_HMAC_KEY) or random fallback.
-    // Never panics — random fallback logs WARNING and continues.
-    let hmac_key = load_hmac_key();
+    // №1134 (issue #2384, P0 security, S3): the HMAC key loads STRICTLY —
+    // a set-but-malformed METALOGOS_HMAC_KEY refuses the boot (the old
+    // silent random-key fallback under a [WARN] started a session contour
+    // nobody could reason about; "Degraded means loud"). Unset → the loud
+    // dev-mode WARN + a random key. run/repl never touch this contour.
+    let hmac_key = load_hmac_key_strict().map_err(|e| format!("server startup aborted — {}", e))?;
 
     // Collect templates from interpreter
     let templates_map = interp.get_templates().clone();
@@ -3575,7 +3578,8 @@ fn value_to_response(val: Value) -> Response {
 // ── HMAC Helpers ───────────────────────────────────────────────────
 
 // Note: `generate_hmac_key` is retained for tests (random key generation).
-// Production code now uses `load_hmac_key` which reads METALOGOS_HMAC_KEY env var.
+// Production code now uses `load_hmac_key_strict` (№1134) which reads the
+// METALOGOS_HMAC_KEY env var.
 #[allow(dead_code)]
 fn generate_hmac_key() -> Vec<u8> {
     // Наряд №173: rand 0.10 API — `rng()` + `fill_bytes`.
@@ -3585,73 +3589,87 @@ fn generate_hmac_key() -> Vec<u8> {
     key
 }
 
-/// Наряд №29 §2.1 — Load HMAC signing key.
+/// №1134 (issue #2384, P0 security, S3) — Load the HMAC signing key STRICTLY.
 ///
-/// Priority:
-/// 1. `METALOGOS_HMAC_KEY` env var (hex-encoded, 64 hex chars = 32 bytes).
-///    Allows session cookies to survive restarts.
-/// 2. Random fallback (`rand::thread_rng().gen::<[u8; 32]>()`),
-///    with a WARNING log. Sessions will be invalidated on restart.
+/// Priority and the perimeter contract:
+/// 1. `METALOGOS_HMAC_KEY` set AND valid (64 hex chars = 32 bytes) → the
+///    key is loaded (session cookies survive restarts).
+/// 2. `METALOGOS_HMAC_KEY` set BUT malformed (wrong length, invalid hex,
+///    wrong decoded byte length, not valid UTF-8) → `Err` naming the
+///    configuration defect. The serve/mcp-serve boot REFUSES — the old
+///    silent fallback (a random key under a `[WARN]`) started a session
+///    contour nobody could reason about, against the README §Three Core
+///    Ideas "Degraded means loud" ("silent quality loss is treated as a
+///    defect"). The refusal names the remedy (a 64-hex-char key —
+///    `openssl rand -hex 32`, see `.env.example`).
+/// 3. `METALOGOS_HMAC_KEY` unset → the loud dev-mode WARN + a random key.
+///    Unset is an HONEST state (dev mode), malformed is a DEFECT.
 ///
-/// Never panics — returns a valid 32-byte key in all cases.
-fn load_hmac_key() -> Vec<u8> {
+/// The `run`/`repl` paths never touch this contour (no sessions to sign)
+/// — they are unaffected by design; the strict refusal lives only in the
+/// serve/mcp-serve boot (`build_state`).
+///
+/// Public so the integration pin (`metalogos-server/tests/
+/// naryad_1134_security_perimeter.rs`) can drive the same function the
+/// production boot uses.
+pub fn load_hmac_key_strict() -> Result<Vec<u8>, String> {
     const EXPECTED_HEX_LEN: usize = 64; // 32 bytes * 2 hex chars
     const EXPECTED_BYTE_LEN: usize = 32;
+    const KEY_ENV: &str = "METALOGOS_HMAC_KEY";
 
-    match std::env::var("METALOGOS_HMAC_KEY") {
+    match std::env::var(KEY_ENV) {
         Ok(hex_str) => {
             let hex_str = hex_str.trim();
             if hex_str.len() != EXPECTED_HEX_LEN {
-                eprintln!(
-                    "[WARN] METALOGOS_HMAC_KEY has length {} (expected {} hex chars / 32 bytes) \
-                     — generating random key; sessions will not survive restart",
+                Err(format!(
+                    "[HMAC_KEY_INVALID] {KEY_ENV} has length {} (expected {} hex chars / 32 bytes) \
+                     — refusing to start with a key of unknown provenance (naryad 1134: \
+                     Degraded means loud); set a valid key: openssl rand -hex 32 (see .env.example), \
+                     or unset the variable for the dev random-key mode",
                     hex_str.len(),
                     EXPECTED_HEX_LEN
-                );
+                ))
             } else {
                 match hex::decode(hex_str) {
                     Ok(bytes) if bytes.len() == EXPECTED_BYTE_LEN => {
-                        eprintln!(
-                            "[INFO] METALOGOS_HMAC_KEY loaded from env ({} bytes)",
-                            bytes.len()
-                        );
-                        return bytes;
+                        eprintln!("[INFO] {KEY_ENV} loaded from env ({} bytes)", bytes.len());
+                        Ok(bytes)
                     }
-                    Ok(bytes) => {
-                        eprintln!(
-                            "[WARN] METALOGOS_HMAC_KEY decoded to {} bytes (expected {}) \
-                             — generating random key; sessions will not survive restart",
-                            bytes.len(),
-                            EXPECTED_BYTE_LEN
-                        );
-                    }
-                    Err(e) => {
-                        eprintln!(
-                            "[WARN] METALOGOS_HMAC_KEY is not valid hex: {} \
-                             — generating random key; sessions will not survive restart",
-                            e
-                        );
-                    }
+                    Ok(bytes) => Err(format!(
+                        "[HMAC_KEY_INVALID] {KEY_ENV} decoded to {} bytes (expected {}) \
+                         — refusing to start with a key of unknown provenance (naryad 1134: \
+                         Degraded means loud); set a valid key: openssl rand -hex 32",
+                        bytes.len(),
+                        EXPECTED_BYTE_LEN
+                    )),
+                    Err(e) => Err(format!(
+                        "[HMAC_KEY_INVALID] {KEY_ENV} is not valid hex: {} \
+                         — refusing to start with a key of unknown provenance (naryad 1134: \
+                         Degraded means loud); set a valid key: openssl rand -hex 32",
+                        e
+                    )),
                 }
             }
         }
         Err(std::env::VarError::NotPresent) => {
             eprintln!(
-                "[WARN] METALOGOS_HMAC_KEY env var not set \
-                 — generating random key; sessions will not survive restart"
+                "[security] {KEY_ENV} env var not set — generating a random key; \
+                 sessions will not survive restart (dev mode; set {KEY_ENV} to 64 hex \
+                 chars — generate: openssl rand -hex 32, see .env.example) (naryad 1134)"
             );
+            Ok(random_hmac_key())
         }
-        Err(std::env::VarError::NotUnicode(_)) => {
-            eprintln!(
-                "[WARN] METALOGOS_HMAC_KEY env var is not valid UTF-8 \
-                 — generating random key; sessions will not survive restart"
-            );
-        }
+        Err(std::env::VarError::NotUnicode(_)) => Err(format!(
+            "[HMAC_KEY_INVALID] {KEY_ENV} env var is not valid UTF-8 \
+             — refusing to start with a key of unknown provenance (naryad 1134: \
+             Degraded means loud); set a valid key: openssl rand -hex 32"
+        )),
     }
+}
 
-    // Fallback: generate random 32-byte key.
-    // Наряд №173: rand 0.10 API — `rng()` replaces `thread_rng()`,
-    // `gen::<T>()` renamed to `random::<T>()` in `RngExt` (extension trait).
+/// The dev-mode random key (the UNSET path of `load_hmac_key_strict`).
+/// Наряд №173: rand 0.10 API — `rng()` + `RngExt::random`.
+fn random_hmac_key() -> Vec<u8> {
     use rand::RngExt;
     let key: [u8; 32] = rand::rng().random();
     key.to_vec()

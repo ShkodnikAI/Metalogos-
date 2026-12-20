@@ -680,7 +680,10 @@ pub(crate) mod office;
 use office::*;
 pub(crate) mod email;
 use email::*;
+// №1134 (issue #2384, P0 security): the TLS perimeter of the DAV clients
+// (card_*/cal_*) — the shared allow-list decision + the loud bypass event.
 pub(crate) mod calendar;
+pub(crate) mod dav_tls;
 use calendar::*;
 pub(crate) mod contacts;
 use contacts::*;

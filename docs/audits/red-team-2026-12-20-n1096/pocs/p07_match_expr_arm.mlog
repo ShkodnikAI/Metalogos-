@@ -1,0 +1,11 @@
+// P1 attack: the taint INSIDE the match-as-expression arm.
+pattern P(u: String) -> String {
+  let page = http_get("https://example.com/p")
+  let _ = match page {
+    "a" then {
+      let _ = respond(page)
+    }
+  }
+  return "ok"
+}
+flow Main { input: String = "x" -> P -> output }

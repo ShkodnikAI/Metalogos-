@@ -1,0 +1,8 @@
+// P2 (the position/class shuffle — №1056): the taint in the TOP-LEVEL
+// declaration and the flow source; the promise: the uniform scan refuses.
+entity token: Secret = env_or("N1096_RT_TOKEN", "")
+flow Main { input: Secret = token -> __t -> output }
+pattern __t(data: String) -> String {
+  let _ = print(data)
+  return "sent"
+}

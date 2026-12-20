@@ -8,6 +8,21 @@ impl Interpreter {
     // №532 tail: report/parse-only catch-all, no security decision reads this arm (docs/wildcard-tail-ledger.md)
     /// Run a complete .mlog program.
     pub fn run(&mut self, declarations: Vec<Declaration>) -> Result<Option<String>, String> {
+        // №1126: the gate block's heldout paths harvest into the
+        // seal-set BEFORE the declaration walk (the №1119 slot — the
+        // holdout is written before the seal; an unresolvable path
+        // refuses loudly). The SAME install the VM lane rides from the
+        // wire — the seal is lane-independent by construction.
+        {
+            let gates: Vec<crate::bytecode::CompiledGateDecl> = declarations
+                .iter()
+                .filter_map(|d| match d {
+                    Declaration::Gate(g) => Some(crate::bytecode::CompiledGateDecl::from_ast(g)),
+                    _ => None,
+                })
+                .collect();
+            crate::builtins::gate_report::install_gate_seals(&gates)?;
+        }
         // №1058: the deterministic jobs state per program entry — the
         // rung resets to the KV default, the jobs-schema snapshot and the
         // clock clear (the declaration walk below re-asserts both from
@@ -222,6 +237,24 @@ impl Interpreter {
                         Value::String(s) => s,
                         other => format!("{}", other),
                     };
+                    // №1127 (issue #2339, plan RSI §5): the unverified-
+                    // training guard — self-generated (model-output taint)
+                    // data enters the training surface ONLY with a passing
+                    // verification stamp (grade_exact / sim_env / battery);
+                    // unverified taint refuses [RSI_UNVERIFIED_TRAINING].
+                    // Feature-gated: the DEFAULT build stays byte-identical.
+                    #[cfg(feature = "rsi-intercepts")]
+                    {
+                        let in_lab = self.label_of_expr(&a.input_example, 0);
+                        let out_lab = self.label_of_expr(&a.output_example, 0);
+                        crate::governor::guard_training_pair(
+                            "adapt",
+                            &input_str,
+                            &output_str,
+                            &in_lab,
+                            &out_lab,
+                        )?;
+                    }
                     if let Some(learnable) = self.learnable_patterns.get_mut(&a.pattern_name) {
                         learnable
                             .few_shot
@@ -307,6 +340,26 @@ impl Interpreter {
                 Declaration::Eval(e) => {
                     // ADR-0050: store eval block for later execution by run_eval_blocks()
                     self.eval_blocks.push(e);
+                }
+                Declaration::Shadow(s) => {
+                    // №1120 (Shadow G6): the typed shadow source report —
+                    // the SAME bytes the VM lane emits from the wire
+                    // (`program.shadow_sources` → load_program). The
+                    // literal is the grammar's own word; «uncalibrated»
+                    // posture: the honest field travels with the report.
+                    self.push_audit(format!(
+                        "[AUDIT] shadow.declared: source={}",
+                        s.source.as_word()
+                    ));
+                }
+                Declaration::Gate(g) => {
+                    // №1126: the improvement contract — register the
+                    // compiled record (the gate_report arm reads it) and
+                    // emit the typed report line (the SAME bytes the VM
+                    // lane emits from the wire).
+                    let compiled = crate::bytecode::CompiledGateDecl::from_ast(&g);
+                    self.push_audit(crate::builtins::gate_report::gate_audit_line(&compiled));
+                    self.gate_decl_register(compiled);
                 }
                 Declaration::Flow(f) => {
                     // Execute rules before flow (they modify entity state)
@@ -701,6 +754,10 @@ impl Interpreter {
                     })
                 },
                 &self.compile_archive,
+                // №1125 (issue #2337, ADR-0240 §2/§4): the retention
+                // store — the successful candidate rides the holding
+                // pen under its digest (the promote's content path).
+                &self.pattern_candidates,
                 // №1124 (issue #2336, ADR-0240 §3): the cross-generation
                 // I2/S ratchet floor — the running program's category
                 // meets (the VM twin rides Program::clearance_meets).
@@ -721,6 +778,30 @@ impl Interpreter {
                 &self.learnable_patterns,
                 &args,
             );
+        }
+        // №1125 (issue #2337, ADR-0240 §2/§4): pattern_promote — the
+        // atomic activation of a retained candidate: the shared core
+        // (the digest binding, the operator approve, the lineage
+        // append) + the TW swap. Feature-gated: the DEFAULT build falls
+        // through to the fail-closed registry stub.
+        #[cfg(feature = "rsi-intercepts")]
+        if name == crate::builtins::pattern_promote::NAME_PATTERN_PROMOTE {
+            return self.pattern_promote_arm(&args);
+        }
+        // №1126: gate_report — the declared contract's typed verdict
+        // (the I6 unlock vocabulary carrier). Feature-gated: the
+        // DEFAULT build falls to the fail-closed registry stub.
+        #[cfg(feature = "rsi-intercepts")]
+        if name == crate::builtins::gate_report::NAME_GATE_REPORT {
+            return self.gate_report_arm(&args);
+        }
+        // №1127: gate_charge — the improvement loop's budget charge (the
+        // governor: the declared caps enforced, the crossing refuses
+        // [RSI_BUDGET_ESCAPE]). Feature-gated: the DEFAULT build falls
+        // to the fail-closed registry stub.
+        #[cfg(feature = "rsi-intercepts")]
+        if name == crate::builtins::gate_charge::NAME_GATE_CHARGE {
+            return self.gate_charge_arm(&args);
         }
         // Наряд №187: reflex_metrics / reflex_list — introspection (read-only).
         // Same dispatch pattern as reflex_predict, but read-only.
@@ -1262,7 +1343,7 @@ impl Interpreter {
         // became its own bypass. The err-origin carries the stable №479
         // diagnostic code (the diff-fuzzer's class signature compares
         // codes, not prose).
-        let pattern = match self.patterns.get(name) {
+        let pattern = match self.pattern_lookup(name) {
             Some(p) => p.clone(),
             None => {
                 // №799 (T2, gh#1488): a parked name that skipped the check
@@ -2240,12 +2321,12 @@ impl Interpreter {
                 let is_tool = namespace.is_some_and(|ns| ns.starts_with("tool:"));
                 let qualified_key = format!("{}.{}", module, function);
                 let pattern = if is_tool {
-                    self.patterns.get(&qualified_key).cloned().ok_or_else(|| {
+                    self.pattern_lookup(&qualified_key).ok_or_else(|| {
                         format!("undefined method '{}' in tool '{}'", function, module)
                     })?
                 } else {
-                    match self.patterns.get(function) {
-                        Some(p) => p.clone(),
+                    match self.pattern_lookup(function) {
+                        Some(p) => p,
                         None => {
                             return Err(format!(
                                 "undefined pattern '{}' in module '{}'",
@@ -2464,6 +2545,10 @@ impl Interpreter {
                             })
                         },
                         &self.compile_archive,
+                        // №1125 (issue #2337, ADR-0240 §2/§4): the
+                        // retention store — the expression-path twin of
+                        // the flow-path arm.
+                        &self.pattern_candidates,
                         // №1124 (issue #2336, ADR-0240 §3): the
                         // cross-generation I2/S ratchet floor — the
                         // running program's category meets (the
@@ -2483,6 +2568,25 @@ impl Interpreter {
                         &self.learnable_patterns,
                         &eval_args,
                     );
+                }
+                // №1125 (issue #2337, ADR-0240 §2/§4): pattern_promote —
+                // the expression-path twin of the flow-path arm above
+                // (the same shared core + the TW swap the VM mirrors in
+                // its CallBuiltin arm). Feature-gated: the DEFAULT build
+                // falls to the fail-closed registry stub.
+                #[cfg(feature = "rsi-intercepts")]
+                if name == crate::builtins::pattern_promote::NAME_PATTERN_PROMOTE {
+                    return self.pattern_promote_arm(&eval_args);
+                }
+                // №1126: the expression-path twin (the same arm).
+                #[cfg(feature = "rsi-intercepts")]
+                if name == crate::builtins::gate_report::NAME_GATE_REPORT {
+                    return self.gate_report_arm(&eval_args);
+                }
+                // №1127: the expression-path twin (the same arm).
+                #[cfg(feature = "rsi-intercepts")]
+                if name == crate::builtins::gate_charge::NAME_GATE_CHARGE {
+                    return self.gate_charge_arm(&eval_args);
                 }
                 // Наряд №193: reflex_generate — text generation (ADR-0120).
                 if name == crate::reflex_ops::NAME_REFLEX_GENERATE {
@@ -2990,8 +3094,8 @@ impl Interpreter {
                             )
                         }
                     };
-                    let pattern = match self.patterns.get(&pattern_name) {
-                        Some(p) => p.clone(),
+                    let pattern = match self.pattern_lookup(&pattern_name) {
+                        Some(p) => p,
                         None => return Err(format!("map(): pattern '{}' not found", pattern_name)),
                     };
                     if pattern.params.len() != 1 {
@@ -3206,8 +3310,8 @@ impl Interpreter {
                 // Наряд №523 (audit 30.09 N-1): same err-origin contract as
                 // the `run`-path call site — an unknown function is an
                 // ERROR, never a truthy "[ERROR: ...]" string value.
-                let pattern = match self.patterns.get(name) {
-                    Some(p) => p.clone(),
+                let pattern = match self.pattern_lookup(name) {
+                    Some(p) => p,
                     None => {
                         return Err(crate::interpreter::values::coded_error(
                             crate::interpreter::values::CODE_UNDEFINED_FUNCTION,

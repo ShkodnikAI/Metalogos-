@@ -1,0 +1,10 @@
+// №1121 negative (№826 pin, №1126): the gate's quality metric name is
+// ONLY a METRIC_REGISTRY name — an unregistered name refuses loudly,
+// naming the registered set.
+gate G {
+  target: Classify
+  quality: f1_score_v99 >= 0.85
+  security: audit_pass
+}
+pattern T(input: String) -> String { return input }
+flow Main { input: String = "x" -> T -> output }

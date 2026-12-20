@@ -617,9 +617,14 @@ pub fn break_outside_loop_violations(declarations: &[Declaration]) -> Vec<Spanne
             // №947 (ADR-0223): the spec declaration carries no statements.
             // №1032 (ZG-1): the label vocabulary and the policy matrix
             // carry no statements either.
+            // №1120: the typed shadow declaration carries NO statement
+            // body (the typed source is the whole contract) — nothing to
+            // walk; classified here explicitly per the №532 ledger.
             | Declaration::Spec(_)
             | Declaration::Label(_)
-            | Declaration::Policy(_) => {}
+            | Declaration::Policy(_)
+            | Declaration::Shadow(_)
+            | Declaration::Gate(_) => {}
         }
     }
     errors
@@ -1741,6 +1746,49 @@ pub(crate) fn label_source(
         // runtime gate is the only way to actually read the file, and the
         // label matches the operator's explicit vouch. Non-literal paths
         // keep the source kinds below.
+        // ── №1119 (issue #2330): the SEALED read — a file-ingest whose
+        // LITERAL path is under the seal carries the reserved `sealed`
+        // user word ON TOP of the base ingress verdict (the №455
+        // sensitive literal keeps its Private floor; the word joins
+        // over whichever base applies). The arm runs FIRST (before the
+        // sensitive arm) so the word survives both base shapes. The
+        // runtime twin is the `runtime_labels::source_return_label`
+        // read arm — the ACTUAL value decides there (one rule, two
+        // lanes; the literal forms are byte-identical). `read_file_or`
+        // sits in the SAME arm — the №507 symmetry: the
+        // explicit-silence twin labels exactly like the base read (the
+        // naryad's RED-then-GREEN asymmetry pin).
+        "read_file" | "read_file_tokens" | "read_file_or"
+            if args
+                .first()
+                .map(|a| match a {
+                    Expr::StringLit { value, .. } => crate::seal_set::seal_hit_raw(value),
+                    _ => false,
+                })
+                .unwrap_or(false) =>
+        {
+            let sensitive = args
+                .first()
+                .map(|a| match a {
+                    Expr::StringLit { value, .. } => {
+                        crate::builtins::io::sensitive_path_match(value)
+                    }
+                    _ => false,
+                })
+                .unwrap_or(false);
+            let mut label = if sensitive {
+                Label {
+                    user: Default::default(),
+                    conf: crate::labels::Conf::Private,
+                    integrity: crate::labels::Integrity::Trusted,
+                    consent: Default::default(),
+                }
+            } else {
+                kind_label("UserInput")
+            };
+            label.user.insert(RESERVED_SEALED_LABEL.to_string());
+            Some(label)
+        }
         "read_file" | "read_file_tokens"
             if args
                 .first()
@@ -6975,6 +7023,18 @@ pub(crate) const REASON_USER_CLEARANCE: &str = "user-clearance";
 /// (`requires internal` / `allows internal`) — the verdict rides the
 /// EXISTING user-clearance family (no new check_id; §12.4).
 pub const RESERVED_INTERNAL_LABEL: &str = "internal";
+
+/// №1119 (issue #2330, ADR-0240 §3): the second reserved user word —
+/// `sealed` rides every string loaded from under the seal-set (the
+/// gate declarations' holdout paths; the install seam is
+/// `seal_set::install_seal_paths`, the harvest from the gate-decl
+/// syntax is №1126). Unlike `internal`, NO release row exists: the
+/// seal is the EVALUATOR's capability — the gate reads the holdout,
+/// the program never re-uses its content (the sink/memory/training
+/// refusals carry the word in the message; the release-free route is
+/// the derived-decision form). The word rides the EXISTING №1032
+/// fourth dimension — no new label axis (the naryad pin).
+pub const RESERVED_SEALED_LABEL: &str = "sealed";
 /// №1059: the static reason of the constant-name rule — the journal
 /// name argument of the telemetry builtins must be a literal or a public
 /// value (the name rides the stderr journal verbatim, ADR-0228). The
@@ -7780,6 +7840,10 @@ pub fn sink_clearance_violations(declarations: &[Declaration]) -> Vec<SinkViolat
                             .and_then(|rr| user_clearance_failure(rr, &seen, &user_matrix.ranks));
                         let internal_blocked = seen.user.contains(RESERVED_INTERNAL_LABEL)
                             && !internal_word_released(user_matrix.rows.get(sink.as_str()));
+                        // №1119: the reserved `sealed` word on the
+                        // summary path — the SAME no-release rule the
+                        // direct site applies (one rule, every lane).
+                        let sealed_blocked = seen.user.contains(RESERVED_SEALED_LABEL);
                         if let Some(reason) = decided {
                             violations.push(SinkViolation {
                                 // The chain names the callee and its inner
@@ -7795,6 +7859,29 @@ pub fn sink_clearance_violations(declarations: &[Declaration]) -> Vec<SinkViolat
                                 label: label.clone(),
                                 reason,
                                 annotation: None,
+                            });
+                        } else if sealed_blocked {
+                            // №1119: the reserved `sealed` word — the
+                            // sealed holdout content reaches a program
+                            // sink through the parameter summary. NO
+                            // release row exists (the seal is the
+                            // evaluator's capability; the gate-side
+                            // vocabulary is №1126's).
+                            violations.push(SinkViolation {
+                                // The chain names the callee and its inner
+                                // sink (the explainable refusal contract).
+                                container: format!(
+                                    "{container} → {callee}(…) → {sink} (parameter {i} reaches the sink)"
+                                ),
+                                fn_name: sink.clone(),
+                                arg_index: *sink_arg,
+                                span: expr.span().clone(),
+                                label: label.clone(),
+                                reason: REASON_USER_CLEARANCE,
+                                annotation: Some(format!(
+                                    "[CLEARANCE] {} -> {} (the reserved `sealed` word — the sealed holdout content (№1119) may not cross a program sink: the seal is the evaluator's capability, no policy row releases it)",
+                                    seen, sink
+                                )),
                             });
                         } else if internal_blocked {
                             // №1059: the reserved `internal` word on the
@@ -8126,6 +8213,14 @@ pub fn sink_clearance_violations(declarations: &[Declaration]) -> Vec<SinkViolat
                         .and_then(|rr| user_clearance_failure(rr, &label, &user_matrix.ranks));
                     let internal_blocked = label.user.contains(RESERVED_INTERNAL_LABEL)
                         && !internal_word_released(user_matrix.rows.get(name.as_str()));
+                    // №1119: the reserved `sealed` word — NO release
+                    // exists (the seal is the evaluator's capability;
+                    // a program policy row is vocabulary, not a
+                    // release). Checked BEFORE the fixed gate reports:
+                    // the branch fires only when the fixed gate stayed
+                    // silent (one finding per site — the same posture
+                    // the internal branch runs).
+                    let sealed_blocked = label.user.contains(RESERVED_SEALED_LABEL);
                     if let Some(reason) = clearance_failure(name, &label) {
                         // ── №729 (gh#1350 Ask 2, the owner verbatim (a)):
                         // the sanctioned read-back pair — the destructive
@@ -8147,6 +8242,27 @@ pub fn sink_clearance_violations(declarations: &[Declaration]) -> Vec<SinkViolat
                             label,
                             reason,
                             annotation: None,
+                        });
+                    } else if sealed_blocked {
+                        // ── №1119: the reserved `sealed` word — the
+                        // sealed holdout content reaches a program sink.
+                        // NO release row exists (unlike `internal`): the
+                        // gate reads the holdout, the program never
+                        // re-uses the content. The verdict rides the
+                        // existing user-clearance family (no new
+                        // check_id, §12.4).
+                        let msg = format!(
+                            "[CLEARANCE] {} -> {} (the reserved `sealed` word — the sealed holdout content (№1119) may not cross a program sink: the seal is the evaluator's capability, no policy row releases it)",
+                            label, name
+                        );
+                        violations.push(SinkViolation {
+                            container: container.to_string(),
+                            fn_name: name.clone(),
+                            arg_index: i,
+                            span: expr.span().clone(),
+                            label,
+                            reason: REASON_USER_CLEARANCE,
+                            annotation: Some(msg),
                         });
                     } else if internal_blocked {
                         // ── №1059: the reserved `internal` word — the
@@ -9110,6 +9226,31 @@ pub fn sink_clearance_violations(declarations: &[Declaration]) -> Vec<SinkViolat
                             annotation: Some(msg),
                         });
                     }
+                }
+                // ── №1119 (issue #2330): the reserved `sealed` word on
+                // the flow output terminator — the ONE sink every flow
+                // ends with (the same bypass shape the №1033 red-team
+                // pass closed for the policy rows). The verdict fires
+                // on BOTH the annotated and the unannotated terminator:
+                // the display idiom names the VOCABULARY, never a
+                // release — the seal is the evaluator's capability and
+                // no program row waives it (the strict reading of the
+                // directive: the matrix refuses the word at the sinks;
+                // the terminal print IS one). The word did not exist
+                // before №1119, so no pre-existing program drifts.
+                if edge.user.contains(RESERVED_SEALED_LABEL) {
+                    violations.push(SinkViolation {
+                        container: format!("flow {}", f.name),
+                        fn_name: FLOW_OUTPUT_SINK.to_string(),
+                        arg_index: 0,
+                        span: f.span.clone(),
+                        label: edge.clone(),
+                        reason: REASON_USER_CLEARANCE,
+                        annotation: Some(format!(
+                            "[CLEARANCE] {} -> {} (the reserved `sealed` word — the sealed holdout content (№1119) may not cross a program sink: the seal is the evaluator's capability, no policy row or output annotation releases it)",
+                            edge, FLOW_OUTPUT_SINK
+                        )),
+                    });
                 }
             }
             _ => {}
@@ -11454,6 +11595,103 @@ pub fn check_program(declarations: &[Declaration]) -> AnalysisResult {
                             e.pattern_name
                         ),
                     ));
+                }
+            }
+            Declaration::Shadow(s) => {
+                // №1120 (Shadow G6, the owner's directive verbatim):
+                // `production` PARSES but refuses loudly with the
+                // LIM-RSI-6 limit code until RSI-3 — the honest
+                // production shadow contour is NOT in RSI-1. The
+                // refusal lives at the shared semantic check, so both
+                // lanes see the SAME bytes by construction. sim_env /
+                // battery pass — they are the real deterministic
+                // measurements (the DR-1 posture; ADR-0112 untouched —
+                // a mock run stays a mock, it is simply not a word
+                // here).
+                if s.source == crate::ast::ShadowSource::Production {
+                    result.errors.push(with_line_prefix(
+                        decl,
+                        "[LIM-RSI-6] shadow source 'production' refuses loudly until RSI-3 — the typed shadow of RSI-1 measures sim_env | battery only (№1120, G6); the honest production contour opens in RSI-3".to_string(),
+                    ));
+                }
+            }
+            Declaration::Gate(g) => {
+                // №1126 (plan RSI §4.1): THE SECURITY PIN — the field is
+                // REQUIRED and pinned to the literal `audit_pass`.
+                // Removing it or substituting the word is impossible:
+                // the implicit mandatory gate rides the full check +
+                // the №1123/№1124 ratchet on the dispatch.
+                match g.security.as_deref() {
+                    None => {
+                        result.errors.push(with_line_prefix(
+                            decl,
+                            format!(
+                                "[GATE_SECURITY] gate '{}': the security field is REQUIRED — 'audit_pass' cannot be removed or disabled (the №1126 pin; the implicit mandatory audit gate rides the full check + the №1123/№1124 ratchet)",
+                                g.name
+                            ),
+                        ));
+                    }
+                    Some(word) if word != "audit_pass" => {
+                        result.errors.push(with_line_prefix(
+                            decl,
+                            format!(
+                                "[GATE_SECURITY] gate '{}': security must be the literal 'audit_pass' — got '{}' (the audit-pass dictionary has ONE word, №1126; the verdict rides the full check + the №1123/№1124 ratchet)",
+                                g.name, word
+                            ),
+                        ));
+                    }
+                    _ => {}
+                }
+                // №826 (ADR-0216): the quality metric name is ONLY a
+                // METRIC_REGISTRY name — an unregistered name refuses
+                // loudly (the reflex_train convention).
+                if let Some(q) = &g.quality {
+                    if crate::nn::metric::find_metric(&q.metric).is_none() {
+                        result.errors.push(with_line_prefix(
+                            decl,
+                            format!(
+                                "[GATE_METRIC_UNREGISTERED] gate '{}': quality metric '{}' is not registered — the METRIC_REGISTRY names: {} (№826, ADR-0216)",
+                                g.name,
+                                q.metric,
+                                crate::nn::metric::metric_names().join(", ")
+                            ),
+                        ));
+                    }
+                }
+                // The №1071 contract shape: the cost expression is the
+                // dt_cost_total aggregate's .total field — nothing else.
+                if let Some(c) = &g.cost {
+                    if c.fn_name != "dt_cost_total" || c.field != "total" {
+                        result.errors.push(with_line_prefix(
+                            decl,
+                            format!(
+                                "[GATE_COST_SHAPE] gate '{}': cost must be dt_cost_total(\"<label>\").total <op> <bound> — got '{}.{}' (the №1071 aggregate shape, fail-closed)",
+                                g.name, c.fn_name, c.field
+                            ),
+                        ));
+                    }
+                }
+                // The promote block pins: the approve dictionary has ONE
+                // word in №1126 (the I6 unlock vocabulary, №1125), and
+                // the typed source rides the №1120 LIM-RSI-6 pin.
+                if let Some(p) = &g.promote {
+                    if let Some(approve) = &p.approve {
+                        if approve != "operator" {
+                            result.errors.push(with_line_prefix(
+                                decl,
+                                format!(
+                                    "[GATE_APPROVE_DICT] gate '{}': promote approve must be the operator dictionary word — got '{}' (№1126; the code layer accepts ONLY the operator approve, №1125 I6)",
+                                    g.name, approve
+                                ),
+                            ));
+                        }
+                    }
+                    if p.source == Some(crate::ast::ShadowSource::Production) {
+                        result.errors.push(with_line_prefix(
+                            decl,
+                            "[LIM-RSI-6] gate promote shadow source 'production' refuses loudly until RSI-3 — the typed shadow of RSI-1 measures sim_env | battery only (№1126, the №1120 pin)".to_string(),
+                        ));
+                    }
                 }
             }
             Declaration::Flow(f) => {

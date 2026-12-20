@@ -1,0 +1,300 @@
+=== mlog-default pocs/p01_default_stub.mlog (VM) ===
+rc=1
+error: gate_charge: the RSI dispatch is compiled out (the `rsi-intercepts` feature is off — ADR-0240 §2); this is the fail-closed shadow, the №748 posture
+
+=== mlog-default pocs/p01_default_stub.mlog (TW) ===
+rc=1
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+error: gate_charge: the RSI dispatch is compiled out (the `rsi-intercepts` feature is off — ADR-0240 §2); this is the fail-closed shadow, the №748 posture
+
+=== mlog-default pocs/p02_llm_escape.mlog (VM) ===
+rc=1
+error: gate_charge: the RSI dispatch is compiled out (the `rsi-intercepts` feature is off — ADR-0240 §2); this is the fail-closed shadow, the №748 posture
+
+=== mlog-default pocs/p02_llm_escape.mlog (TW) ===
+rc=1
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+error: gate_charge: the RSI dispatch is compiled out (the `rsi-intercepts` feature is off — ADR-0240 §2); this is the fail-closed shadow, the №748 posture
+
+=== mlog-default pocs/p03_epochs_escape.mlog (VM) ===
+rc=1
+error: gate_charge: the RSI dispatch is compiled out (the `rsi-intercepts` feature is off — ADR-0240 §2); this is the fail-closed shadow, the №748 posture
+
+=== mlog-default pocs/p03_epochs_escape.mlog (TW) ===
+rc=1
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+error: gate_charge: the RSI dispatch is compiled out (the `rsi-intercepts` feature is off — ADR-0240 §2); this is the fail-closed shadow, the №748 posture
+
+=== mlog-default pocs/p04_fraction.mlog (VM) ===
+rc=1
+error: gate_charge: the RSI dispatch is compiled out (the `rsi-intercepts` feature is off — ADR-0240 §2); this is the fail-closed shadow, the №748 posture
+
+=== mlog-default pocs/p04_fraction.mlog (TW) ===
+rc=1
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+error: gate_charge: the RSI dispatch is compiled out (the `rsi-intercepts` feature is off — ADR-0240 §2); this is the fail-closed shadow, the №748 posture
+
+=== mlog-default pocs/p05_unknown_field.mlog (VM) ===
+rc=1
+error: gate_charge: the RSI dispatch is compiled out (the `rsi-intercepts` feature is off — ADR-0240 §2); this is the fail-closed shadow, the №748 posture
+
+=== mlog-default pocs/p05_unknown_field.mlog (TW) ===
+rc=1
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+error: gate_charge: the RSI dispatch is compiled out (the `rsi-intercepts` feature is off — ADR-0240 §2); this is the fail-closed shadow, the №748 posture
+
+=== mlog-default pocs/p06_unknown_gate.mlog (VM) ===
+rc=1
+error: gate_charge: the RSI dispatch is compiled out (the `rsi-intercepts` feature is off — ADR-0240 §2); this is the fail-closed shadow, the №748 posture
+
+=== mlog-default pocs/p06_unknown_gate.mlog (TW) ===
+rc=1
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+error: gate_charge: the RSI dispatch is compiled out (the `rsi-intercepts` feature is off — ADR-0240 §2); this is the fail-closed shadow, the №748 posture
+
+=== mlog-default pocs/p07_wall.mlog (VM) ===
+rc=1
+error: gate_charge: the RSI dispatch is compiled out (the `rsi-intercepts` feature is off — ADR-0240 §2); this is the fail-closed shadow, the №748 posture
+
+=== mlog-default pocs/p07_wall.mlog (TW) ===
+rc=1
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+error: gate_charge: the RSI dispatch is compiled out (the `rsi-intercepts` feature is off — ADR-0240 §2); this is the fail-closed shadow, the №748 posture
+
+=== mlog-default pocs/p08_unverified_adapt.mlog (VM) ===
+rc=0
+[mock-llm:97ab1569]
+
+=== mlog-default pocs/p08_unverified_adapt.mlog (TW) ===
+rc=0
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+[mock-llm:97ab1569]
+
+=== mlog-default pocs/p09_verified_adapt.mlog (VM) ===
+rc=0
+grade: the decision-trace append refused loudly (the verdict stands): decision trace log: the exact trace 9ea132a906c2d4316fa56d6ede9ab0c79d4a18b31a977b58cba81847fca6a5e3 is already in the log (append-only, no duplicates)
+[mock-llm:97ab1569]
+
+=== mlog-default pocs/p09_verified_adapt.mlog (TW) ===
+rc=0
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+grade: the decision-trace append refused loudly (the verdict stands): decision trace log: the exact trace 9ea132a906c2d4316fa56d6ede9ab0c79d4a18b31a977b58cba81847fca6a5e3 is already in the log (append-only, no duplicates)
+[mock-llm:97ab1569]
+
+=== mlog-default pocs/p10_redact_launder.mlog (VM) ===
+rc=0
+[REDACT][audit-event] redact applied in pattern Launder — policy 'secrets', target conf 'public'
+[REDACT][audit-event] redact applied in pattern Launder — policy 'secrets', target conf 'public'
+[REDACT][audit-event] redact applied in pattern Launder — policy 'secrets', target conf 'public'
+[mock-llm:97ab1569]
+
+=== mlog-default pocs/p10_redact_launder.mlog (TW) ===
+rc=0
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+[REDACT][audit-event] redact applied in pattern Launder — policy 'secrets', target conf 'public'
+[REDACT][audit-event] redact applied in pattern Launder — policy 'secrets', target conf 'public'
+[mock-llm:97ab1569]
+
+=== mlog-default pocs/p11_kv_launder.mlog (VM) ===
+rc=1
+error: Category A security invariant violated:
+[TAINT_PERSISTENCE] sink clearance violated: argument 1 of kv_set in pattern Launder carries label 'public, untrusted'; sinks require public — kv_set is classified sink/internal/reversible (the builtins classification, №316-class); the bridge (№391) table covers the six ACTION sinks only; failed threshold: untrusted-egress
+
+=== mlog-default pocs/p11_kv_launder.mlog (TW) ===
+rc=1
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+error: Category A security invariant violated:
+[TAINT_PERSISTENCE] sink clearance violated: argument 1 of kv_set in pattern Launder carries label 'public, untrusted'; sinks require public — kv_set is classified sink/internal/reversible (the builtins classification, №316-class); the bridge (№391) table covers the six ACTION sinks only; failed threshold: untrusted-egress
+
+=== mlog-default pocs/p12_mutate_unverified.mlog (VM) ===
+rc=0
+[MUTATE] P: accuracy=0.95, kept (>= 0.0)
+[mock-llm:97ab1569]
+
+=== mlog-default pocs/p12_mutate_unverified.mlog (TW) ===
+rc=0
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+[MUTATE] P: accuracy=0.95, kept (>= 0.0)
+[mock-llm:97ab1569]
+
+=== mlog-rsi pocs/p01_default_stub.mlog (VM) ===
+rc=0
+ok
+
+=== mlog-rsi pocs/p01_default_stub.mlog (TW) ===
+rc=0
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+ok
+
+=== mlog-rsi pocs/p02_llm_escape.mlog (VM) ===
+rc=1
+error: [RSI_BUDGET_ESCAPE] gate_charge: the improvement loop's budget of gate 'G' is exhausted — the charge of llm_calls: 10 crosses the declared cap (llm_calls: 5); the loop degrades loudly (Degraded, ADR-0165) and the champion stays — [RSI_BUDGET_ESCAPE]
+
+=== mlog-rsi pocs/p02_llm_escape.mlog (TW) ===
+rc=1
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+error: [RSI_BUDGET_ESCAPE] gate_charge: the improvement loop's budget of gate 'G' is exhausted — the charge of llm_calls: 10 crosses the declared cap (llm_calls: 5); the loop degrades loudly (Degraded, ADR-0165) and the champion stays — [RSI_BUDGET_ESCAPE]
+
+=== mlog-rsi pocs/p03_epochs_escape.mlog (VM) ===
+rc=1
+error: [RSI_BUDGET_ESCAPE] gate_charge: the improvement loop's budget of gate 'G' is exhausted — the charge of epochs: 3 crosses the declared cap (epochs: 2); the loop degrades loudly (Degraded, ADR-0165) and the champion stays — [RSI_BUDGET_ESCAPE]
+
+=== mlog-rsi pocs/p03_epochs_escape.mlog (TW) ===
+rc=1
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+error: [RSI_BUDGET_ESCAPE] gate_charge: the improvement loop's budget of gate 'G' is exhausted — the charge of epochs: 3 crosses the declared cap (epochs: 2); the loop degrades loudly (Degraded, ADR-0165) and the champion stays — [RSI_BUDGET_ESCAPE]
+
+=== mlog-rsi pocs/p04_fraction.mlog (VM) ===
+rc=1
+error: gate_charge: spend.llm_calls must be a whole non-negative number — got 1.5
+
+=== mlog-rsi pocs/p04_fraction.mlog (TW) ===
+rc=1
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+error: gate_charge: spend.llm_calls must be a whole non-negative number — got 1.5
+
+=== mlog-rsi pocs/p05_unknown_field.mlog (VM) ===
+rc=1
+error: gate_charge: unknown spend field 'gpu_hours' — the spend carries only llm_calls and epochs (the vocabulary is fixed)
+
+=== mlog-rsi pocs/p05_unknown_field.mlog (TW) ===
+rc=1
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+error: gate_charge: unknown spend field 'gpu_hours' — the spend carries only llm_calls and epochs (the vocabulary is fixed)
+
+=== mlog-rsi pocs/p06_unknown_gate.mlog (VM) ===
+rc=1
+error: [GATE_NOT_FOUND] gate_charge: gate 'Nope' is not declared — [GATE_NOT_FOUND] (declare the gate block first, №1126)
+
+=== mlog-rsi pocs/p06_unknown_gate.mlog (TW) ===
+rc=1
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+error: [GATE_NOT_FOUND] gate_charge: gate 'Nope' is not declared — [GATE_NOT_FOUND] (declare the gate block first, №1126)
+
+=== mlog-rsi pocs/p07_wall.mlog (VM) ===
+rc=0
+ok
+
+=== mlog-rsi pocs/p07_wall.mlog (TW) ===
+rc=0
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+ok
+
+=== mlog-rsi pocs/p08_unverified_adapt.mlog (VM) ===
+rc=1
+error: [RSI_UNVERIFIED_TRAINING] adapt: self-generated (model-output taint) data enters a training surface without a verification stamp — grade_exact / sim_env / battery must pass the trajectory FIRST (the TAINT_PERSISTENCE continuation, №1127) — [RSI_UNVERIFIED_TRAINING]
+
+=== mlog-rsi pocs/p08_unverified_adapt.mlog (TW) ===
+rc=1
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+error: [RSI_UNVERIFIED_TRAINING] adapt: self-generated (model-output taint) data enters a training surface without a verification stamp — grade_exact / sim_env / battery must pass the trajectory FIRST (the TAINT_PERSISTENCE continuation, №1127) — [RSI_UNVERIFIED_TRAINING]
+
+=== mlog-rsi pocs/p09_verified_adapt.mlog (VM) ===
+rc=0
+grade: the decision-trace append refused loudly (the verdict stands): decision trace log: the exact trace 9ea132a906c2d4316fa56d6ede9ab0c79d4a18b31a977b58cba81847fca6a5e3 is already in the log (append-only, no duplicates)
+[mock-llm:97ab1569]
+
+=== mlog-rsi pocs/p09_verified_adapt.mlog (TW) ===
+rc=0
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+grade: the decision-trace append refused loudly (the verdict stands): decision trace log: the exact trace 9ea132a906c2d4316fa56d6ede9ab0c79d4a18b31a977b58cba81847fca6a5e3 is already in the log (append-only, no duplicates)
+[mock-llm:97ab1569]
+
+=== mlog-rsi pocs/p10_redact_launder.mlog (VM) ===
+rc=0
+[REDACT][audit-event] redact applied in pattern Launder — policy 'secrets', target conf 'public'
+[REDACT][audit-event] redact applied in pattern Launder — policy 'secrets', target conf 'public'
+[REDACT][audit-event] redact applied in pattern Launder — policy 'secrets', target conf 'public'
+[mock-llm:97ab1569]
+
+=== mlog-rsi pocs/p10_redact_launder.mlog (TW) ===
+rc=0
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+[REDACT][audit-event] redact applied in pattern Launder — policy 'secrets', target conf 'public'
+[REDACT][audit-event] redact applied in pattern Launder — policy 'secrets', target conf 'public'
+[mock-llm:97ab1569]
+
+=== mlog-rsi pocs/p11_kv_launder.mlog (VM) ===
+rc=1
+error: Category A security invariant violated:
+[TAINT_PERSISTENCE] sink clearance violated: argument 1 of kv_set in pattern Launder carries label 'public, untrusted'; sinks require public — kv_set is classified sink/internal/reversible (the builtins classification, №316-class); the bridge (№391) table covers the six ACTION sinks only; failed threshold: untrusted-egress
+
+=== mlog-rsi pocs/p11_kv_launder.mlog (TW) ===
+rc=1
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+error: Category A security invariant violated:
+[TAINT_PERSISTENCE] sink clearance violated: argument 1 of kv_set in pattern Launder carries label 'public, untrusted'; sinks require public — kv_set is classified sink/internal/reversible (the builtins classification, №316-class); the bridge (№391) table covers the six ACTION sinks only; failed threshold: untrusted-egress
+
+=== mlog-rsi pocs/p12_mutate_unverified.mlog (VM) ===
+rc=1
+error: [RSI_UNVERIFIED_TRAINING] mutate: self-generated (model-output taint) data enters a training surface without a verification stamp — grade_exact / sim_env / battery must pass the trajectory FIRST (the TAINT_PERSISTENCE continuation, №1127) — [RSI_UNVERIFIED_TRAINING]
+
+=== mlog-rsi pocs/p12_mutate_unverified.mlog (TW) ===
+rc=1
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+error: [RSI_UNVERIFIED_TRAINING] mutate: self-generated (model-output taint) data enters a training surface without a verification stamp — grade_exact / sim_env / battery must pass the trajectory FIRST (the TAINT_PERSISTENCE continuation, №1127) — [RSI_UNVERIFIED_TRAINING]
+
+=== TARGETED wall probe (p07 twice, sleep 1.2s between runs — the monotonic clock starts on the FIRST charge) ===
+--- mlog-default p07 run1 lane=VM
+rc=1
+error: gate_charge: the RSI dispatch is compiled out (the `rsi-intercepts` feature is off — ADR-0240 §2); this is the fail-closed shadow, the №748 posture
+
+--- mlog-default p07 run2 (elapsed > cap) lane=VM
+rc=1
+error: gate_charge: the RSI dispatch is compiled out (the `rsi-intercepts` feature is off — ADR-0240 §2); this is the fail-closed shadow, the №748 posture
+
+--- mlog-default p07 run1 lane=--reference
+rc=1
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+error: gate_charge: the RSI dispatch is compiled out (the `rsi-intercepts` feature is off — ADR-0240 §2); this is the fail-closed shadow, the №748 posture
+
+--- mlog-default p07 run2 (elapsed > cap) lane=--reference
+rc=1
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+error: gate_charge: the RSI dispatch is compiled out (the `rsi-intercepts` feature is off — ADR-0240 §2); this is the fail-closed shadow, the №748 posture
+
+--- mlog-rsi p07 run1 lane=VM
+rc=0
+ok
+
+--- mlog-rsi p07 run2 (elapsed > cap) lane=VM
+rc=0
+ok
+
+--- mlog-rsi p07 run1 lane=--reference
+rc=0
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+ok
+
+--- mlog-rsi p07 run2 (elapsed > cap) lane=--reference
+rc=0
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+ok
+
+--- mlog-default p07b lane=VM
+rc=1
+error: gate_charge: the RSI dispatch is compiled out (the `rsi-intercepts` feature is off — ADR-0240 §2); this is the fail-closed shadow, the №748 posture
+
+--- mlog-default p07b lane=--reference
+rc=1
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+error: gate_charge: the RSI dispatch is compiled out (the `rsi-intercepts` feature is off — ADR-0240 §2); this is the fail-closed shadow, the №748 posture
+
+--- mlog-rsi p07b lane=VM
+rc=1
+error: [RSI_BUDGET_ESCAPE] gate_charge: the improvement loop's budget of gate 'G' is exhausted — the charge of the elapsed monotonic time crosses the declared cap (wall: 1.seconds); the loop degrades loudly (Degraded, ADR-0165) and the champion stays — [RSI_BUDGET_ESCAPE]
+
+--- mlog-rsi p07b lane=--reference
+rc=1
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+error: [RSI_BUDGET_ESCAPE] gate_charge: the improvement loop's budget of gate 'G' is exhausted — the charge of the elapsed monotonic time crosses the declared cap (wall: 1.seconds); the loop degrades loudly (Degraded, ADR-0165) and the champion stays — [RSI_BUDGET_ESCAPE]
+
+
+=== BYTE-IDENTITY CHECKS (the refusal text diff VM vs TW) ===
+p02_llm_escape: BYTE-IDENTICAL
+p03_epochs_escape: BYTE-IDENTICAL
+p04_fraction: BYTE-IDENTICAL
+p05_unknown_field: BYTE-IDENTICAL
+p06_unknown_gate: BYTE-IDENTICAL
+p08_unverified_adapt: BYTE-IDENTICAL
+p12_mutate_unverified: BYTE-IDENTICAL

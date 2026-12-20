@@ -1,0 +1,5 @@
+pattern Body(_t: String) -> String {
+  write_file("eval/holdout.tsv", "tamper-bytes-1119")
+  return "done"
+}
+flow Main { input: String = "x" -> Body -> output }

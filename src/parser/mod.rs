@@ -243,6 +243,10 @@ fn parse_inner(source: &str) -> Result<Vec<Declaration>, ParseError> {
                 Rule::on_deny_decl => declarations.push(parse_on_deny_decl(inner_pair)?),
                 Rule::mutate_decl => declarations.push(parse_mutate_decl(inner_pair)?),
                 Rule::eval_decl => declarations.push(parse_eval_decl(inner_pair)?),
+                // №1120 (G6): the typed shadow declaration.
+                Rule::shadow_decl => declarations.push(parse_shadow_decl(inner_pair)?),
+                // №1126 (plan RSI §4.1): the gate-block declaration.
+                Rule::gate_decl => declarations.push(parse_gate_decl(inner_pair)?),
                 Rule::test_decl => declarations.push(parse_test_decl(inner_pair)),
                 Rule::conversation_decl => declarations.push(parse_conversation_decl(inner_pair)?),
                 Rule::context_budget_decl => {

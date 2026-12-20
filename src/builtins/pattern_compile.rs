@@ -290,6 +290,13 @@ fn grants_narrowing_digest(holder: &str) -> String {
 pub fn pattern_compile_dispatch(
     sandbox_lookup: &dyn Fn(&str) -> Option<SandboxContract>,
     archive: &std::sync::Mutex<Vec<ArchivedCandidate>>,
+    // №1125 (issue #2337, ADR-0240 §2/§4): the retention store — the
+    // compile-time quarantine's holding pen. A successful candidate is
+    // RETAINED under its deterministic digest (never by name, never in
+    // the pattern table); the promote is the ONLY reader, and it
+    // re-verifies the digest before any activation. A re-compile of the
+    // same source REPLACES the record (the digest is the key).
+    retained: &std::sync::Mutex<Vec<crate::builtins::pattern_promote::CandidateRecord>>,
     // №1124: the running program's three category meets — the I2/S
     // ratchet floor of the cross-generation check (the TW carries it on
     // the interpreter, the VM on the Program wire — ONE shared builder).
@@ -375,6 +382,27 @@ pub fn pattern_compile_dispatch(
         &profile_sha,
         &grants_sha,
     );
+    // №1125: the retention — the audited candidate rides the holding
+    // pen keyed by its digest (the promote's ONLY content path; a
+    // re-compile of the same source replaces the record). Retention is
+    // NOT activation: nothing resolves by name, the pattern table is
+    // untouched.
+    {
+        let mut store = retained
+            .lock()
+            .map_err(|e| format!("pattern_compile: retention lock: {e}"))?;
+        let record = crate::builtins::pattern_promote::CandidateRecord {
+            name: name.clone(),
+            kind: kind.clone(),
+            sandbox: sandbox_sig.clone(),
+            src: src.clone(),
+            digest: digest.clone(),
+        };
+        match store.iter_mut().find(|c| c.digest == digest) {
+            Some(existing) => *existing = record,
+            None => store.push(record),
+        }
+    }
     Ok(make_handle(
         &name,
         &kind,
@@ -383,6 +411,40 @@ pub fn pattern_compile_dispatch(
         &profile_sha,
         &grants_sha,
     ))
+}
+
+/// №1125 (issue #2337, ADR-0240 §2/§4): the promote-side
+/// re-verification — the retained candidate's source re-rides the SAME
+/// compile window (the label_gate + the №1032 restore, parse → the
+/// structural contract → the full check circuit → the I3 scan → the
+/// №1124 meet ratchet) and the digest is recomputed over the SAME
+/// binding (name, kind, sandbox, gate, src_sha256, profile_sha256,
+/// grants_sha256). The promote consumer (builtins::pattern_promote)
+/// refuses unless the recomputed digest AND the name match the handle —
+/// the retention's tamper evidence. ONE path, no twins (the private
+/// builders of THIS module are the only digest source).
+pub fn reverify_candidate(
+    src: &str,
+    sandbox_sig: &str,
+    parent_meets: &crate::pattern_ratchet::ParentMeets,
+) -> Result<(String, String, String), String> {
+    let (name, kind, profile) = compile_window(src)?;
+    // №1124 (axis S): the cross-generation meet ratchet re-rides too —
+    // the running program's floor may have moved since the compile.
+    crate::pattern_ratchet::ensure_not_weakened(parent_meets, &profile)?;
+    let src_sha = crate::vision::provenance::sha256_hex(src.as_bytes());
+    let profile_sha = crate::clearance_profile::digest(&profile);
+    let grants_sha = grants_narrowing_digest(&name);
+    let digest = handle_digest(
+        &name,
+        &kind,
+        sandbox_sig,
+        "",
+        &src_sha,
+        &profile_sha,
+        &grants_sha,
+    );
+    Ok((name, kind, digest))
 }
 
 /// The label-state window (№1033): process-exclusive via `label_gate`,

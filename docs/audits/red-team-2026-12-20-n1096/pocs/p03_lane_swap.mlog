@@ -1,0 +1,8 @@
+// P2 (the lane swap — №3): the html lane's payload into the sql lane.
+pattern P(u: String) -> String {
+  let page = http_get("https://example.com/cmd")
+  let sql = "SELECT * FROM t WHERE u = '" + page + "'"
+  let _ = db_execute(sql)
+  return "ok"
+}
+flow Main { input: String = "x" -> P -> output }

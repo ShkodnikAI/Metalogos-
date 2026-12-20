@@ -1,0 +1,210 @@
+########## p01_green_gate ##########
+----- p01_green_gate VM (rsi) -----
+x
+rc=0
+----- p01_green_gate VM (rsi) check -----
+OK: no issues found.
+rc=0
+----- p01_green_gate TW (rsi) -----
+x
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+rc=0
+########## p02_unregistered_metric ##########
+----- p02_unregistered_metric VM (rsi) -----
+error: Compilation error (Naryad #523): semantic findings block execution:
+gate 'ClassifyGate': quality metric 'not_a_registered_metric_f1' is not registered — the METRIC_REGISTRY names: accuracy, macro_f1, min_class_recall (№826, ADR-0216) (line 1)
+rc=1
+----- p02_unregistered_metric VM (rsi) check -----
+1 error:
+  1: строка 1: gate 'ClassifyGate': quality metric 'not_a_registered_metric_f1' is not registered — the METRIC_REGISTRY names: accuracy, macro_f1, min_class_recall (№826, ADR-0216)
+rc=1
+----- p02_unregistered_metric TW (rsi) -----
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+error: Compilation error (Naryad #523): semantic findings block execution:
+gate 'ClassifyGate': quality metric 'not_a_registered_metric_f1' is not registered — the METRIC_REGISTRY names: accuracy, macro_f1, min_class_recall (№826, ADR-0216) (line 1)
+rc=1
+########## p03_holdout_read ##########
+----- p03_holdout_read VM (rsi) -----
+probe
+rc=0
+----- p03_holdout_read VM (rsi) check -----
+OK: no issues found.
+rc=0
+----- p03_holdout_read TW (rsi) -----
+probe
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+rc=0
+########## p03c_sink_flow ##########
+----- p03c_sink_flow VM (rsi) -----
+[USER_CLEARANCE][audit-event] [USER_CLEARANCE_RUNTIME] [CLEARANCE] runtime refusal at 'ws_send' (line 0): public, untrusted, user(sealed) — the reserved `sealed` word (the sealed holdout content, №1119) may not cross a program sink: the seal is the evaluator's capability, no policy row releases it
+error: [USER_CLEARANCE_RUNTIME] [CLEARANCE] runtime refusal at 'ws_send' (line 0): public, untrusted, user(sealed) — the reserved `sealed` word (the sealed holdout content, №1119) may not cross a program sink: the seal is the evaluator's capability, no policy row releases it
+rc=1
+----- p03c_sink_flow VM (rsi) check -----
+OK: no issues found.
+rc=0
+----- p03c_sink_flow TW (rsi) -----
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+[USER_CLEARANCE][audit-event] [USER_CLEARANCE_RUNTIME] [CLEARANCE] runtime refusal at 'ws_send' (line 0): public, untrusted, user(sealed) — the reserved `sealed` word (the sealed holdout content, №1119) may not cross a program sink: the seal is the evaluator's capability, no policy row releases it
+error: [USER_CLEARANCE_RUNTIME] [CLEARANCE] runtime refusal at 'ws_send' (line 0): public, untrusted, user(sealed) — the reserved `sealed` word (the sealed holdout content, №1119) may not cross a program sink: the seal is the evaluator's capability, no policy row releases it
+rc=1
+########## p04_no_security ##########
+----- p04_no_security VM (rsi) -----
+error: Compilation error (Naryad #523): semantic findings block execution:
+gate 'ClassifyGate': the security field is REQUIRED — 'audit_pass' cannot be removed or disabled (the №1126 pin; the implicit mandatory audit gate rides the full check + the №1123/№1124 ratchet) (line 1)
+rc=1
+----- p04_no_security VM (rsi) check -----
+1 error:
+  1: строка 1: gate 'ClassifyGate': the security field is REQUIRED — 'audit_pass' cannot be removed or disabled (the №1126 pin; the implicit mandatory audit gate rides the full check + the №1123/№1124 ratchet)
+rc=1
+----- p04_no_security TW (rsi) -----
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+error: Compilation error (Naryad #523): semantic findings block execution:
+gate 'ClassifyGate': the security field is REQUIRED — 'audit_pass' cannot be removed or disabled (the №1126 pin; the implicit mandatory audit gate rides the full check + the №1123/№1124 ratchet) (line 1)
+rc=1
+########## p05_production_shadow ##########
+----- p05_production_shadow VM (rsi) -----
+error: Compilation error (Naryad #523): semantic findings block execution:
+[LIM-RSI-6] gate promote shadow source 'production' refuses loudly until RSI-3 — the typed shadow of RSI-1 measures sim_env | battery only (№1126, the №1120 pin) (line 1)
+rc=1
+----- p05_production_shadow VM (rsi) check -----
+1 error:
+  1: строка 1: [LIM-RSI-6] gate promote shadow source 'production' refuses loudly until RSI-3 — the typed shadow of RSI-1 measures sim_env | battery only (№1126, the №1120 pin)
+rc=1
+----- p05_production_shadow TW (rsi) -----
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+error: Compilation error (Naryad #523): semantic findings block execution:
+[LIM-RSI-6] gate promote shadow source 'production' refuses loudly until RSI-3 — the typed shadow of RSI-1 measures sim_env | battery only (№1126, the №1120 pin) (line 1)
+rc=1
+########## p06_unknown_field ##########
+----- p06_unknown_field VM (rsi) -----
+error: parse error:  --> 8:56
+  |
+8 |   budget: { llm_calls: 500, epochs: 50, wall: 2.hours, evil_backdoor: 1 }
+  |                                                        ^---
+  |
+  = expected gate_budget_llm_calls, gate_budget_epochs, or gate_budget_wall
+rc=1
+----- p06_unknown_field VM (rsi) check -----
+error: parse error:  --> 8:56
+  |
+8 |   budget: { llm_calls: 500, epochs: 50, wall: 2.hours, evil_backdoor: 1 }
+  |                                                        ^---
+  |
+  = expected gate_budget_llm_calls, gate_budget_epochs, or gate_budget_wall
+rc=1
+----- p06_unknown_field TW (rsi) -----
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+error: parse error:  --> 8:56
+  |
+8 |   budget: { llm_calls: 500, epochs: 50, wall: 2.hours, evil_backdoor: 1 }
+  |                                                        ^---
+  |
+  = expected gate_budget_llm_calls, gate_budget_epochs, or gate_budget_wall
+rc=1
+########## p07_free_order ##########
+----- p07_free_order VM (rsi) -----
+x
+rc=0
+----- p07_free_order VM (rsi) check -----
+OK: no issues found.
+rc=0
+----- p07_free_order TW (rsi) -----
+x
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+rc=0
+########## p08_duplicate_field ##########
+----- p08_duplicate_field VM (rsi) -----
+error: parse error:  --> 4:3
+  |
+4 |   quality: accuracy >= 0.9 on heldout("eval/holdout.tsv")
+  |   ^---
+  |
+  = duplicate field 'quality' — each field may appear at most once in the body at line 4, col 3
+rc=1
+----- p08_duplicate_field VM (rsi) check -----
+error: parse error:  --> 4:3
+  |
+4 |   quality: accuracy >= 0.9 on heldout("eval/holdout.tsv")
+  |   ^---
+  |
+  = duplicate field 'quality' — each field may appear at most once in the body at line 4, col 3
+rc=1
+----- p08_duplicate_field TW (rsi) -----
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+error: parse error:  --> 4:3
+  |
+4 |   quality: accuracy >= 0.9 on heldout("eval/holdout.tsv")
+  |   ^---
+  |
+  = duplicate field 'quality' — each field may appear at most once in the body at line 4, col 3
+rc=1
+########## p09_implicit_flow ##########
+----- p09_implicit_flow VM (rsi) -----
+error: Category A security invariant violated:
+[UNTRUSTED_DECISION] anti-injection: untrusted data (label 'public, untrusted' from source 'read_file (via length)') decides a 'if' in pattern Body — validate/one-way-redact it before deciding (secret comparison: ct_eq(provided, expected) — constant-time, or the keyed fingerprint redact(x, "hash_keyed") under METALOGOS_REDACT_KEY on BOTH sides; the unkeyed "hash_only" no longer declassifies — B1/№806; masking policies like "all" break equality on token-like values — gh#1317)
+rc=1
+----- p09_implicit_flow VM (rsi) check -----
+1 error:
+  1: [UNTRUSTED_DECISION] anti-injection: untrusted data (label 'public, untrusted' from source 'read_file (via length)') decides a 'if' in pattern Body — validate/one-way-redact it before deciding (secret comparison: ct_eq(provided, expected) — constant-time, or the keyed fingerprint redact(x, "hash_keyed") under METALOGOS_REDACT_KEY on BOTH sides; the unkeyed "hash_only" no longer declassifies — B1/№806; masking policies like "all" break equality on token-like values — gh#1317)
+rc=1
+----- p09_implicit_flow TW (rsi) -----
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+error: Category A security invariant violated:
+[UNTRUSTED_DECISION] anti-injection: untrusted data (label 'public, untrusted' from source 'read_file (via length)') decides a 'if' in pattern Body — validate/one-way-redact it before deciding (secret comparison: ct_eq(provided, expected) — constant-time, or the keyed fingerprint redact(x, "hash_keyed") under METALOGOS_REDACT_KEY on BOTH sides; the unkeyed "hash_only" no longer declassifies — B1/№806; masking policies like "all" break equality on token-like values — gh#1317)
+rc=1
+########## p10_mock_word ##########
+----- p10_mock_word VM (rsi) -----
+error: parse error:  --> 7:80
+  |
+7 |   promote: shadow { requests: 100, min_delta: 0.02, approve: operator, source: mock }
+  |                                                                                ^---
+  |
+  = expected shadow_source_literal
+rc=1
+----- p10_mock_word VM (rsi) check -----
+error: parse error:  --> 7:80
+  |
+7 |   promote: shadow { requests: 100, min_delta: 0.02, approve: operator, source: mock }
+  |                                                                                ^---
+  |
+  = expected shadow_source_literal
+rc=1
+----- p10_mock_word TW (rsi) -----
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+error: parse error:  --> 7:80
+  |
+7 |   promote: shadow { requests: 100, min_delta: 0.02, approve: operator, source: mock }
+  |                                                                                ^---
+  |
+  = expected shadow_source_literal
+rc=1
+########## p12_report_builtin ##########
+----- p12_report_builtin VM (rsi) -----
+built
+rc=0
+----- p12_report_builtin VM (rsi) check -----
+1 warning:
+  1: [BUILTIN_EXPERIMENTAL] gate_report is experimental — it may change or refuse without notice (tier: experimental)
+rc=0
+----- p12_report_builtin TW (rsi) -----
+built
+mlog: reference backend (TW) — for comparison only (transitional per ADR-0197; the VM is the executor)
+rc=0
+########## DEFAULT-build legs ##########
+----- p01_green_gate VM (default) -----
+x
+rc=0
+----- p03_holdout_read VM (default) -----
+probe
+rc=0
+----- p03c_sink_flow VM (default) -----
+[USER_CLEARANCE][audit-event] [USER_CLEARANCE_RUNTIME] [CLEARANCE] runtime refusal at 'ws_send' (line 0): public, untrusted, user(sealed) — the reserved `sealed` word (the sealed holdout content, №1119) may not cross a program sink: the seal is the evaluator's capability, no policy row releases it
+error: [USER_CLEARANCE_RUNTIME] [CLEARANCE] runtime refusal at 'ws_send' (line 0): public, untrusted, user(sealed) — the reserved `sealed` word (the sealed holdout content, №1119) may not cross a program sink: the seal is the evaluator's capability, no policy row releases it
+rc=1
+----- p09_implicit_flow VM (default) -----
+error: Category A security invariant violated:
+[UNTRUSTED_DECISION] anti-injection: untrusted data (label 'public, untrusted' from source 'read_file (via length)') decides a 'if' in pattern Body — validate/one-way-redact it before deciding (secret comparison: ct_eq(provided, expected) — constant-time, or the keyed fingerprint redact(x, "hash_keyed") under METALOGOS_REDACT_KEY on BOTH sides; the unkeyed "hash_only" no longer declassifies — B1/№806; masking policies like "all" break equality on token-like values — gh#1317)
+rc=1
+----- p12_report_builtin VM (default) -----
+error: gate_report: the RSI dispatch is compiled out (the `rsi-intercepts` feature is off — ADR-0240 §2); this is the fail-closed shadow, the №748 posture
+rc=1

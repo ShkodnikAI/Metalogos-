@@ -1791,6 +1791,333 @@ pub(super) fn parse_eval_decl(pair: Pair<Rule>) -> Result<Declaration, ParseErro
     }))
 }
 
+// ── Shadow (G6, №1120) ─────────────────────────────────────────────
+// shadow_decl = { SHADOW_KW ~ "{" ~ shadow_body ~ "}" }
+//
+// The typed shadow source. The №508 free-order discipline applies to
+// the body: the `source` field is REQUIRED (the grammar cannot express
+// per-alternative multiplicity in a free-order body — the same
+// parse_eval_decl posture), duplicates refuse loudly
+// (guard_unique_field_groups), and the word is the grammar's own
+// vocabulary (the unknown words cannot parse at all — the type IS the
+// honesty, not a comment).
+pub(super) fn parse_shadow_decl(pair: Pair<Rule>) -> Result<Declaration, ParseError> {
+    let span = Span::from_pest(pair.as_span());
+    let children = children_of(&pair);
+
+    if let Some(body_pair) = find_child(&children, Rule::shadow_body) {
+        guard_unique_field_groups(
+            &children_of(&body_pair),
+            &[("source", &[Rule::shadow_source_field])],
+        )?;
+    }
+
+    let source_word = match find_child(&children, Rule::shadow_body) {
+        Some(body) => {
+            let body_children = children_of(&body);
+            match find_child(&body_children, Rule::shadow_source_field) {
+                Some(field) => {
+                    let field_children = children_of(&field);
+                    find_child_str(&field_children, Rule::shadow_source_literal)
+                }
+                None => None,
+            }
+        }
+        None => None,
+    };
+
+    // The REQUIRED-field refusal — loud, at the parse (the RED/GREEN
+    // pin: the typed source is the contract, its absence is not a
+    // default, it is a refusal).
+    let word = match source_word {
+        Some(w) => w,
+        None => {
+            return Err(pair_error(
+                &pair,
+                "shadow requires a 'source' field — the typed shadow source (sim_env | battery | production) is the contract, not an option",
+            ))
+        }
+    };
+
+    // Fail-closed: the grammar restricts the words, but the mapping
+    // never trusts the input — an unknown word is a loud refusal, never
+    // a silent default.
+    let source = crate::ast::ShadowSource::parse_word(&word).ok_or_else(|| {
+        pair_error(
+            &pair,
+            &format!(
+                "shadow: unknown source '{}' — the typed words are sim_env | battery | production",
+                word
+            ),
+        )
+    })?;
+
+    Ok(Declaration::Shadow(ShadowDecl { span, source }))
+}
+
+// ── Gate block (№1126, plan RSI §4.1) ──────────────────────────────
+// gate_decl = { GATE_KW ~ IDENT ~ "{" ~ gate_body ~ "}" }
+//
+// The №508 free-order body: duplicates refuse loudly
+// (guard_unique_field_groups — every field exactly once); the
+// REQUIRED-field duty splits by layer — the grammar cannot express
+// «security must be present AND equal to audit_pass», so the parse
+// accepts its absence and the SEMANTIC check refuses (the pin lives
+// in semantic.rs, one shape for both lanes). Sub-blocks (promote
+// shadow, budget) have their own duplicate guards.
+pub(super) fn parse_gate_decl(pair: Pair<Rule>) -> Result<Declaration, ParseError> {
+    let span = Span::from_pest(pair.as_span());
+    let children = children_of(&pair);
+    let name = find_child_str(&children, Rule::IDENT).unwrap_or_default();
+
+    if let Some(body_pair) = find_child(&children, Rule::gate_body) {
+        guard_unique_field_groups(
+            &children_of(&body_pair),
+            &[
+                ("target", &[Rule::gate_target]),
+                ("quality", &[Rule::gate_quality]),
+                ("regression", &[Rule::gate_regression]),
+                ("cost", &[Rule::gate_cost]),
+                ("security", &[Rule::gate_security]),
+                ("promote", &[Rule::gate_promote]),
+                ("budget", &[Rule::gate_budget]),
+            ],
+        )?;
+    }
+
+    // ── target ── (named locals: the pest pairs borrow the walker's
+    // temporaries — every extraction stays inside its own scope)
+    let mut target = None;
+    if let Some(body) = find_child(&children, Rule::gate_body) {
+        let bc = children_of(&body);
+        if let Some(f) = find_child(&bc, Rule::gate_target) {
+            let fc = children_of(&f);
+            target = find_child_str(&fc, Rule::IDENT);
+        }
+    }
+
+    // ── quality: metric op threshold (on heldout("path")?) ──
+    let mut quality = None;
+    if let Some(body) = find_child(&children, Rule::gate_body) {
+        let bc = children_of(&body);
+        if let Some(f) = find_child(&bc, Rule::gate_quality) {
+            let fc = children_of(&f);
+            if let Some(expr) = find_child(&fc, Rule::gate_quality_expr) {
+                let ec = children_of(&expr);
+                let metric = find_child_str(&ec, Rule::IDENT).unwrap_or_default();
+                let op = ec
+                    .iter()
+                    .find(|c| c.as_rule() == Rule::gate_quality_op)
+                    .map(|c| c.as_str().to_string())
+                    .unwrap_or_default();
+                let threshold = find_child_str(&ec, Rule::FLOAT_LITERAL)
+                    .and_then(|s| s.parse().ok())
+                    .unwrap_or(0.0);
+                let mut heldout = None;
+                if let Some(h) = find_child(&ec, Rule::gate_heldout_clause) {
+                    let hc = children_of(&h);
+                    heldout = find_child_str(&hc, Rule::STRING_LITERAL)
+                        .map(|s| s.trim_matches('"').to_string());
+                }
+                quality = Some(crate::ast::GateQuality {
+                    metric,
+                    op,
+                    threshold,
+                    heldout,
+                });
+            }
+        }
+    }
+
+    // ── regression: suite("path") max_drop: x ──
+    let mut regression = None;
+    if let Some(body) = find_child(&children, Rule::gate_body) {
+        let bc = children_of(&body);
+        if let Some(f) = find_child(&bc, Rule::gate_regression) {
+            let fc = children_of(&f);
+            if let Some(expr) = find_child(&fc, Rule::gate_regression_expr) {
+                let ec = children_of(&expr);
+                let suite = find_child_str(&ec, Rule::STRING_LITERAL)
+                    .map(|s| s.trim_matches('"').to_string())
+                    .unwrap_or_default();
+                let max_drop = ec
+                    .iter()
+                    .rfind(|c| c.as_rule() == Rule::FLOAT_LITERAL)
+                    .and_then(|c| c.as_str().parse().ok())
+                    .unwrap_or(0.0);
+                regression = Some(crate::ast::GateRegression { suite, max_drop });
+            }
+        }
+    }
+
+    // ── cost: fn("label").field op bound ──
+    let mut cost = None;
+    if let Some(body) = find_child(&children, Rule::gate_body) {
+        let bc = children_of(&body);
+        if let Some(f) = find_child(&bc, Rule::gate_cost) {
+            let fc = children_of(&f);
+            if let Some(expr) = find_child(&fc, Rule::gate_cost_expr) {
+                let ec = children_of(&expr);
+                let fn_name = find_child_str(&ec, Rule::IDENT).unwrap_or_default();
+                let label = find_child_str(&ec, Rule::STRING_LITERAL)
+                    .map(|s| s.trim_matches('"').to_string())
+                    .unwrap_or_default();
+                // The field IDENT rides AFTER the DOT_CHAR — take the
+                // LAST IDENT child (the first is the fn name).
+                let field = ec
+                    .iter()
+                    .rfind(|c| c.as_rule() == Rule::IDENT)
+                    .map(|c| c.as_str().to_string())
+                    .unwrap_or_default();
+                let op = ec
+                    .iter()
+                    .find(|c| c.as_rule() == Rule::gate_cost_op)
+                    .map(|c| c.as_str().to_string())
+                    .unwrap_or_default();
+                let bound = find_child_str(&ec, Rule::FLOAT_LITERAL)
+                    .and_then(|s| s.parse().ok())
+                    .unwrap_or(0.0);
+                cost = Some(crate::ast::GateCost {
+                    fn_name,
+                    label,
+                    field,
+                    op,
+                    bound,
+                });
+            }
+        }
+    }
+
+    // ── security: the REQUIRED audit verdict (the semantic pin) ──
+    let mut security = None;
+    if let Some(body) = find_child(&children, Rule::gate_body) {
+        let bc = children_of(&body);
+        if let Some(f) = find_child(&bc, Rule::gate_security) {
+            let fc = children_of(&f);
+            security = find_child_str(&fc, Rule::IDENT);
+        }
+    }
+
+    // ── promote: shadow { requests, min_delta, approve, source } ──
+    let mut promote = None;
+    if let Some(body) = find_child(&children, Rule::gate_body) {
+        let bc = children_of(&body);
+        if let Some(f) = find_child(&bc, Rule::gate_promote) {
+            let fc = children_of(&f);
+            if let Some(shadow) = find_child(&fc, Rule::gate_promote_shadow) {
+                promote = Some(parse_gate_promote_shadow(&shadow)?);
+            }
+        }
+    }
+
+    // ── budget: { llm_calls, epochs, wall } ──
+    let mut budget = None;
+    if let Some(body) = find_child(&children, Rule::gate_body) {
+        let bc = children_of(&body);
+        if let Some(f) = find_child(&bc, Rule::gate_budget) {
+            let fc = children_of(&f);
+            if let Some(budget_pair) = find_child(&fc, Rule::gate_budget_body) {
+                let inner = children_of(&budget_pair);
+                // The №508 free-order discipline INSIDE the budget too.
+                guard_unique_field_groups(
+                    &inner,
+                    &[
+                        ("llm_calls", &[Rule::gate_budget_llm_calls]),
+                        ("epochs", &[Rule::gate_budget_epochs]),
+                        ("wall", &[Rule::gate_budget_wall]),
+                    ],
+                )?;
+                let mut llm_calls = None;
+                let mut epochs = None;
+                let mut wall = None;
+                for field in inner.iter() {
+                    let fchildren = children_of(field);
+                    match field.as_rule() {
+                        Rule::gate_budget_llm_calls => {
+                            llm_calls =
+                                find_child_str(&fchildren, Rule::INT).and_then(|s| s.parse().ok());
+                        }
+                        Rule::gate_budget_epochs => {
+                            epochs =
+                                find_child_str(&fchildren, Rule::INT).and_then(|s| s.parse().ok());
+                        }
+                        Rule::gate_budget_wall => {
+                            if let Some(wv) = find_child(&fchildren, Rule::gate_wall_value) {
+                                wall = Some(wv.as_str().to_string());
+                            }
+                        }
+                        _ => {}
+                    }
+                }
+                budget = Some(crate::ast::GateBudget {
+                    llm_calls,
+                    epochs,
+                    wall,
+                });
+            }
+        }
+    }
+
+    Ok(Declaration::Gate(crate::ast::GateDecl {
+        span,
+        name,
+        target,
+        quality,
+        regression,
+        cost,
+        security,
+        promote,
+        budget,
+    }))
+}
+
+/// The promote block's shadow body (№1126) — the №508 free-order
+/// discipline INSIDE: every field at most once, duplicates refuse
+/// loudly (the same guard the top body rides).
+fn parse_gate_promote_shadow(shadow: &Pair<Rule>) -> Result<crate::ast::GatePromote, ParseError> {
+    let body = children_of(shadow);
+    let mut promote = crate::ast::GatePromote {
+        requests: None,
+        min_delta: None,
+        approve: None,
+        source: None,
+    };
+    if let Some(b) = find_child(&body, Rule::gate_promote_body) {
+        let inner = children_of(&b);
+        guard_unique_field_groups(
+            &inner,
+            &[
+                ("requests", &[Rule::gate_promote_requests]),
+                ("min_delta", &[Rule::gate_promote_min_delta]),
+                ("approve", &[Rule::gate_promote_approve]),
+                ("source", &[Rule::gate_promote_source]),
+            ],
+        )?;
+        for field in inner.iter() {
+            let fc = children_of(field);
+            match field.as_rule() {
+                Rule::gate_promote_requests => {
+                    promote.requests = find_child_str(&fc, Rule::INT).and_then(|s| s.parse().ok());
+                }
+                Rule::gate_promote_min_delta => {
+                    promote.min_delta =
+                        find_child_str(&fc, Rule::FLOAT_LITERAL).and_then(|s| s.parse().ok());
+                }
+                Rule::gate_promote_approve => {
+                    promote.approve = find_child_str(&fc, Rule::IDENT);
+                }
+                Rule::gate_promote_source => {
+                    if let Some(w) = find_child_str(&fc, Rule::shadow_source_literal) {
+                        promote.source = crate::ast::ShadowSource::parse_word(&w);
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    Ok(promote)
+}
+
 // ── Memorize (M4) ──────────────────────────────────────────────────
 
 // ── Memorize (M4) ──────────────────────────────────────────────────

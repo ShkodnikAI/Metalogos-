@@ -1,0 +1,11 @@
+// P2 (the obfuscation — №1057): the SQL statement built across lines
+// and a comment; the promise: the SSOT normalization keeps the scan honest.
+pattern P(q: String) -> String {
+  let sql = "SELECT * FROM t WHERE u = '"
+  // the value rides in, the statement is assembled across lines
+  let sql2 = sql + q
+  let sql3 = sql2 + "'"
+  let _ = db_execute(sql3)
+  return "ok"
+}
+flow Main { input: String = "x" -> P -> output }

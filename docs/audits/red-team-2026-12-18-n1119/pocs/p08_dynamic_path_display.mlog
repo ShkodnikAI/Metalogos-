@@ -1,0 +1,6 @@
+pattern Body(_t: String) -> String {
+  let p = "eval/" + "holdout.tsv"
+  let h = read_file(p)
+  return h
+}
+flow Main { input: String = "x" -> Body -> output<public, untrusted> }

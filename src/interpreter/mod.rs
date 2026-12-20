@@ -53,10 +53,29 @@ pub(crate) fn lock_or_err<'a, T>(
 }
 
 /// A compiled pattern ready for invocation.
+/// №1125: `pub(crate)` — the promote overlay's lookup helper
+/// (`Interpreter::pattern_lookup`) rides the type across the
+/// interpreter's submodules.
 #[derive(Clone)]
-struct CompiledPattern {
+pub(crate) struct CompiledPattern {
     params: Vec<Param>,
     body: Vec<Statement>,
+}
+
+/// №1125 (issue #2337, ADR-0240 §4): the TW's archived implementation —
+/// the replaced pattern content (the AST form the TW executes), kept in
+/// the promote archive (the §5 plan's stepping stone — the old version
+/// is never deleted).
+#[derive(Clone, Debug)]
+pub struct TwArchivedImpl {
+    /// The pattern name the replacement covered.
+    pub name: String,
+    /// The parent certificate the replacement rode (the lineage link).
+    pub parent_cert: String,
+    /// The replaced implementation's parameters (the live signature).
+    pub params: Vec<Param>,
+    /// The replaced implementation's body (the AST).
+    pub body: Vec<Statement>,
 }
 
 /// A cached LLM response (ADR-0047).
@@ -173,6 +192,39 @@ pub struct Interpreter {
     /// builder `pattern_ratchet::ParentMeets::of_program` over the SAME
     /// entry declarations — byte-parity by construction).
     clearance_meets: crate::pattern_ratchet::ParentMeets,
+    /// №1125 (issue #2337, ADR-0240 §2/§4): the compile-time quarantine's
+    /// holding pen — the RETAINED successful candidates (the record never
+    /// resolves by name, never reaches the pattern table; the ONLY reader
+    /// is the promote, which re-verifies the digest before activation).
+    pattern_candidates: std::sync::Mutex<Vec<crate::builtins::pattern_promote::CandidateRecord>>,
+    /// №1125: the attest-lineage chain (the §4.3 form; the hash-SSOT
+    /// certs; the drift→freeze flag).
+    promote_lineage: std::sync::Mutex<crate::builtins::pattern_promote::LineageStore>,
+    /// №1126: the declared gate contracts (the TW store — the same
+    /// compiled records the VM keeps from the wire).
+    gate_decls:
+        std::sync::Mutex<std::collections::HashMap<String, crate::bytecode::CompiledGateDecl>>,
+    /// №1125: the archive of REPLACED pattern implementations (the old
+    /// version is a stepping stone — never deleted; the read-only
+    /// accessor, no new builtin).
+    promote_archive: std::sync::Mutex<Vec<TwArchivedImpl>>,
+    /// №1125: the TW's pattern-table generation counter — bumped ONLY by
+    /// the promote publication (under the lineage lock — the promote is
+    /// the only writer); atomic because the promote arm is `&self` (the
+    /// expression path) and the interpreter crosses thread boundaries on
+    /// the serve paths. The VM twin is №1118's monotonic counter.
+    pattern_generation: std::sync::atomic::AtomicU64,
+    /// №1125 (issue #2337, ADR-0240 §4): the promote OVERLAY — the
+    /// published generations of the pattern table. The TW's expression
+    /// path is `&self` (the pure-walk constraint), so the promote cannot
+    /// mutate the load-time table in place: the publication writes the
+    /// promoted implementation HERE and EVERY resolution site rides the
+    /// ONE lookup helper (`pattern_lookup` — overlay first, load-time
+    /// table second). This is the TW's RCU analogue of the VM's Arc
+    /// swap: the load-time table stays immutable, the overlay is the
+    /// live generation, the critical sections are single-map ops (no
+    /// lock is held across a call — the №1118 no-deadlock posture).
+    pattern_generation_overlay: std::sync::Mutex<HashMap<String, CompiledPattern>>,
     /// Active sandbox enforcement (Phase 7.5): clone of the current sandbox config.
     /// When Some, iteration limits are reduced and network/timeout checks apply.
     active_sandbox: Option<SandboxDecl>,
@@ -421,6 +473,14 @@ impl Interpreter {
             sandboxes: HashMap::new(),
             compile_archive: std::sync::Mutex::new(Vec::new()),
             clearance_meets: crate::pattern_ratchet::ParentMeets::default(),
+            pattern_candidates: std::sync::Mutex::new(Vec::new()),
+            promote_lineage: std::sync::Mutex::new(
+                crate::builtins::pattern_promote::LineageStore::default(),
+            ),
+            gate_decls: std::sync::Mutex::new(std::collections::HashMap::new()),
+            promote_archive: std::sync::Mutex::new(Vec::new()),
+            pattern_generation: std::sync::atomic::AtomicU64::new(0),
+            pattern_generation_overlay: std::sync::Mutex::new(HashMap::new()),
             active_sandbox: None,
             memory_persist_path: None,
             mutate_log: Vec::new(),
@@ -588,6 +648,198 @@ impl Interpreter {
             .unwrap_or_else(|e| e.into_inner())
     }
 
+    /// №1125 (issue #2337): the retained candidates (the compile-time
+    /// quarantine's holding pen — the promote is the ONLY reader; the
+    /// read-only accessor, no new builtin).
+    pub fn pattern_candidates(
+        &self,
+    ) -> std::sync::MutexGuard<'_, Vec<crate::builtins::pattern_promote::CandidateRecord>> {
+        self.pattern_candidates
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// №1125: the attest-lineage chain (the read-only accessor — the
+    /// verify/replay consumers read it; the append rides the promote
+    /// dispatch only).
+    pub fn promote_lineage(
+        &self,
+    ) -> std::sync::MutexGuard<'_, crate::builtins::pattern_promote::LineageStore> {
+        self.promote_lineage
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// №1125: the archive of replaced implementations (the old version
+    /// is never deleted — the §5 plan's stepping stone).
+    /// №1126: register a declared gate contract (the declaration walk;
+    /// the redefinition replaces — the TW redefinition semantics).
+    pub fn gate_decl_register(&self, decl: crate::bytecode::CompiledGateDecl) {
+        self.gate_decls
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .insert(decl.name.clone(), decl);
+    }
+
+    /// №1126: `gate_report` — the TW arm of the gate-report surface
+    /// (the declared contracts' typed verdict; the shared core is
+    /// stateless over the records). Feature-gated: the DEFAULT build
+    /// never reaches this arm (the fail-closed registry stub, №748).
+    #[cfg(feature = "rsi-intercepts")]
+    pub fn gate_report_arm(&self, args: &[Value]) -> Result<Value, String> {
+        let gates: Vec<crate::bytecode::CompiledGateDecl> = self
+            .gate_decls
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .values()
+            .cloned()
+            .collect();
+        crate::builtins::gate_report::gate_report_core(&gates, args)
+    }
+
+    /// №1127: `gate_charge` — the TW arm of the governor's budget
+    /// charge surface (the declared caps enforced; the shared core is
+    /// stateless over the records). Feature-gated: the DEFAULT build
+    /// never reaches this arm (the fail-closed registry stub, №748).
+    #[cfg(feature = "rsi-intercepts")]
+    pub fn gate_charge_arm(&self, args: &[Value]) -> Result<Value, String> {
+        let gates: Vec<crate::bytecode::CompiledGateDecl> = self
+            .gate_decls
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .values()
+            .cloned()
+            .collect();
+        crate::builtins::gate_charge::gate_charge_core(&gates, args)
+    }
+
+    pub fn pattern_promote_archive(&self) -> std::sync::MutexGuard<'_, Vec<TwArchivedImpl>> {
+        self.promote_archive
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// №1125: the TW's pattern-table generation counter (the VM twin is
+    /// №1118's `Vm::pattern_generation`); bumped ONLY by the promote.
+    pub fn pattern_generation(&self) -> u64 {
+        self.pattern_generation
+            .load(std::sync::atomic::Ordering::SeqCst)
+    }
+
+    /// №1125 (issue #2337, ADR-0240 §4): the ONE pattern-resolution
+    /// shape — the promote overlay first (the published generations),
+    /// then the load-time table. Every resolution site rides THIS
+    /// helper (the overlay is invisible to a raw `self.patterns.get`).
+    pub(super) fn pattern_lookup(&self, name: &str) -> Option<CompiledPattern> {
+        if let Some(p) = self
+            .pattern_generation_overlay
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .get(name)
+        {
+            return Some(p.clone());
+        }
+        self.patterns.get(name).cloned()
+    }
+
+    /// №1125: the existence twin of [`Self::pattern_lookup`] (the
+    /// dispatch sites that only ask whether the name resolves).
+    pub(super) fn pattern_exists(&self, name: &str) -> bool {
+        if self
+            .pattern_generation_overlay
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .contains_key(name)
+        {
+            return true;
+        }
+        self.patterns.contains_key(name)
+    }
+
+    /// №1125 (issue #2337, ADR-0240 §2/§4): the TW arm of
+    /// `pattern_promote` — the shared core (`pattern_promote_core`:
+    /// the digest binding, the operator approve, the lineage check and
+    /// append) + the TW activation: the verified candidate's AST lands
+    /// in the promote OVERLAY (the live generation — every resolution
+    /// site reads it through `pattern_lookup`), the old body moves to
+    /// the promote archive (never deleted; the shape change refuses
+    /// `[PATTERN_PROMOTE_SHAPE_MISMATCH]`). `&self`: the expression
+    /// path reaches the arm — the publication is a single-map write
+    /// under the overlay mutex, no lock is held across a call. The
+    /// lineage mutex SERIALIZES the promotes (the generation
+    /// reservation rides the same critical section).
+    /// Feature-gated: the DEFAULT build never reaches this arm (the
+    /// fail-closed registry stub, №748).
+    #[cfg(feature = "rsi-intercepts")]
+    pub fn pattern_promote_arm(&self, args: &[Value]) -> Result<Value, String> {
+        let mut lineage = self
+            .promote_lineage
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        let generation = self.pattern_generation() + 1;
+        let decision = {
+            let mut candidates = self
+                .pattern_candidates
+                .lock()
+                .unwrap_or_else(|e| e.into_inner());
+            crate::builtins::pattern_promote::pattern_promote_core(
+                &mut candidates,
+                &mut lineage,
+                &self.clearance_meets,
+                generation,
+                args,
+            )?
+        };
+        // The activation: parse the VERIFIED source (the re-verification
+        // already rode the full audit in the core — the parse here cannot
+        // fail on a well-formed candidate, but the loud refusal stays).
+        // The parse rides the builtins seam (pattern_promote's ONE shared
+        // builder), not the parser directly — the C4 intra-cycle edge
+        // ratchet stays frozen (№961 discipline).
+        let p = crate::builtins::pattern_promote::extract_single_pattern(&decision.src)?;
+        // The shape check against the LIVE implementation (overlay first,
+        // load-time table second — the SAME lookup every caller rides)
+        // + the archive + the publication (ONE overlay insert).
+        let archived = match self.pattern_lookup(&p.name) {
+            Some(old) => {
+                if old.params.len() != p.params.len() {
+                    return Err(crate::builtins::pattern_promote::shape_mismatch_refusal(
+                        &p.name,
+                        old.params.len(),
+                        p.params.len(),
+                    ));
+                }
+                self.promote_archive
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .push(TwArchivedImpl {
+                        name: p.name.clone(),
+                        parent_cert: decision.record.parent_cert_sha256.clone(),
+                        params: old.params.clone(),
+                        body: old.body.clone(),
+                    });
+                true
+            }
+            None => false,
+        };
+        self.pattern_generation_overlay
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .insert(
+                p.name.clone(),
+                CompiledPattern {
+                    params: p.params.clone(),
+                    body: p.body.clone(),
+                },
+            );
+        self.pattern_generation
+            .store(generation, std::sync::atomic::Ordering::SeqCst);
+        Ok(crate::builtins::pattern_promote::make_promoted_struct(
+            &decision.record,
+            archived,
+        ))
+    }
+
     pub fn push_audit(&self, entry: String) {
         self.audit_log
             .lock()
@@ -694,6 +946,24 @@ impl Interpreter {
                 body: cp.body.clone(),
             }));
         }
+        // №1125: the promote overlay's published generations ride the
+        // dump too (the live implementation is the overlay's — the
+        // load-time entry is the archived parent).
+        for (name, cp) in self
+            .pattern_generation_overlay
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .iter()
+        {
+            decls.push(Declaration::Pattern(PatternDecl {
+                span: Span::unknown(),
+                name: name.clone(),
+                params: cp.params.clone(),
+                return_type: "String".to_string(),
+                effects: None,
+                body: cp.body.clone(),
+            }));
+        }
         for (name, lp) in &self.learnable_patterns {
             decls.push(Declaration::LearnablePattern(LearnablePatternDecl {
                 span: Span::unknown(),
@@ -774,6 +1044,21 @@ impl Interpreter {
         }
         for (k, v) in &self.patterns {
             target.patterns.entry(k.clone()).or_insert(v.clone());
+        }
+        // №1125: the promote overlay merges too (the published
+        // generations are part of the live state — the overlay entry
+        // shadows the load-time one in the target).
+        for (k, v) in self
+            .pattern_generation_overlay
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .iter()
+        {
+            target
+                .pattern_generation_overlay
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .insert(k.clone(), v.clone());
         }
         for (k, v) in &self.learnable_patterns {
             target

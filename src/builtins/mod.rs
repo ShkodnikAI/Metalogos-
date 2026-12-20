@@ -553,7 +553,13 @@ pub mod skills;
 // №1070 (DR-1, issue #2231): the simulated-environment search tools —
 // sim_search (the snippet channel) / sim_page (the full document)
 // over the typed-memory corpus lane (read-only, public containers).
+pub mod gate_report;
+// №1127 (issue #2339, plan RSI §5): the improvement loop's budget
+// charge surface — the declared caps enforced, the crossing refuses
+// [RSI_BUDGET_ESCAPE] (the governor, src/governor.rs).
+pub mod gate_charge;
 pub mod pattern_compile;
+pub mod pattern_promote;
 pub mod pattern_source;
 pub mod sim_env;
 // №1073 (wave AN-1, issue #2241): the live skill-index verifier —

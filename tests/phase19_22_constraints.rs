@@ -207,6 +207,8 @@ fn test_z21_startswith_instruction_vm() {
         reflex_gen_decls: vec![],
         vision_decls: vec![],
         origin_decls: vec![],
+        shadow_sources: Vec::new(), // №1120: no shadow sources (the hand-built fixture)
+        gate_decls: Vec::new(),     // №1126: no gate contracts (the hand-built fixture)
         spec_decls: vec![],
         deny_handlers: vec![],
         memory_persist_path: None,
@@ -258,6 +260,8 @@ fn test_z21_startswith_in_pattern_body() {
                 reflex_gen_decls: vec![],
                 vision_decls: vec![],
                 origin_decls: vec![],
+                shadow_sources: Vec::new(), // №1120: no shadow sources (the hand-built fixture)
+                gate_decls: Vec::new(),     // №1126: no gate contracts (the hand-built fixture)
                 spec_decls: vec![],
                 deny_handlers: vec![],
                 memory_persist_path: None,
@@ -304,6 +308,8 @@ fn test_z21_startswith_negative() {
         db_url_env: None,
         schema_ddl: vec![],
         origin_decls: vec![],
+        shadow_sources: Vec::new(), // №1120: no shadow sources (the hand-built fixture)
+        gate_decls: Vec::new(),     // №1126: no gate contracts (the hand-built fixture)
         spec_decls: vec![],
         deny_handlers: vec![],
         sandbox_decls: Vec::new(), // №1123: the empty contract store (the hand-built fixture)
@@ -396,6 +402,8 @@ fn test_z22_make_list_in_pattern_body() {
                 db_url_env: None,
                 schema_ddl: vec![],
                 origin_decls: vec![],
+                shadow_sources: Vec::new(), // №1120: no shadow sources (the hand-built fixture)
+                gate_decls: Vec::new(),     // №1126: no gate contracts (the hand-built fixture)
                 spec_decls: vec![],
                 deny_handlers: vec![],
                 sandbox_decls: Vec::new(), // №1123: the empty contract store (the hand-built fixture)
@@ -446,6 +454,8 @@ fn test_z22_pop_in_pattern_body() {
                 db_url_env: None,
                 schema_ddl: vec![],
                 origin_decls: vec![],
+                shadow_sources: Vec::new(), // №1120: no shadow sources (the hand-built fixture)
+                gate_decls: Vec::new(),     // №1126: no gate contracts (the hand-built fixture)
                 spec_decls: vec![],
                 deny_handlers: vec![],
                 sandbox_decls: Vec::new(), // №1123: the empty contract store (the hand-built fixture)
@@ -496,6 +506,8 @@ fn test_z22_contains_in_pattern_body() {
                 db_url_env: None,
                 schema_ddl: vec![],
                 origin_decls: vec![],
+                shadow_sources: Vec::new(), // №1120: no shadow sources (the hand-built fixture)
+                gate_decls: Vec::new(),     // №1126: no gate contracts (the hand-built fixture)
                 spec_decls: vec![],
                 deny_handlers: vec![],
                 sandbox_decls: Vec::new(), // №1123: the empty contract store (the hand-built fixture)
@@ -551,6 +563,8 @@ fn test_z22_index_access_in_pattern_body() {
                 db_url_env: None,
                 schema_ddl: vec![],
                 origin_decls: vec![],
+                shadow_sources: Vec::new(), // №1120: no shadow sources (the hand-built fixture)
+                gate_decls: Vec::new(),     // №1126: no gate contracts (the hand-built fixture)
                 spec_decls: vec![],
                 deny_handlers: vec![],
                 sandbox_decls: Vec::new(), // №1123: the empty contract store (the hand-built fixture)
@@ -605,6 +619,8 @@ fn test_z22_struct_in_pattern_body() {
                 db_url_env: None,
                 schema_ddl: vec![],
                 origin_decls: vec![],
+                shadow_sources: Vec::new(), // №1120: no shadow sources (the hand-built fixture)
+                gate_decls: Vec::new(),     // №1126: no gate contracts (the hand-built fixture)
                 spec_decls: vec![],
                 deny_handlers: vec![],
                 sandbox_decls: Vec::new(), // №1123: the empty contract store (the hand-built fixture)

@@ -1493,6 +1493,16 @@ fn walk_decl(d: &metalogos::ast::Declaration, kinds: &mut Kinds) {
         D::Origin(_) => {
             kinds.insert("origin".to_string());
         }
+        D::Shadow(_) => {
+            // №1120: the typed shadow declaration — anonymous, no body
+            // to walk (the G6 posture).
+            kinds.insert("shadow".to_string());
+        }
+        D::Gate(_) => {
+            // №1126: the gate block — the improvement contract is a
+            // declaration record, no executable body to walk.
+            kinds.insert("gate".to_string());
+        }
     }
 }
 

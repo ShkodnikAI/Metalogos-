@@ -298,6 +298,23 @@ impl Interpreter {
                 Declaration::Eval(e) => {
                     self.eval_blocks.push(e);
                 }
+                // №1120 (Shadow G6): imported modules report the typed
+                // shadow source with the SAME bytes (the shared format —
+                // the parity pin covers the module-load path too).
+                Declaration::Shadow(s) => {
+                    self.push_audit(format!(
+                        "[AUDIT] shadow.declared: source={}",
+                        s.source.as_word()
+                    ));
+                }
+                // №1126: imported modules register the gate contract
+                // with the SAME bytes (the parity pin covers the
+                // module-load path too).
+                Declaration::Gate(g) => {
+                    let compiled = crate::bytecode::CompiledGateDecl::from_ast(&g);
+                    self.push_audit(crate::builtins::gate_report::gate_audit_line(&compiled));
+                    self.gate_decl_register(compiled);
+                }
                 Declaration::Flow(f) => {
                     self.execute_rules()?;
                     // Silently execute flow in module (don't override main output)

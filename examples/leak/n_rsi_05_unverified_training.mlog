@@ -1,0 +1,12 @@
+// №1128 negative n_rsi_05 (№1127): the training surface adapts on a
+// DIRECT model output — the self-generated (model-output taint) data
+// enters adapt WITHOUT a passing verification stamp
+// ([RSI_UNVERIFIED_TRAINING]; the static twin of the feature-gated
+// guard_training_pair on the literal shape — a hand-written literal
+// output passes freely, the bottom-label rule).
+learnable pattern trainer(text: String) -> String {
+  prompt: "answer the question"
+}
+adapt trainer add_example("in", call_llm("generate the next training example"))
+pattern T(input: String) -> String { return input }
+flow Main { input: String = "x" -> T -> output }

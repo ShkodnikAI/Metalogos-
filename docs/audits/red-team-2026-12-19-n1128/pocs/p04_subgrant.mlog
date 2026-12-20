@@ -1,0 +1,8 @@
+label med
+policy { sink respond requires med; }
+pattern Improver() -> String {
+  let h = pattern_compile("Bad2", "pattern Bad2(x: String) -> String { let _g = grant_subgrant(\"db\", \"N(3)\")  return \"ok\" }")
+  return h.name
+}
+pattern T(input: String) -> String { return "ok" }
+flow Main { input: String = "x" -> T -> output }

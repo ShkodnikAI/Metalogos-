@@ -5,7 +5,7 @@ COMMENT      = _{ "//" ~ (!("\n" | "\r") ~ ANY)* }
 
 program     =  { SOI ~ (declaration ~ WHITESPACE*)* ~ EOI }
 
-declaration = _{ test_decl | type_alias_decl | context_budget_decl | llm_decl | mcp_policy_decl | mlogserver_decl | template_decl | db_decl | schema_decl | skill_index_decl | memory_decl | import_decl | hook_decl | on_deny_decl | relate_decl | sandbox_decl | mutate_decl | eval_decl | fluid_decl | adapt_decl | memorize_decl | forget_decl | entity_type_decl | entity_record_decl | entity_simple_decl | rule_decl | learnable_pattern_decl | pattern_decl | flow_decl | conversation_decl | tool_decl | reflex_decl | reflex_seq_decl | reflex_gen_decl | vision_decl | spec_decl | profile_decl | origin_decl | label_decl | policy_decl }
+declaration = _{ test_decl | type_alias_decl | context_budget_decl | llm_decl | mcp_policy_decl | mlogserver_decl | template_decl | db_decl | schema_decl | skill_index_decl | memory_decl | import_decl | hook_decl | on_deny_decl | relate_decl | sandbox_decl | mutate_decl | eval_decl | shadow_decl | gate_decl | fluid_decl | adapt_decl | memorize_decl | forget_decl | entity_type_decl | entity_record_decl | entity_simple_decl | rule_decl | learnable_pattern_decl | pattern_decl | flow_decl | conversation_decl | tool_decl | reflex_decl | reflex_seq_decl | reflex_gen_decl | vision_decl | spec_decl | profile_decl | origin_decl | label_decl | policy_decl }
 
 // ── Type Alias (Наряд №119) ──────────────────────────────────────
 // type Token = Secret
@@ -236,6 +236,70 @@ eval_example     = { "(" ~ STRING_LITERAL ~ COMMA ~ STRING_LITERAL ~ ")" }
 eval_metric      = { "metric" ~ COLON ~ IDENT }
 eval_threshold   = { "threshold" ~ COLON ~ FLOAT_LITERAL }
 EVAL_KW          = @{ "eval" }
+
+// ── Shadow (G6, №1120) ─────────────────────────────────────────────
+// shadow { source: sim_env | battery | production }
+// The typed shadow source — honesty in the TYPE, not in a comment.
+// `production` parses but refuses loudly at the semantic check (the
+// LIM-RSI-6 pin, until RSI-3); the missing `source` refuses loudly at
+// the parse (the №508 free-order discipline: parse_eval_decl's
+// required-field posture).
+shadow_decl           = { SHADOW_KW ~ LBRACE ~ shadow_body ~ RBRACE }
+shadow_body           = { (shadow_field ~ (COMMA ~ shadow_field)*)? }
+shadow_field          = _{ shadow_source_field }
+shadow_source_field   = { "source" ~ COLON ~ shadow_source_literal }
+shadow_source_literal = { "sim_env" | "battery" | "production" }
+SHADOW_KW             = @{ "shadow" }
+
+// ── Gate block (№1126, plan RSI §4.1) ──────────────────────────────
+// gate ClassifyGate {
+//   target: Classify
+//   quality: macro_f1 >= 0.85 on heldout("eval/holdout.tsv")
+//   regression: suite("eval/regression") max_drop: 0.02
+//   cost: dt_cost_total("classify").total <= 1.0
+//   security: audit_pass
+//   promote: shadow { requests: 100, min_delta: 0.02, approve: operator, source: sim_env }
+//   budget: { llm_calls: 500, epochs: 50, wall: 2.hours }
+// }
+// The №508 free-order body; the SECURITY field is REQUIRED and pinned
+// to the literal `audit_pass` at the semantic check (the removal is
+// impossible — the naryad pin); the quality metric name must be
+// METRIC_REGISTRY-registered (№826); the heldout path harvests into
+// the seal-set (№1119). The promote field reuses the №1120 shadow
+// WORD (shadow_source_literal) but has its OWN block shape — the
+// standalone №1120 shadow stays source-only (the pin holds).
+gate_decl             = { GATE_KW ~ IDENT ~ LBRACE ~ gate_body ~ RBRACE }
+gate_body             = { (gate_field ~ (COMMA? ~ gate_field)*)? }
+gate_field            = _{ gate_target | gate_quality | gate_regression | gate_cost | gate_security | gate_promote | gate_budget }
+gate_target           = { "target" ~ COLON ~ IDENT }
+gate_quality          = { "quality" ~ COLON ~ gate_quality_expr }
+gate_quality_expr     = { IDENT ~ gate_quality_op ~ FLOAT_LITERAL ~ gate_heldout_clause? }
+gate_quality_op       = { ">=" | ">" }
+gate_heldout_clause   = { "on" ~ "heldout" ~ "(" ~ STRING_LITERAL ~ ")" }
+gate_regression       = { "regression" ~ COLON ~ gate_regression_expr }
+gate_regression_expr  = { "suite" ~ "(" ~ STRING_LITERAL ~ ")" ~ "max_drop" ~ COLON ~ FLOAT_LITERAL }
+gate_cost             = { "cost" ~ COLON ~ gate_cost_expr }
+gate_cost_expr        = { IDENT ~ "(" ~ STRING_LITERAL ~ ")" ~ DOT_CHAR ~ IDENT ~ gate_cost_op ~ FLOAT_LITERAL }
+gate_cost_op          = { "<=" | "<" }
+gate_security         = { "security" ~ COLON ~ IDENT }
+gate_promote          = { "promote" ~ COLON ~ gate_promote_shadow }
+gate_promote_shadow   = { SHADOW_KW ~ LBRACE ~ gate_promote_body ~ RBRACE }
+gate_promote_body     = { (gate_promote_field ~ (COMMA ~ gate_promote_field)*)? }
+gate_promote_field    = _{ gate_promote_requests | gate_promote_min_delta | gate_promote_approve | gate_promote_source }
+gate_promote_requests = { "requests" ~ COLON ~ INT }
+gate_promote_min_delta = { "min_delta" ~ COLON ~ FLOAT_LITERAL }
+gate_promote_approve  = { "approve" ~ COLON ~ IDENT }
+gate_promote_source   = { "source" ~ COLON ~ shadow_source_literal }
+gate_budget           = { "budget" ~ COLON ~ LBRACE ~ gate_budget_body ~ RBRACE }
+gate_budget_body      = { (gate_budget_field ~ (COMMA ~ gate_budget_field)*)? }
+gate_budget_field     = _{ gate_budget_llm_calls | gate_budget_epochs | gate_budget_wall }
+gate_budget_llm_calls = { "llm_calls" ~ COLON ~ INT }
+gate_budget_epochs    = { "epochs" ~ COLON ~ INT }
+gate_budget_wall      = { "wall" ~ COLON ~ gate_wall_value }
+gate_wall_value       = { gate_wall_number ~ "." ~ gate_wall_unit }
+gate_wall_number      = @{ ASCII_DIGIT+ }
+gate_wall_unit        = @{ "hours" | "minutes" | "seconds" }
+GATE_KW               = @{ "gate" }
 
 // ── Mutate (P2) ─────────────────────────────────────────────────────
 mutate_decl      = { MUTATE_KW ~ IDENT ~ LBRACE ~ mutate_body ~ RBRACE }

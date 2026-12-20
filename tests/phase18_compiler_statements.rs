@@ -45,6 +45,8 @@ fn test_make_list_instruction() {
         reflex_gen_decls: vec![],
         vision_decls: vec![],
         origin_decls: vec![],
+        shadow_sources: Vec::new(), // №1120: no shadow sources (the hand-built fixture)
+        gate_decls: Vec::new(),     // №1126: no gate contracts (the hand-built fixture)
         spec_decls: vec![],
         deny_handlers: vec![],
         memory_persist_path: None,
@@ -87,6 +89,8 @@ fn test_list_len_instruction() {
         reflex_gen_decls: vec![],
         vision_decls: vec![],
         origin_decls: vec![],
+        shadow_sources: Vec::new(), // №1120: no shadow sources (the hand-built fixture)
+        gate_decls: Vec::new(),     // №1126: no gate contracts (the hand-built fixture)
         spec_decls: vec![],
         deny_handlers: vec![],
         memory_persist_path: None,
@@ -133,6 +137,8 @@ fn test_pop_instruction() {
         db_url_env: None,
         schema_ddl: vec![],
         origin_decls: vec![],
+        shadow_sources: Vec::new(), // №1120: no shadow sources (the hand-built fixture)
+        gate_decls: Vec::new(),     // №1126: no gate contracts (the hand-built fixture)
         spec_decls: vec![],
         deny_handlers: vec![],
         sandbox_decls: Vec::new(), // №1123: the empty contract store (the hand-built fixture)

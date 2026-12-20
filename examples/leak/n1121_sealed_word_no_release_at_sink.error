@@ -1,0 +1,1 @@
+EXPECTED: USER_CLEARANCE — the reserved `sealed` word crosses a program sink; the seal is the evaluator's capability, no row releases it (№1119)

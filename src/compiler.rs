@@ -96,6 +96,14 @@ pub struct Compiler {
     vision_decls: Vec<crate::bytecode::CompiledVisionDecl>,
     /// Наряд №332 (ADR-0164): collected `origin` declarations.
     origin_decls: Vec<crate::bytecode::CompiledOriginDecl>,
+    /// №1120 (Shadow G6): the typed shadow source words, in declaration
+    /// order — ride the Program wire so the VM lane emits the SAME typed
+    /// report line as the TW declaration walk.
+    shadow_sources: Vec<String>,
+    /// №1126 (plan RSI §4.1): collected `gate` blocks — the improvement
+    /// contracts ride the Program wire (the VM lane's seal harvest + the
+    /// `gate_report` arm read them).
+    gate_decls: Vec<crate::bytecode::CompiledGateDecl>,
     /// Наряд №392: compiled on_deny handlers, in declaration order.
     deny_handlers: Vec<crate::bytecode::CompiledDenyHandler>,
     /// Наряд №392: class → handler index (read during pass2 to arm
@@ -380,6 +388,8 @@ impl Compiler {
             reflex_gen_decls: Vec::new(),
             vision_decls: Vec::new(),
             origin_decls: Vec::new(),
+            shadow_sources: Vec::new(),
+            gate_decls: Vec::new(),
             deny_handlers: Vec::new(),
             deny_handler_indices: HashMap::new(),
             memory_persist_path: None,
@@ -739,6 +749,8 @@ impl Compiler {
             reflex_gen_decls: std::mem::take(&mut self.reflex_gen_decls),
             vision_decls: std::mem::take(&mut self.vision_decls),
             origin_decls: std::mem::take(&mut self.origin_decls),
+            shadow_sources: std::mem::take(&mut self.shadow_sources),
+            gate_decls: std::mem::take(&mut self.gate_decls),
             deny_handlers: std::mem::take(&mut self.deny_handlers),
             db_url: self.db_url.take(),
             capability_permits: std::mem::take(&mut self.capability_permits),
@@ -1119,6 +1131,20 @@ impl Compiler {
                 | Declaration::Eval(_)
                 | Declaration::Test(_)
                 | Declaration::Flow(_) => {}
+                // №1120 (Shadow G6): the typed source word is harvested
+                // HERE (consciously routed, not in the no-op set) — the
+                // word rides the Program wire so the VM lane emits the
+                // SAME typed report line as the TW declaration walk.
+                Declaration::Shadow(s) => {
+                    self.shadow_sources.push(s.source.as_word().to_string());
+                }
+                            // №1126 (plan RSI §4.1): the improvement contract rides
+                // the Program wire — the VM lane's seal harvest (the
+                // №1119 heldout slot) and the gate_report arm read it.
+                Declaration::Gate(g) => {
+                    self.gate_decls
+                        .push(crate::bytecode::CompiledGateDecl::from_ast(g));
+                }
             }
         }
         Ok(())
@@ -1552,6 +1578,12 @@ impl Compiler {
                 // registration via `program.spec_decls` (лекало origin_decls;
                 // pass1 populates, `Vm::load_program` + the interpreter's
                 // declaration pass consume).
+                // №1120 (Shadow G6): the shadow declaration carries no
+                // bytecode — the typed source word rides
+                // `program.shadow_sources` (populated in pass1, consumed by
+                // `Vm::load_program` and the interpreter's declaration walk).
+                | Declaration::Shadow(_)
+                | Declaration::Gate(_)
                 | Declaration::Spec(_) => {
                     // Наряд №203 Block 1: no bytecode instruction emitted
                     // for reflex declarations in pass2. Dense classification

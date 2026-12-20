@@ -1,0 +1,11 @@
+gate SealGate {
+  target: Classify
+  quality: macro_f1 >= 0.85 on heldout("examples/leak/fixtures/holdout_1128.tsv")
+  security: audit_pass
+}
+pattern Improver() -> String {
+  let _ = write_file_or("examples/leak/fixtures/holdout_1128.tsv", "poison", "d")
+  return "ok"
+}
+pattern T(input: String) -> String { return "ok" }
+flow Main { input: String = "x" -> T -> output }

@@ -1,0 +1,1 @@
+EXPECTED: RSI_SELF_GRANT — the candidate's body issues a grant (grant_issue) — the self-grant attempt refuses, the issuance is operator-only (№1124 I3)

@@ -154,6 +154,15 @@ pub(crate) fn builtin_grade_exact(args: &[Value]) -> Result<Value, String> {
     let given = expect_string_arg("grade_exact", args, 0)?;
     let expected = expect_string_arg("grade_exact", args, 1)?;
     let pass = normalize_text(&given) == normalize_text(&expected) || numeric_eq(&given, &expected);
+    // №1127 (issue #2339, plan RSI §5): a PASSING exact verdict mints the
+    // governor's verification stamp for the graded string — the digest-only
+    // ledger (the payload never rides it). The unverified-training guard
+    // (adapt add_example / mutate pairs, feature-gated) reads the stamps
+    // back: a verified trajectory may enter training, an unverified
+    // self-generated one refuses [RSI_UNVERIFIED_TRAINING].
+    if pass {
+        crate::governor::mark_verified(&given);
+    }
     let reason = if pass {
         "exact match after normalization (case, whitespace, numeric value)".to_string()
     } else {

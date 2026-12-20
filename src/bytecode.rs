@@ -725,6 +725,128 @@ pub struct ClearanceMeetsWire {
     pub sink_functions: Option<MeetWire>,
     pub sink_classes: Option<MeetWire>,
 }
+/// №1126: the typed `promote` shadow of a gate block (the plain wire
+/// mirror of `ast::GatePromote`; the source rides the WORD — the
+/// №1120 vocabulary).
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct CompiledGatePromote {
+    #[serde(default)]
+    pub requests: Option<u64>,
+    #[serde(default)]
+    pub min_delta: Option<f64>,
+    #[serde(default)]
+    pub approve: Option<String>,
+    /// The №1120 word: "sim_env" | "battery" ("production" never
+    /// reaches the wire — the semantic check refuses it).
+    #[serde(default)]
+    pub source: Option<String>,
+}
+
+/// №1126: the typed `quality` field (the plain wire mirror).
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct CompiledGateQuality {
+    pub metric: String,
+    /// ">=" | ">".
+    pub op: String,
+    pub threshold: f64,
+    /// The holdout path — the seal-set harvest (№1119).
+    #[serde(default)]
+    pub heldout: Option<String>,
+}
+
+/// №1126: the typed `regression` field (the plain wire mirror).
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct CompiledGateRegression {
+    pub suite: String,
+    pub max_drop: f64,
+}
+
+/// №1126: the typed `cost` field — the №1071 aggregate shape (the
+/// semantic pin forces fn=dt_cost_total, field=total).
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct CompiledGateCost {
+    pub fn_name: String,
+    pub label: String,
+    pub field: String,
+    /// "<=" | "<".
+    pub op: String,
+    pub bound: f64,
+}
+
+/// №1126: the typed `budget` field — the caps ride the report; the
+/// EXECUTION is №1127.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct CompiledGateBudget {
+    #[serde(default)]
+    pub llm_calls: Option<u64>,
+    #[serde(default)]
+    pub epochs: Option<u64>,
+    /// The declared literal form, e.g. "2.hours".
+    #[serde(default)]
+    pub wall: Option<String>,
+}
+
+/// №1126 (issue #2338, plan RSI §4.1): the compiled `gate` block — the
+/// improvement contract (the plain wire mirror of `ast::GateDecl`).
+/// The security word is semantically pinned to `audit_pass` BEFORE
+/// compilation (the removal is impossible — the naryad pin).
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct CompiledGateDecl {
+    pub name: String,
+    #[serde(default)]
+    pub target: Option<String>,
+    #[serde(default)]
+    pub quality: Option<CompiledGateQuality>,
+    #[serde(default)]
+    pub regression: Option<CompiledGateRegression>,
+    #[serde(default)]
+    pub cost: Option<CompiledGateCost>,
+    #[serde(default)]
+    pub security: Option<String>,
+    #[serde(default)]
+    pub promote: Option<CompiledGatePromote>,
+    #[serde(default)]
+    pub budget: Option<CompiledGateBudget>,
+}
+
+impl CompiledGateDecl {
+    /// Single conversion point from the AST (the №240 lecalo).
+    pub fn from_ast(g: &crate::ast::GateDecl) -> Self {
+        Self {
+            name: g.name.clone(),
+            target: g.target.clone(),
+            quality: g.quality.as_ref().map(|q| CompiledGateQuality {
+                metric: q.metric.clone(),
+                op: q.op.clone(),
+                threshold: q.threshold,
+                heldout: q.heldout.clone(),
+            }),
+            regression: g.regression.as_ref().map(|r| CompiledGateRegression {
+                suite: r.suite.clone(),
+                max_drop: r.max_drop,
+            }),
+            cost: g.cost.as_ref().map(|c| CompiledGateCost {
+                fn_name: c.fn_name.clone(),
+                label: c.label.clone(),
+                field: c.field.clone(),
+                op: c.op.clone(),
+                bound: c.bound,
+            }),
+            security: g.security.clone(),
+            promote: g.promote.as_ref().map(|p| CompiledGatePromote {
+                requests: p.requests,
+                min_delta: p.min_delta,
+                approve: p.approve.clone(),
+                source: p.source.map(|s| s.as_word().to_string()),
+            }),
+            budget: g.budget.as_ref().map(|b| CompiledGateBudget {
+                llm_calls: b.llm_calls,
+                epochs: b.epochs,
+                wall: b.wall.clone(),
+            }),
+        }
+    }
+}
 
 /// The complete compiled program: globals, patterns, learnables, rules, main code.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -782,6 +904,23 @@ pub struct Program {
     /// no spec declarations are present. The hash SSOT does not move.
     #[serde(default)]
     pub spec_decls: Vec<CompiledSpecDecl>,
+    /// №1120 (Shadow G6): the typed shadow source WORDS, in declaration
+    /// order — the grammar's own vocabulary (`sim_env` | `battery`;
+    /// `production` never reaches the wire — the semantic check refuses
+    /// it loudly before compilation). Ridden by `Vm::load_program` to
+    /// emit the SAME typed report line the TW declaration walk emits
+    /// (the both-lane parity of the honest literal). `#[serde(default)]`
+    /// keeps the .mbc wire format unchanged for older files.
+    #[serde(default)]
+    pub shadow_sources: Vec<String>,
+    /// №1126 (issue #2338, plan RSI §4.1): the compiled `gate` blocks —
+    /// the improvement contracts. Ridden by `Vm::load_program` (the seal
+    /// harvest of the heldout paths — the №1119 deferred slot — plus the
+    /// typed report line) and the VM `gate_report` arm. The plain-mirror
+    /// structs keep the wire serde-stable; `#[serde(default)]` keeps the
+    /// .mbc format unchanged for older files.
+    #[serde(default)]
+    pub gate_decls: Vec<CompiledGateDecl>,
     /// Наряд №392: compiled `on_deny(<class|*>) { body }` handlers.
     /// Indexed by the deny-armed SinkCheck's `deny.handler`. Empty vec
     /// when the program declares no deny handlers.

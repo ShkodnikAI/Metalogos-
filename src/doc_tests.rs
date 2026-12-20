@@ -386,6 +386,12 @@ fn classify(body: &str) -> Kind {
             "todo ",
             // №325: the compatibility profile is a declaration.
             "profile ",
+            // №1120: the shadow declaration is a declaration — a doc
+            // block opening with `shadow { source: … }` runs as a
+            // top-level program, never as a fragment wrapped in a
+            // pattern body (where `shadow` would be an undefined
+            // variable).
+            "shadow ",
         ] {
             if t.starts_with(kw) {
                 return Kind::Decls;

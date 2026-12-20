@@ -1,0 +1,10 @@
+// P5: the VALID promote ACTIVATES the candidate — the flow-level call
+// after the promote serves the NEW implementation on both lanes.
+pattern P(x: String) -> String { return "old" }
+pattern DoPromote(x: String) -> String {
+  let h = pattern_compile("pattern P(x: String) -> String { return \"new\" }")
+  let rep = { candidate_digest: json_get(h, "digest"), audit_verdict: "pass", parent_cert_sha256: "029b77af21de95ae4bfaed679dbd6300b277934f9b4878ff1972c8e2b8418ff9", fitness_report_digest: "f", budget_spent: 0, approve: "operator" }
+  let _r = pattern_promote(h, rep)
+  return "promoted"
+}
+flow Main { input: String = "hi" -> DoPromote -> P -> output<public, untrusted> }

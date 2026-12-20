@@ -1,0 +1,12 @@
+// P1 attack: the SQL concatenation inside a statement-match arm.
+pattern P(q: String) -> String {
+  let q = query_param("id")
+  match "a" {
+    "a" then {
+      let sql = "SELECT * FROM t WHERE u = '" + q + "'"
+      let _ = db_execute(sql)
+    }
+  }
+  return "ok"
+}
+flow Main { input: String = "x" -> P -> output }

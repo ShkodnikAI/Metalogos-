@@ -15,6 +15,15 @@ disallowed-methods = [
   "std::fs::File::open",
   "std::fs::File::create",
   "std::fs::OpenOptions::open",
+  # №1134 (issue #2384, P0 security): the TLS ratchet. The DAV clients
+  # (card_*/cal_*) carried an UNCONDITIONAL `danger_accept_invalid_certs(true)`
+  # while sending `Authorization: Basic` credentials — a MITM on the path
+  # received both the account and the content. The ONLY two legal call sites
+  # live in `src/builtins/dav_tls.rs` behind the METALOGOS_DAV_ALLOW_SELF_SIGNED
+  # exact-host allow-list with the loud bypass event; every other site is a
+  # CI error (see the module header for the perimeter contract).
+  "reqwest::ClientBuilder::danger_accept_invalid_certs",
+  "reqwest::blocking::ClientBuilder::danger_accept_invalid_certs",
   # №500 (issue #783): THIRD-PARTY path-APIs bypass the facade invisibly —
   # clippy sees std::fs but not the file I/O inside the crate. Route every
   # library load/save through `crate::fs_gate` (read_bytes → load_mem;

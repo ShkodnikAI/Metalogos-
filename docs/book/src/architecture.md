@@ -17,22 +17,40 @@
 
 ### Implementation Stack
 
-| Component | Technology | Lines |
-|---|---|---|
-| Parser | Pest 2.7 PEG grammar (~595 lines, 328 rules) | 2 176 |
-| AST | 33 Declaration variants, 14 Expr, 15 Statement, 4 MatchArm, span tracking (ADR-0111) | 1 289 |
-| Semantic analysis | Opaque types, arity checking, Category A audit (SQL_DYNAMIC, SECRET_LEAK, HTML_INJECTION, VISION_UNSIGNED_EXPORT, MODEL_WEIGHTS_UNSAFE), SVG XSS lint | 473 |
-| Compiler | Bytecode, 500 builtins indexed | 2 743 |
-| Bytecode format | 47 VM instructions | — |
-| Tree-walking interpreter | Full feature support, 12 modules | ~4 400 |
-| VM | Stack-based bytecode executor | 2 143 |
-| Built-in functions | 500 functions across 45 modules | ~18 300 |
-| HTTP server | Axum 0.8 + Tokio, security middleware | 2 433 |
-| LLM backend | Trait + mock + real providers | 1 421 |
-| Memory store | Typed memory with FTS5 BM25 + cosine RRF hybrid recall + KV store | 1 540 |
-| Security audit | Static OWASP analysis | 1 075 |
-| Embeddings | TF-IDF + OpenAI cosine similarity, FTS5 BM25 | 601 |
-| **Total effective Rust LOC** | | **~59 000** |
+<!-- BEGIN GENERATED: architecture facts — scripts/gen_architecture.py (naryad №1135; the live tree is the source — do not edit the numbers by hand) -->
+
+| Measured fact | Value |
+|---|---|
+| `src/grammar.pest` — grammar lines | 847 |
+| `src/grammar.pest` — grammar rules | 418 |
+| main crate `src/**` — Rust lines | 185931 |
+| `metalogos-server/src/**` — Rust lines | 11825 |
+| workspace src trees — Rust lines, total | 197756 |
+
+<!-- END GENERATED: architecture facts (naryad №1135) -->
+
+The per-component hand-written sizes are gone (the 20.12 audit, naryad
+№1135): they drifted from the live tree on every merge — the audit found
+the grammar sizes and the tree totals far off the measured values. The
+measured facts live ONLY in the generated table above; the stack below
+names components and technologies — the sizes are the generator's business,
+never the prose's.
+
+| Component | Technology |
+|---|---|
+| Parser | Pest 2.7 PEG grammar (lines/rules — the generated table above) |
+| AST | 33 Declaration variants, 14 Expr, 15 Statement, 4 MatchArm, span tracking (ADR-0111) |
+| Semantic analysis | Opaque types, arity checking, Category A audit (SQL_DYNAMIC, SECRET_LEAK, HTML_INJECTION, VISION_UNSIGNED_EXPORT, MODEL_WEIGHTS_UNSAFE), SVG XSS lint |
+| Compiler | Bytecode, 500 builtins indexed |
+| Bytecode format | 47 VM instructions |
+| Tree-walking interpreter | Full feature support, 12 modules |
+| VM | Stack-based bytecode executor |
+| Built-in functions | 500 functions across 45 modules |
+| HTTP server | Axum 0.8 + Tokio, security middleware |
+| LLM backend | Trait + mock + real providers |
+| Memory store | Typed memory with FTS5 BM25 + cosine RRF hybrid recall + KV store |
+| Security audit | Static OWASP analysis |
+| Embeddings | TF-IDF + OpenAI cosine similarity, FTS5 BM25 |
 
 ### Project Structure
 
@@ -51,9 +69,9 @@ Metalogos-/
 ├── index.html                        # Landing page / docs site
 ├── llms.txt                          # LLMs.txt v2 index for agent tools & RAG pipelines (issue #300)
 │
-├── src/                              # Core compiler + interpreter (~93 000 LOC)
+├── src/                              # Core compiler + interpreter (Rust lines — the generated facts table)
 │   ├── main.rs                        # CLI: run/check/repl/compile/serve/mcp-serve/eval/resume/test/audit
-│   ├── grammar.pest                   # Pest PEG grammar (534 lines)
+│   ├── grammar.pest                   # Pest PEG grammar (lines/rules — the generated facts table)
 │   ├── ast.rs                         # AST definitions (29 Decl, 15 Expr, 12 Stmt) + Span tracking
 │   ├── semantic.rs                    # Semantic analysis + opaque type enforcement
 │   ├── compiler.rs                    # Bytecode compiler

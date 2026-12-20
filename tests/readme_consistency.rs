@@ -906,7 +906,52 @@ fn readme_maturity_figure_carries_the_behavioral_split() {
         naked.is_empty(),
         "README cites 13/13 without the №959 honesty split beside it (the audit F-9 \
          shape): {:?} — the split «structural 13/13 · behavioural 1/13 · user-surface \
-         7/13» must ride the same line as the citation it honestifies",
+         8/13» must ride the same line as the citation it honestifies (the source of \
+         the values is docs/metrics.md §TERMINAL_STOP by CLASS, never the README)",
         naked
+    );
+}
+
+// ── №1135 (S4, issue #2385 — the 20.12 audit): the split VALUE drifts ──
+// The README «Honest status.» paragraph carried «user-surface 7/13» while
+// the machine fact (docs/metrics.md §TERMINAL_STOP by CLASS, №959) said
+// 8/13. The pin above checks only that the split rides the same line as
+// the aggregate — the VALUE could drift freely. THIS pin closes the drift:
+// the whole split must be byte-identical to the metrics.md source row.
+// MUTATION CONTRACT: change ANY component of the split on either side
+// (README or metrics.md) → red, byte-for-byte.
+#[test]
+fn readme_split_is_byte_identical_to_metrics_source() {
+    let readme = read_readme();
+    let metrics = read_metrics_doc();
+    let re = Regex::new(r"structural \d+/\d+ · behavioural \d+/\d+ · user-surface \d+/\d+")
+        .expect("split regex compiles");
+    let from_readme = re
+        .find(&readme)
+        .unwrap_or_else(|| {
+            panic!(
+                "README carries no TERMINAL_STOP split at all — the №959 honesty split \
+                 (structural · behavioural · user-surface) must ride the aggregate line"
+            )
+        })
+        .as_str()
+        .to_string();
+    let from_metrics = re
+        .find(&metrics)
+        .unwrap_or_else(|| {
+            panic!(
+                "docs/metrics.md carries no §TERMINAL_STOP by CLASS split — the №959 \
+                 source row is missing; restore it, the README follows it"
+            )
+        })
+        .as_str()
+        .to_string();
+    assert_eq!(
+        from_readme, from_metrics,
+        "the README TERMINAL_STOP split drifted from the metrics.md source (№959): \
+         README «{}» ≠ metrics.md «{}» — the README is NOT the source, the \
+         §TERMINAL_STOP by CLASS row is; fix the README to the measured split, \
+         never the reverse",
+        from_readme, from_metrics
     );
 }

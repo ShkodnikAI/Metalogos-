@@ -740,14 +740,35 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Check per-module LOC limits (src/builtins/*.rs)
+      - name: Check per-module LOC limits (all src/**/*.rs — both crates, №1135)
         run: |
           HARD_LIMIT=5000
           WARNING_LIMIT=4000
+          # №1135 (issue #2385): the guard watches ALL src/**/*.rs of BOTH
+          # crates (unit-test files stay out — the same '*/tests*' carve the
+          # job always had). The EXCEPTIONS are the inherited giants: each
+          # entry = path + the measured baseline (wc -l, 2026-12-21, main
+          # c3b9935) — NOT an indulgence: the file may never GROW past its
+          # baseline (the only-down ratchet), and a split naryad is to be
+          # minted for each (the P2 queue — the next free slot after №1138).
+          # A NEW file above HARD_LIMIT has no exception — red, no discussion.
+          EXCEPTIONS="src/semantic.rs:16938 src/audit.rs:9053 src/vm.rs:8140 metalogos-server/src/server.rs:5640"
           violations=""
           warnings=""
-          for f in $(find src/builtins -name '*.rs' -not -path '*/tests*'); do
+          for f in $(find src metalogos-server/src -name '*.rs' -not -path '*/tests*'); do
             lines=$(wc -l < "$f")
+            base=""
+            for e in $EXCEPTIONS; do
+              case "$e" in
+                "$f":*) base="${e#*:}" ;;
+              esac
+            done
+            if [ -n "$base" ]; then
+              if [ "$lines" -gt "$base" ]; then
+                violations="$violations\n  $f: $lines lines (exception baseline $base exceeded — the split debt grew, the №1135 ratchet)"
+              fi
+              continue
+            fi
             if [ "$lines" -gt "$HARD_LIMIT" ]; then
               violations="$violations\n  $f: $lines lines (HARD LIMIT $HARD_LIMIT exceeded)"
             elif [ "$lines" -gt "$WARNING_LIMIT" ]; then
@@ -761,7 +782,7 @@ jobs:
           if [ -n "$warnings" ]; then
             echo -e "::warning::Warning threshold exceeded:$warnings"
           fi
-          echo "✓ All builtin modules within limits"
+          echo "✓ All src modules (both crates) within limits — 4 baselined giants (semantic/audit/vm/server, №1135)"
 
   mock-env-ssot:
     name: mock-env-ssot (blocking)

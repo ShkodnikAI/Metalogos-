@@ -1242,33 +1242,31 @@ jobs:
           # --ignore is gone (verified by a clean audit run, 2026-09-26).
           # Unmaintained-crate WARNINGS stay advisory and allowed.
           #
-          # №707 (wave 48, the conveyor-enablement fix 2026-10-17): the
-          # THREE zip criticals (RUSTSEC-2026-0367/0368/0369, advisory set
-          # dated 2026-10-10) ride candle-core 0.11.0's `zip ^8.6.0` pin.
-          # UPSTREAM-BLOCKED: no candle-core release accepts zip ^9 and no
-          # zip 8.x patch exists (crates.io checked 2026-10-17); the
-          # vulnerable path is NOT reachable in the default build (candle
-          # is a non-default feature). The --ignore mirrors the deny.toml
-          # [advisories] entries (the same reason + the expiry review
-          # 2026-11-17); the removal trigger: the first candle-core
-          # release with zip ^9 — the ignore dies in the same PR (the
-          # №459 removal form).
-          #
-          # RUSTSEC-2026-0429 (the ride-audit-unblock 2026-11-02): the
-          # FOURTH zip advisory joins the same candle-core path —
-          # ZipArchive::extract aborts on a symlink entry with a large
-          # declared size (CVE-2026-115909, DoS class, patched >= 9.0.0
-          # only; crates.io checked 2026-11-02 — no 8.x fix exists, the
-          # 8.x line ends at 8.6.0). The same upstream-blocked posture:
-          # candle is a NON-default feature, the vulnerable path is not
-          # reachable in the default build; the ignore rides the same
-          # №707 trigger (the first candle-core with zip ^9, review
-          # 2026-11-17).
-          cargo audit \
-            --ignore RUSTSEC-2026-0367 \
-            --ignore RUSTSEC-2026-0368 \
-            --ignore RUSTSEC-2026-0369 \
-            --ignore RUSTSEC-2026-0429
+          # №1134 (issue #2384, P0 security): the FOUR zip --ignore flags
+          # (RUSTSEC-2026-0367/0368/0369/0429, the №707 conveyor exception
+          # with the review 2026-11-17) are GONE — their own removal
+          # trigger fired (Cargo.lock carries candle-core 0.11.1 +
+          # zip 9.4.0, exactly one zip version in the tree; the same PR
+          # that bumps candle kills the ignore, per the recorded №459
+          # removal form). The audit runs CLEAN with no ignores; the
+          # expiry of any FUTURE ignore is guarded by the
+          # `deny-ignore-expiry (blocking)` job (the №1134 gate).
+          cargo audit
+
+  deny-ignore-expiry:
+    name: deny-ignore-expiry (blocking)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Gate — every cargo-deny ignore entry carries a future review date
+        run: |
+          # №1134 (issue #2384, P0 security, S2): the staleness ratchet for
+          # the advisory exceptions. deny.toml [advisories].ignore entries
+          # live WITH a RUSTSEC id, a reason and a FUTURE `review
+          # YYYY-MM-DD` date; an expired or undated entry exits 1 with the
+          # entry named — the file may never again grow a silent carve-out
+          # that outlives its own removal trigger (the S2 finding shape).
+          scripts/ci/deny_ignore_expiry.sh deny.toml
 
   cargo-deny:
     name: cargo-deny (blocking)

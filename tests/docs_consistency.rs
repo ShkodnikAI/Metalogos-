@@ -249,3 +249,89 @@ fn the_new_prose_passes_its_own_linter() {
     let new_mock = "The 0.95 stub remains ONLY in mock mode (`METALOGOS_MOCK_LLM`, the default-on test mode) and is loudly documented at the call site — it exercises the rollback mechanism, it is not a quality signal.";
     assert!(mock_claim_has_caveat(new_mock).is_ok());
 }
+
+// ── №1135 (A2, issue #2385 — the 20.12 audit): the book's sizes are ────
+// GENERATED, never hand-written. The architecture page carried hand-written
+// numbers that drifted from the live tree on every merge (the grammar sizes,
+// the tree totals). The numbers now live ONLY in the GENERATED block
+// (scripts/gen_architecture.py — the gen_metrics.py posture) and this file
+// runs the same --check gate: book ≠ tree → red, by construction.
+const ARCHITECTURE_STALE_SIZES: [&str; 5] = [
+    "~595 lines",  // the old grammar-lines claim (the real count is measured)
+    "328 rules",   // the old grammar-rules claim
+    "~59 000",     // the old «Total effective Rust LOC» claim
+    "~93 000 LOC", // the old src/ claim
+    "(534 lines)", // the old grammar.pest note in Project Structure
+];
+
+fn architecture_stale_sizes(text: &str) -> Vec<&str> {
+    ARCHITECTURE_STALE_SIZES
+        .iter()
+        .filter(|lit| text.contains(*lit))
+        .copied()
+        .collect()
+}
+
+#[test]
+fn architecture_facts_match_the_generated_block() {
+    let root = repo_root();
+    let book = root
+        .join("docs")
+        .join("book")
+        .join("src")
+        .join("architecture.md");
+    let book_text =
+        fs::read_to_string(&book).unwrap_or_else(|e| panic!("cannot read {:?}: {}", book, e));
+    let stale = architecture_stale_sizes(&book_text);
+    assert!(
+        stale.is_empty(),
+        "architecture.md carries the stale hand-written size(s) {:?} — the sizes \
+         live ONLY in the GENERATED block (scripts/gen_architecture.py, naryad \
+         №1135); regenerate the block, never hand-write a number",
+        stale
+    );
+
+    // The same gate the CI runs: the committed block must equal the block
+    // the generator measures from the committed tree.
+    let script = root.join("scripts").join("gen_architecture.py");
+    let out = match std::process::Command::new("python3")
+        .arg(&script)
+        .arg("--check")
+        .current_dir(&root)
+        .output()
+    {
+        Ok(out) => out,
+        // A runner without python3: the blocking ubuntu jobs (docs-metrics)
+        // already depend on python3, so the gate holds there; no silent
+        // skip on unix — an Err here is a red, not a pass.
+        Err(e) if cfg!(windows) => {
+            eprintln!("python3 unavailable on this runner, skipping: {}", e);
+            return;
+        }
+        Err(e) => panic!("cannot run gen_architecture.py: {}", e),
+    };
+    assert!(
+        out.status.success(),
+        "the generated architecture facts drifted from the live tree \
+         (gen_architecture.py --check, naryad №1135): {}",
+        String::from_utf8_lossy(&out.stdout)
+    );
+}
+
+#[test]
+fn mutation_restoring_a_hand_written_size_turns_the_gate_red() {
+    // The verbatim pre-№1135 claims (git history, architecture.md:22/35/54/56).
+    let old_parser_row = "| Parser | Pest 2.7 PEG grammar (~595 lines, 328 rules) | 2 176 |";
+    let old_total_row = "| **Total effective Rust LOC** | | **~59 000** |";
+    let old_tree_line =
+        "├── src/                              # Core compiler + interpreter (~93 000 LOC)";
+    let old_pest_line = "│   ├── grammar.pest                   # Pest PEG grammar (534 lines)";
+    for old in [old_parser_row, old_total_row, old_tree_line, old_pest_line] {
+        let flagged = architecture_stale_sizes(old);
+        assert!(
+            !flagged.is_empty(),
+            "the stale hand-written size in {:?} must be flagged by the ban list",
+            old
+        );
+    }
+}

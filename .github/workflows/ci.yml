@@ -943,6 +943,23 @@ jobs:
         run: |
           python3 scripts/ci/ops_pair_counter.py --list
 
+  dependency-revisit:
+    name: dependency-revisit (blocking)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Gate — every REVISIT marker in Cargo.toml carries a future date
+        run: |
+          # №1137 (issue #2387, P2 security, S6): the dated-revisit ratchet
+          # for pre-release dependencies. The imap 3.0-alpha comment carried
+          # «Revisit when imap 3.0 stable ships» with NO date and NO
+          # mechanism — the risk marker could sit in production unnoticed
+          # for years. Every REVISIT(YYYY-MM-DD) marker in any Cargo.toml
+          # must carry a future date; an expired or undated marker exits 1
+          # (the deny-ignore-expiry semantics: an exception lives, while
+          # its term lives).
+          python3 scripts/ci/dependency_revisit_gate.py
+
   vm-mirrors:
     name: vm-mirrors (blocking)
     runs-on: ubuntu-latest

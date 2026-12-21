@@ -152,6 +152,13 @@ lettre = { version = "0.11", features = ["builder", "smtp-transport", "native-tl
 # Risk: pre-release dependency in production. Mitigation: version is pinned via
 # Cargo.lock (no auto-update). Revisit when imap 3.0 stable ships — bump the version
 # string only; API should stay compatible so email.rs need not be rewritten.
+# №1137 (gh#2387, S6): the revisit is now DATED and machine-gated — the marker
+# below carries the next review deadline; scripts/ci/dependency_revisit_gate.py
+# (blocking) fails when the date is today or in the past, so the alpha line can
+# no longer live in production unnoticed (the deny-ignore-expiry semantics: an
+# exception lives, while its term lives).
+# REVISIT(2027-03-01): re-check the imap 3.0 line — stable release? security
+# patches on the alpha? bump the pin or re-derive the choice here.
 imap = { version = "3.0.0-alpha.15", features = ["native-tls"] }
 imap-proto = "0.16"
 native-tls = "0.2"

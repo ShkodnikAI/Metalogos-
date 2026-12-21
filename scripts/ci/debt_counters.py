@@ -65,6 +65,56 @@ def strip_line_suffix(line):
     return line.split('//', 1)[0]
 
 
+# ── №1137 (gh#2387, S8): the .unwrap() ratchet — the non-test panic-site
+# density vs the checked-in fact, movement ONLY DOWN.
+#
+# THE FACT (the executor's re-measure, 2026-12-21, main d712c7d): the S8
+# finding's six leader files (server.rs 79, io.rs 66, db_ops.rs 63,
+# pdf.rs 48, audit.rs 48, memory_store.rs 46) carry ZERO non-test
+# unwraps — every one of their `.unwrap()` sites lives inside a
+# `#[cfg(test)]` module or a `tests` unit-test file (the same
+# prose-vs-machine reconciliation class as the 25.09 ignore=112 audit
+# number). The MACHINE fact of non-test unwraps across both crates:
+# src/nn/dense.rs 4 + src/nn/serde_weights.rs 3 = 7 — all in the
+# run-reachable weights-loading path, ALL TYPED into the existing
+# Result<_, String> protocol in the same PR that lands this counter
+# (the fact follows the fix down: the landing floor is 0).
+#
+# THE HEURISTIC (documented, reproducible): a `.unwrap()` occurrence on
+# the pre-comment part of a line, in src/ and metalogos-server/src/
+# only (the production trees), EXCLUDING (1) the unit-test files — the
+# module-size-guard `*/tests*` carve (src/parser/tests.rs,
+# src/builtins/tests.rs) — and (2) the `#[cfg(test)]` region from its
+# first occurrence to EOF (the repo shape: unit-test mods live at the
+# file end). The same carve rule the module-size-guard already uses.
+UNWRAP_RE = re.compile(r'\.unwrap\(\)')
+UNWRAP_TREES = ['src', 'metalogos-server/src']
+
+
+def unwrap_inventory():
+    """Return the non-test .unwrap() sites as file:line entries."""
+    sites = []
+    for tree in UNWRAP_TREES:
+        for path in sorted(glob.glob(os.path.join(ROOT, tree, '**', '*.rs'), recursive=True)):
+            rel = os.path.relpath(path, ROOT)
+            # (1) the tests-file carve: a basename starting with `tests`
+            # is a unit-test file, never production code.
+            if os.path.basename(path).startswith('tests'):
+                continue
+            lines = open(path, encoding='utf-8', errors='replace').read().splitlines()
+            # (2) the #[cfg(test)] region carve: unit-test mods live at
+            # the file end — everything from the first marker is test.
+            cut = len(lines)
+            for i, line in enumerate(lines):
+                if '#[cfg(test)]' in line:
+                    cut = i
+                    break
+            for i, line in enumerate(lines[:cut]):
+                if UNWRAP_RE.search(strip_line_suffix(line)):
+                    sites.append(f'{rel}:{i + 1}')
+    return sites
+
+
 def collect():
     """Return (ignores, ignores_todo, dead_codes) as file:line inventories."""
     ignores, ignores_todo, dead_codes = [], [], []
@@ -147,7 +197,7 @@ def parse_baseline(path):
     counters, dup_baseline = {}, None
     for line in open(path, encoding='utf-8'):
         line = line.strip()
-        m = re.match(r'^(ignore|ignore_todo|dead_code|example_uncovered):\s*(\d+)$', line)
+        m = re.match(r'^(ignore|ignore_todo|dead_code|example_uncovered|unwrap):\s*(\d+)$', line)
         if m:
             counters[m.group(1)] = int(m.group(2))
             continue
@@ -155,7 +205,7 @@ def parse_baseline(path):
         if m:
             dup_baseline = m.group(1).strip()
     if not {'ignore', 'ignore_todo', 'dead_code'} <= set(counters) or not dup_baseline:
-        sys.exit(f'debt baseline {path}: expected ignore/ignore_todo/dead_code keys (and optional example_uncovered) plus a dup_baseline path')
+        sys.exit(f'debt baseline {path}: expected ignore/ignore_todo/dead_code keys (and optional example_uncovered/unwrap) plus a dup_baseline path')
     return counters, dup_baseline
 
 
@@ -163,25 +213,27 @@ def main():
     ignores, ignores_todo, dead_codes = collect()
     uncovered_examples = example_uncovered_inventory()
     read_file_missing = read_file_missing_inventory()
+    unwraps = unwrap_inventory()
     counts = {
         'ignore': len(ignores),
         'ignore_todo': len(ignores_todo),
         'dead_code': len(dead_codes),
         'example_uncovered': len(uncovered_examples),
         'read_file_soft_missing': len(read_file_missing),
+        'unwrap': len(unwraps),
     }
     argv = sys.argv[1:]
 
     if not argv:
-        for key in ('ignore', 'ignore_todo', 'dead_code', 'example_uncovered', 'read_file_soft_missing'):
+        for key in ('ignore', 'ignore_todo', 'dead_code', 'example_uncovered', 'read_file_soft_missing', 'unwrap'):
             print(f'{key}: {counts[key]}')
         return 0
 
     if argv[0] == '--list':
         which = argv[1] if len(argv) > 1 else 'ignore'
-        inventory = {'ignore': ignores, 'ignore_todo': ignores_todo, 'dead_code': dead_codes, 'example_uncovered': uncovered_examples, 'read_file_soft_missing': read_file_missing}.get(which)
+        inventory = {'ignore': ignores, 'ignore_todo': ignores_todo, 'dead_code': dead_codes, 'example_uncovered': uncovered_examples, 'read_file_soft_missing': read_file_missing, 'unwrap': unwraps}.get(which)
         if inventory is None:
-            sys.exit(f'--list: unknown counter {which!r} (ignore|ignore_todo|dead_code|example_uncovered|read_file_soft_missing)')
+            sys.exit(f'--list: unknown counter {which!r} (ignore|ignore_todo|dead_code|example_uncovered|read_file_soft_missing|unwrap)')
         print('\n'.join(inventory))
         return 0
 
@@ -192,16 +244,17 @@ def main():
 
         failures = []
         below_floor = []
-        for key in ('ignore', 'ignore_todo', 'dead_code', 'example_uncovered', 'read_file_soft_missing'):
+        for key in ('ignore', 'ignore_todo', 'dead_code', 'example_uncovered', 'read_file_soft_missing', 'unwrap'):
             # example_uncovered is a №513 counter: a baseline without the key
             # (pre-№513 baselines) cannot gate it — treat as absent.
             # read_file_soft_missing is a №531 counter: same optional posture.
+            # unwrap is a №1137 counter: same optional posture.
             if key not in thresholds:
                 continue
             threshold = thresholds[key]
             if counts[key] > threshold:
                 failures.append((key, counts[key], threshold))
-            elif key == 'ignore' and counts[key] < threshold:
+            elif key in ('ignore', 'unwrap') and counts[key] < threshold:
                 # №675 (gh#1202, wave 41; the audit 7c3456b R-3): the debt
                 # ratchet is ONE-WAY DOWN (№468) — a fact BELOW its floor
                 # means earlier lifts did not lower the floor in their PRs
@@ -231,7 +284,7 @@ def main():
             print('(bugfix / security / docs naryads are exempt).')
             for key, value, threshold in failures:
                 print(f'  {key}: fact {value} > threshold {threshold}')
-                for site in {'ignore': ignores, 'ignore_todo': ignores_todo, 'dead_code': dead_codes, 'example_uncovered': uncovered_examples, 'read_file_soft_missing': read_file_missing}.get(key, []):
+                for site in {'ignore': ignores, 'ignore_todo': ignores_todo, 'dead_code': dead_codes, 'example_uncovered': uncovered_examples, 'read_file_soft_missing': read_file_missing, 'unwrap': unwraps}.get(key, []):
                     print(f'    {site}')
             return 1
 

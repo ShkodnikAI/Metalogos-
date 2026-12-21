@@ -1653,9 +1653,9 @@ fn build_router(state: ServerState) -> Router {
     ));
     app = app.layer(SetResponseHeaderLayer::if_not_present(
         header::CONTENT_SECURITY_POLICY,
-        HeaderValue::from_static(
-            "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'",
-        ),
+        // №1137 (gh#2387, S9): 'unsafe-inline' removed; UNIFORM with the SECURITY_HEADERS
+        // baseline (the layer is pre-route — never ships for routes; the pin: tests/naryad_1137_csp_pin.rs).
+        HeaderValue::from_static("default-src 'self'"),
     ));
 
     // Register routes

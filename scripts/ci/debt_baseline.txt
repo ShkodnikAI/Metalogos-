@@ -113,6 +113,21 @@ example_uncovered: 0
 # loud [IO_ERROR] refusal deletes the sites, the counter reaches 0, the
 # threshold follows it down and the №514 softness class closes.
 read_file_soft_missing: 0
+# №1137 (gh#2387, S8): the .unwrap() ratchet — the NON-TEST panic-site
+# density across src/ + metalogos-server/src/ (the `*/tests*` file carve
+# + the #[cfg(test)] region carve, the module-size-guard discipline).
+# THE FACT RECONCILIATION (the executor's re-measure, 2026-12-21, main
+# d712c7d): the S8 finding's six leader files (server.rs 79, io.rs 66,
+# db_ops.rs 63, pdf.rs 48, audit.rs 48, memory_store.rs 46) carry ZERO
+# non-test unwraps — every counted site lives in a #[cfg(test)] module
+# or a tests unit-test file (the audit counted test code; the same
+# prose-vs-machine class as the 25.09 ignore=112 reconciliation). The
+# MACHINE fact was 7 (src/nn/dense.rs 4 + src/nn/serde_weights.rs 3 —
+# the run-reachable weights-loading path), ALL TYPED into the existing
+# Result<(), String> protocol IN THIS PR — the floor follows the fact
+# down IN THE SAME PR (the №569 procedure, the №675 rule applies: a
+# fact below the floor fails the gate until the floor lands with it).
+unwrap: 0
 # №633 (gh#1101, wave 35): the dead_code floor 33 → 15 — the first burn of
 # the floor since В23. 18 places deleted or de-allowed (the disposition
 # table in the naryad gh#1101 PR); the remaining 15 are the justified

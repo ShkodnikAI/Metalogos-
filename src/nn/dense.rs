@@ -242,13 +242,27 @@ impl Layer for Dense {
         data
     }
 
-    #[allow(clippy::unwrap_used)]
+    // №1137 (gh#2387, S8): the deserialize path is run-reachable (the
+    // save/load_model lifecycle) — every slice conversion is typed into
+    // the existing Result<(), String> protocol; the panic sites are gone
+    // (a corrupted/truncated weights file is a typed refusal, not a
+    // process death of a long-lived agent). The bounds guards above make
+    // the conversions infallible; the typed arms keep that invariant
+    // machine-checked (a guard drift becomes an Err, never a panic).
     fn deserialize_weights(&mut self, data: &[u8]) -> Result<(), String> {
         if data.len() < 9 {
             return Err("dense: serialized data too short".to_string());
         }
-        let input_dim = u32::from_le_bytes(data[0..4].try_into().unwrap()) as usize;
-        let output_dim = u32::from_le_bytes(data[4..8].try_into().unwrap()) as usize;
+        let input_dim = u32::from_le_bytes(
+            data[0..4]
+                .try_into()
+                .map_err(|_| "dense: truncated header (input_dim)".to_string())?,
+        ) as usize;
+        let output_dim = u32::from_le_bytes(
+            data[4..8]
+                .try_into()
+                .map_err(|_| "dense: truncated header (output_dim)".to_string())?,
+        ) as usize;
         let activation_byte = data[8];
 
         let activation = match activation_byte {
@@ -283,7 +297,9 @@ impl Layer for Dense {
         for _ in 0..output_dim {
             let mut row = Vec::with_capacity(input_dim);
             for _ in 0..input_dim {
-                let bytes: [u8; 8] = data[offset..offset + 8].try_into().unwrap();
+                let bytes: [u8; 8] = data[offset..offset + 8]
+                    .try_into()
+                    .map_err(|_| "dense: truncated weight row".to_string())?;
                 row.push(f64::from_le_bytes(bytes));
                 offset += 8;
             }
@@ -292,7 +308,9 @@ impl Layer for Dense {
 
         self.bias = Vec::with_capacity(output_dim);
         for _ in 0..output_dim {
-            let bytes: [u8; 8] = data[offset..offset + 8].try_into().unwrap();
+            let bytes: [u8; 8] = data[offset..offset + 8]
+                .try_into()
+                .map_err(|_| "dense: truncated bias row".to_string())?;
             self.bias.push(f64::from_le_bytes(bytes));
             offset += 8;
         }

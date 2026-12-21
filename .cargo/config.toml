@@ -1,0 +1,41 @@
+# Naryad №1136 (issue #2386, P2, process): the test-profile weight policy.
+#
+# THE FACT BASE (the 19.12/20.12 audits, (Б) §P1-6 + the executor's
+# re-measure, 2026-12-21, main d357526): `cargo test --workspace --no-run`
+# builds 452 test binaries, and with the DEFAULT dev/test debuginfo
+# (debug = 2) each binary embeds the full DWARF of every linked crate —
+# the measured per-bin weight spans 13.5 .. 338.9 MB (the 20-suite
+# representative sample; the bins of 19 pairs sum to 5337 MB), the
+# deps+lib residual tree is 1802 MB, and the whole workspace build does
+# NOT fit the audit's 22 GB sandbox. THE MEASURED DELTA of this config on
+# the same sample (the touch-rebuild protocol, bins deleted per step):
+# the 19 bins 5337 MB -> 704 MB (-86.8%, 7.6x, range 1.6 .. 55.8 MB),
+# the per-suite rebuild+link mean 1629 ms -> 987 ms (-39.4%), the
+# deps+lib residual 1802 MB -> 1029 MB (-43%). The per-job env overrides
+# (CARGO_PROFILE_*_DEBUG=0 in the heavy CI jobs) carry the same policy in
+# fragments — this config is the TREE-LEVEL single source, so every
+# local/new invocation gets it without per-job env.
+#
+# THE FORM (cargo 1.93.1 and 1.100.1 both honor [profile.*] in config.toml —
+# verified locally on probe builds: `-C strip=symbols` applied, the
+# `-C debuginfo` flag gone at debug = 0; the MSRV floor job on 1.93.1 is
+# covered):
+# * [profile.dev] — debug = 0, strip = "symbols": the dev tree and the bins
+#   carry no DWARF and no symbol table (the №693 class — dead weight);
+# * [profile.test] — debug = "line-tables-only": backtraces keep FILE:LINE
+#   (crash debugging works), the heavy type/name DWARF sections are gone;
+#   `strip` inherits from dev — the symbol table is stripped, the line tables
+#   survive (strip = symbols never touches the debug sections).
+#
+# THE PRECEDENCE FACT: the CI jobs that set CARGO_PROFILE_DEV_DEBUG /
+# CARGO_PROFILE_TEST_DEBUG env carry a HIGHER precedence than this file —
+# their behavior is bit-identical before and after; the coverage lane's own
+# env policy (№693) is untouched. The release profile is NOT set here
+# (out of the naryad's boundary).
+
+[profile.dev]
+debug = 0
+strip = "symbols"
+
+[profile.test]
+debug = "line-tables-only"

@@ -1,0 +1,8 @@
+id: profile-fintech-016-neg-verdict-unknown-id
+spec_norm: "docs/spec/vertical-profiles.md v0.1 §The consumption contract — fail-closed, no default attach"
+op: verdict_unknown_id
+profile: healthcare
+expect:
+  verdict: error
+  code: "vertical: unknown vertical id"
+  contains: ["the registry carries payments, public-sector"]

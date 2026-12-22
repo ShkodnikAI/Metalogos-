@@ -1,0 +1,8 @@
+id: profile-fintech-001-profile-construct-full-six
+spec_norm: "docs/spec/vertical-profiles.md v0.1 §The profile object — the typed carrier of the vertical's limits"
+op: profile_construct
+profile: payments
+expect:
+  verdict: ok
+  contains: ["fresh-equals-registry=true", "contours=6"]
+  digest_len: 64

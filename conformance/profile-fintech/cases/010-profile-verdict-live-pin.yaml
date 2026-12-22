@@ -1,0 +1,7 @@
+id: profile-fintech-010-profile-verdict-live-pin
+spec_norm: "docs/spec/vertical-profiles.md v0.1 §The consumption contract — fail-closed, no default attach"
+op: verdict_live_pin
+profile: payments
+expect:
+  verdict: ok
+  contains: ["verdict=attached", "id=payments"]

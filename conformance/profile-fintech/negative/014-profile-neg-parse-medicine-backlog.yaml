@@ -1,0 +1,8 @@
+id: profile-fintech-014-neg-parse-medicine-backlog
+spec_norm: "docs/spec/vertical-profiles.md v0.1 §The registry — append-only, two verticals"
+op: parse_unknown_id
+profile: medicine
+expect:
+  verdict: error
+  code: "vertical: unknown vertical id"
+  contains: ["medicine is backlog"]

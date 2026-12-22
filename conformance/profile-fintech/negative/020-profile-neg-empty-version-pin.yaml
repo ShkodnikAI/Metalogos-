@@ -1,0 +1,7 @@
+id: profile-fintech-020-neg-empty-version-pin
+spec_norm: "docs/spec/vertical-profiles.md v0.1 §The profile object — the typed carrier of the vertical's limits"
+op: profile_empty_version
+profile: payments
+expect:
+  verdict: error
+  code: "empty refusal-vocabulary version-pin"

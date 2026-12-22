@@ -1,0 +1,8 @@
+id: profile-fintech-002-profile-registry-roster
+spec_norm: "docs/spec/vertical-profiles.md v0.1 §The registry — append-only, two verticals"
+op: registry_roster
+profile: payments
+expect:
+  verdict: ok
+  contains: ["len=2"]
+  roster: ["payments", "public-sector"]

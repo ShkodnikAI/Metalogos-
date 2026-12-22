@@ -1,0 +1,7 @@
+id: profile-fintech-017-neg-verdict-digest-mismatch
+spec_norm: "docs/spec/vertical-profiles.md v0.1 §The consumption contract — fail-closed, no default attach"
+op: verdict_digest_mismatch
+profile: payments
+expect:
+  verdict: error
+  code: "vertical: vertical digest pin mismatch"

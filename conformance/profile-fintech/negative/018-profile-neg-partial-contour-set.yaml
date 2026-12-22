@@ -1,0 +1,7 @@
+id: profile-fintech-018-neg-partial-contour-set
+spec_norm: "docs/spec/vertical-profiles.md v0.1 §The profile object — the typed carrier of the vertical's limits"
+op: profile_partial_set
+profile: payments
+expect:
+  verdict: error
+  code: "does not carry the FULL six mandatory contours"

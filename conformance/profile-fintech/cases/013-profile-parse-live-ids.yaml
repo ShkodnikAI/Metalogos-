@@ -1,0 +1,8 @@
+id: profile-fintech-013-profile-parse-live-ids
+spec_norm: "docs/spec/vertical-profiles.md v0.1 §The consumption contract — fail-closed, no default attach"
+op: parse_live_ids
+profile: payments
+expect:
+  verdict: ok
+  contains: ["parse=ok", "roundtrip=true"]
+  roster: ["payments", "public-sector"]

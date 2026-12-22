@@ -1,0 +1,7 @@
+id: profile-fintech-019-neg-drifted-anchor-literal
+spec_norm: "docs/spec/vertical-profiles.md v0.1 §The profile object — the typed carrier of the vertical's limits"
+op: profile_drifted_anchor
+profile: payments
+expect:
+  verdict: error
+  code: "does not match the canonical derivation"

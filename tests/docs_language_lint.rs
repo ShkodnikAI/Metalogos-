@@ -48,6 +48,11 @@ const ALLOWLIST: &[&str] = &[
     // verbatim Russian prose stays the RECORD content (the monthly
     // archive is a historical record, not the documentation language).
     "docs/reality/2026-11.md",
+    // №1139 (the №810 class carried forward — the same owner decision):
+    // the December REALITY archive opens with the волна N-1 record — the
+    // verbatim Russian prose stays the RECORD content (the monthly
+    // archive is a historical record, not the documentation language).
+    "docs/reality/2026-12.md",
 ];
 
 /// Minimum Cyrillic letters in one file for it to be flagged.

@@ -1,0 +1,7 @@
+id: registry-004-keygen-form
+spec_norm: "docs/spec/registry.md v0.1 §The integrity chain — digest + signature (the №828 pin-the-digest form)"
+op: keygen_form
+expect:
+  verdict: ok
+  contains: ["key written", "fingerprint:"]
+  digest_len: 64

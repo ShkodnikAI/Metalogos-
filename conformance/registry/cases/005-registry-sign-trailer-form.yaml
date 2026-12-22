@@ -1,0 +1,9 @@
+id: registry-005-sign-trailer-form
+spec_norm: "docs/spec/registry.md v0.1 §The integrity chain — digest + signature (the №828 pin-the-digest form)"
+op: sign_form
+name: c12-lib
+version: 0.1.0
+expect:
+  verdict: ok
+  contains: ["signature: "]
+  digest_len: 64

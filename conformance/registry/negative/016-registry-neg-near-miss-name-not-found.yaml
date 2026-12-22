@@ -1,0 +1,9 @@
+id: registry-016-neg-near-miss-name-not-found
+spec_norm: "docs/spec/registry.md v0.1 §The name norm — typosquatting (the norm; the machine ABSENT)"
+op: near_miss_name
+name: c12-lib
+version: 1.0.0
+near_miss_name: c12-1ib
+expect:
+  verdict: error
+  code: "not found in local registry"

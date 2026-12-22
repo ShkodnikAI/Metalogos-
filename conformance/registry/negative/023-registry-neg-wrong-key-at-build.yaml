@@ -1,0 +1,8 @@
+id: registry-023-neg-wrong-key-at-build
+spec_norm: "docs/spec/registry.md v0.1 §The integrity chain — digest + signature (the №828 pin-the-digest form) (the consumer pins — №911)"
+op: key_pin_wrong_key
+name: c12-lib
+version: 1.0.0
+expect:
+  verdict: error
+  code: "signature mismatch"

@@ -1,0 +1,9 @@
+id: registry-001-manifest-identity-fields
+spec_norm: "docs/spec/registry.md v0.1 §The manifest — the package identity"
+op: pack_manifest
+name: c12-lib
+version: 1.2.3
+expect:
+  verdict: ok
+  contains: ["\"name\":\"c12-lib\"", "\"version\":\"1.2.3\""]
+  digest_len: 64

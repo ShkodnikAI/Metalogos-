@@ -1,0 +1,10 @@
+id: registry-024-neg-advisory-rides-after-integrity
+spec_norm: "docs/spec/registry.md v0.1 §The integrity chain — digest + signature (the №828 pin-the-digest form) (the consumer pins — №911) (the build order — every refusal BEFORE the effect, №845)"
+op: advisory_order
+name: c12-lib
+version: 1.0.0
+advisory: true
+expect:
+  verdict: error
+  code: "digest pin mismatch"
+  not_contains: ["advisory"]

@@ -42,9 +42,22 @@ fn run_in(dir: &Path, args: &[&str]) -> (i32, String, String) {
 
 /// A minimal verifiable package: mlog.toml (+ the optional `[vertical]`
 /// declaration) + the entry point.
-fn setup_package(vertical_table: Option<&str>) -> PathBuf {
+///
+/// The `tag` (the test's name) makes the fixture UNIQUE per test even
+/// when two tests of the same process start within the same
+/// nanosecond tick — the №1099 diagnosis: two concurrent tests
+/// collided on `/tmp/n921-vertical-e2e-{pid}-{nanos}` (the clock
+/// granularity ate the nano difference), the two `pack` children then
+/// read the OTHER test's manifest mid-rewrite and refused with
+/// «failed to parse ./mlog.toml». The same diagnosis: the keys lived
+/// at FIXED names in the SHARED /tmp root — a concurrent copy of the
+/// suite overwrote a live key mid-verify (`signature mismatch`). Both
+/// collisions are gone with the tag (test-only isolation; the kernel
+/// is untouched).
+fn setup_package(tag: &str, vertical_table: Option<&str>) -> PathBuf {
     let dir = std::env::temp_dir().join(format!(
-        "n921-vertical-e2e-{}-{}",
+        "n921-vertical-e2e-{}-{}-{}",
+        tag,
         std::process::id(),
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
@@ -69,7 +82,11 @@ fn setup_package(vertical_table: Option<&str>) -> PathBuf {
 }
 
 fn key_outside(dir: &Path, name: &str) -> PathBuf {
-    let key = dir.parent().unwrap().join(name);
+    // the key name derives from the fixture dir's OWN unique name
+    // (tag-pid-nanos) — unique per test AND per suite instance, so two
+    // concurrent copies of this battery can never overwrite a live key
+    let stem = dir.file_name().unwrap().to_string_lossy().to_string();
+    let key = dir.parent().unwrap().join(format!("{stem}-{name}"));
     let (code, _, err) = run_in(dir, &["keygen", "--out", key.to_str().unwrap()]);
     assert_eq!(code, 0, "keygen must succeed: {err}");
     key
@@ -84,9 +101,10 @@ fn pack_sign(dir: &Path, key: &Path) {
 
 #[test]
 fn a_declared_vertical_at_the_live_pin_verifies_green() {
-    let dir = setup_package(Some(
-        "\n[vertical]\nid = \"payments\"\ndigest = \"LIVE_PIN_PLACEHOLDER\"\n",
-    ));
+    let dir = setup_package(
+        "green",
+        Some("\n[vertical]\nid = \"payments\"\ndigest = \"LIVE_PIN_PLACEHOLDER\"\n"),
+    );
     let key = key_outside(&dir, "n921-green-key.hex");
     // The LIVE pin: the payments profile's carrier digest (the
     // self-describing G5 pin re-derived from the live registry).
@@ -110,9 +128,10 @@ fn a_declared_vertical_at_the_live_pin_verifies_green() {
 
 #[test]
 fn a_declared_vertical_with_a_broken_digest_refuses_named() {
-    let dir = setup_package(Some(
-        "\n[vertical]\nid = \"payments\"\ndigest = \"BROKEN_PIN_PLACEHOLDER\"\n",
-    ));
+    let dir = setup_package(
+        "broken",
+        Some("\n[vertical]\nid = \"payments\"\ndigest = \"BROKEN_PIN_PLACEHOLDER\"\n"),
+    );
     // The broken pin: 64 hex chars that do NOT match the live profile.
     let manifest = dir.join("mlog.toml");
     let text = fs::read_to_string(&manifest)
@@ -132,9 +151,10 @@ fn a_declared_vertical_with_a_broken_digest_refuses_named() {
 
 #[test]
 fn a_declared_vertical_with_an_unknown_id_refuses_named() {
-    let dir = setup_package(Some(
-        "\n[vertical]\nid = \"medicine\"\ndigest = \"UNKNOWN_ID_PLACEHOLDER\"\n",
-    ));
+    let dir = setup_package(
+        "unknown",
+        Some("\n[vertical]\nid = \"medicine\"\ndigest = \"UNKNOWN_ID_PLACEHOLDER\"\n"),
+    );
     let manifest = dir.join("mlog.toml");
     let text = fs::read_to_string(&manifest)
         .unwrap()
@@ -156,7 +176,7 @@ fn no_vertical_declaration_verifies_with_zero_behavioral_mutations() {
     // The negative control (ADR-0220 §2): NO `[vertical]` table →
     // verify behaves EXACTLY as before №921 — GREEN, and NO vertical
     // verdict line (nothing attaches by default).
-    let dir = setup_package(None);
+    let dir = setup_package("no-vertical", None);
     let key = key_outside(&dir, "n921-none-key.hex");
     pack_sign(&dir, &key);
     let (code, out, err) = run_in(&dir, &["verify", "--key", key.to_str().unwrap()]);

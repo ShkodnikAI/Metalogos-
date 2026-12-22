@@ -1,0 +1,8 @@
+id: registry-012-yank-norm-pinned-consumer-unaffected
+spec_norm: "docs/spec/registry.md v0.1 §Revocation — the yank form (the norm; the machine ABSENT)"
+op: build_pinned_only
+name: c12-lib
+version: 1.0.0
+expect:
+  verdict: ok
+  contains: ["Build OK"]

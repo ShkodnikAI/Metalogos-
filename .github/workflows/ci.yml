@@ -960,6 +960,27 @@ jobs:
           # its term lives).
           python3 scripts/ci/dependency_revisit_gate.py
 
+  docs-line-length:
+    name: docs-line-length (blocking)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Gate — the docs line-length baseline equals the measured fact (only-down)
+        run: |
+          # №1138 (issue #2388, P2 docs, A3): the line-length ratchet over
+          # the scoped doc set (limitations.md / threat-model.md /
+          # advisory-2026-11-12.md). The audit 19.12 found 34 lines over
+          # 1000 chars in limitations.md — the «cell = mini article»
+          # format let the honest-index numbers drift (the S4 split drift
+          # was one consequence, fixed in №1135). The targeted re-topology
+          # (№1138) moved the long cells into verbatim row-note footnotes
+          # (facts unchanged); the baseline records the over-threshold
+          # counts per file and must EQUAL the measured fact in BOTH
+          # directions: a new over-threshold line is a violation (growth
+          # is forbidden), a stale-high baseline is a drift too — when the
+          # fact improves, the baseline is lowered IN THE SAME PR.
+          python3 scripts/ci/docs_line_length_gate.py
+
   vm-mirrors:
     name: vm-mirrors (blocking)
     runs-on: ubuntu-latest

@@ -1,0 +1,21 @@
+# The docs line-length baseline (naryad №1138, gh#2388, A3 of the audit
+# 19.12.2026, pin d0ca14a).
+#
+# Format: `<repo-relative path> <count>` — the count is the number of
+# lines LONGER THAN 1000 CHARS in the file, the checked-in fact at the
+# naryad's landing (2026-12-21, main c545254). The gate
+# (scripts/ci/docs_line_length_gate.py, the blocking
+# `docs-line-length` job) requires the baseline to EQUAL the measured
+# fact in BOTH directions: a new over-threshold line is a violation (the
+# only-down rule — growth is forbidden), a stale-high baseline is a
+# drift too — when the fact improves, the baseline is lowered IN THE
+# SAME PR.
+#
+# Movement: ONLY DOWN. Every downward revision is recorded in the
+# naryad report that earned it (the №468 debt-baseline discipline).
+#
+# Scope: the three doc files of the issue's boundary. README is covered
+# by readme_consistency (№1135), docs/book by the №1135 GENERATED blocks.
+docs/limitations.md 0
+docs/threat-model.md 27
+docs/security/advisory-2026-11-12.md 0

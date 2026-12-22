@@ -1,0 +1,26 @@
+id: policy-004-matrix-append-order
+spec_norm: "docs/spec/policy-pack.md v0.1 §The rule DSL — the typed artifact (the append-only matrix, ADR-0209 §2.2)"
+op: matrix_append
+rules:
+  - jurisdiction: EU
+    carrier: forget
+    effect: allow
+    norm_ref: "GDPR (EU) 2016/679 Art. 17"
+    checked_at: "2026-11-03"
+    source: conformance-c10
+  - jurisdiction: RU
+    carrier: forget
+    effect: allow
+    norm_ref: "152-ФЗ «О персональных данных» ст. 21"
+    checked_at: "2026-11-03"
+    source: conformance-c10
+  - jurisdiction: EU
+    carrier: http_post
+    effect: limit
+    norm_ref: "GDPR (EU) 2016/679 Art. 5(1)(c)"
+    checked_at: "2026-11-03"
+    source: conformance-c10
+expect:
+  verdict: ok
+  jurisdictions: ["EU", "RU"]
+  rows: 3

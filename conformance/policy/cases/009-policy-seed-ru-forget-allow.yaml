@@ -1,0 +1,8 @@
+id: policy-009-seed-ru-forget-allow
+spec_norm: "docs/spec/policy-pack.md v0.1 §The reference instances — the seed matrix (№886)"
+op: seed_compile
+jurisdiction: RU
+carrier: forget
+expect:
+  verdict: ok
+  effect: "allow"

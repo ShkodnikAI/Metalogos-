@@ -1,0 +1,6 @@
+id: policy-005-jurisdiction-id-forms
+spec_norm: "docs/spec/policy-pack.md v0.1 §The rule DSL — the typed artifact (the validated jurisdiction code)"
+op: id_form
+id_words: [EU, RU, US-CA]
+expect:
+  verdict: ok

@@ -1,0 +1,21 @@
+id: policy-014-conflict-deny-beats-limit
+spec_norm: "docs/spec/policy-pack.md v0.1 §The conflict semantics — strictest wins (ADR-0209 §2.3)"
+op: conflict_effect
+rules:
+  - jurisdiction: EU
+    carrier: http_post
+    effect: deny
+    norm_ref: "GDPR (EU) 2016/679 Art. 5(1)(c)"
+    checked_at: "2026-11-03"
+    source: conformance-c10
+  - jurisdiction: EU
+    carrier: http_post
+    effect: limit
+    norm_ref: "GDPR (EU) 2016/679 Art. 5(1)(c)"
+    checked_at: "2026-11-03"
+    source: conformance-c10
+jurisdiction: EU
+carrier: http_post
+expect:
+  verdict: ok
+  effect: "deny"

@@ -1,0 +1,8 @@
+id: registry-011-build-transitive-pin-chain
+spec_norm: "docs/spec/registry.md v0.1 §The integrity chain — digest + signature (the №828 pin-the-digest form) (the consumer pins — №911)"
+op: build_transitive
+name: c12-app
+dep_name: c12-lib
+expect:
+  verdict: ok
+  contains: ["Build OK"]

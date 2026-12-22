@@ -1,0 +1,8 @@
+id: registry-010-lockfile-determinism
+spec_norm: "docs/spec/registry.md v0.1 §The manifest — the package identity (the lockfile determinism — №198)"
+op: build_twice_lock
+name: c12-lib
+version: 1.0.0
+expect:
+  verdict: ok
+  contains: ["lock-byte-identical=true"]

@@ -1,0 +1,8 @@
+id: registry-003-doc-canonical-sorted-form
+spec_norm: "docs/spec/registry.md v0.1 §Mirrors and the static index — the shard protocol (the norm; the machine ABSENT)"
+op: doc_form
+name: c12-lib
+version: 0.1.0
+expect:
+  verdict: ok
+  contains: ["single-line=true", "sorted=true", "path-then-sha256=true", "no-cr=true"]

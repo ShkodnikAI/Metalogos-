@@ -1,0 +1,9 @@
+id: registry-025-neg-bare-version-no-pin
+spec_norm: "docs/spec/registry.md v0.1 §The integrity chain — digest + signature (the №828 pin-the-digest form) (the consumer pins — №911)"
+op: bare_version
+name: c12-lib
+version: 1.0.0
+expect:
+  verdict: error
+  code: "digest pin missing"
+  contains: ["[dependencies]", "№911"]

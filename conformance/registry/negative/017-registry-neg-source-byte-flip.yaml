@@ -1,0 +1,9 @@
+id: registry-017-neg-source-byte-flip
+spec_norm: "docs/spec/registry.md v0.1 §The refusal set (the mlogpkg CLI, the №475 trust domain)"
+op: tamper_source
+name: c12-lib
+version: 0.1.0
+expect:
+  verdict: error
+  code: "file digest divergence"
+  contains: ["does not match the tree"]

@@ -1,0 +1,8 @@
+id: approval-019-neg-consent-empty-scope
+spec_norm: "docs/spec/typed-approval.md v0.1 §The consent ledger — the GDPR-side record"
+op: consent_empty_scope
+subject: patient-1
+ttl: 60
+expect:
+  verdict: error
+  code: "non-empty consent scope"

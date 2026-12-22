@@ -1,0 +1,8 @@
+id: approval-010-gate-roster-boundary
+spec_norm: "docs/spec/typed-approval.md v0.1 §The gate — one decision, fail-closed"
+op: roster_boundary
+carrier: read_file
+expect:
+  verdict: ok
+  contains: ["trivially-ok=true"]
+  roster: ["cron_run"]

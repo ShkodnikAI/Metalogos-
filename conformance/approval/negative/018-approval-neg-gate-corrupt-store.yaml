@@ -1,0 +1,7 @@
+id: approval-018-neg-gate-corrupt-store
+spec_norm: "docs/spec/typed-approval.md v0.1 §The gate — one decision, fail-closed"
+op: gate_corrupt
+carrier: cron_run
+expect:
+  verdict: error
+  code: "unavailable"

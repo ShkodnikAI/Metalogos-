@@ -1,0 +1,10 @@
+id: approval-009-serde-marking
+spec_norm: "docs/spec/typed-approval.md v0.1 §Honest limits (no WebAuthn — the marking mechanic is the honest contour)"
+op: serde_marking
+actor: owner
+parts: ["carrier:cron_run"]
+granted_at: 10
+ttl: 60
+expect:
+  verdict: ok
+  contains: ["roundtrip-verified=true", "legacy-row-default=false"]

@@ -1,0 +1,11 @@
+id: approval-013-neg-verify-foreign-digest
+spec_norm: "docs/spec/typed-approval.md v0.1 §The mandate object — the typed view of the human decision (the target digest — the canonical SHA-256 binding)"
+op: verify_foreign
+parts: ["goal", "archive-2025", "delete"]
+parts_b: ["goal", "archive-2026", "delete"]
+granted_at: 1000
+ttl: 600
+now: 1100
+expect:
+  verdict: error
+  code: "IRREVERSIBLE_NO_GRANT"

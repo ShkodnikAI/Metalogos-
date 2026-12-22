@@ -1,0 +1,12 @@
+id: policy-021-neg-rule-fake-date
+spec_norm: "docs/spec/policy-pack.md v0.1 §The fail-closed rules"
+op: rule_new
+jurisdiction: EU
+carrier: forget
+effect: allow
+norm_ref: "GDPR (EU) 2016/679 Art. 17"
+checked_at: "2026-02-30"
+source: conformance-c10
+expect:
+  verdict: error
+  code: "no valid verification date"

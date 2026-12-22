@@ -1,0 +1,7 @@
+id: policy-006-effect-vocabulary-closed
+spec_norm: "docs/spec/policy-pack.md v0.1 §Vocabulary (the closed three-word effect)"
+op: effect_vocab
+effect_words: [allow, deny, limit]
+expect:
+  verdict: ok
+  contains: ["allow deny limit"]

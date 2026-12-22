@@ -1,0 +1,12 @@
+id: policy-020-neg-rule-empty-norm-ref
+spec_norm: "docs/spec/policy-pack.md v0.1 §The fail-closed rules"
+op: rule_new
+jurisdiction: EU
+carrier: forget
+effect: allow
+norm_ref: ""
+checked_at: "2026-11-03"
+source: conformance-c10
+expect:
+  verdict: error
+  code: "no norm reference"

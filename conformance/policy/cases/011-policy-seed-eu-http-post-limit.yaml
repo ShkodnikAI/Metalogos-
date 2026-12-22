@@ -1,0 +1,8 @@
+id: policy-011-seed-eu-http-post-limit
+spec_norm: "docs/spec/policy-pack.md v0.1 §The reference instances — the seed matrix (№886)"
+op: seed_compile
+jurisdiction: EU
+carrier: http_post
+expect:
+  verdict: ok
+  effect: "limit"

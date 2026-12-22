@@ -1,0 +1,7 @@
+id: policy-017-neg-jurisdiction-empty
+spec_norm: "docs/spec/policy-pack.md v0.1 §The rule DSL — the typed artifact (the validated jurisdiction code)"
+op: id_form
+id_words: [""]
+expect:
+  verdict: error
+  code: "not a valid jurisdiction code"

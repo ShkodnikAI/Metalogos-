@@ -1,0 +1,15 @@
+id: policy-025-neg-verdict-uncovered-carrier
+spec_norm: "docs/spec/policy-pack.md v0.1 §The refusal set (the uncovered carrier — the №845 fail-closed form)"
+op: verdict_uncovered
+rules:
+  - jurisdiction: EU
+    carrier: forget
+    effect: allow
+    norm_ref: "GDPR (EU) 2016/679 Art. 17"
+    checked_at: "2026-11-03"
+    source: conformance-c10
+jurisdiction: EU
+carrier: http_post
+expect:
+  verdict: error
+  code: "no rule covers"

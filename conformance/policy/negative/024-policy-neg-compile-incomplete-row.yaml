@@ -1,0 +1,8 @@
+id: policy-024-neg-compile-incomplete-row
+spec_norm: "docs/spec/policy-pack.md v0.1 §The fail-closed rules (the compile-site re-check — the KPI C10 machine check)"
+op: serde_incomplete
+raw_rule: '{"jurisdiction":"EU","carrier":"forget","effect":"Allow","norm_ref":"","checked_at":"2026-11-03","source":"forged-payload","row_digest":"00"}'
+jurisdiction: EU
+expect:
+  verdict: error
+  code: "incomplete"

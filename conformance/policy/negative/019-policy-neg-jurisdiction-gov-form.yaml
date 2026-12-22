@@ -1,0 +1,7 @@
+id: policy-019-neg-jurisdiction-gov-form
+spec_norm: "docs/spec/policy-pack.md v0.1 §The reference instances (the LIVE set — no gov jurisdiction exists)"
+op: id_form
+id_words: [GOV]
+expect:
+  verdict: error
+  code: "not a valid jurisdiction code"

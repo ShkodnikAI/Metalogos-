@@ -1,0 +1,7 @@
+id: policy-007-seed-three-jurisdictions
+spec_norm: "docs/spec/policy-pack.md v0.1 §The reference instances — the seed matrix (№886)"
+op: seed_facts
+expect:
+  verdict: ok
+  jurisdictions: ["EU", "RU", "US-CA"]
+  rows: 4

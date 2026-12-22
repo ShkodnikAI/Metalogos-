@@ -1,0 +1,8 @@
+id: approval-005-digest-canonical
+spec_norm: "docs/spec/typed-approval.md v0.1 §The mandate object — the typed view of the human decision (the target digest — the canonical SHA-256 binding)"
+op: digest_canonical
+parts: ["goal", "archive-2025", "delete"]
+expect:
+  verdict: ok
+  digest_stable: true
+  digest_len: 64

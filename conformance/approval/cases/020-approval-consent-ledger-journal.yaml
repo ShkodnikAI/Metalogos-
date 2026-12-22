@@ -1,0 +1,9 @@
+id: approval-020-consent-ledger-journal
+spec_norm: "docs/spec/typed-approval.md v0.1 §The consent ledger — the GDPR-side record"
+op: consent_journal
+subject: patient-1
+scope: c11-gdpr-journal
+ttl: 60
+expect:
+  verdict: ok
+  contains: ["active=true", "active=false"]

@@ -1,0 +1,10 @@
+id: approval-015-neg-verify-revoked
+spec_norm: "docs/spec/typed-approval.md v0.1 §The mandate object — the typed view of the human decision"
+op: verify_revoked
+parts: ["carrier:cron_run"]
+granted_at: 1000
+ttl: 600
+now: 1100
+expect:
+  verdict: error
+  code: "IRREVERSIBLE_NO_GRANT"

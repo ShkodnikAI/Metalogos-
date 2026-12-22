@@ -1,0 +1,9 @@
+id: approval-012-gate-transition-window
+spec_norm: "docs/spec/typed-approval.md v0.1 §The gate — one decision, fail-closed"
+op: gate_transition
+carrier: cron_run
+actor: program-actor
+ttl: 600
+expect:
+  verdict: ok
+  contains: ["transition-window-open=true"]

@@ -1,0 +1,10 @@
+id: approval-007-revoke-permanent-idempotent
+spec_norm: "docs/spec/typed-approval.md v0.1 §The mandate object — the typed view of the human decision"
+op: revoke_permanent
+parts: ["carrier:cron_run"]
+granted_at: 1000
+ttl: 600
+now: 1100
+expect:
+  verdict: ok
+  contains: ["revoked=true", "verify-after-revoke=deny", "re-revoke-idempotent=true"]

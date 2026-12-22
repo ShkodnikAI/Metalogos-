@@ -1,0 +1,10 @@
+id: approval-008-verified-class-birth
+spec_norm: "docs/spec/typed-approval.md v0.1 §The mandate object (the actor_verified marking — ADR-0211 §3)"
+op: verified_birth
+actor: owner
+parts: ["carrier:cron_run"]
+granted_at: 10
+ttl: 60
+expect:
+  verdict: ok
+  contains: ["program-verified=false", "host-verified=true"]

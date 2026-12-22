@@ -1,0 +1,13 @@
+id: approval-002-mandate-ttl-zero-no-window
+spec_norm: "docs/spec/typed-approval.md v0.1 §The mandate object — the typed view of the human decision"
+op: mandate_issue
+actor: owner
+parts: ["carrier:cron_run"]
+granted_at: 1000
+ttl: 0
+now: 100000
+expect:
+  verdict: ok
+  contains: ["no-window", "verify=allow"]
+  verified: false
+  no_window: true

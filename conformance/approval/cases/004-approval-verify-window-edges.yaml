@@ -1,0 +1,9 @@
+id: approval-004-verify-window-edges
+spec_norm: "docs/spec/typed-approval.md v0.1 §The mandate object — the typed view of the human decision"
+op: verify_edges
+parts: ["carrier:cron_run"]
+granted_at: 1000
+ttl: 600
+expect:
+  verdict: ok
+  edges: ["allow", "allow", "deny"]

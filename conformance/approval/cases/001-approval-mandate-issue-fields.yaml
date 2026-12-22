@@ -1,0 +1,12 @@
+id: approval-001-mandate-issue-fields
+spec_norm: "docs/spec/typed-approval.md v0.1 §The mandate object — the typed view of the human decision"
+op: mandate_issue
+actor: owner
+parts: ["goal", "archive-2025", "delete"]
+granted_at: 1000
+ttl: 600
+now: 1200
+expect:
+  verdict: ok
+  contains: ["expires=1600", "verify=allow"]
+  verified: false

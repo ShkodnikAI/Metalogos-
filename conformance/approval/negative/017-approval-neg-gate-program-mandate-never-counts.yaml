@@ -1,0 +1,9 @@
+id: approval-017-neg-gate-program-mandate-never-counts
+spec_norm: "docs/spec/typed-approval.md v0.1 §The mandate object (the actor_verified marking — ADR-0211 §3)"
+op: gate_program_never_counts
+carrier: cron_run
+actor: program-actor
+ttl: 600
+expect:
+  verdict: error
+  code: "IRREVERSIBLE_NO_GRANT"

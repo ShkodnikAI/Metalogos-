@@ -1,0 +1,8 @@
+id: approval-016-neg-gate-no-mandate
+spec_norm: "docs/spec/typed-approval.md v0.1 §The refusal set (the frozen class, the human remedy verbatim)"
+op: gate_refusal
+carrier: cron_run
+expect:
+  verdict: error
+  code: "IRREVERSIBLE_NO_GRANT"
+  contains: ["mlog approve carrier:cron_run"]

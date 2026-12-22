@@ -1,0 +1,10 @@
+id: approval-014-neg-verify-expired
+spec_norm: "docs/spec/typed-approval.md v0.1 §The mandate object — the typed view of the human decision"
+op: verify_expired
+parts: ["carrier:cron_run"]
+granted_at: 1000
+ttl: 600
+now: 1600
+expect:
+  verdict: error
+  code: "IRREVERSIBLE_NO_GRANT"

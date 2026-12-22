@@ -1,0 +1,8 @@
+id: profile-fintech-005-profile-anchor-canonical
+spec_norm: "docs/spec/vertical-profiles.md v0.1 §The six mandatory contours — the extension is BY REFERENCE"
+op: anchor_canonical
+profile: payments
+expect:
+  verdict: ok
+  contains: ["literals-equal-canonical=true", "payments contour (1) jurisdiction-coverage"]
+  digest_stable: True

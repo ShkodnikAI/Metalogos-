@@ -1,0 +1,7 @@
+id: profile-fintech-003-profile-contour-set-full
+spec_norm: "docs/spec/vertical-profiles.md v0.1 §The six mandatory contours — the extension is BY REFERENCE"
+op: contour_set_full
+profile: payments
+expect:
+  verdict: ok
+  names: ["jurisdiction-coverage", "human-oversight-approval", "decision-trace-verify", "taint-floor", "license-class", "refusal-vocabulary-pin"]

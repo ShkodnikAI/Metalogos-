@@ -1,0 +1,8 @@
+id: profile-fintech-007-profile-digest-id-discriminates
+spec_norm: "docs/spec/vertical-profiles.md v0.1 §The profile object — the typed carrier of the vertical's limits"
+op: digest_discriminates
+profile: payments
+expect:
+  verdict: ok
+  contains: ["discriminates=true"]
+  digest_diverges: True

@@ -1,0 +1,8 @@
+id: profile-fintech-015-neg-parse-typo-refuses
+spec_norm: "docs/spec/vertical-profiles.md v0.1 §The consumption contract — fail-closed, no default attach"
+op: parse_unknown_id
+profile: Payments
+expect:
+  verdict: error
+  code: "vertical: unknown vertical id"
+  contains: ["Payments"]

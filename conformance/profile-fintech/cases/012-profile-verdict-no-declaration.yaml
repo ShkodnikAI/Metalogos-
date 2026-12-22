@@ -1,0 +1,7 @@
+id: profile-fintech-012-profile-verdict-no-declaration
+spec_norm: "docs/spec/vertical-profiles.md v0.1 §The consumption contract — fail-closed, no default attach"
+op: verdict_no_declaration
+profile: payments
+expect:
+  verdict: ok
+  contains: ["attach=none", "mutations=zero"]

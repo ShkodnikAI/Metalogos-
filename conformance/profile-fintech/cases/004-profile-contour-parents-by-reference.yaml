@@ -1,0 +1,8 @@
+id: profile-fintech-004-profile-contour-parents-by-reference
+spec_norm: "docs/spec/vertical-profiles.md v0.1 §The six mandatory contours — the extension is BY REFERENCE"
+op: parents_by_reference
+profile: payments
+expect:
+  verdict: ok
+  contains: ["by-reference=true"]
+  parents: ["ADR-0209", "ADR-0205", "ADR-0210", "ADR-0217", "ADR-0202", "385"]

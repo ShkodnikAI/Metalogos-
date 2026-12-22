@@ -1,0 +1,9 @@
+id: profile-fintech-006-profile-digest-pin-self-describing
+spec_norm: "docs/spec/vertical-profiles.md v0.1 §The profile object — the typed carrier of the vertical's limits"
+op: digest_pin
+profile: payments
+expect:
+  verdict: ok
+  contains: ["pin=recomputed"]
+  digest_len: 64
+  digest_stable: True

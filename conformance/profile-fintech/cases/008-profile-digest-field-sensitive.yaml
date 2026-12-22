@@ -1,0 +1,9 @@
+id: profile-fintech-008-profile-digest-field-sensitive
+spec_norm: "docs/spec/vertical-profiles.md v0.1 §The profile object — the typed carrier of the vertical's limits"
+op: digest_field_sensitive
+profile: payments
+version: 385-frozen-2026-12
+expect:
+  verdict: ok
+  contains: ["field-sensitive=true"]
+  digest_diverges: True

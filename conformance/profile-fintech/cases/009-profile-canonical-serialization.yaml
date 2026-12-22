@@ -1,0 +1,8 @@
+id: profile-fintech-009-profile-canonical-serialization
+spec_norm: "docs/spec/vertical-profiles.md v0.1 §The profile object — the typed carrier of the vertical's limits"
+op: canonical_serialization
+profile: payments
+expect:
+  verdict: ok
+  contains: ["parts=8", "stable=true"]
+  digest_stable: True

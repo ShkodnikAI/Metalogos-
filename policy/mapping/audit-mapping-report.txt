@@ -1,0 +1,49 @@
+# METALOGOS audit-mapping report v1 (naryad №1141, the W-C wave)
+# rule universe: src/audit.rs check_id literals x policy/mapping/audit-rules.yaml rows
+# MAPPED = the rule carries at least one registry row; UNMAPPED_RULE = no row — the fail-closed NOT-COVERED verdict (docs/spec/compliance-evidence.md, the UNMAPPED_RULE section)
+rules_total: 43
+mapped: 43
+unmapped: 0
+MAPPED BACKEND_LICENSE | ai-act-2024-1689:Art.13(1) | iso-42001-2023:A.10 | nist-ai-rmf-1.0:MANAGE 3.2
+MAPPED BACKEND_LICENSE_DISTRIBUTION | ai-act-2024-1689:Art.13(1) | iso-42001-2023:A.10 | nist-ai-rmf-1.0:MANAGE 3.2
+MAPPED CANARY_LEAK | ai-act-2024-1689:Art.15(1) | nist-ai-rmf-1.0:MEASURE 2.7 | owasp-llm-top10-2025:LLM02
+MAPPED COMPAT_PROFILE_INVALID | ai-act-2024-1689:Art.15(1) | iso-42001-2023:A.6 | nist-ai-rmf-1.0:MEASURE 2.5
+MAPPED CSRF | ai-act-2024-1689:Art.15(1) | nist-ai-rmf-1.0:MEASURE 2.7 | owasp-llm-top10-2025:LLM05
+MAPPED DUTY_MATERIALIZATION | ai-act-2024-1689:Art.26(1) | iso-42001-2023:A.9 | nist-ai-rmf-1.0:GOVERN 3.2
+MAPPED DUTY_NETWORK_SINK | ai-act-2024-1689:Art.26(1) | iso-42001-2023:A.9 | nist-ai-rmf-1.0:GOVERN 3.2
+MAPPED GRANT_REUSED | ai-act-2024-1689:Art.14(1) | nist-ai-rmf-1.0:GOVERN 3.2 | owasp-llm-top10-2025:LLM06
+MAPPED HARDCODED_SECRET | ai-act-2024-1689:Art.15(1) | nist-ai-rmf-1.0:MEASURE 2.7 | owasp-llm-top10-2025:LLM02
+MAPPED HTML_INJECTION | ai-act-2024-1689:Art.15(1) | nist-ai-rmf-1.0:MEASURE 2.7 | owasp-llm-top10-2025:LLM05
+MAPPED HTTP_HEADER_INJECTION | nist-ai-rmf-1.0:MEASURE 2.7 | owasp-llm-top10-2025:LLM05
+MAPPED HTTP_HEADER_NOT_ALLOWED | nist-ai-rmf-1.0:MEASURE 2.7 | owasp-llm-top10-2025:LLM05
+MAPPED HTTP_HEADER_TAINTED | nist-ai-rmf-1.0:MEASURE 2.7 | owasp-llm-top10-2025:LLM05
+MAPPED INTERP_DEPTH_LIMIT | ai-act-2024-1689:Art.15(1) | owasp-llm-top10-2025:LLM10
+MAPPED LABEL_ANNOTATION_MISMATCH | ai-act-2024-1689:Art.13(1) | iso-42001-2023:A.8 | nist-ai-rmf-1.0:MEASURE 2.5
+MAPPED MEDIA_HANDLE_OPAQUE | ai-act-2024-1689:Art.50(2) | iso-42001-2023:A.6 | nist-ai-rmf-1.0:MEASURE 2.10
+MAPPED MEDIA_SYNTHETIC_UNMARKED | ai-act-2024-1689:Art.50(2) | iso-42001-2023:A.8 | owasp-llm-top10-2025:LLM09
+MAPPED MODEL_WEIGHTS_UNSAFE | ai-act-2024-1689:Art.15(1) | nist-ai-rmf-1.0:MANAGE 3.2 | owasp-llm-top10-2025:LLM03
+MAPPED OPEN_REDIRECT | nist-ai-rmf-1.0:MEASURE 2.7 | owasp-llm-top10-2025:LLM05
+MAPPED ORIGIN_DECL_INVALID | ai-act-2024-1689:Art.50(2) | iso-42001-2023:A.6 | nist-ai-rmf-1.0:MAP 2.3
+MAPPED ORIGIN_REQUIRED | ai-act-2024-1689:Art.50(2) | iso-42001-2023:A.6 | nist-ai-rmf-1.0:MAP 2.3
+MAPPED PG_SCHEMA_LABEL | ai-act-2024-1689:Art.10(3) | iso-42001-2023:A.7 | nist-ai-rmf-1.0:MAP 2.3
+MAPPED RATE_LIMIT | ai-act-2024-1689:Art.15(1) | nist-ai-rmf-1.0:MEASURE 2.7 | owasp-llm-top10-2025:LLM10
+MAPPED REDACT_APPLIED | iso-42001-2023:A.9 | nist-ai-rmf-1.0:MEASURE 2.10
+MAPPED SANDBOX_COVERAGE | ai-act-2024-1689:Art.15(1) | nist-ai-rmf-1.0:MEASURE 2.6 | owasp-llm-top10-2025:LLM06
+MAPPED SECRETS | nist-ai-rmf-1.0:MEASURE 2.10 | owasp-llm-top10-2025:LLM02
+MAPPED SECRET_LEAK | ai-act-2024-1689:Art.15(1) | nist-ai-rmf-1.0:MEASURE 2.7 | owasp-llm-top10-2025:LLM02
+MAPPED SQL_DYNAMIC | ai-act-2024-1689:Art.15(1) | nist-ai-rmf-1.0:MEASURE 2.7 | owasp-llm-top10-2025:LLM06
+MAPPED TAINT_INTERP | ai-act-2024-1689:Art.15(1) | nist-ai-rmf-1.0:MEASURE 2.7
+MAPPED TAINT_PASSTHROUGH | ai-act-2024-1689:Art.13(1) | nist-ai-rmf-1.0:MEASURE 2.6 | owasp-llm-top10-2025:LLM05
+MAPPED TAINT_PERSISTENCE | ai-act-2024-1689:Art.15(1) | nist-ai-rmf-1.0:MEASURE 2.7 | owasp-llm-top10-2025:LLM05
+MAPPED TELEGRAM_HTML_INJECTION | ai-act-2024-1689:Art.15(1) | nist-ai-rmf-1.0:MEASURE 2.7 | owasp-llm-top10-2025:LLM05
+MAPPED TELEMETRY_NAME_TAINT | nist-ai-rmf-1.0:MEASURE 2.10 | owasp-llm-top10-2025:LLM02
+MAPPED UNTRUSTED_DECISION | ai-act-2024-1689:Art.14(1) | iso-42001-2023:A.9 | nist-ai-rmf-1.0:GOVERN 3.2
+MAPPED UNTRUSTED_FILE_PATH | ai-act-2024-1689:Art.15(1) | nist-ai-rmf-1.0:MEASURE 2.7 | owasp-llm-top10-2025:LLM06
+MAPPED UNTRUSTED_FRAME | ai-act-2024-1689:Art.15(1) | nist-ai-rmf-1.0:MEASURE 2.7
+MAPPED UNTRUSTED_TRAINING_DATA | ai-act-2024-1689:Art.10(3) | nist-ai-rmf-1.0:MAP 2.3 | owasp-llm-top10-2025:LLM04
+MAPPED USER_CLEARANCE | ai-act-2024-1689:Art.14(1) | iso-42001-2023:A.9 | nist-ai-rmf-1.0:GOVERN 3.2
+MAPPED VIDEO_LIKENESS_NO_CONSENT | ai-act-2024-1689:Art.50(2) | nist-ai-rmf-1.0:MEASURE 2.10 | owasp-llm-top10-2025:LLM09
+MAPPED VISION_POLICY_MISSING | ai-act-2024-1689:Art.50(2) | iso-42001-2023:A.8
+MAPPED VISION_PROMPT_USER_INPUT | ai-act-2024-1689:Art.12(1) | nist-ai-rmf-1.0:MANAGE 4.1
+MAPPED VISION_UNSIGNED_EXPORT | ai-act-2024-1689:Art.50(2) | nist-ai-rmf-1.0:MEASURE 2.7
+MAPPED VISION_UNSIGNED_EXPORT_RAW | ai-act-2024-1689:Art.50(2) | nist-ai-rmf-1.0:MEASURE 2.7

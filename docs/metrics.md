@@ -17,7 +17,7 @@ construction.
 | Typed Signatures (stable tier — the PRIMARY definition, №809/ADR-0199) | 408/528 (77.27%) — the full-registry figure beside: 437/590 (74.06%) |
 | SVG/Graphics | 48 builtins, hand-rolled in pure Rust |
 | Grammar | 418 rules |
-| Architecture Decisions | 229 ADRs |
+| Architecture Decisions | 230 ADRs |
 | Example Programs | 277 .mlog programs |
 | Reference | REFERENCE.md (~443 KB) — 100% registry coverage |
 | Changelog | CHANGELOG.md (~734 KB) — every wave documented |

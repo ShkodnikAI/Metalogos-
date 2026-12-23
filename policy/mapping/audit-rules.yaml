@@ -1,0 +1,429 @@
+# METALOGOS rule-mapping registry v1 — naryad №1141 (the W-C wave, plan C1a).
+#
+# The engineering correspondence between the audit rules (the check_id
+# literals of src/audit.rs) and the named external norms. This file is an
+# ENGINEERING table — NOT a legal opinion, NOT a certification, and NOT a
+# claim of conformance to any external standard (docs/spec/compliance-evidence.md,
+# the rule-mapping registry section; ADR-0242 §5).
+#
+# A rule whose claim has NO row below consumes as UNMAPPED_RULE — the
+# fail-closed NOT-COVERED verdict of the spec (the consumer renders it loud,
+# never a silent «compliant»; the bundle still compiles).
+#
+# The conformance test: tests/naryad_1141_mapping_registry.rs — the two-way
+# enumeration (the audit.rs check_id universe ↔ the registry rows), the
+# well-formedness of every citation, the >=30-rules threshold computed as
+# fact, and the byte-identity of the rendered report. A desync between this
+# registry and the tree is a RED test.
+#
+# Regeneration of the report (the №863 ride form — «the map follows the
+# fact»), in the SAME PR as the audit.rs change:
+#   METALOGOS_GEN_MAPPING=1 cargo test --test naryad_1141_mapping_registry
+
+registry: audit-rules
+version: 1
+source_of_truth: src/audit.rs
+spec: docs/spec/compliance-evidence.md
+naryad: "№1141"
+wave: "W-C"
+
+# The norm catalog. quote_kind: verbatim — the quotes are verbatim copies
+# from the named source, each with the verification date; area-name — the
+# framework text is paywalled, only the Annex A AREA NAMES are public
+# verbatim (no control text is quoted, none is paraphrased).
+norms:
+  ai-act-2024-1689:
+    name: "EU AI Act — Regulation (EU) 2024/1689"
+    quote_kind: verbatim
+    source: "EUR-Lex CELEX:32024R1689; verified verbatim on 2026-12-23 via the AI Act Explorer (https://artificialintelligenceact.eu — the article pages 9, 10, 12, 13, 14, 15, 26, 50); the inline definition clauses inside the article bodies are elided from the quotes"
+    items:
+      "Art.10(3)":
+        quote: "Training, validation and testing data sets shall be relevant, sufficiently representative, and to the best extent possible, free of errors and complete in view of the intended purpose"
+        verified: "2026-12-23"
+      "Art.12(1)":
+        quote: "High-risk AI systems shall technically allow for the automatic recording of events (logs) over the lifetime of the system."
+        verified: "2026-12-23"
+      "Art.13(1)":
+        quote: "High-risk AI systems shall be designed and developed in such a way as to ensure that their operation is sufficiently transparent to enable deployers to interpret a system’s output and use it appropriately."
+        verified: "2026-12-23"
+      "Art.14(1)":
+        quote: "High-risk AI systems shall be designed and developed in such a way, including with appropriate human-machine interface tools, that they can be effectively overseen by natural persons during the period in which they are in use."
+        verified: "2026-12-23"
+      "Art.15(1)":
+        quote: "High-risk AI systems shall be designed and developed in such a way that they achieve an appropriate level of accuracy, robustness, and cybersecurity, and that they perform consistently in those respects throughout their lifecycle."
+        verified: "2026-12-23"
+      "Art.26(1)":
+        quote: "Deployers of high-risk AI systems shall take appropriate technical and organisational measures to ensure they use such systems in accordance with the instructions for use"
+        verified: "2026-12-23"
+      "Art.50(2)":
+        quote: "Providers of AI systems, including general-purpose AI systems, generating synthetic audio, image, video or text content, shall ensure that the outputs of the AI system are marked in a machine-readable format and detectable as artificially generated or manipulated"
+        verified: "2026-12-23"
+
+  iso-42001-2023:
+    name: "ISO/IEC 42001:2023 — Annex A (38 controls in 9 objectives, A.2–A.10)"
+    quote_kind: area-name
+    source: "https://www.iso.org/standard/81230.html — the standard text is paywalled; only the AREA NAMES are quoted (the public verbatim, verified 2026-12-23 via public listings of the Annex A objectives). No control text is quoted and none is paraphrased"
+    items:
+      "A.6":
+        quote: "AI system life cycle"
+        verified: "2026-12-23"
+      "A.7":
+        quote: "Data for AI systems"
+        verified: "2026-12-23"
+      "A.8":
+        quote: "Information for interested parties"
+        verified: "2026-12-23"
+      "A.9":
+        quote: "Use of AI systems"
+        verified: "2026-12-23"
+      "A.10":
+        quote: "Third-party and customer relationships"
+        verified: "2026-12-23"
+
+  nist-ai-rmf-1.0:
+    name: "NIST AI Risk Management Framework (AI RMF 1.0), NIST AI 100-1 (January 2023)"
+    quote_kind: verbatim
+    source: "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf — verified verbatim on 2026-12-23 (the Core GOVERN/MAP/MEASURE/MANAGE subcategory statements)"
+    items:
+      "GOVERN 3.2":
+        quote: "Policies and procedures are in place to define and differentiate roles and responsibilities for human-AI configurations and oversight of AI systems."
+        verified: "2026-12-23"
+      "MANAGE 3.2":
+        quote: "Pre-trained models which are used for development are monitored as part of AI system regular monitoring and maintenance."
+        verified: "2026-12-23"
+      "MANAGE 4.1":
+        quote: "Post-deployment AI system monitoring plans are implemented, including mechanisms for capturing and evaluating input from users and other relevant AI actors, appeal and override, decommissioning, incident response, recovery, and change management."
+        verified: "2026-12-23"
+      "MAP 2.3":
+        quote: "Scientific integrity and TEVV considerations are identified and documented, including those related to experimental design, data collection and selection (e.g., availability, representativeness, suitability), system trustworthiness, and construct validation."
+        verified: "2026-12-23"
+      "MEASURE 2.5":
+        quote: "The AI system to be deployed is demonstrated to be valid and reliable. Limitations of the generalizability beyond the conditions under which the technology was developed are documented."
+        verified: "2026-12-23"
+      "MEASURE 2.6":
+        quote: "The AI system is evaluated regularly for safety risks – as identified in the MAP function. The AI system to be deployed is demonstrated to be safe, its residual negative risk does not exceed the risk tolerance, and it can fail safely, particularly if made to operate beyond its knowledge limits."
+        verified: "2026-12-23"
+      "MEASURE 2.7":
+        quote: "AI system security and resilience – as identified in the MAP function – are evaluated and documented."
+        verified: "2026-12-23"
+      "MEASURE 2.10":
+        quote: "Privacy risk of the AI system – as identified in the MAP function – is examined and documented."
+        verified: "2026-12-23"
+
+  owasp-llm-top10-2025:
+    name: "OWASP Top 10 for LLM Applications 2025"
+    quote_kind: verbatim
+    source: "https://genai.owasp.org/llm-top-10/ — verified verbatim on 2026-12-23 via the official content repository OWASP/www-project-top-10-for-large-language-model-applications (2_0_vulns/*.md)"
+    items:
+      "LLM02":
+        quote: "Sensitive information can affect both the LLM and its application context. This includes personal identifiable information (PII), financial details, health records, confidential business data, security credentials, and legal documents."
+        verified: "2026-12-23"
+      "LLM03":
+        quote: "LLM supply chains are susceptible to various vulnerabilities, which can affect the integrity of training data, models, and deployment platforms."
+        verified: "2026-12-23"
+      "LLM04":
+        quote: "Data poisoning occurs when pre-training, fine-tuning, or embedding data is manipulated to introduce vulnerabilities, backdoors, or biases."
+        verified: "2026-12-23"
+      "LLM05":
+        quote: "Improper Output Handling refers specifically to insufficient validation, sanitization, and handling of the outputs generated by large language models before they are passed downstream to other components and systems."
+        verified: "2026-12-23"
+      "LLM06":
+        quote: "An LLM-based system is often granted a degree of agency by its developer - the ability to call functions or interface with other systems via extensions (sometimes referred to as tools, skills or plugins by different vendors) to undertake actions in response to a prompt."
+        verified: "2026-12-23"
+      "LLM09":
+        quote: "Misinformation from LLMs poses a core vulnerability for applications relying on these models. Misinformation occurs when LLMs produce false or misleading information that appears credible."
+        verified: "2026-12-23"
+      "LLM10":
+        quote: "Unbounded Consumption occurs when a Large Language Model (LLM) application allows users to conduct excessive and uncontrolled inferences, leading to risks such as denial of service (DoS), economic losses, model theft, and service degradation."
+        verified: "2026-12-23"
+
+# The rule rows — one row per audit rule (the check_id literal of src/audit.rs).
+# Every row's citation resolves to a canonical quote in norms.<id>.items —
+# a citation without a quote refuses the conformance test (fail-closed).
+rules:
+  - rule: BACKEND_LICENSE
+    what: "the Info audit event naming the license permit form of the backend usage"
+    mapping:
+      - { norm: iso-42001-2023, item: "A.10" }
+      - { norm: nist-ai-rmf-1.0, item: "MANAGE 3.2" }
+      - { norm: ai-act-2024-1689, item: "Art.13(1)" }
+
+  - rule: BACKEND_LICENSE_DISTRIBUTION
+    what: "the license-permit event for the distribution lane of the backend outputs"
+    mapping:
+      - { norm: iso-42001-2023, item: "A.10" }
+      - { norm: nist-ai-rmf-1.0, item: "MANAGE 3.2" }
+      - { norm: ai-act-2024-1689, item: "Art.13(1)" }
+
+  - rule: CANARY_LEAK
+    what: "the compromised-channel canary detector (advisory Warning, №284)"
+    mapping:
+      - { norm: owasp-llm-top10-2025, item: "LLM02" }
+      - { norm: ai-act-2024-1689, item: "Art.15(1)" }
+      - { norm: nist-ai-rmf-1.0, item: "MEASURE 2.7" }
+
+  - rule: COMPAT_PROFILE_INVALID
+    what: "unknown profile names or option keys refused on every compile path"
+    mapping:
+      - { norm: nist-ai-rmf-1.0, item: "MEASURE 2.5" }
+      - { norm: ai-act-2024-1689, item: "Art.15(1)" }
+      - { norm: iso-42001-2023, item: "A.6" }
+
+  - rule: CSRF
+    what: "POST routes without the csrf middleware"
+    mapping:
+      - { norm: owasp-llm-top10-2025, item: "LLM05" }
+      - { norm: nist-ai-rmf-1.0, item: "MEASURE 2.7" }
+      - { norm: ai-act-2024-1689, item: "Art.15(1)" }
+
+  - rule: DUTY_MATERIALIZATION
+    what: "the declared duty contour is violated by the program itself"
+    mapping:
+      - { norm: ai-act-2024-1689, item: "Art.26(1)" }
+      - { norm: nist-ai-rmf-1.0, item: "GOVERN 3.2" }
+      - { norm: iso-42001-2023, item: "A.9" }
+
+  - rule: DUTY_NETWORK_SINK
+    what: "the declared duty contour violated at the network sink"
+    mapping:
+      - { norm: ai-act-2024-1689, item: "Art.26(1)" }
+      - { norm: nist-ai-rmf-1.0, item: "GOVERN 3.2" }
+      - { norm: iso-42001-2023, item: "A.9" }
+
+  - rule: GRANT_REUSED
+    what: "a consumed capability grant reused (fail-closed rights)"
+    mapping:
+      - { norm: owasp-llm-top10-2025, item: "LLM06" }
+      - { norm: ai-act-2024-1689, item: "Art.14(1)" }
+      - { norm: nist-ai-rmf-1.0, item: "GOVERN 3.2" }
+
+  - rule: HARDCODED_SECRET
+    what: "a literal token of a real provider format refuses compilation"
+    mapping:
+      - { norm: owasp-llm-top10-2025, item: "LLM02" }
+      - { norm: nist-ai-rmf-1.0, item: "MEASURE 2.7" }
+      - { norm: ai-act-2024-1689, item: "Art.15(1)" }
+
+  - rule: HTML_INJECTION
+    what: "untrusted content into the HTML output sinks"
+    mapping:
+      - { norm: owasp-llm-top10-2025, item: "LLM05" }
+      - { norm: nist-ai-rmf-1.0, item: "MEASURE 2.7" }
+      - { norm: ai-act-2024-1689, item: "Art.15(1)" }
+
+  - rule: HTTP_HEADER_INJECTION
+    what: "the header name and value injection gate (the literal allowlist plus the injection lane)"
+    mapping:
+      - { norm: owasp-llm-top10-2025, item: "LLM05" }
+      - { norm: nist-ai-rmf-1.0, item: "MEASURE 2.7" }
+
+  - rule: HTTP_HEADER_NOT_ALLOWED
+    what: "a header name outside the literal allowlist"
+    mapping:
+      - { norm: owasp-llm-top10-2025, item: "LLM05" }
+      - { norm: nist-ai-rmf-1.0, item: "MEASURE 2.7" }
+
+  - rule: HTTP_HEADER_TAINTED
+    what: "tainted data in header value references"
+    mapping:
+      - { norm: owasp-llm-top10-2025, item: "LLM05" }
+      - { norm: nist-ai-rmf-1.0, item: "MEASURE 2.7" }
+
+  - rule: INTERP_DEPTH_LIMIT
+    what: "interpreter recursion depth limit for pattern cycles (the documented boundary)"
+    mapping:
+      - { norm: owasp-llm-top10-2025, item: "LLM10" }
+      - { norm: ai-act-2024-1689, item: "Art.15(1)" }
+
+  - rule: LABEL_ANNOTATION_MISMATCH
+    what: "the annotation discipline, a label checked against its own annotation"
+    mapping:
+      - { norm: nist-ai-rmf-1.0, item: "MEASURE 2.5" }
+      - { norm: ai-act-2024-1689, item: "Art.13(1)" }
+      - { norm: iso-42001-2023, item: "A.8" }
+
+  - rule: MEDIA_HANDLE_OPAQUE
+    what: "media bytes never live in Value — the type-level invariant of the media handle"
+    mapping:
+      - { norm: ai-act-2024-1689, item: "Art.50(2)" }
+      - { norm: nist-ai-rmf-1.0, item: "MEASURE 2.10" }
+      - { norm: iso-42001-2023, item: "A.6" }
+
+  - rule: MEDIA_SYNTHETIC_UNMARKED
+    what: "synthetic media output without the machine-readable marking"
+    mapping:
+      - { norm: ai-act-2024-1689, item: "Art.50(2)" }
+      - { norm: owasp-llm-top10-2025, item: "LLM09" }
+      - { norm: iso-42001-2023, item: "A.8" }
+
+  - rule: MODEL_WEIGHTS_UNSAFE
+    what: "unsafe model weights (the Pickle-RCE class) refused"
+    mapping:
+      - { norm: owasp-llm-top10-2025, item: "LLM03" }
+      - { norm: nist-ai-rmf-1.0, item: "MANAGE 3.2" }
+      - { norm: ai-act-2024-1689, item: "Art.15(1)" }
+
+  - rule: OPEN_REDIRECT
+    what: "an open redirect from untrusted input"
+    mapping:
+      - { norm: owasp-llm-top10-2025, item: "LLM05" }
+      - { norm: nist-ai-rmf-1.0, item: "MEASURE 2.7" }
+
+  - rule: ORIGIN_DECL_INVALID
+    what: "a mis-declared provenance source refused (unknown kind, media, label words or fields)"
+    mapping:
+      - { norm: ai-act-2024-1689, item: "Art.50(2)" }
+      - { norm: nist-ai-rmf-1.0, item: "MAP 2.3" }
+      - { norm: iso-42001-2023, item: "A.6" }
+
+  - rule: ORIGIN_REQUIRED
+    what: "the provenance origin record required unless the profile downgrades it"
+    mapping:
+      - { norm: ai-act-2024-1689, item: "Art.50(2)" }
+      - { norm: nist-ai-rmf-1.0, item: "MAP 2.3" }
+      - { norm: iso-42001-2023, item: "A.6" }
+
+  - rule: PG_SCHEMA_LABEL
+    what: "the pg_connect schema binds columns to the declared vocabulary — undeclared words refuse"
+    mapping:
+      - { norm: ai-act-2024-1689, item: "Art.10(3)" }
+      - { norm: nist-ai-rmf-1.0, item: "MAP 2.3" }
+      - { norm: iso-42001-2023, item: "A.7" }
+
+  - rule: RATE_LIMIT
+    what: "a server without the rate_limit middleware"
+    mapping:
+      - { norm: owasp-llm-top10-2025, item: "LLM10" }
+      - { norm: nist-ai-rmf-1.0, item: "MEASURE 2.7" }
+      - { norm: ai-act-2024-1689, item: "Art.15(1)" }
+
+  - rule: REDACT_APPLIED
+    what: "the redaction permit recorded as an Info event (the №839 named-class permit)"
+    mapping:
+      - { norm: nist-ai-rmf-1.0, item: "MEASURE 2.10" }
+      - { norm: iso-42001-2023, item: "A.9" }
+
+  - rule: SANDBOX_COVERAGE
+    what: "adapt/mutate without the sandbox"
+    mapping:
+      - { norm: owasp-llm-top10-2025, item: "LLM06" }
+      - { norm: nist-ai-rmf-1.0, item: "MEASURE 2.6" }
+      - { norm: ai-act-2024-1689, item: "Art.15(1)" }
+
+  - rule: SECRETS
+    what: "the secret-snippet locator of the source audit"
+    mapping:
+      - { norm: owasp-llm-top10-2025, item: "LLM02" }
+      - { norm: nist-ai-rmf-1.0, item: "MEASURE 2.10" }
+
+  - rule: SECRET_LEAK
+    what: "the env() result passed to the respond/write_file/http_post/reflex_train sinks"
+    mapping:
+      - { norm: owasp-llm-top10-2025, item: "LLM02" }
+      - { norm: nist-ai-rmf-1.0, item: "MEASURE 2.7" }
+      - { norm: ai-act-2024-1689, item: "Art.15(1)" }
+
+  - rule: SQL_DYNAMIC
+    what: "untrusted data into SQL construction (mass assignment and column-name injection)"
+    mapping:
+      - { norm: owasp-llm-top10-2025, item: "LLM06" }
+      - { norm: nist-ai-rmf-1.0, item: "MEASURE 2.7" }
+      - { norm: ai-act-2024-1689, item: "Art.15(1)" }
+
+  - rule: TAINT_INTERP
+    what: "tainted expressions through the interpreter (sanitizer-wrapped args skip)"
+    mapping:
+      - { norm: nist-ai-rmf-1.0, item: "MEASURE 2.7" }
+      - { norm: ai-act-2024-1689, item: "Art.15(1)" }
+
+  - rule: TAINT_PASSTHROUGH
+    what: "the LLM source passthrough into respond (the passthrough pattern call)"
+    mapping:
+      - { norm: owasp-llm-top10-2025, item: "LLM05" }
+      - { norm: ai-act-2024-1689, item: "Art.13(1)" }
+      - { norm: nist-ai-rmf-1.0, item: "MEASURE 2.6" }
+
+  - rule: TAINT_PERSISTENCE
+    what: "tainted data into the persistence sinks (the stored-XSS form)"
+    mapping:
+      - { norm: owasp-llm-top10-2025, item: "LLM05" }
+      - { norm: nist-ai-rmf-1.0, item: "MEASURE 2.7" }
+      - { norm: ai-act-2024-1689, item: "Art.15(1)" }
+
+  - rule: TELEGRAM_HTML_INJECTION
+    what: "HTML injection via the Telegram surface"
+    mapping:
+      - { norm: owasp-llm-top10-2025, item: "LLM05" }
+      - { norm: nist-ai-rmf-1.0, item: "MEASURE 2.7" }
+      - { norm: ai-act-2024-1689, item: "Art.15(1)" }
+
+  - rule: TELEMETRY_NAME_TAINT
+    what: "internal identifier names composed into the telemetry output"
+    mapping:
+      - { norm: owasp-llm-top10-2025, item: "LLM02" }
+      - { norm: nist-ai-rmf-1.0, item: "MEASURE 2.10" }
+
+  - rule: UNTRUSTED_DECISION
+    what: "untrusted data as the basis of a trusted decision (the integrity axis)"
+    mapping:
+      - { norm: ai-act-2024-1689, item: "Art.14(1)" }
+      - { norm: nist-ai-rmf-1.0, item: "GOVERN 3.2" }
+      - { norm: iso-42001-2023, item: "A.9" }
+
+  - rule: UNTRUSTED_FILE_PATH
+    what: "an untrusted path into read_file — the exfiltration vector"
+    mapping:
+      - { norm: owasp-llm-top10-2025, item: "LLM06" }
+      - { norm: nist-ai-rmf-1.0, item: "MEASURE 2.7" }
+      - { norm: ai-act-2024-1689, item: "Art.15(1)" }
+
+  - rule: UNTRUSTED_FRAME
+    what: "untrusted video frames tracked through the vision pipeline"
+    mapping:
+      - { norm: nist-ai-rmf-1.0, item: "MEASURE 2.7" }
+      - { norm: ai-act-2024-1689, item: "Art.15(1)" }
+
+  - rule: UNTRUSTED_TRAINING_DATA
+    what: "untrusted json_body()/query_param() into the reflex_train data/labels"
+    mapping:
+      - { norm: owasp-llm-top10-2025, item: "LLM04" }
+      - { norm: ai-act-2024-1689, item: "Art.10(3)" }
+      - { norm: nist-ai-rmf-1.0, item: "MAP 2.3" }
+
+  - rule: USER_CLEARANCE
+    what: "the clearance matrix validation — duplicate labels, undeclared words and unknown sinks refuse"
+    mapping:
+      - { norm: ai-act-2024-1689, item: "Art.14(1)" }
+      - { norm: nist-ai-rmf-1.0, item: "GOVERN 3.2" }
+      - { norm: iso-42001-2023, item: "A.9" }
+
+  - rule: VIDEO_LIKENESS_NO_CONSENT
+    what: "video likeness or deepfake without consent — no profile downgrades the gate"
+    mapping:
+      - { norm: ai-act-2024-1689, item: "Art.50(2)" }
+      - { norm: owasp-llm-top10-2025, item: "LLM09" }
+      - { norm: nist-ai-rmf-1.0, item: "MEASURE 2.10" }
+
+  - rule: VISION_POLICY_MISSING
+    what: "the vision marking policy missing at the generation path"
+    mapping:
+      - { norm: ai-act-2024-1689, item: "Art.50(2)" }
+      - { norm: iso-42001-2023, item: "A.8" }
+
+  - rule: VISION_PROMPT_USER_INPUT
+    what: "the user prompt recorded in the generation manifest (R5)"
+    mapping:
+      - { norm: ai-act-2024-1689, item: "Art.12(1)" }
+      - { norm: nist-ai-rmf-1.0, item: "MANAGE 4.1" }
+
+  - rule: VISION_UNSIGNED_EXPORT
+    what: "vision export without the signature (advisory Warning, the №241 opt-out record)"
+    mapping:
+      - { norm: ai-act-2024-1689, item: "Art.50(2)" }
+      - { norm: nist-ai-rmf-1.0, item: "MEASURE 2.7" }
+
+  - rule: VISION_UNSIGNED_EXPORT_RAW
+    what: "the raw-export opt-out record (advisory, never promoted to an error)"
+    mapping:
+      - { norm: ai-act-2024-1689, item: "Art.50(2)" }
+      - { norm: nist-ai-rmf-1.0, item: "MEASURE 2.7" }

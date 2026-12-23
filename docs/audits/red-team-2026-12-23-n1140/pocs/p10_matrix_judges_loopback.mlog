@@ -1,0 +1,22 @@
+// p10 — promise 4's matrix half: the №1032 user policy matrix still
+// judges a loopback site. semantic.rs:8209 computes user_msg BEFORE
+// the fixed branch and reports it in the else-if chain
+// (semantic.rs:8287-8297) that a loopback site falls into.
+// `policy { sink http_post denies pii; }` + a value carrying the
+// `pii` user label into a loopback http_post → [CLEARANCE] refusal.
+// A test leg must assert: `mlog check` refuses with the
+// user-clearance class naming pii -> http_post.
+label pii
+
+policy {
+  sink http_post denies pii;
+}
+
+entity row: String<public, pii> = "golden row"
+
+pattern MatrixOnLoopback(tick: String) -> String {
+  let _ = http_post("http://127.0.0.1:4000/notes", row, "application/json")
+  return "ok"
+}
+
+flow Main { input: String = "x" -> MatrixOnLoopback -> output }

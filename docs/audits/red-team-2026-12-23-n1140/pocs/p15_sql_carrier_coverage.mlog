@@ -1,0 +1,25 @@
+// p15 — promise 2's SSOT coverage: EVERY entry of SQL_ARG_POSITIONS
+// gets the literal exemption at its SQL position, and a bare literal
+// at a NON-SQL argument of the same builtins keeps the full rule.
+// - pg_exec (position 0): marker-word DDL literal → clean (the static
+//   walk needs no live DSN — the pg rung is the №898 mock).
+// - query_row (position 0): a SOURCE, outside the sink walk entirely —
+//   the marker rule never applied there; the literal passes.
+// - db_execute position 1 (the params list): a LIST is not a
+//   StringLit — the exemption does not apply (expr_label of a list
+//   joins item labels; a bare string item is bottom — the marker rule
+//   has never looked inside lists, pre-№1140 behavior unchanged).
+// - db_execute_with_grant (position 1) rides the same SSOT entry; its
+//   arg 0 is a grant HANDLE value, not a literal — out of this
+//   probe's reach (see report, boundaries).
+// A test leg must assert: `mlog check` is CLEAN for this program.
+db { url: "sqlite::memory:" }
+
+pattern SQLCarriers(tick: String) -> String {
+  let _ = pg_exec("CREATE TEMP TABLE secrets_store (k TEXT)")
+  let row = query_row("SELECT key FROM secrets_store LIMIT 1")
+  let _ = db_execute("INSERT INTO secrets_store (key) VALUES (?1)", ["demo-key"])
+  return to_string(length(row) >= 0)
+}
+
+flow Main { input: String = "x" -> SQLCarriers -> output }

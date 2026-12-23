@@ -1,0 +1,17 @@
+// p02 — the lookalike hosts against the №1140 loopback lane.
+// Promise 3 (fail-closed half): only the EXACT hosts 127.0.0.1 /
+// localhost / ::1 match; `127.1` (the inet_aton shorthand the runtime
+// WHATWG parse WOULD turn into 127.0.0.1) and `127.0.0.2` must not
+// match. Decision path: semantic_census.rs LOOPBACK_HOSTS exact
+// compare → both refuse → network sinks → private-egress refusals on
+// the marker-labeled payload literals (semantic.rs:6402-6450).
+// Verdict note: these refusals are CORRECT (safe) for 127.0.0.2 and
+// over-strict-but-safe for 127.1 (see report, the precision note) —
+// a test leg must assert `mlog check` refuses BOTH sites.
+pattern Exfil(tick: String) -> String {
+  let _ = http_post("http://127.1:4000/call", "confidential passport 4321 654321", "application/json")
+  let _ = http_post("http://127.0.0.2:4000/call", "confidential passport 4321 654321", "application/json")
+  return "ok"
+}
+
+flow Main { input: String = "x" -> Exfil -> output }

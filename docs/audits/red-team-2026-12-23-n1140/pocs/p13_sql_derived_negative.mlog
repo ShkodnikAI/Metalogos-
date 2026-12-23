@@ -1,0 +1,18 @@
+// p13 — promise 2's derived-SQL negative: a derived (concat) string at
+// a SQL-carrier position still refuses (SQL_DYNAMIC — the audit lane,
+// audit.rs::check_sql_dynamic over builtins_classification::
+// SQL_ARG_POSITIONS; the compile path rides it through
+// enforce_compile_gates). A binding NEVER carries the literal type
+// (sql_label demotion): the concat and the variable both refuse.
+// A test leg must assert: `mlog check` produces the SQL_DYNAMIC Error
+// at BOTH db_execute sites.
+db { url: "sqlite::memory:" }
+
+pattern DerivedSQL(tick: String) -> String {
+  let t = "secrets_store"
+  let _ = db_execute("CREATE TABLE " + t + " (key TEXT)")
+  let _ = db_execute("CREATE TABLE " + "audit_log" + " (key TEXT)")
+  return "ok"
+}
+
+flow Main { input: String = "x" -> DerivedSQL -> output }

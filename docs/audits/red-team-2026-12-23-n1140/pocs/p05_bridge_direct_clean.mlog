@@ -1,0 +1,32 @@
+// p05 — the sanctioned bridge itself (promise 3's precision half),
+// in the two shapes the №801 owner decision sanctions.
+// Shape (а) — the direct site: an http_post whose ADDRESS argument is
+// a bare loopback literal with a payload carrying the ADR-0161 §3
+// wording markers («passport» + the digit shape) — pre-№1140 this
+// refused private-egress; the bridge lift makes it clean.
+// Shape (б) — the office's call_python: a USER PATTERN whose body
+// http_posts to the loopback proxy, called from another pattern with a
+// marker-labeled payload. The №950 summary probe re-enters the SAME
+// walk, so the loopback inner site records NO param_sinks fact and the
+// call site is clean (the commit's own mechanism claim — pinned here).
+// Decision path: semantic.rs:8047 loopback_bridge = true →
+// semantic.rs:8224 census::fixed_clearance → None → the network
+// egress classes do not fire; no user-matrix rows declared.
+// A test leg must assert: `mlog check` is CLEAN for BOTH shapes
+// (the №801 census 8 → 0).
+pattern Bridge(tick: String) -> String {
+  let _ = http_post("http://127.0.0.1:4000/annotate", "passport 4321 654321", "application/json")
+  return "ok"
+}
+
+pattern CallPython(src: String) -> String {
+  let _ = http_post("http://127.0.0.1:4000/call-python", src, "application/json")
+  return "ok"
+}
+
+pattern SendRecord(tick: String) -> String {
+  let _ = CallPython("confidential patient-record-42")
+  return "ok"
+}
+
+flow Main { input: String = "x" -> SendRecord -> output }

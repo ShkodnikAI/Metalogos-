@@ -1,0 +1,24 @@
+// p06 — the bridge through an ADDRESS-PARAMETERIZED wrapper.
+// The inner http_post's URL is a VARIABLE, so the №950 summary probe
+// records private-egress facts for BOTH parameters (the loopback lane
+// cannot see a loopback destination behind an Ident); at the call site
+// the re-decision (semantic.rs:7800, sink_arg_label + clearance_failure)
+// re-runs the INNER rule with no loopback lane → the marker-labeled
+// payload ("confidential patient-record-42" → Private,
+// semantic.rs:6402-6450) REFUSES through the wrapper while the
+// identical payload into the identical loopback endpoint passes when
+// written directly (p05, shape б).
+// Fail-closed direction — a precision inconsistency, NOT a bypass.
+// A test leg must assert: `mlog check` refuses Caller with the
+// private-egress class (reported at the call site), while p05 stays
+// clean — the two shapes are semantically the same egress.
+pattern Post(url: String, body: String) -> String {
+  return http_post(url, body, "application/json")
+}
+
+pattern Caller(tick: String) -> String {
+  let _ = Post("http://127.0.0.1:4000/call", "confidential patient-record-42")
+  return "ok"
+}
+
+flow Main { input: String = "x" -> Caller -> output }

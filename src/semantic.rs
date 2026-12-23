@@ -14,6 +14,7 @@ use crate::ast::*;
 use crate::audit::{audit_category_a, Severity};
 use crate::builtins_classification::{classify, Reversibility, Role};
 use crate::labels::{legacy_taint_label, Label};
+use crate::semantic_census as census;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 /// A diagnostic with the AST `Span` of the offending node.
@@ -6469,7 +6470,7 @@ fn entity_seed_label(value: Option<&Expr>) -> Label {
 /// <origin> <construction>` carries the JOIN of the origin label and the
 /// construction's data-flow label (conservative — the strongest axis wins).
 #[allow(clippy::wildcard_enum_match_arm)] // №532 tail: report/parse-only catch-all, no security decision reads this arm (docs/wildcard-tail-ledger.md)
-fn sink_arg_label(
+pub(crate) fn sink_arg_label(
     expr: &Expr,
     env: &BTreeMap<String, Label>,
     origin_labels: &BTreeMap<String, Label>,
@@ -8042,6 +8043,8 @@ pub fn sink_clearance_violations(declarations: &[Declaration]) -> Vec<SinkViolat
                 }
             }
             if is_sink(name) {
+                // №1140: the loopback bridge lane — see semantic_census.rs (the №1135 ratchet).
+                let loopback_bridge = census::loopback_bridge_site(name, args);
                 for (i, a) in args.iter().enumerate() {
                     // Destructive DB literals are gated by CONTENT (a
                     // DROP needs no tainted data to destroy state):
@@ -8124,13 +8127,9 @@ pub fn sink_clearance_violations(declarations: &[Declaration]) -> Vec<SinkViolat
                     // the secret and not the wording supplies the label.
                     //
                     // So: at a request position a bare literal is bottom,
-                    // and every other shape keeps the full rule.
-                    let label =
-                        if sink_kind(name) == "request" && matches!(a, Expr::StringLit { .. }) {
-                            Label::bottom()
-                        } else {
-                            sink_arg_label(a, env, &origin_labels)
-                        };
+                    // and every other shape keeps the full rule (№1140: the
+                    // SQL template position rides the same exemption — semantic_census.rs).
+                    let label = census::site_arg_label(name, i, a, env, &origin_labels);
                     // ── Naryad #387: the generalized media-sink egress ──
                     // media_save accepts a private/camera-origin handle
                     // when the author holds a legal credential: a
@@ -8221,7 +8220,8 @@ pub fn sink_clearance_violations(declarations: &[Declaration]) -> Vec<SinkViolat
                     // silent (one finding per site — the same posture
                     // the internal branch runs).
                     let sealed_blocked = label.user.contains(RESERVED_SEALED_LABEL);
-                    if let Some(reason) = clearance_failure(name, &label) {
+                    // №1140: the loopback lane skips the fixed clearance (the matrix below judges).
+                    if let Some(reason) = census::fixed_clearance(name, &label, loopback_bridge) {
                         // ── №729 (gh#1350 Ask 2, the owner verbatim (a)):
                         // the sanctioned read-back pair — the destructive
                         // lookup key originating from the SAME domain's

@@ -192,6 +192,7 @@ pub mod forecast;
 // static resolution all call resolve_module_file (the SSOT).
 pub mod module_path;
 pub mod semantic;
+pub mod semantic_census;
 pub mod semantic_types;
 pub mod util;
 pub mod video;

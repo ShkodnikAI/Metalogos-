@@ -1,0 +1,18 @@
+// p12 — promise 2's trusted-template half: a BARE string literal at
+// the SQL template position is the trusted template, whatever wording
+// markers it carries. The №1140 InitDB shape: the DDL naming the
+// secret-bearing columns («secrets_store», «secret_ref») was
+// marker-labeled private by the ADR-0161 §3 wording rule; the new
+// literal_bottom_position (semantic_census.rs:95-99) makes it bottom.
+// Decision path: semantic.rs:8132 census::site_arg_label —
+// sql_arg_position("db_execute") == Some(0) && StringLit → bottom →
+// clearance_failure(db kind) sees conf Public → silent.
+// A test leg must assert: `mlog check` is CLEAN for this program.
+db { url: "sqlite::memory:" }
+
+pattern InitDB(tick: String) -> String {
+  let _ = db_execute("CREATE TABLE IF NOT EXISTS secrets_store (key TEXT, secret_ref TEXT)")
+  return "ok"
+}
+
+flow Main { input: String = "x" -> InitDB -> output }

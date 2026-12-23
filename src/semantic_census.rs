@@ -122,19 +122,24 @@ pub(crate) fn fixed_clearance(
     label: &Label,
     loopback_bridge: bool,
 ) -> Option<&'static str> {
-    // The quarantine rule sits ABOVE the loopback lane: poison clears no
-    // sink, anywhere (ADR-0154 §2.1) — the in-process bridge is no
-    // exception (the №1140 red-team pass found the short-circuit, p07/p08
-    // of docs/audits/red-team-2026-12-23-n1140/, fixed in the same PR).
-    // The reason string mirrors the poisoned arm of clearance_failure.
-    if label.conf == crate::labels::Conf::Poisoned {
-        return Some("poisoned");
-    }
     if loopback_bridge {
-        None
-    } else {
-        crate::semantic::clearance_failure(name, label)
+        // The quarantine rule sits ABOVE the loopback lane: poison clears
+        // no sink, anywhere (ADR-0154 §2.1) — the in-process bridge is no
+        // exception (the №1140 red-team pass found the short-circuit, p07/p08
+        // of docs/audits/red-team-2026-12-23-n1140/, fixed in the same PR).
+        // The reason string mirrors the poisoned arm of clearance_failure.
+        // The check lives INSIDE the loopback branch only: the
+        // quarantine sink's own №335 carve-out ("the ONLY legal egress
+        // for a poisoned value") lives in clearance_failure and must
+        // stay reachable — quarantine_write is not an http-family name,
+        // so loopback_bridge is false there and the call below decides.
+        if label.conf == crate::labels::Conf::Poisoned {
+            return Some("poisoned");
+        }
+        // The network egress classes do not fire on the in-process lane.
+        return None;
     }
+    crate::semantic::clearance_failure(name, label)
 }
 
 #[cfg(test)]

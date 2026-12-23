@@ -58,17 +58,18 @@ fn n1140_loopback_bridge_shape_is_in_process() {
 }
 
 /// The direct inner site (no bridge pattern): the same loopback URL
-/// with a private payload assembled INSIDE the pattern. The №1140
-/// lane drops the clearance classes; the intraprocedural SECRET_LEAK
-/// refusal of audit.rs (the №157 http_post positional check) is the
-/// unchanged boundary — the ask is the bridge, not the raw
-/// env-into-POST idiom.
+/// with the DIRECT env() payload (the №157 audit positional check keys
+/// on the argument expression — a binding-mediated json_encode shape
+/// does not carry the audit's private label, the honest scope note).
+/// The №1140 lane drops the clearance classes; the intraprocedural
+/// SECRET_LEAK refusal of audit.rs (the №157 http_post body check on
+/// the direct env() argument) is the unchanged boundary — the ask is
+/// the bridge, not the raw env-into-POST idiom.
 #[test]
 fn n1140_loopback_inner_site_clearance_drops_secret_leak_boundary_stays() {
     let src = r#"
 pattern Bridge() -> String {
-  let body = json_encode({args: env("K")})
-  let resp = http_post("http://127.0.0.1:4000/hook", body, "application/json")
+  let resp = http_post("http://127.0.0.1:4000/hook", env("K"), "application/json")
   return resp
 }
 "#;

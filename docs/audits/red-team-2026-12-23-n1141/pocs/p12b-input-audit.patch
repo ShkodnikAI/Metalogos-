@@ -1,0 +1,19 @@
+--- pristine-audit.rs
++++ p12b-mutated-audit.rs
+@@ -6112,6 +6112,16 @@
+             check_id: "USER_CLEARANCE",
+             line: e.span.start_line as usize,
+             message: e.message,
++        });
++    }
++    // p12b probe: a const-referenced emission site (no string literal follows `check_id:`)
++    {
++        const CK_PROBE_UNMAPPED: &str = "PROBE_UNMAPPED_CLASS_XYZ";
++        findings.push(AuditFinding {
++            severity: Severity::Error,
++            check_id: CK_PROBE_UNMAPPED,
++            line: 1,
++            message: String::new(),
+         });
+     }
+     let violations = crate::semantic::sink_clearance_violations(declarations);

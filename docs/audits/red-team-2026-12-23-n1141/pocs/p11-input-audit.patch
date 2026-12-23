@@ -1,0 +1,579 @@
+--- pristine-audit.rs
++++ p11-mutated-audit.rs
+@@ -1,3 +1,47 @@
++// p11 probe: every leg-A `check_id: "W"` emission rewritten to `check_id: CK_W`
++const CK_BACKEND_LICENSE: &str = "BACKEND_LICENSE";
++const CK_BACKEND_LICENSE_DISTRIBUTION: &str = "BACKEND_LICENSE_DISTRIBUTION";
++const CK_CANARY_LEAK: &str = "CANARY_LEAK";
++const CK_COMPAT_PROFILE_INVALID: &str = "COMPAT_PROFILE_INVALID";
++const CK_CSRF: &str = "CSRF";
++const CK_DUTY_MATERIALIZATION: &str = "DUTY_MATERIALIZATION";
++const CK_DUTY_NETWORK_SINK: &str = "DUTY_NETWORK_SINK";
++const CK_GRANT_REUSED: &str = "GRANT_REUSED";
++const CK_HARDCODED_SECRET: &str = "HARDCODED_SECRET";
++const CK_HTML_INJECTION: &str = "HTML_INJECTION";
++const CK_HTTP_HEADER_INJECTION: &str = "HTTP_HEADER_INJECTION";
++const CK_HTTP_HEADER_NOT_ALLOWED: &str = "HTTP_HEADER_NOT_ALLOWED";
++const CK_HTTP_HEADER_TAINTED: &str = "HTTP_HEADER_TAINTED";
++const CK_INTERP_DEPTH_LIMIT: &str = "INTERP_DEPTH_LIMIT";
++const CK_LABEL_ANNOTATION_MISMATCH: &str = "LABEL_ANNOTATION_MISMATCH";
++const CK_MEDIA_HANDLE_OPAQUE: &str = "MEDIA_HANDLE_OPAQUE";
++const CK_MEDIA_SYNTHETIC_UNMARKED: &str = "MEDIA_SYNTHETIC_UNMARKED";
++const CK_MODEL_WEIGHTS_UNSAFE: &str = "MODEL_WEIGHTS_UNSAFE";
++const CK_OPEN_REDIRECT: &str = "OPEN_REDIRECT";
++const CK_ORIGIN_DECL_INVALID: &str = "ORIGIN_DECL_INVALID";
++const CK_ORIGIN_REQUIRED: &str = "ORIGIN_REQUIRED";
++const CK_PG_SCHEMA_LABEL: &str = "PG_SCHEMA_LABEL";
++const CK_RATE_LIMIT: &str = "RATE_LIMIT";
++const CK_REDACT_APPLIED: &str = "REDACT_APPLIED";
++const CK_SANDBOX_COVERAGE: &str = "SANDBOX_COVERAGE";
++const CK_SECRETS: &str = "SECRETS";
++const CK_SECRET_LEAK: &str = "SECRET_LEAK";
++const CK_SQL_DYNAMIC: &str = "SQL_DYNAMIC";
++const CK_TAINT_INTERP: &str = "TAINT_INTERP";
++const CK_TAINT_PASSTHROUGH: &str = "TAINT_PASSTHROUGH";
++const CK_TAINT_PERSISTENCE: &str = "TAINT_PERSISTENCE";
++const CK_TELEGRAM_HTML_INJECTION: &str = "TELEGRAM_HTML_INJECTION";
++const CK_TELEMETRY_NAME_TAINT: &str = "TELEMETRY_NAME_TAINT";
++const CK_UNTRUSTED_DECISION: &str = "UNTRUSTED_DECISION";
++const CK_UNTRUSTED_FILE_PATH: &str = "UNTRUSTED_FILE_PATH";
++const CK_UNTRUSTED_FRAME: &str = "UNTRUSTED_FRAME";
++const CK_UNTRUSTED_TRAINING_DATA: &str = "UNTRUSTED_TRAINING_DATA";
++const CK_USER_CLEARANCE: &str = "USER_CLEARANCE";
++const CK_VIDEO_LIKENESS_NO_CONSENT: &str = "VIDEO_LIKENESS_NO_CONSENT";
++const CK_VISION_POLICY_MISSING: &str = "VISION_POLICY_MISSING";
++const CK_VISION_PROMPT_USER_INPUT: &str = "VISION_PROMPT_USER_INPUT";
++const CK_VISION_UNSIGNED_EXPORT: &str = "VISION_UNSIGNED_EXPORT";
++const CK_VISION_UNSIGNED_EXPORT_RAW: &str = "VISION_UNSIGNED_EXPORT_RAW";
+ // ── Static security analysis for METALOGOS (.mlog) programs ─────
+ // ADR-0057: `mlog audit <file>` — analyzes without executing.
+ // Checks: SECRETS, HTML_INJECTION, SQL_DYNAMIC, SANDBOX_COVERAGE,
+@@ -587,7 +631,7 @@
+                 let line = find_line(source, snippet);
+                 findings.push(AuditFinding {
+                     severity: Severity::Warning,
+-                    check_id: "SECRETS",
++                    check_id: CK_SECRETS,
+                     line,
+                     message: format!(
+                         "possible hardcoded secret: string matches secret pattern (length={})",
+@@ -824,7 +868,7 @@
+                 let line = find_line(source, snippet);
+                 findings.push(AuditFinding {
+                     severity: Severity::Error,
+-                    check_id: "HARDCODED_SECRET",
++                    check_id: CK_HARDCODED_SECRET,
+                     line,
+                     message: format!(
+                         "hardcoded secret: string literal matches a provider token format \
+@@ -853,7 +897,7 @@
+         if !ctx.declared.contains(word) {
+             findings.push(AuditFinding {
+                 severity: Severity::Error,
+-                check_id: "PG_SCHEMA_LABEL",
++                check_id: CK_PG_SCHEMA_LABEL,
+                 line: find_line(source, word),
+                 message: format!(
+                     "pg_connect schema binds column `{col}` to `{word}` — not a declared label (add `label {word}` or fix the word; the №1032 vocabulary is the SSOT)"
+@@ -918,7 +962,7 @@
+             let line = find_line(source, &snippet);
+             findings.push(AuditFinding {
+                 severity: Severity::Error,
+-                check_id: "SQL_DYNAMIC",
++                check_id: CK_SQL_DYNAMIC,
+                 line,
+                 message: format!("SQL injection risk — db_insert() {} ({})", what, snippet),
+             });
+@@ -1042,7 +1086,7 @@
+                             let line = find_line(source, &snippet);
+                             findings.push(AuditFinding {
+                                 severity: Severity::Error,
+-                                check_id: "SQL_DYNAMIC",
++                                check_id: CK_SQL_DYNAMIC,
+                                 line,
+                                 message: format!(
+                                     "SQL injection risk — {}() with non-literal SQL at argument {} ({})",
+@@ -1344,7 +1388,7 @@
+     if literal_count > 0 && all_literal {
+         findings.push(AuditFinding {
+             severity: Severity::Info,
+-            check_id: "SQL_DYNAMIC",
++            check_id: CK_SQL_DYNAMIC,
+             line: 1,
+             message: format!(
+                 "all {} SQL-carrier calls use literal SQL \u{2713}",
+@@ -1372,7 +1416,7 @@
+                     let line = find_line(source, &format!("adapt {}", a.pattern_name));
+                     findings.push(AuditFinding {
+                         severity: Severity::Warning,
+-                        check_id: "SANDBOX_COVERAGE",
++                        check_id: CK_SANDBOX_COVERAGE,
+                         line,
+                         message: format!("adapt {} without sandbox declaration", a.pattern_name),
+                     });
+@@ -1381,7 +1425,7 @@
+                     let line = find_line(source, &format!("mutate {}", m.pattern_name));
+                     findings.push(AuditFinding {
+                         severity: Severity::Warning,
+-                        check_id: "SANDBOX_COVERAGE",
++                        check_id: CK_SANDBOX_COVERAGE,
+                         line,
+                         message: format!("mutate {} without sandbox declaration", m.pattern_name),
+                     });
+@@ -1402,14 +1446,14 @@
+             if has_rate_limit {
+                 findings.push(AuditFinding {
+                     severity: Severity::Info,
+-                    check_id: "RATE_LIMIT",
++                    check_id: CK_RATE_LIMIT,
+                     line: find_line(source, "mlogserver"),
+                     message: "server has rate_limit middleware \u{2713}".to_string(),
+                 });
+             } else {
+                 findings.push(AuditFinding {
+                     severity: Severity::Warning,
+-                    check_id: "RATE_LIMIT",
++                    check_id: CK_RATE_LIMIT,
+                     line: find_line(source, "mlogserver"),
+                     message: "no rate limiting — recommend adding 'rate_limit' middleware"
+                         .to_string(),
+@@ -1433,14 +1477,14 @@
+             if has_post && has_csrf {
+                 findings.push(AuditFinding {
+                     severity: Severity::Info,
+-                    check_id: "CSRF",
++                    check_id: CK_CSRF,
+                     line: find_line(source, "mlogserver"),
+                     message: "server has csrf middleware \u{2713}".to_string(),
+                 });
+             } else if has_post && !has_csrf {
+                 findings.push(AuditFinding {
+                     severity: Severity::Warning,
+-                    check_id: "CSRF",
++                    check_id: CK_CSRF,
+                     line: find_line(source, "mlogserver"),
+                     message: "POST routes without CSRF middleware — recommend adding 'csrf'"
+                         .to_string(),
+@@ -1514,7 +1558,7 @@
+                         let line = find_line(source, "respond");
+                         findings.push(AuditFinding {
+                             severity: Severity::Warning,
+-                            check_id: "HTML_INJECTION",
++                            check_id: CK_HTML_INJECTION,
+                             line,
+                             message: "LLM output passed to respond() — use template/render for XSS safety".to_string(),
+                         });
+@@ -1731,7 +1775,7 @@
+                 let line = find_line(source, fn_name);
+                 findings.push(AuditFinding {
+                     severity: Severity::Warning,
+-                    check_id: "TELEGRAM_HTML_INJECTION",
++                    check_id: CK_TELEGRAM_HTML_INJECTION,
+                     line,
+                     message: format!(
+                         "untrusted text passed to {fn_name}() with parse_mode \"HTML\" — Telegram renders the entities, so the text must pass through escape_html() first (or drop parse_mode / use a trusted literal)"
+@@ -2053,7 +2097,7 @@
+                             let line = find_line(source, fn_name);
+                             findings.push(AuditFinding {
+                                 severity: Severity::Error,
+-                                check_id: "SECRET_LEAK",
++                                check_id: CK_SECRET_LEAK,
+                                 line,
+                                 message: format!(
+                                     "secret may be leaked — env() value passed to {}()",
+@@ -2077,7 +2121,7 @@
+                             let line = find_line(source, fn_name);
+                             findings.push(AuditFinding {
+                                 severity: Severity::Error,
+-                                check_id: "SECRET_LEAK",
++                                check_id: CK_SECRET_LEAK,
+                                 line,
+                                 message: "secret may be leaked \u{2014} env() value passed as http_post URL"
+                                     .to_string(),
+@@ -2092,7 +2136,7 @@
+                             let line = find_line(source, fn_name);
+                             findings.push(AuditFinding {
+                                 severity: Severity::Error,
+-                                check_id: "SECRET_LEAK",
++                                check_id: CK_SECRET_LEAK,
+                                 line,
+                                 message: "secret may be leaked \u{2014} env() value passed as http_post body"
+                                     .to_string(),
+@@ -2123,7 +2167,7 @@
+                                 let line = find_line(source, fn_name);
+                                 findings.push(AuditFinding {
+                                     severity: Severity::Error,
+-                                    check_id: "SECRET_LEAK",
++                                    check_id: CK_SECRET_LEAK,
+                                     line,
+                                     message: "secret may be leaked \u{2014} env() value used as reflex_train data/labels (weights persist via reflex_save)"
+                                         .to_string(),
+@@ -2132,7 +2176,7 @@
+                                 let line = find_line(source, fn_name);
+                                 findings.push(AuditFinding {
+                                     severity: Severity::Error,
+-                                    check_id: "UNTRUSTED_TRAINING_DATA",
++                                    check_id: CK_UNTRUSTED_TRAINING_DATA,
+                                     line,
+                                     message: "untrusted user input used as reflex_train data/labels (model poisoning / PII baked into weights)"
+                                         .to_string(),
+@@ -2157,7 +2201,7 @@
+                             let line = find_line(source, fn_name);
+                             findings.push(AuditFinding {
+                                 severity: Severity::Warning,
+-                                check_id: "VISION_PROMPT_USER_INPUT",
++                                check_id: CK_VISION_PROMPT_USER_INPUT,
+                                 line,
+                                 message: "user input used as vision_generate prompt — prompt will be recorded in the generation manifest (R5); unsigned export gates are R5"
+                                     .to_string(),
+@@ -2181,7 +2225,7 @@
+                             let line = find_line(source, fn_name);
+                             findings.push(AuditFinding {
+                                 severity: Severity::Warning,
+-                                check_id: "VISION_PROMPT_USER_INPUT",
++                                check_id: CK_VISION_PROMPT_USER_INPUT,
+                                 line,
+                                 message: "user input used as vision_edit prompt — prompt will be recorded in the edited artifact's provenance manifest (R6.2); the source must be a signed artifact"
+                                     .to_string(),
+@@ -2205,7 +2249,7 @@
+                             let line = find_line(source, fn_name);
+                             findings.push(AuditFinding {
+                                 severity: Severity::Warning,
+-                                check_id: "VISION_PROMPT_USER_INPUT",
++                                check_id: CK_VISION_PROMPT_USER_INPUT,
+                                 line,
+                                 message: "user input used as vision_lora_generate prompt — prompt will be recorded in the generated artifact's provenance manifest (R6.3); the LoRA adapter is resolved from the program database"
+                                     .to_string(),
+@@ -2237,7 +2281,7 @@
+                                 let line = find_line(source, fn_name);
+                                 findings.push(AuditFinding {
+                                     severity: Severity::Warning,
+-                                    check_id: "UNTRUSTED_FRAME",
++                                    check_id: CK_UNTRUSTED_FRAME,
+                                     line,
+                                     message: "untrusted frame (user input / http / file) passed as I2V reference to video_render — screen+consent path required before I2V (ADR-0149 D5, ADR-0151 D6)"
+                                         .to_string(),
+@@ -2338,7 +2382,7 @@
+                 let line = find_line(source, "vision_export");
+                 findings.push(AuditFinding {
+                     severity: Severity::Error,
+-                    check_id: "VISION_UNSIGNED_EXPORT",
++                    check_id: CK_VISION_UNSIGNED_EXPORT,
+                     line,
+                     message: "vision_export call site in a file with no `vision { }` declaration \
+                               — the provenance manifest source is impossible here, the artifact \
+@@ -2351,7 +2395,7 @@
+                 let line = find_line(source, "vision_export_raw");
+                 findings.push(AuditFinding {
+                     severity: Severity::Warning,
+-                    check_id: "VISION_UNSIGNED_EXPORT_RAW",
++                    check_id: CK_VISION_UNSIGNED_EXPORT_RAW,
+                     line,
+                     message: "raw (unsigned) vision export — no watermark, no manifest sidecar \
+                               (ADR-0125 explicit opt-out; chosen in source)"
+@@ -2609,7 +2653,7 @@
+                         let line = find_line(source, fn_name.as_str());
+                         findings.push(AuditFinding {
+                             severity: Severity::Error,
+-                            check_id: "MODEL_WEIGHTS_UNSAFE",
++                            check_id: CK_MODEL_WEIGHTS_UNSAFE,
+                             line,
+                             message: format!(
+                                 "{}: {} (ADR-0125; runtime layers: allowlist \
+@@ -2723,7 +2767,7 @@
+                 let line = find_line(source, fn_name);
+                 findings.push(AuditFinding {
+                     severity: Severity::Error,
+-                    check_id: "MEDIA_SYNTHETIC_UNMARKED",
++                    check_id: CK_MEDIA_SYNTHETIC_UNMARKED,
+                     line,
+                     message: "vision_export_raw call site — raw egress ships no provenance \
+                               manifest; locally generated artifacts are synthetic by \
+@@ -2788,7 +2832,7 @@
+             if v.policy.is_none() {
+                 findings.push(AuditFinding {
+                     severity: Severity::Warning,
+-                    check_id: "VISION_POLICY_MISSING",
++                    check_id: CK_VISION_POLICY_MISSING,
+                     line: v.span.start_line.max(1) as usize,
+                     message: format!(
+                         "vision '{}' has no `policy:` field — honest use is not explicit \
+@@ -2834,7 +2878,7 @@
+                         let line = find_line(source, fn_name);
+                         findings.push(AuditFinding {
+                             severity: Severity::Warning,
+-                            check_id: "OPEN_REDIRECT",
++                            check_id: CK_OPEN_REDIRECT,
+                             line,
+                             message: format!(
+                                 "possible open redirect — {}() with user-controlled input",
+@@ -2983,7 +3027,7 @@
+                     let line = find_line(source, "set_header");
+                     findings.push(AuditFinding {
+                         severity: Severity::Error,
+-                        check_id: "HTTP_HEADER_INJECTION",
++                        check_id: CK_HTTP_HEADER_INJECTION,
+                         line,
+                         message: "set_header(): the header NAME carries CR/LF/NUL — the response-splitting vector is refused at compile time".to_string(),
+                     });
+@@ -2991,7 +3035,7 @@
+                     let line = find_line(source, "set_header");
+                     findings.push(AuditFinding {
+                         severity: Severity::Error,
+-                        check_id: "HTTP_HEADER_NOT_ALLOWED",
++                        check_id: CK_HTTP_HEADER_NOT_ALLOWED,
+                         line,
+                         message: format!(
+                             "set_header(): {name:?} is not an application header — the allowlist is Cache-Control, ETag, Content-Type, Location, Content-Disposition (the protective headers are the middleware's duty, N8)"
+@@ -3005,7 +3049,7 @@
+                     let line = find_line(source, "set_header");
+                     findings.push(AuditFinding {
+                         severity: Severity::Error,
+-                        check_id: "HTTP_HEADER_INJECTION",
++                        check_id: CK_HTTP_HEADER_INJECTION,
+                         line,
+                         message: "set_header(): the header VALUE carries CR/LF/NUL — the response-splitting vector is refused at compile time".to_string(),
+                     });
+@@ -3016,7 +3060,7 @@
+                 let line = find_line(source, "set_header");
+                 findings.push(AuditFinding {
+                     severity: Severity::Error,
+-                    check_id: "HTTP_HEADER_TAINTED",
++                    check_id: CK_HTTP_HEADER_TAINTED,
+                     line,
+                     message: "set_header(): the header value carries UserInput taint — the header channel is the server's own voice; echo the client's input into the body (escaped), never into a response header".to_string(),
+                 });
+@@ -3252,7 +3296,7 @@
+             let line = find_line(source, "recall");
+             findings.push(AuditFinding {
+                 severity: Severity::Error,
+-                check_id: "TAINT_PERSISTENCE",
++                check_id: CK_TAINT_PERSISTENCE,
+                 line,
+                 message: format!(
+                     "potential taint through memorize/recall — LLM output was memorized in this file and recall() result may reach respond(); use render()/escape_html() on recalled data{}",
+@@ -4124,7 +4168,7 @@
+     };
+     findings.push(AuditFinding {
+         severity: Severity::Error,
+-        check_id: "TAINT_PERSISTENCE",
++        check_id: CK_TAINT_PERSISTENCE,
+         line,
+         message: format!(
+             "cross-module taint through memory: recall() matched tainted key(s) {} — {} — \
+@@ -4275,7 +4319,7 @@
+                             let line = find_line(source, name);
+                             findings.push(AuditFinding {
+                                 severity: Severity::Error,
+-                                check_id: "TAINT_PASSTHROUGH",
++                                check_id: CK_TAINT_PASSTHROUGH,
+                                 line,
+                                 message: format!(
+                                     "LLM output passed to {}() via trivial passthrough pattern — use render()/escape_html() for XSS safety{}",
+@@ -4788,7 +4832,7 @@
+             let line = find_line(source, name);
+             findings.push(AuditFinding {
+                 severity: Severity::Warning,
+-                check_id: "INTERP_DEPTH_LIMIT",
++                check_id: CK_INTERP_DEPTH_LIMIT,
+                 line,
+                 message: format!(
+                     "pattern `{}` participates in a call cycle — interprocedural taint analysis bounded at depth {}, the cycle is not fully explored",
+@@ -5155,7 +5199,7 @@
+                         };
+                         findings.push(AuditFinding {
+                             severity: Severity::Error,
+-                            check_id: "TAINT_INTERP",
++                            check_id: CK_TAINT_INTERP,
+                             line,
+                             message: format!(
+                                 "LLM output reaches {}() via interprocedural pattern call{}{}",
+@@ -5176,7 +5220,7 @@
+                         };
+                         findings.push(AuditFinding {
+                             severity: Severity::Error,
+-                            check_id: "TAINT_INTERP",
++                            check_id: CK_TAINT_INTERP,
+                             line: find_line(source, name),
+                             message: format!(
+                                 "LLM output reaches {}() through merged control-flow state (match arms / loop boundary / memory){}{}",
+@@ -5695,7 +5739,7 @@
+                     if get_expr_taint(arg, tracker) == Some(TaintKind::CanaryLeak) {
+                         findings.push(AuditFinding {
+                             severity: Severity::Warning,
+-                            check_id: "CANARY_LEAK",
++                            check_id: CK_CANARY_LEAK,
+                             line: find_line(source, name),
+                             message: format!(
+                                 "compromised channel: canary leak confirmed (canary_check \u{2192} leaked), the leaked response reaches {}() \u{2014} treat as attacker-controlled; detector, not gate (No. 284)",
+@@ -6109,7 +6153,7 @@
+     for e in crate::semantic::user_clearance_declaration_errors(declarations) {
+         findings.push(AuditFinding {
+             severity: Severity::Error,
+-            check_id: "USER_CLEARANCE",
++            check_id: CK_USER_CLEARANCE,
+             line: e.span.start_line as usize,
+             message: e.message,
+         });
+@@ -6160,7 +6204,7 @@
+         if v.reason == "video-likeness-no-consent" {
+             findings.push(AuditFinding {
+                 severity: Severity::Error,
+-                check_id: "VIDEO_LIKENESS_NO_CONSENT",
++                check_id: CK_VIDEO_LIKENESS_NO_CONSENT,
+                 line: v.span.start_line as usize,
+                 message: format!(
+                     "I2V reference (argument {} of {} in {}) originates from a `kind: \"likeness\"` \
+@@ -6180,7 +6224,7 @@
+         if v.reason == "duty-network-sink" {
+             findings.push(AuditFinding {
+                 severity: Severity::Error,
+-                check_id: "DUTY_NETWORK_SINK",
++                check_id: CK_DUTY_NETWORK_SINK,
+                 line: v.span.start_line as usize,
+                 message: format!(
+                     "duty profile: {} is a network surface — `profile duty {{ surfaces: local_only }}` \
+@@ -6195,7 +6239,7 @@
+         if v.reason == "duty-materialization" {
+             findings.push(AuditFinding {
+                 severity: Severity::Error,
+-                check_id: "DUTY_MATERIALIZATION",
++                check_id: CK_DUTY_MATERIALIZATION,
+                 line: v.span.start_line as usize,
+                 message: format!(
+                     "duty profile: argument {} of {} in {} materializes a private-labeled value \
+@@ -6221,7 +6265,7 @@
+         if v.reason == "untrusted-file-path" {
+             findings.push(AuditFinding {
+                 severity,
+-                check_id: "UNTRUSTED_FILE_PATH",
++                check_id: CK_UNTRUSTED_FILE_PATH,
+                 line: v.span.start_line as usize,
+                 message: format!(
+                     "file ingest path is untrusted: argument {} of {} in {} carries label '{}' — \
+@@ -6244,7 +6288,7 @@
+         if v.reason == "output-claim-mismatch" {
+             findings.push(AuditFinding {
+                 severity: Severity::Error,
+-                check_id: "LABEL_ANNOTATION_MISMATCH",
++                check_id: CK_LABEL_ANNOTATION_MISMATCH,
+                 line: v.span.start_line as usize,
+                 message: format!(
+                     "label annotation '<{}>' on the output terminator of {} claims a weaker label \
+@@ -6268,7 +6312,7 @@
+         if v.reason == crate::semantic::REASON_TELEMETRY_NAME_TAINT {
+             findings.push(AuditFinding {
+                 severity: Severity::Error,
+-                check_id: "TELEMETRY_NAME_TAINT",
++                check_id: CK_TELEMETRY_NAME_TAINT,
+                 line: v.span.start_line as usize,
+                 message: v.annotation.clone().unwrap_or_else(|| {
+                     format!(
+@@ -6291,7 +6335,7 @@
+         if v.reason == crate::semantic::REASON_USER_CLEARANCE {
+             findings.push(AuditFinding {
+                 severity: Severity::Error,
+-                check_id: "USER_CLEARANCE",
++                check_id: CK_USER_CLEARANCE,
+                 line: v.span.start_line as usize,
+                 message: v.annotation.clone().unwrap_or_else(|| {
+                     format!(
+@@ -6423,7 +6467,7 @@
+     for v in crate::semantic::media_opacity_violations(declarations) {
+         findings.push(AuditFinding {
+             severity: Severity::Error,
+-            check_id: "MEDIA_HANDLE_OPAQUE",
++            check_id: CK_MEDIA_HANDLE_OPAQUE,
+             line: v.span.start_line as usize,
+             message: v.message(),
+         });
+@@ -6444,7 +6488,7 @@
+     for v in crate::semantic::media_origin_violations(declarations) {
+         findings.push(AuditFinding {
+             severity: Severity::Error,
+-            check_id: "ORIGIN_REQUIRED",
++            check_id: CK_ORIGIN_REQUIRED,
+             line: v.span.start_line as usize,
+             message: v.message,
+         });
+@@ -6465,7 +6509,7 @@
+     for e in crate::semantic::origin_decl_errors(declarations) {
+         findings.push(AuditFinding {
+             severity: Severity::Error,
+-            check_id: "ORIGIN_DECL_INVALID",
++            check_id: CK_ORIGIN_DECL_INVALID,
+             line: e.span.start_line as usize,
+             message: e.message,
+         });
+@@ -6487,7 +6531,7 @@
+             if let Err(e) = crate::profile::validate(p) {
+                 findings.push(AuditFinding {
+                     severity: Severity::Error,
+-                    check_id: "COMPAT_PROFILE_INVALID",
++                    check_id: CK_COMPAT_PROFILE_INVALID,
+                     line: p.span.start_line as usize,
+                     message: e,
+                 });
+@@ -6988,7 +7032,7 @@
+                 // it implies).
+                 findings.push(AuditFinding {
+                     severity: Severity::Info,
+-                    check_id: "BACKEND_LICENSE",
++                    check_id: CK_BACKEND_LICENSE,
+                     line,
+                     message: format!(
+                         "[audit-event] non-osi/restrictive backend weights '{}' ({}),                          license: {} — allowed by profile licensing (the named class                          permit / the audited bridge; ADR-0202 + ADR-0163)",
+@@ -7000,7 +7044,7 @@
+             } else {
+                 findings.push(AuditFinding {
+                     severity: Severity::Error,
+-                    check_id: "BACKEND_LICENSE_DISTRIBUTION",
++                    check_id: CK_BACKEND_LICENSE_DISTRIBUTION,
+                     line,
+                     message: format!(
+                         "backend weights '{}' (class {}) are {} and FORBIDDEN in the \
+@@ -7044,7 +7088,7 @@
+                 eprintln!("[REDACT][audit-event] {}", message);
+                 findings.push(AuditFinding {
+                     severity: Severity::Info,
+-                    check_id: "REDACT_APPLIED",
++                    check_id: CK_REDACT_APPLIED,
+                     line: find_line(source, "redact"),
+                     message,
+                 });
+@@ -7183,7 +7227,7 @@
+     for v in crate::semantic::integrity_decision_violations(declarations) {
+         findings.push(AuditFinding {
+             severity: Severity::Error,
+-            check_id: "UNTRUSTED_DECISION",
++            check_id: CK_UNTRUSTED_DECISION,
+             line: v.span.start_line as usize,
+             message: format!(
+                 "anti-injection: untrusted data (label '{}' from source '{}') decides a '{}' in {} — validate/one-way-redact it before deciding (secret comparison: ct_eq(provided, expected) — constant-time, or the keyed fingerprint redact(x, \"hash_keyed\") under METALOGOS_REDACT_KEY on BOTH sides; the unkeyed \"hash_only\" no longer declassifies — B1/№806; masking policies like \"all\" break equality on token-like values — gh#1317)",
+@@ -7255,7 +7299,7 @@
+                         };
+                         findings.push(AuditFinding {
+                             severity: Severity::Error,
+-                            check_id: "GRANT_REUSED",
++                            check_id: CK_GRANT_REUSED,
+                             line,
+                             message: format!(
+                                 "grant linearity violated in {}: '{}' is a Once grant already consumed on this path — a Once grant is used exactly once (ADR-0155 §3.3 rule 1); issue a fresh grant or switch the class to \"n\"/\"unlimited\"",
+@@ -7302,7 +7346,7 @@
+                         if state.consumed.contains(src) {
+                             findings.push(AuditFinding {
+                                 severity: Severity::Error,
+-                                check_id: "GRANT_REUSED",
++                                check_id: CK_GRANT_REUSED,
+                                 line: span.start_line as usize,
+                                 message: format!(
+                                     "grant linearity violated in {}: '{}' (a Once grant) is moved after being consumed on this path",
+@@ -7327,7 +7371,7 @@
+                 if state.linear.contains(name) && state.consumed.contains(name) {
+                     findings.push(AuditFinding {
+                         severity: Severity::Error,
+-                        check_id: "GRANT_REUSED",
++                        check_id: CK_GRANT_REUSED,
+                         line: span.start_line as usize,
+                         message: format!(
+                             "grant linearity violated in {}: '{}' (a Once grant) is re-assigned after being consumed on this path",

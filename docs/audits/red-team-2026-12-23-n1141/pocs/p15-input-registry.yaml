@@ -1,0 +1,1108 @@
+# ── The rule-mapping registry (naryad №1141, волна W-C, gh#2405) ─────────
+#
+# The engineering correspondence between the audit check classes the static
+# auditor emits (the check_id vocabulary of src/audit.rs) and the vocabulary
+# of the named external frameworks. Implements the contract of
+# docs/spec/compliance-evidence.md §"The rule-mapping registry — claims onto
+# the external norms" (v0.1); the decision record is
+# docs/adr/0242-compliance-mapping-registry.md (Proposed).
+#
+# FAIL-CLOSED (spec v0.1, the UNMAPPED_RULE section): a rule with NO row here
+# consumes as UNMAPPED_RULE — the consumer's verdict is NOT-COVERED, never a
+# silent "compliant". The conformance test (tests/conformance_mapping.rs)
+# scans src/audit.rs for the LIVE roster and reds on every uncovered rule
+# and on every registry row that no longer matches the tree (the desync leg).
+#
+# NORM CITATION DISCIPLINE (the сверка date is the day the citation was
+# checked against the source; a mapping is an ENGINEERING claim to a norm's
+# theme — never a legal opinion, never a certification, ADR-0206 §5):
+#   - "EU AI Act" rows quote the OFFICIAL Journal text verbatim
+#     (Regulation (EU) 2024/1689, read at artificialintelligenceact.eu,
+#     verified 2026-12-23);
+#   - "ISO/IEC 42001" rows cite the Annex A control NUMBER + NAME only
+#     (the clause bodies are ISO-copyrighted; the names were verified against
+#     the published 38-control list, 2026-12-23);
+#   - "OWASP" rows cite the published 2025 entry names (genai.owasp.org;
+#     LLM02:2025 verified directly 2026-12-23);
+#   - "NIST" rows cite the AI RMF 1.0 function (the four-function core,
+#     verified 2026-12-23; SI RMF 2.0 is a DRAFT as of the сверка date).
+# The spec's example table carried pre-verification ISO numbering; this
+# registry is the verified SSOT (the ADR §3 records the correction).
+
+version: 1
+rules:
+
+  # ── the confidentiality-egress family ──────────────────────────────────
+
+  - rule: SECRET_LEAK
+    rationale: >-
+      A private-confidentiality label reaching a public output or file sink
+      refuses at compile time — the sensitive-information-disclosure control
+      over the model-adjacent data path.
+    norms:
+      - framework: OWASP
+        ref: "LLM02:2025 Sensitive Information Disclosure"
+        verified: 2026-12-23
+      - framework: EU AI Act
+        ref: Art. 15(5)
+        quote: >-
+          High-risk AI systems shall be resilient against attempts by
+          unauthorised third parties to alter their use, outputs or
+          performance by exploiting system vulnerabilities.
+        verified: 2026-12-23
+      - framework: ISO/IEC 42001
+        ref: A.9.2 Processes for responsible use of AI systems
+        verified: 2026-12-23
+
+  - rule: SECRET_EGRESS_NETWORK
+    rationale: >-
+      A private-infrastructure marker in the address position of a network
+      sink — the destination is the leak; the egress gate refuses.
+    norms:
+      - framework: OWASP
+        ref: "LLM02:2025 Sensitive Information Disclosure"
+        verified: 2026-12-23
+      - framework: EU AI Act
+        ref: Art. 15(5)
+        quote: >-
+          High-risk AI systems shall be resilient against attempts by
+          unauthorised third parties to alter their use, outputs or
+          performance by exploiting system vulnerabilities.
+        verified: 2026-12-23
+      - framework: ISO/IEC 42001
+        ref: A.9.2 Processes for responsible use of AI systems
+        verified: 2026-12-23
+
+  - rule: SECRET_EGRESS_VCS
+    rationale: >-
+      A private label entering git_push — the version-control egress gate
+      (the credential-exfiltration class).
+    norms:
+      - framework: OWASP
+        ref: "LLM02:2025 Sensitive Information Disclosure"
+        verified: 2026-12-23
+      - framework: EU AI Act
+        ref: Art. 15(5)
+        quote: >-
+          High-risk AI systems shall be resilient against attempts by
+          unauthorised third parties to alter their use, outputs or
+          performance by exploiting system vulnerabilities.
+        verified: 2026-12-23
+      - framework: ISO/IEC 42001
+        ref: A.9.2 Processes for responsible use of AI systems
+        verified: 2026-12-23
+
+  - rule: SECRET_TO_EXEC
+    rationale: >-
+      A private label entering exec/exec_argv — the process-spawn egress
+      gate over confidential values.
+    norms:
+      - framework: OWASP
+        ref: "LLM02:2025 Sensitive Information Disclosure"
+        verified: 2026-12-23
+      - framework: EU AI Act
+        ref: Art. 15(5)
+        quote: >-
+          High-risk AI systems shall be resilient against attempts by
+          unauthorised third parties to alter their use, outputs or
+          performance by exploiting system vulnerabilities.
+        verified: 2026-12-23
+      - framework: ISO/IEC 42001
+        ref: A.9.2 Processes for responsible use of AI systems
+        verified: 2026-12-23
+
+  - rule: PII_EGRESS_NETWORK
+    rationale: >-
+      A personal-data label in a network-sink body — the personal-data
+      egress gate (the in-process loopback lane of №1140 stays out of the
+      class by construction).
+    norms:
+      - framework: OWASP
+        ref: "LLM02:2025 Sensitive Information Disclosure"
+        verified: 2026-12-23
+      - framework: EU AI Act
+        ref: Art. 15(5)
+        quote: >-
+          High-risk AI systems shall be resilient against attempts by
+          unauthorised third parties to alter their use, outputs or
+          performance by exploiting system vulnerabilities.
+        verified: 2026-12-23
+      - framework: ISO/IEC 42001
+        ref: A.5.4 Assessing AI system impact on individuals or groups
+        verified: 2026-12-23
+
+  - rule: PII_EGRESS_OUTPUT
+    rationale: >-
+      A personal-data label in a public output — the same egress control
+      over the print/respond channel.
+    norms:
+      - framework: OWASP
+        ref: "LLM02:2025 Sensitive Information Disclosure"
+        verified: 2026-12-23
+      - framework: EU AI Act
+        ref: Art. 15(5)
+        quote: >-
+          High-risk AI systems shall be resilient against attempts by
+          unauthorised third parties to alter their use, outputs or
+          performance by exploiting system vulnerabilities.
+        verified: 2026-12-23
+      - framework: ISO/IEC 42001
+        ref: A.5.4 Assessing AI system impact on individuals or groups
+        verified: 2026-12-23
+
+  - rule: SINK_CLEARANCE
+    rationale: >-
+      The generic confidentiality-excess class — every sink clearance
+      failure the specific classes do not name.
+    norms:
+      - framework: OWASP
+        ref: "LLM02:2025 Sensitive Information Disclosure"
+        verified: 2026-12-23
+      - framework: EU AI Act
+        ref: Art. 15(5)
+        quote: >-
+          High-risk AI systems shall be resilient against attempts by
+          unauthorised third parties to alter their use, outputs or
+          performance by exploiting system vulnerabilities.
+        verified: 2026-12-23
+      - framework: ISO/IEC 42001
+        ref: A.9.2 Processes for responsible use of AI systems
+        verified: 2026-12-23
+
+  - rule: USER_CLEARANCE
+    rationale: >-
+      The clearance-window discipline — audit downgrades ride the DECLARED
+      user-clearance window only (the №950 walk), never an undeclared one:
+      the intended-use contract stays machine-visible.
+    norms:
+      - framework: EU AI Act
+        ref: Art. 13(1)
+        quote: >-
+          High-risk AI systems shall be designed and developed in such a way
+          as to ensure that their operation is sufficiently transparent to
+          enable deployers to interpret a system's output and use it
+          appropriately.
+        verified: 2026-12-23
+      - framework: ISO/IEC 42001
+        ref: A.9.4 Intended use of the AI system
+        verified: 2026-12-23
+
+  # ── the output-integrity / injection family ────────────────────────────
+
+  - rule: HTML_INJECTION
+    rationale: >-
+      Untrusted data interpolated into a markup sink — the unsanitized
+      downstream-consumption control (the lattice generalizes the legacy
+      LLM-only check).
+    norms:
+      - framework: OWASP
+        ref: "LLM05:2025 Improper Output Handling"
+        verified: 2026-12-23
+      - framework: EU AI Act
+        ref: Art. 15(5)
+        quote: >-
+          High-risk AI systems shall be resilient against attempts by
+          unauthorised third parties to alter their use, outputs or
+          performance by exploiting system vulnerabilities.
+        verified: 2026-12-23
+      - framework: ISO/IEC 42001
+        ref: A.6.2.4 AI system verification and validation
+        verified: 2026-12-23
+
+  - rule: TELEGRAM_HTML_INJECTION
+    rationale: >-
+      The Telegram-channel twin of the markup-injection class — the caption
+      and message positions refuse untrusted markup.
+    norms:
+      - framework: OWASP
+        ref: "LLM05:2025 Improper Output Handling"
+        verified: 2026-12-23
+      - framework: EU AI Act
+        ref: Art. 15(5)
+        quote: >-
+          High-risk AI systems shall be resilient against attempts by
+          unauthorised third parties to alter their use, outputs or
+          performance by exploiting system vulnerabilities.
+        verified: 2026-12-23
+      - framework: ISO/IEC 42001
+        ref: A.6.2.4 AI system verification and validation
+        verified: 2026-12-23
+
+  - rule: HTTP_HEADER_INJECTION
+    rationale: >-
+      The header-name allowlist + the injection gate over literal header
+      names — the structured-output control.
+    norms:
+      - framework: OWASP
+        ref: "LLM05:2025 Improper Output Handling"
+        verified: 2026-12-23
+      - framework: EU AI Act
+        ref: Art. 15(5)
+        quote: >-
+          High-risk AI systems shall be resilient against attempts by
+          unauthorised third parties to alter their use, outputs or
+          performance by exploiting system vulnerabilities.
+        verified: 2026-12-23
+      - framework: ISO/IEC 42001
+        ref: A.6.2.4 AI system verification and validation
+        verified: 2026-12-23
+
+  - rule: HTTP_HEADER_NOT_ALLOWED
+    rationale: >-
+      A header outside the declared allowlist — the same structured-output
+      control, the allowlist half.
+    norms:
+      - framework: OWASP
+        ref: "LLM05:2025 Improper Output Handling"
+        verified: 2026-12-23
+      - framework: EU AI Act
+        ref: Art. 15(5)
+        quote: >-
+          High-risk AI systems shall be resilient against attempts by
+          unauthorised third parties to alter their use, outputs or
+          performance by exploiting system vulnerabilities.
+        verified: 2026-12-23
+      - framework: ISO/IEC 42001
+        ref: A.6.2.4 AI system verification and validation
+        verified: 2026-12-23
+
+  - rule: HTTP_HEADER_TAINTED
+    rationale: >-
+      A header VALUE carrying taint (variables and nested user-input calls,
+      №140) — the value half of the header gate.
+    norms:
+      - framework: OWASP
+        ref: "LLM05:2025 Improper Output Handling"
+        verified: 2026-12-23
+      - framework: EU AI Act
+        ref: Art. 15(5)
+        quote: >-
+          High-risk AI systems shall be resilient against attempts by
+          unauthorised third parties to alter their use, outputs or
+          performance by exploiting system vulnerabilities.
+        verified: 2026-12-23
+      - framework: ISO/IEC 42001
+        ref: A.6.2.4 AI system verification and validation
+        verified: 2026-12-23
+
+  - rule: OPEN_REDIRECT
+    rationale: >-
+      A user-controlled redirect target — the untrusted-input-to-URL
+      control (variables and nested user-input calls).
+    norms:
+      - framework: OWASP
+        ref: "LLM05:2025 Improper Output Handling"
+        verified: 2026-12-23
+      - framework: EU AI Act
+        ref: Art. 15(5)
+        quote: >-
+          High-risk AI systems shall be resilient against attempts by
+          unauthorised third parties to alter their use, outputs or
+          performance by exploiting system vulnerabilities.
+        verified: 2026-12-23
+      - framework: ISO/IEC 42001
+        ref: A.6.2.4 AI system verification and validation
+        verified: 2026-12-23
+
+  - rule: CSRF
+    rationale: >-
+      The cross-site-request-forgery check of the audit — the
+      request-integrity control.
+    norms:
+      - framework: OWASP
+        ref: "LLM05:2025 Improper Output Handling"
+        verified: 2026-12-23
+      - framework: EU AI Act
+        ref: Art. 15(5)
+        quote: >-
+          High-risk AI systems shall be resilient against attempts by
+          unauthorised third parties to alter their use, outputs or
+          performance by exploiting system vulnerabilities.
+        verified: 2026-12-23
+      - framework: ISO/IEC 42001
+        ref: A.6.2.4 AI system verification and validation
+        verified: 2026-12-23
+
+  - rule: VISION_PROMPT_USER_INPUT
+    rationale: >-
+      User input carried into a vision-edit prompt — the prompt-injection
+      control over the multimodal lane.
+    norms:
+      - framework: OWASP
+        ref: "LLM01:2025 Prompt Injection"
+        verified: 2026-12-23
+      - framework: EU AI Act
+        ref: Art. 15(5)
+        quote: >-
+          High-risk AI systems shall be resilient against attempts by
+          unauthorised third parties to alter their use, outputs or
+          performance by exploiting system vulnerabilities.
+        verified: 2026-12-23
+      - framework: ISO/IEC 42001
+        ref: A.6.1.3 Processes for responsible AI system design and development
+        verified: 2026-12-23
+
+  # ── the untrusted-decision family ──────────────────────────────────────
+
+  - rule: UNTRUSTED_DECISION
+    rationale: >-
+      Untrusted source data driving a decision point — the automation-bias
+      control (the program cannot silently turn web input into a decision).
+    norms:
+      - framework: OWASP
+        ref: "LLM06:2025 Excessive Agency"
+        verified: 2026-12-23
+      - framework: EU AI Act
+        ref: Art. 14(1)
+        quote: >-
+          High-risk AI systems shall be designed and developed in such a way,
+          including with appropriate human-machine interface tools, that they
+          can be effectively overseen by natural persons during the period in
+          which they are in use.
+        verified: 2026-12-23
+      - framework: ISO/IEC 42001
+        ref: A.6.1.3 Processes for responsible AI system design and development
+        verified: 2026-12-23
+
+  - rule: UNTRUSTED_EXEC_DECISION
+    rationale: >-
+      Untrusted data entering exec/exec_argv — the process-spawn twin of the
+      decision control.
+    norms:
+      - framework: OWASP
+        ref: "LLM06:2025 Excessive Agency"
+        verified: 2026-12-23
+      - framework: EU AI Act
+        ref: Art. 14(1)
+        quote: >-
+          High-risk AI systems shall be designed and developed in such a way,
+          including with appropriate human-machine interface tools, that they
+          can be effectively overseen by natural persons during the period in
+          which they are in use.
+        verified: 2026-12-23
+      - framework: ISO/IEC 42001
+        ref: A.6.1.3 Processes for responsible AI system design and development
+        verified: 2026-12-23
+
+  - rule: UNTRUSTED_FILE_PATH
+    rationale: >-
+      Untrusted input forming a file path (read_file(query_param(...)) — the
+      exfiltration vector), the file-channel twin of the decision control.
+    norms:
+      - framework: OWASP
+        ref: "LLM06:2025 Excessive Agency"
+        verified: 2026-12-23
+      - framework: EU AI Act
+        ref: Art. 14(1)
+        quote: >-
+          High-risk AI systems shall be designed and developed in such a way,
+          including with appropriate human-machine interface tools, that they
+          can be effectively overseen by natural persons during the period in
+          which they are in use.
+        verified: 2026-12-23
+      - framework: ISO/IEC 42001
+        ref: A.6.1.3 Processes for responsible AI system design and development
+        verified: 2026-12-23
+
+  - rule: UNTRUSTED_FRAME
+    rationale: >-
+      Untrusted frames entering the vision pipeline — the adversarial-input
+      control over the multimodal data path.
+    norms:
+      - framework: OWASP
+        ref: "LLM01:2025 Prompt Injection"
+        verified: 2026-12-23
+      - framework: EU AI Act
+        ref: Art. 15(5)
+        quote: >-
+          The technical solutions to address AI specific vulnerabilities
+          shall include, where appropriate, measures to prevent, detect,
+          respond to, resolve and control for attacks trying to manipulate
+          the training data through fitting its learnable parameters set
+          (data poisoning), or pre-trained components used in training
+          (model poisoning), inputs designed to cause the AI model to make a
+          mistake (adversarial examples or model evasion), confidentiality
+          attacks or model flaws.
+        verified: 2026-12-23
+      - framework: ISO/IEC 42001
+        ref: A.7.4 Quality of data for AI systems
+        verified: 2026-12-23
+
+  - rule: UNTRUSTED_EGRESS_NETWORK
+    rationale: >-
+      An untrusted-integrity label in a network-sink body — the egress twin
+      of the decision control.
+    norms:
+      - framework: OWASP
+        ref: "LLM06:2025 Excessive Agency"
+        verified: 2026-12-23
+      - framework: EU AI Act
+        ref: Art. 14(1)
+        quote: >-
+          High-risk AI systems shall be designed and developed in such a way,
+          including with appropriate human-machine interface tools, that they
+          can be effectively overseen by natural persons during the period in
+          which they are in use.
+        verified: 2026-12-23
+      - framework: ISO/IEC 42001
+        ref: A.6.1.3 Processes for responsible AI system design and development
+        verified: 2026-12-23
+
+  - rule: TAINT_INTERP
+    rationale: >-
+      Tainted data reaching the interpreter sink set (the №449 gate over the
+      four legacy sinks and the №316 network-axis builtins).
+    norms:
+      - framework: OWASP
+        ref: "LLM06:2025 Excessive Agency"
+        verified: 2026-12-23
+      - framework: EU AI Act
+        ref: Art. 14(1)
+        quote: >-
+          High-risk AI systems shall be designed and developed in such a way,
+          including with appropriate human-machine interface tools, that they
+          can be effectively overseen by natural persons during the period in
+          which they are in use.
+        verified: 2026-12-23
+      - framework: ISO/IEC 42001
+        ref: A.6.1.3 Processes for responsible AI system design and development
+        verified: 2026-12-23
+
+  # ── the taint-durability / poisoning family ────────────────────────────
+
+  - rule: TAINT_PERSISTENCE
+    rationale: >-
+      Untrusted data into a durable store (file/memory) — the data-poisoning
+      control: the persisted value feeds later decisions.
+    norms:
+      - framework: OWASP
+        ref: "LLM04:2025 Data and Model Poisoning"
+        verified: 2026-12-23
+      - framework: EU AI Act
+        ref: Art. 15(5)
+        quote: >-
+          The technical solutions to address AI specific vulnerabilities
+          shall include, where appropriate, measures to prevent, detect,
+          respond to, resolve and control for attacks trying to manipulate
+          the training data through fitting its learnable parameters set
+          (data poisoning), or pre-trained components used in training
+          (model poisoning), inputs designed to cause the AI model to make a
+          mistake (adversarial examples or model evasion), confidentiality
+          attacks or model flaws.
+        verified: 2026-12-23
+      - framework: ISO/IEC 42001
+        ref: A.7.4 Quality of data for AI systems
+        verified: 2026-12-23
+
+  - rule: TAINT_PASSTHROUGH
+    rationale: >-
+      Taint flowing through the declared passthrough shapes — the
+      indirect-injection control over the data-flow lattice.
+    norms:
+      - framework: OWASP
+        ref: "LLM01:2025 Prompt Injection"
+        verified: 2026-12-23
+      - framework: EU AI Act
+        ref: Art. 15(5)
+        quote: >-
+          High-risk AI systems shall be resilient against attempts by
+          unauthorised third parties to alter their use, outputs or
+          performance by exploiting system vulnerabilities.
+        verified: 2026-12-23
+      - framework: ISO/IEC 42001
+        ref: A.6.1.3 Processes for responsible AI system design and development
+        verified: 2026-12-23
+
+  - rule: UNTRUSTED_TRAINING_DATA
+    rationale: >-
+      UserInput taint carried into a reflex-train prompt (the №201 form) —
+      the training-data governance control.
+    norms:
+      - framework: EU AI Act
+        ref: Art. 10(2)
+        quote: >-
+          Training, validation and testing data sets shall be subject to data
+          governance and management practices appropriate for the intended
+          purpose
+        verified: 2026-12-23
+      - framework: OWASP
+        ref: "LLM04:2025 Data and Model Poisoning"
+        verified: 2026-12-23
+      - framework: ISO/IEC 42001
+        ref: A.7.2 Data for development and enhancement of AI systems
+        verified: 2026-12-23
+
+  # ── the irreversibility / grant family ─────────────────────────────────
+
+  - rule: IRREVERSIBLE_NO_GRANT
+    rationale: >-
+      A destructive SQL literal (or the bottom-label db/query CONTENT gate)
+      without a verified human grant — the irreversible-action control: the
+      machine halts what no human mandated.
+    norms:
+      - framework: EU AI Act
+        ref: Art. 14(1)
+        quote: >-
+          High-risk AI systems shall be designed and developed in such a way,
+          including with appropriate human-machine interface tools, that they
+          can be effectively overseen by natural persons during the period in
+          which they are in use.
+        verified: 2026-12-23
+      - framework: EU AI Act
+        ref: Art. 14(4)(d)
+        quote: >-
+          to decide, in any particular situation, not to use the high-risk AI
+          system or to otherwise disregard, override or reverse the output of
+          the high-risk AI system
+        verified: 2026-12-23
+      - framework: ISO/IEC 42001
+        ref: A.9.2 Processes for responsible use of AI systems
+        verified: 2026-12-23
+      - framework: NIST
+        ref: GOVERN (function)
+        verified: 2026-12-23
+
+  - rule: GRANT_REUSED
+    rationale: >-
+      The once-grant linearity — a consumed grant cannot authorize twice;
+      the grant trail stays single-use and auditable.
+    norms:
+      - framework: EU AI Act
+        ref: Art. 12(1)
+        quote: >-
+          High-risk AI systems shall technically allow for the automatic
+          recording of events (logs) over the lifetime of the system.
+        verified: 2026-12-23
+      - framework: ISO/IEC 42001
+        ref: A.9.2 Processes for responsible use of AI systems
+        verified: 2026-12-23
+      - framework: NIST
+        ref: GOVERN (function)
+        verified: 2026-12-23
+
+  - rule: DUTY_MATERIALIZATION
+    rationale: >-
+      The declared duty contour violated by a materialization — a security
+      declaration of the program itself; the contradiction refuses
+      regardless of the compatibility profile.
+    norms:
+      - framework: EU AI Act
+        ref: Art. 14(1)
+        quote: >-
+          High-risk AI systems shall be designed and developed in such a way,
+          including with appropriate human-machine interface tools, that they
+          can be effectively overseen by natural persons during the period in
+          which they are in use.
+        verified: 2026-12-23
+      - framework: ISO/IEC 42001
+        ref: A.9.2 Processes for responsible use of AI systems
+        verified: 2026-12-23
+
+  - rule: DUTY_NETWORK_SINK
+    rationale: >-
+      The declared duty contour violated by a network sink — the same
+      self-declared-obligation control, the egress half.
+    norms:
+      - framework: EU AI Act
+        ref: Art. 14(1)
+        quote: >-
+          High-risk AI systems shall be designed and developed in such a way,
+          including with appropriate human-machine interface tools, that they
+          can be effectively overseen by natural persons during the period in
+          which they are in use.
+        verified: 2026-12-23
+      - framework: ISO/IEC 42001
+        ref: A.9.2 Processes for responsible use of AI systems
+        verified: 2026-12-23
+
+  # ── the provenance / supply-chain family ───────────────────────────────
+
+  - rule: MODEL_WEIGHTS_UNSAFE
+    rationale: >-
+      Model weights whose provenance does not pass the declared origin
+      checks — the supply-chain control over learned components.
+    norms:
+      - framework: OWASP
+        ref: "LLM03:2025 Supply Chain"
+        verified: 2026-12-23
+      - framework: EU AI Act
+        ref: Art. 13(1)
+        quote: >-
+          High-risk AI systems shall be designed and developed in such a way
+          as to ensure that their operation is sufficiently transparent to
+          enable deployers to interpret a system's output and use it
+          appropriately.
+        verified: 2026-12-23
+      - framework: ISO/IEC 42001
+        ref: A.7.5 Data provenance
+        verified: 2026-12-23
+
+  - rule: VISION_UNSIGNED_EXPORT
+    rationale: >-
+      A vision artifact exported without the declared signature — the
+      artifact-provenance control over the multimodal lane.
+    norms:
+      - framework: OWASP
+        ref: "LLM03:2025 Supply Chain"
+        verified: 2026-12-23
+      - framework: EU AI Act
+        ref: Art. 13(1)
+        quote: >-
+          High-risk AI systems shall be designed and developed in such a way
+          as to ensure that their operation is sufficiently transparent to
+          enable deployers to interpret a system's output and use it
+          appropriately.
+        verified: 2026-12-23
+      - framework: ISO/IEC 42001
+        ref: A.7.5 Data provenance
+        verified: 2026-12-23
+
+  - rule: VISION_UNSIGNED_EXPORT_RAW
+    rationale: >-
+      The raw-bytes twin of the unsigned-export control — the same
+      provenance gate at the byte level.
+    norms:
+      - framework: OWASP
+        ref: "LLM03:2025 Supply Chain"
+        verified: 2026-12-23
+      - framework: EU AI Act
+        ref: Art. 13(1)
+        quote: >-
+          High-risk AI systems shall be designed and developed in such a way
+          as to ensure that their operation is sufficiently transparent to
+          enable deployers to interpret a system's output and use it
+          appropriately.
+        verified: 2026-12-23
+      - framework: ISO/IEC 42001
+        ref: A.7.5 Data provenance
+        verified: 2026-12-23
+
+  - rule: VISION_POLICY_MISSING
+    rationale: >-
+      The declared vision policy absent where the lane requires it — the
+      documentation-for-users control over the multimodal lane.
+    norms:
+      - framework: EU AI Act
+        ref: Art. 13(1)
+        quote: >-
+          High-risk AI systems shall be designed and developed in such a way
+          as to ensure that their operation is sufficiently transparent to
+          enable deployers to interpret a system's output and use it
+          appropriately.
+        verified: 2026-12-23
+      - framework: ISO/IEC 42001
+        ref: A.8.2 System documentation and information for users
+        verified: 2026-12-23
+
+  - rule: BACKEND_LICENSE
+    rationale: >-
+      The Info audit event naming the backend-license permit form (№839) —
+      the license-provenance record-keeping control.
+    norms:
+      - framework: OWASP
+        ref: "LLM03:2025 Supply Chain"
+        verified: 2026-12-23
+      - framework: ISO/IEC 42001
+        ref: A.10.3 Suppliers
+        verified: 2026-12-23
+      - framework: EU AI Act
+        ref: Art. 12(1)
+        quote: >-
+          High-risk AI systems shall technically allow for the automatic
+          recording of events (logs) over the lifetime of the system.
+        verified: 2026-12-23
+
+  - rule: BACKEND_LICENSE_DISTRIBUTION
+    rationale: >-
+      The distribution twin of the license event — the same
+      license-provenance record over the distribution boundary.
+    norms:
+      - framework: OWASP
+        ref: "LLM03:2025 Supply Chain"
+        verified: 2026-12-23
+      - framework: ISO/IEC 42001
+        ref: A.10.3 Suppliers
+        verified: 2026-12-23
+      - framework: EU AI Act
+        ref: Art. 12(1)
+        quote: >-
+          High-risk AI systems shall technically allow for the automatic
+          recording of events (logs) over the lifetime of the system.
+        verified: 2026-12-23
+
+  - rule: COMPAT_PROFILE_INVALID
+    rationale: >-
+      The BackendSelect ladder verified against the registry SSOT (unknown
+      rung, class mismatch) on EVERY compile path — the declared-intended-use
+      control.
+    norms:
+      - framework: EU AI Act
+        ref: Art. 13(1)
+        quote: >-
+          High-risk AI systems shall be designed and developed in such a way
+          as to ensure that their operation is sufficiently transparent to
+          enable deployers to interpret a system's output and use it
+          appropriately.
+        verified: 2026-12-23
+      - framework: ISO/IEC 42001
+        ref: A.9.4 Intended use of the AI system
+        verified: 2026-12-23
+
+  - rule: ORIGIN_REQUIRED
+    rationale: >-
+      A provenance declaration missing where the lane requires it — no
+      profile downgrades a provenance lie into silence (№332 posture).
+    norms:
+      - framework: EU AI Act
+        ref: Art. 13(1)
+        quote: >-
+          High-risk AI systems shall be designed and developed in such a way
+          as to ensure that their operation is sufficiently transparent to
+          enable deployers to interpret a system's output and use it
+          appropriately.
+        verified: 2026-12-23
+      - framework: ISO/IEC 42001
+        ref: A.7.5 Data provenance
+        verified: 2026-12-23
+
+  - rule: ORIGIN_DECL_INVALID
+    rationale: >-
+      The provenance-declaration shape invalid (unknown kind/media/label
+      words, unknown fields) — the same provenance control, the shape half.
+    norms:
+      - framework: EU AI Act
+        ref: Art. 13(1)
+        quote: >-
+          High-risk AI systems shall be designed and developed in such a way
+          as to ensure that their operation is sufficiently transparent to
+          enable deployers to interpret a system's output and use it
+          appropriately.
+        verified: 2026-12-23
+      - framework: ISO/IEC 42001
+        ref: A.7.5 Data provenance
+        verified: 2026-12-23
+
+  - rule: MEDIA_HANDLE_OPAQUE
+    rationale: >-
+      The media-handle opacity posture (№331) — content crosses to the model
+      as an opaque handle, never raw bytes; the data-minimization control.
+    norms:
+      - framework: OWASP
+        ref: "LLM02:2025 Sensitive Information Disclosure"
+        verified: 2026-12-23
+      - framework: EU AI Act
+        ref: Art. 15(5)
+        quote: >-
+          High-risk AI systems shall be resilient against attempts by
+          unauthorised third parties to alter their use, outputs or
+          performance by exploiting system vulnerabilities.
+        verified: 2026-12-23
+      - framework: ISO/IEC 42001
+        ref: A.9.2 Processes for responsible use of AI systems
+        verified: 2026-12-23
+
+  # ── the synthetic-media / consent family ───────────────────────────────
+
+  - rule: MEDIA_SYNTHETIC_UNMARKED
+    rationale: >-
+      Synthetic media leaving the program unmarked — the deep-fake
+      disclosure control.
+    norms:
+      - framework: EU AI Act
+        ref: Art. 50(4)
+        quote: >-
+          Deployers of an AI system that generates or manipulates image,
+          audio or video content constituting a deep fake, shall disclose
+          that the content has been artificially generated or manipulated.
+        verified: 2026-12-23
+      - framework: ISO/IEC 42001
+        ref: A.8.2 System documentation and information for users
+        verified: 2026-12-23
+
+  - rule: VIDEO_LIKENESS_NO_CONSENT
+    rationale: >-
+      A video likeness produced without the consent scope — the deepfake
+      gate (Category-A: no profile downgrades it), the individual-impact
+      control.
+    norms:
+      - framework: EU AI Act
+        ref: Art. 50(4)
+        quote: >-
+          Deployers of an AI system that generates or manipulates image,
+          audio or video content constituting a deep fake, shall disclose
+          that the content has been artificially generated or manipulated.
+        verified: 2026-12-23
+      - framework: ISO/IEC 42001
+        ref: A.5.4 Assessing AI system impact on individuals or groups
+        verified: 2026-12-23
+
+  - rule: VOICE_EGRESS_UNCONSENTED
+    rationale: >-
+      Voice egress without a consent scope — the consent-scoped egress gate
+      (loud by design), the deployer-obligation control over the voice lane.
+    norms:
+      - framework: EU AI Act
+        ref: Art. 26(1)
+        quote: >-
+          Deployers of high-risk AI systems shall take appropriate technical
+          and organisational measures to ensure they use such systems in
+          accordance with the instructions for use
+        verified: 2026-12-23
+      - framework: ISO/IEC 42001
+        ref: A.9.2 Processes for responsible use of AI systems
+        verified: 2026-12-23
+
+  # ── the record-event family (the Info-level audit events) ──────────────
+
+  - rule: QUARANTINE_EGRESS
+    rationale: >-
+      Every quarantine_write call site — the ONLY legal egress of a poisoned
+      value (№335), recorded as an audit event: the record-keeping control.
+    norms:
+      - framework: EU AI Act
+        ref: Art. 12(1)
+        quote: >-
+          High-risk AI systems shall technically allow for the automatic
+          recording of events (logs) over the lifetime of the system.
+        verified: 2026-12-23
+      - framework: ISO/IEC 42001
+        ref: A.6.2.8 AI system recording of event logs
+        verified: 2026-12-23
+      - framework: NIST
+        ref: MEASURE (function)
+        verified: 2026-12-23
+
+  - rule: CONSENT_LEDGER_EXPORT
+    rationale: >-
+      Every consent_ledger_export call site — grant/TTL/revoke records
+      leaving the process with an audit event (№335): the same
+      record-keeping control over the consent trail.
+    norms:
+      - framework: EU AI Act
+        ref: Art. 12(1)
+        quote: >-
+          High-risk AI systems shall technically allow for the automatic
+          recording of events (logs) over the lifetime of the system.
+        verified: 2026-12-23
+      - framework: ISO/IEC 42001
+        ref: A.6.2.8 AI system recording of event logs
+        verified: 2026-12-23
+      - framework: NIST
+        ref: MEASURE (function)
+        verified: 2026-12-23
+
+  - rule: REDACT_APPLIED
+    rationale: >-
+      The redaction event — a secret value was redacted on the egress path
+      (the mitigation is recorded, not silent): the record-keeping control
+      over the mitigation act.
+    norms:
+      - framework: EU AI Act
+        ref: Art. 12(1)
+        quote: >-
+          High-risk AI systems shall technically allow for the automatic
+          recording of events (logs) over the lifetime of the system.
+        verified: 2026-12-23
+      - framework: ISO/IEC 42001
+        ref: A.6.2.8 AI system recording of event logs
+        verified: 2026-12-23
+      - framework: OWASP
+        ref: "LLM02:2025 Sensitive Information Disclosure"
+        verified: 2026-12-23
+
+  # ── the resource-bound family ──────────────────────────────────────────
+
+  - rule: RATE_LIMIT
+    rationale: >-
+      The rate-limit check — the unbounded-consumption control over the
+      program's egress loops.
+    norms:
+      - framework: OWASP
+        ref: "LLM10:2025 Unbounded Consumption"
+        verified: 2026-12-23
+      - framework: EU AI Act
+        ref: Art. 15(1)
+        quote: >-
+          High-risk AI systems shall be designed and developed in such a way
+          that they achieve an appropriate level of accuracy, robustness, and
+          cybersecurity, and that they perform consistently in those respects
+          throughout their lifecycle.
+        verified: 2026-12-23
+      - framework: ISO/IEC 42001
+        ref: A.6.2.6 AI system operation and monitoring
+        verified: 2026-12-23
+
+  - rule: INTERP_DEPTH_LIMIT
+    rationale: >-
+      The interpreter-depth cap — the same unbounded-consumption control
+      over the recursive evaluation.
+    norms:
+      - framework: OWASP
+        ref: "LLM10:2025 Unbounded Consumption"
+        verified: 2026-12-23
+      - framework: EU AI Act
+        ref: Art. 15(1)
+        quote: >-
+          High-risk AI systems shall be designed and developed in such a way
+          that they achieve an appropriate level of accuracy, robustness, and
+          cybersecurity, and that they perform consistently in those respects
+          throughout their lifecycle.
+        verified: 2026-12-23
+      - framework: ISO/IEC 42001
+        ref: A.6.2.6 AI system operation and monitoring
+        verified: 2026-12-23
+
+  # ── the SQL / data-governance family ───────────────────────────────────
+
+  - rule: SQL_DYNAMIC
+    rationale: >-
+      SQL composed from non-literal shapes — the injection control over the
+      structured-query lane (literal-only identifiers, the №831 positions).
+    norms:
+      - framework: OWASP
+        ref: "LLM05:2025 Improper Output Handling"
+        verified: 2026-12-23
+      - framework: EU AI Act
+        ref: Art. 15(5)
+        quote: >-
+          High-risk AI systems shall be resilient against attempts by
+          unauthorised third parties to alter their use, outputs or
+          performance by exploiting system vulnerabilities.
+        verified: 2026-12-23
+      - framework: ISO/IEC 42001
+        ref: A.6.2.4 AI system verification and validation
+        verified: 2026-12-23
+      - framework: NIST
+        ref: MEASURE (function)
+        verified: 2026-12-23
+
+  - rule: PG_SCHEMA_LABEL
+    rationale: >-
+      SQL carriers use literal SQL with the DECLARED schema-label vocabulary
+      — an undeclared word refuses at compile time: the label lattice is the
+      program's declared data truth, not free text.
+    norms:
+      - framework: EU AI Act
+        ref: Art. 10(2)
+        quote: >-
+          Training, validation and testing data sets shall be subject to data
+          governance and management practices appropriate for the intended
+          purpose
+        verified: 2026-12-23
+      - framework: ISO/IEC 42001
+        ref: A.4.3 Data resources
+        verified: 2026-12-23
+
+  # ── the annotation / instrumentation family ────────────────────────────
+
+  - rule: LABEL_ANNOTATION_MISMATCH
+    rationale: >-
+      The annotation discipline — an annotation that would silence a label
+      mismatch is its own class (§12.4): the data-preparation control over
+      the label vocabulary.
+    norms:
+      - framework: EU AI Act
+        ref: Art. 10(2)(c)
+        quote: >-
+          relevant data-preparation processing operations, such as
+          annotation, labelling, cleaning, updating, enrichment and
+          aggregation
+        verified: 2026-12-23
+      - framework: ISO/IEC 42001
+        ref: A.7.6 Data preparation
+        verified: 2026-12-23
+
+  - rule: SECRETS
+    rationale: >-
+      Hardcoded secrets in string literals across declarations — the
+      credential-at-rest control (the warning-level sweep).
+    norms:
+      - framework: OWASP
+        ref: ""
+        verified: 2026-12-23
+      - framework: EU AI Act
+        ref: Art. 15(5)
+        quote: >-
+          High-risk AI systems shall be resilient against attempts by
+          unauthorised third parties to alter their use, outputs or
+          performance by exploiting system vulnerabilities.
+        verified: 2026-12-23
+      - framework: ISO/IEC 42001
+        ref: A.9.2 Processes for responsible use of AI systems
+        verified: 2026-12-23
+
+  - rule: HARDCODED_SECRET
+    rationale: >-
+      A literal token of a real provider format refuses compilation — the
+      compile-time twin of the credential-at-rest control.
+    norms:
+      - framework: OWASP
+        ref: "LLM02:2025 Sensitive Information Disclosure"
+        verified: 2026-12-23
+      - framework: EU AI Act
+        ref: Art. 15(5)
+        quote: >-
+          High-risk AI systems shall be resilient against attempts by
+          unauthorised third parties to alter their use, outputs or
+          performance by exploiting system vulnerabilities.
+        verified: 2026-12-23
+      - framework: ISO/IEC 42001
+        ref: A.9.2 Processes for responsible use of AI systems
+        verified: 2026-12-23
+
+  - rule: CANARY_LEAK
+    rationale: >-
+      The canary instrumentation caught a leak (№284) — the logs identify
+      the risk situation: the detection-record control.
+    norms:
+      - framework: EU AI Act
+        ref: Art. 12(2)(a)
+        quote: >-
+          logging capabilities shall enable the recording of events relevant
+          for: (a) identifying situations that may result in the high-risk AI
+          system presenting a risk
+        verified: 2026-12-23
+      - framework: OWASP
+        ref: "LLM02:2025 Sensitive Information Disclosure"
+        verified: 2026-12-23
+      - framework: ISO/IEC 42001
+        ref: A.6.2.6 AI system operation and monitoring
+        verified: 2026-12-23
+
+  - rule: TELEMETRY_NAME_TAINT
+    rationale: >-
+      Taint carried into a telemetry name — the observability channel stays
+      untainted: the egress control over the telemetry lane.
+    norms:
+      - framework: OWASP
+        ref: "LLM02:2025 Sensitive Information Disclosure"
+        verified: 2026-12-23
+      - framework: EU AI Act
+        ref: Art. 15(5)
+        quote: >-
+          High-risk AI systems shall be resilient against attempts by
+          unauthorised third parties to alter their use, outputs or
+          performance by exploiting system vulnerabilities.
+        verified: 2026-12-23
+      - framework: ISO/IEC 42001
+        ref: A.6.2.6 AI system operation and monitoring
+        verified: 2026-12-23
+
+  - rule: SANDBOX_COVERAGE
+    rationale: >-
+      The sandbox-coverage audit — the verification-and-validation control
+      over the sandbox declarations.
+    norms:
+      - framework: EU AI Act
+        ref: Art. 15(5)
+        quote: >-
+          High-risk AI systems shall be resilient against attempts by
+          unauthorised third parties to alter their use, outputs or
+          performance by exploiting system vulnerabilities.
+        verified: 2026-12-23
+      - framework: ISO/IEC 42001
+        ref: A.6.2.4 AI system verification and validation
+        verified: 2026-12-23
+      - framework: NIST
+        ref: MEASURE (function)
+        verified: 2026-12-23

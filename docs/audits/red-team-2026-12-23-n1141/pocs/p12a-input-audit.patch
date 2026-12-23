@@ -1,0 +1,11 @@
+--- pristine-audit.rs
++++ p12a-mutated-audit.rs
+@@ -6513,7 +6513,7 @@
+ ) {
+     for v in crate::semantic::backend_select_ladder_violations(declarations) {
+         let check_id = match v.kind {
+-            crate::semantic::LadderViolationKind::Invalid => "BACKEND_SELECT_INVALID",
++            crate::semantic::LadderViolationKind::Invalid => "BACKEND_SELECT_INVALID_PROBE",
+             crate::semantic::LadderViolationKind::UnverifiableForProduction => {
+                 "BACKEND_LADDER_UNVERIFIABLE"
+             }

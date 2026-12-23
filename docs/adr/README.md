@@ -279,3 +279,4 @@ real ADRs (№309/№320/№412) before the booking.
 | 0239 | the cron_add dispatch-target guard — the check-time refusal | Proposed (executed within naryad №1108, MX-009 out-of-queue, P2 |
 | 0240 | the RSI contour and the ratchet — the R1 skeleton | Proposed (the R1 skeleton of the RSI-1 wave «Субстрат»; the status flips to Accepted at the owner's acceptance |
 | 0241 | the local inference lane — Colibri as an external runtime engine | Proposed (executed within naryad №1130, волна COL-1 «Локальный учитель», P1 |
+| 0242 | the compliance mapping registry — policy/mapping, the fail-closed UNMAPPED_RULE contract | Proposed (executed within naryad №1141, волна W-C «Комплаенс-вертикаль C1», P1 |

@@ -1,0 +1,50 @@
+# №1142 (issue #2406, волна W-C, P1): the SARIF consumer proof — the audit
+# report rides GitHub code scanning. NON-BLOCKING by design: this lane is
+# the naryad's task-4 artifact (ONE real PR with the upload), never a gate;
+# the release contour is not duplicated (release.yml untouched), the
+# blocking set in ci.yml is unchanged (badge_sync's 59-job count does not
+# move). The upload uses the Actions token with `security-events: write` —
+# the fine-grained PAT lane cannot upload (the 403 the executor hit is the
+# reason this lane exists in the Actions context).
+name: sarif-upload
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "src/audit_export.rs"
+      - "src/audit.rs"
+      - "policy/mapping/registry.yaml"
+      - "examples/leak/n01_secret_print.mlog"
+      - "tests/sarif.rs"
+      - ".github/workflows/sarif-upload.yml"
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  audit-sarif:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build mlog
+        run: cargo build -p metalogos-server --bin mlog
+      - name: Audit the leak-corpus fixture (SARIF 2.1.0)
+        # The audit's exit-code semantics: 0 = clean, 1 = has errors,
+        # 2 = warnings only — BOTH 1 and 2 mean the report was produced
+        # (the fixture is a leak-corpus negative BY DESIGN — the findings
+        # ARE the proof). Only a real failure (the export refusal, or the
+        # JSON validation below) fails the step.
+        run: |
+          code=0
+          ./target/debug/mlog audit examples/leak/n01_secret_print.mlog --format sarif > n1142.sarif || code=$?
+          if [[ $code -ne 0 && $code -ne 1 && $code -ne 2 ]]; then exit $code; fi
+          head -40 n1142.sarif
+          python3 -c "import json; d=json.load(open('n1142.sarif')); print('rules:', len(d['runs'][0]['tool']['driver']['rules']), '| results:', len(d['runs'][0]['results']))"
+      - name: Upload to GitHub code scanning
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: n1142.sarif

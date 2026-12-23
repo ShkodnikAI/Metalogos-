@@ -140,6 +140,12 @@ enum Commands {
     Audit {
         /// Path to .mlog source file
         file: PathBuf,
+        /// №1142 (issue #2406, волна W-C): the report format — text (the
+        /// classic report) | sarif (the SARIF 2.1.0 document; the rules ride
+        /// the №1141 registry, the export fails closed on an unknown rule
+        /// id / a broken span). Unknown values refuse loudly.
+        #[arg(long, default_value = "text")]
+        format: String,
     },
     /// Start MCP server (Наряд №297, ADR-0132) — expose .mlog tool constructs as MCP tools
     /// Naryad #394 (ADR-0168): transports stdio (default) | http | sse;
@@ -506,7 +512,7 @@ fn main() {
             }
         }
         Commands::Resume { file, flow, from } => cmd_resume(file, &flow, &from),
-        Commands::Audit { file } => cmd_audit(file),
+        Commands::Audit { file, format } => cmd_audit(file, &format),
         Commands::McpServe {
             file,
             allowlist,
@@ -2021,7 +2027,7 @@ fn cmd_resume(file: PathBuf, flow_name: &str, checkpoint_name: &str) {
 }
 
 /// `mlog audit <file>` — static security analysis without execution (ADR-0057)
-fn cmd_audit(file: PathBuf) {
+fn cmd_audit(file: PathBuf, format: &str) {
     let source = match fs::read_to_string(&file) {
         Ok(s) => s,
         Err(e) => {
@@ -2032,7 +2038,27 @@ fn cmd_audit(file: PathBuf) {
 
     match metalogos::audit_program(&source) {
         Ok(result) => {
-            println!("{}", result.format());
+            match format {
+                "text" => println!("{}", result.format()),
+                // №1142: the SARIF 2.1.0 export — the fail-closed refusal
+                // rides the same loud error path as the audit itself; the
+                // exit code semantics stay with the audit verdict.
+                "sarif" => match metalogos::audit_export::audit_to_sarif_string(
+                    &result,
+                    &file.to_string_lossy(),
+                    source.lines().count(),
+                ) {
+                    Ok(document) => println!("{}", document),
+                    Err(e) => {
+                        eprintln!("error: {}", e);
+                        std::process::exit(1);
+                    }
+                },
+                other => {
+                    eprintln!("error: unknown audit format {:?} (text | sarif)", other);
+                    std::process::exit(1);
+                }
+            }
             std::process::exit(result.exit_code());
         }
         Err(e) => {

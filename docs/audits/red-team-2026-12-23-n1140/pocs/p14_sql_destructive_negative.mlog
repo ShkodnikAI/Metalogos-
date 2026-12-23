@@ -1,0 +1,15 @@
+// p14 — promise 2's destructive negative: a destructive SQL literal
+// refuses (IRREVERSIBLE_NO_GRANT) regardless of the literal exemption —
+// the CONTENT gate runs BEFORE the label calc (semantic.rs:8064-8082,
+// the DESTRUCTIVE_SQL_VOCAB scan) and is unaffected by №1140.
+// A test leg must assert: `mlog check` refuses with the
+// irreversible-content class at BOTH sites.
+db { url: "sqlite::memory:" }
+
+pattern DestructiveSQL(tick: String) -> String {
+  let _ = db_execute("DROP TABLE secrets_store")
+  let _ = db_execute("DELETE FROM secrets_store")
+  return "ok"
+}
+
+flow Main { input: String = "x" -> DestructiveSQL -> output }

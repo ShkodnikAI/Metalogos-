@@ -1,0 +1,16 @@
+// p11 — promise 4's reserved-word half: the reserved `internal` word
+// (№1059) still refuses at a loopback site. The metric read carries
+// user={internal}; the join rides the derived string; at the loopback
+// http_post site fixed_clearance is skipped, and the internal_blocked
+// branch (semantic.rs:8267-8286) fires — NO release row exists in
+// this program.
+// A test leg must assert: `mlog check` refuses with the
+// user-clearance class naming the reserved `internal` word.
+pattern InternalOnLoopback(tick: String) -> String {
+  metric_histogram("demo.metric.read.latency", 12.0)
+  let seen = metric_get("demo.metric.read.latency")
+  let _ = http_post("http://127.0.0.1:4000/metrics", "latency=" + str(seen.max >= seen.min), "application/json")
+  return "ok"
+}
+
+flow Main { input: String = "x" -> InternalOnLoopback -> output }

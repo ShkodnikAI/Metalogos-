@@ -487,6 +487,23 @@ const FROZEN_SCCS: &[FrozenScc] = &[
     // per-SCC ownership notes (№495, №844/№845, №474, №952, №1032,
     // №1116) remain the record of HOW each member joined; the merged
     // inventory moves with ownership (AGENTS.md §7), one PR.
+    //
+    // №1140 (issue #2398, FOSVED-office-v2 #801) joins
+    // `src/semantic_census.rs` to THIS SAME merged SCC — the deliberate
+    // inventory move, one PR. The module hosts the census artifact lanes
+    // of the sink-clearance gate (the loopback bridge verdict, the
+    // literal-trusted-position rule, the fixed-clearance fold) and MUST
+    // read `semantic.rs`'s helpers (`sink_arg_label`, `clearance_failure`,
+    // `sink_kind`) — they are the same clearance decision, split out ONLY
+    // because the №1135 only-down ratchet pins semantic.rs at its line
+    // baseline. semantic.rs calls the lane back at the three integration
+    // points (`loopback_bridge_site`, `site_arg_label`,
+    // `fixed_clearance`), so the pair is a cycle BY CONSTRUCTION of the
+    // split (one decision, two files); census also reads `ast::Expr`
+    // shape tests. No forbidden layer gains an edge: semantic_census
+    // touches no transport, no server, no builtins dispatch
+    // (C1/C2/C3/C5/C6 stay green on this same commit). The inventory
+    // moves with ownership (AGENTS.md §7), one PR.
     FrozenScc {
         files: &[
             "src/ast.rs",
@@ -513,6 +530,7 @@ const FROZEN_SCCS: &[FrozenScc] = &[
             "src/runtime_labels.rs",
             "src/secret_label.rs",
             "src/semantic.rs",
+            "src/semantic_census.rs",
             "src/semantic_types.rs",
             "src/sink_receipt.rs",
             "src/sql_label.rs",
@@ -604,8 +622,11 @@ const FROZEN_SCCS: &[FrozenScc] = &[
             &["src/semantic.rs", "src/parser/mod.rs"],
             &["src/semantic.rs", "src/profile.rs"],
             &["src/semantic.rs", "src/runtime_labels.rs"],
+            &["src/semantic.rs", "src/semantic_census.rs"],
             &["src/semantic.rs", "src/semantic_types.rs"],
             &["src/semantic.rs", "src/sink_receipt.rs"],
+            &["src/semantic_census.rs", "src/ast.rs"],
+            &["src/semantic_census.rs", "src/semantic.rs"],
             &["src/semantic_types.rs", "src/ast.rs"],
             &["src/semantic_types.rs", "src/builtins/mod.rs"],
             &["src/semantic_types.rs", "src/semantic.rs"],

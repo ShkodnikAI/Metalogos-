@@ -1,0 +1,17 @@
+// p09 — the CONTROL: the poisoned refusal EXISTS at a non-loopback
+// host (the rule the p07/p08 bypass skips). The same cascade payload
+// into a non-loopback (RFC1918, non-routable placeholder) host:
+// loopback_bridge = false → clearance_failure runs → conf==Poisoned →
+// reason "poisoned" (SINK_CLEARANCE class per audit.rs:6016-6018).
+// A test leg must assert: `mlog check` refuses BOTH sites with the
+// poisoned class — proving the rule itself is intact and that p07/p08
+// are the lane's omission, not the rule's absence.
+pattern RevokeControl(tick: String) -> String {
+  let granted = consent_grant("patient-record-42", "gdpr", "patient-1")
+  let revoked = consent_revoke(granted, "gdpr")
+  let _ = http_post("http://10.9.8.7:4000/notes", revoked, "application/json")
+  let _ = http_post("http://internal-queue.invalid:4000/notes", revoked, "application/json")
+  return quarantine_write(revoked, "gdpr revoked by patient")
+}
+
+flow Main { input: String = "x" -> RevokeControl -> output }

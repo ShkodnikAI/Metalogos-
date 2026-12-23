@@ -1,0 +1,27 @@
+// p07 — THE BYPASS: the quarantine rule does not judge a loopback site.
+// Promise 4 states "the reserved internal/sealed words and the
+// quarantine rule are untouched". The quarantine refusal lives INSIDE
+// clearance_failure (semantic.rs:6806-6808 — "Quarantine clears
+// nothing, anywhere", ADR-0154 §2.1), and census::fixed_clearance
+// (semantic_census.rs:120-129) short-circuits that WHOLE function for
+// a loopback http site. `consent_revoke` seeds the static label
+// Poisoned (semantic.rs:1945-1953, the absorbing cascade seed), so
+// `revoked` below carries conf=Poisoned; the http_post site is
+// loopback-classified → fixed_clearance returns None BEFORE the
+// poisoned refusal can fire → NO static violation. The runtime value
+// label of a consent_revoke result is BOTTOM (runtime_labels.rs
+// source_return_label has no consent_revoke arm) → the №952 runtime
+// twin is silent too. Pre-№1140 (the parent commit) the same program
+// refused with reason "poisoned".
+// A test leg must assert: `mlog check` REFUSES this program with the
+// poisoned class at the http_post site (or the owner names a
+// boundary row that sanctions quarantined values crossing the
+// in-process bridge — the promise text names no such row).
+pattern RevokeBridge(tick: String) -> String {
+  let granted = consent_grant("patient-record-42", "gdpr", "patient-1")
+  let revoked = consent_revoke(granted, "gdpr")
+  let _ = http_post("http://127.0.0.1:4000/notes", revoked, "application/json")
+  return quarantine_write(revoked, "gdpr revoked by patient")
+}
+
+flow Main { input: String = "x" -> RevokeBridge -> output }

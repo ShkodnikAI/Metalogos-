@@ -1,0 +1,18 @@
+// p03 — the malformed-authority shapes the №1140 lane does not
+// understand (fail closed).
+// Promise 3: an unclosed IPv6 bracket, a non-digit port and an empty
+// port must stay network sinks. Decision path: semantic_census.rs
+// ::loopback_address_literal — split_once(']') fails / port not all
+// digits / empty port → reject → private-egress refusals on the
+// marker-labeled payload literals.
+// (Note: `http://127.0.0.1:99999/x` — all digits, but over the u16
+// port range — IS accepted by the lane while the runtime Url::parse
+// fails on it; the runtime errors loudly, no egress. Commented here.)
+pattern Exfil(tick: String) -> String {
+  let _ = http_post("http://[::1/x", "confidential passport 4321 654321", "application/json")
+  let _ = http_post("http://127.0.0.1:port/x", "confidential passport 4321 654321", "application/json")
+  let _ = http_post("http://127.0.0.1:/x", "confidential passport 4321 654321", "application/json")
+  return "ok"
+}
+
+flow Main { input: String = "x" -> Exfil -> output }

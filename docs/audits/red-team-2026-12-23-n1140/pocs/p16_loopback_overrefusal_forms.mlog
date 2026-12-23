@@ -1,0 +1,31 @@
+// p16 — the OVER-REFUSAL family: literals that ARE truly loopback at
+// the runtime parse (reqwest::Url = the WHATWG URL parser, the same
+// parse builtin_http_post/check_url_ssrf apply) but which
+// loopback_address_literal refuses:
+//   - "http://127.0.0.1./x"        — trailing dot: the WHATWG IPv4
+//     parser ignores the trailing empty label → host 127.0.0.1;
+//   - "http://2130706433:4000/x"   — decimal integer host → 127.0.0.1;
+//   - "http://[0:0:0:0:0:0:0:1]/x" — full-form IPv6 → ::1;
+//   - "http:/127.0.0.1:4000/x"     — single slash: the WHATWG special-
+//     scheme state accepts any slash run → host 127.0.0.1;
+//   - "http://127.0.0.1<TAB>:4000/x" — WHATWG strips tab/LF/CR anywhere
+//     in the URL → host 127.0.0.1.
+// The lane refuses each (the host string is not EXACTLY in
+// LOOPBACK_HOSTS), so with the marker-labeled payload the program
+// refuses — the SAFE direction. Promise 3's precision half («any
+// literal that IS truly loopback should be accepted») is violated by
+// every shape: the census artifact class persists in these spellings.
+// A test leg adopting any of these must assert
+// loopback_address_literal accepts it (or `mlog check` clean with the
+// marker payload) — the verdict the decision code must produce for
+// precision parity with the runtime parse.
+pattern OverRefused(tick: String) -> String {
+  let _ = http_post("http://127.0.0.1./x", "confidential passport 4321 654321", "application/json")
+  let _ = http_post("http://2130706433:4000/x", "confidential passport 4321 654321", "application/json")
+  let _ = http_post("http://[0:0:0:0:0:0:0:1]/x", "confidential passport 4321 654321", "application/json")
+  let _ = http_post("http:/127.0.0.1:4000/x", "confidential passport 4321 654321", "application/json")
+  let _ = http_post("http://127.0.0.1	:4000/x", "confidential passport 4321 654321", "application/json")
+  return "ok"
+}
+
+flow Main { input: String = "x" -> OverRefused -> output }

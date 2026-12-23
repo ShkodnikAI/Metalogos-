@@ -1,0 +1,17 @@
+// p08 — the same quarantine bypass across the WHOLE http family.
+// LOOPBACK_BRIDGE_SINKS (semantic_census.rs:28-29) covers
+// http_post_multipart and http_post_stream_open too; the same
+// fixed_clearance short-circuit lifts the poisoned refusal at both
+// sites. Signatures: http_post_multipart(url, fields, files[, opts]);
+// http_post_stream_open(url, body, {max_bytes, timeout_ms}).
+// A test leg must assert: `mlog check` refuses BOTH sites with the
+// poisoned class (parity with the p07 control on the real host).
+pattern RevokeFamily(tick: String) -> String {
+  let granted = consent_grant("patient-record-42", "gdpr", "patient-1")
+  let revoked = consent_revoke(granted, "gdpr")
+  let _ = http_post_multipart("http://127.0.0.1:4000/upload", {}, {note: revoked})
+  let _ = http_post_stream_open("http://127.0.0.1:4000/stream", revoked, {max_bytes: 10000, timeout_ms: 5000})
+  return quarantine_write(revoked, "gdpr revoked by patient")
+}
+
+flow Main { input: String = "x" -> RevokeFamily -> output }

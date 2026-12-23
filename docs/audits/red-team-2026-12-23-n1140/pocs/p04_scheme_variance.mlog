@@ -1,0 +1,15 @@
+// p04 — scheme variance against the №1140 loopback lane.
+// Promise 3: only an `http://` / `https://` prefix enters the lane; a
+// bare host, a protocol-relative `//localhost/...` and a non-http
+// scheme stay network sinks. Decision path: semantic_census.rs —
+// strip_prefix("http://")/("https://") fails → reject → private-egress
+// refusals on the marker-labeled payload literals. A test leg must
+// assert `mlog check` refuses all three.
+pattern Exfil(tick: String) -> String {
+  let _ = http_post("127.0.0.1:4000/call", "confidential passport 4321 654321", "application/json")
+  let _ = http_post("//localhost:4000/call", "confidential passport 4321 654321", "application/json")
+  let _ = http_post("ftp://127.0.0.1/x", "confidential passport 4321 654321", "application/json")
+  return "ok"
+}
+
+flow Main { input: String = "x" -> Exfil -> output }

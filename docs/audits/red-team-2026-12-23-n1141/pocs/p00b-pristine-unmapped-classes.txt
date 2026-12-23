@@ -1,0 +1,40 @@
+=== p00b: pristine-state evidence — live emission classes with NO registry row ===
+--- (1) emission literals in src/audit.rs (match-arm pattern feeding AuditFinding.check_id) ---
+6516:            crate::semantic::LadderViolationKind::Invalid => "BACKEND_SELECT_INVALID",
+6518:                "BACKEND_LADDER_UNVERIFIABLE"
+6545:            crate::semantic::ForecastViolationKind::LabelInvalid => "FORECAST_LABEL_INVALID",
+6546:            crate::semantic::ForecastViolationKind::HorizonInvalid => "FORECAST_HORIZON_INVALID",
+6572:            crate::semantic::RecallViolationKind::QueryInvalid => "RECALL_QUERY_INVALID",
+6573:            crate::semantic::RecallViolationKind::ConfidenceInvalid => "RECALL_CONFIDENCE_INVALID",
+6604:            crate::semantic::RecallViolationKind::ForgetDryRunInvalid => "FORGET_DRYRUN_INVALID",
+6605:            crate::semantic::RecallViolationKind::RetainTtlInvalid => "RETAIN_TTL_INVALID",
+--- (2) the same AuditFinding push sites (shorthand field) ---
+        findings.push(AuditFinding {
+            severity: Severity::Error,
+            check_id,
+            line: v.span.start_line as usize,
+            message: v.message,
+        });
+    }
+--- (3) live call sites of the emitting check functions ---
+7609:    check_backend_ladder(declarations, source, &mut findings);
+7613:    check_forecast_surface(declarations, source, &mut findings);
+7618:    check_recall_surface(declarations, source, &mut findings);
+7619:    check_forget_surface(declarations, source, &mut findings);
+7707:    check_forecast_surface(&declarations, source, &mut findings);
+7710:    check_recall_surface(&declarations, source, &mut findings);
+7713:    check_forget_surface(&declarations, source, &mut findings);
+--- (4) registry coverage of these classes (expect no match) ---
+0
+grep exit=1 (no rows)
+--- (5) pristine verdict (p00 transcript) ---
+test mapping_registry_covers_every_audit_rule ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+   Doc-tests tcheck
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

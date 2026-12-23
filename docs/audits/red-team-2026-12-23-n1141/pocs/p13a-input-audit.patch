@@ -1,0 +1,11 @@
+--- pristine-audit.rs
++++ p13a-mutated-audit.rs
+@@ -6003,7 +6003,7 @@
+ ) -> &'static str {
+     use crate::labels::Conf;
+     use crate::labels::Integrity;
+-    // Quarantine clears no sink (ADR-0154 §2.1) — the generic class.
++    // Quarantine clears no sink (ADR-0154 §2.1) — the generic class. }
+     // №1055 (red-team, issue #2203): the query() destructive-SQL
+     // violation carries Label::bottom() (the CONTENT gate — a DROP needs
+     // no tainted data). query is a SOURCE by classification, so the

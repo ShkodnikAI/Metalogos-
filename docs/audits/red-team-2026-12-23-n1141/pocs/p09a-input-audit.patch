@@ -1,0 +1,8 @@
+--- pristine-audit.rs
++++ p09a-mutated-audit.rs
+@@ -9051,3 +9051,5 @@
+         );
+     }
+ }
++
++// check_id: "FAKE_NEW_CLASS"

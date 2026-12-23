@@ -1,0 +1,8 @@
+--- pristine-audit.rs
++++ p09c-mutated-audit.rs
+@@ -9051,3 +9051,5 @@
+         );
+     }
+ }
++
++pub const _PROBE_STR: &str = r#"check_id: "FAKE_IN_STRING"#;

@@ -1,0 +1,30 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.01s
+     Running unittests src/lib.rs (target/debug/build/tcheck/d2279551b4518c80/out/tcheck-d2279551b4518c80)
+     Running tests/conformance_mapping.rs (target/debug/build/tcheck/4e87e1415e22b955/out/conformance_mapping-4e87e1415e22b955)
+error: test failed, to rerun pass `--test conformance_mapping`
+
+──── stdout ────
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 3 tests
+test registry_is_the_single_mapping_carrier ... ok
+test registry_norm_discipline ... FAILED
+test mapping_registry_covers_every_audit_rule ... ok
+
+failures:
+
+---- registry_norm_discipline stdout ----
+
+thread 'registry_norm_discipline' (2694) panicked at tests/conformance_mapping.rs:275:13:
+the row SECRETS cites "OWASP" without a verification date
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    registry_norm_discipline
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s

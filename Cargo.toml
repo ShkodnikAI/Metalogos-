@@ -9,7 +9,7 @@ members = [".", "metalogos-server", "mlogpkg", "mlog-lsp", "metalogos-reflex", "
 resolver = "2"
 
 [workspace.package]
-version = "0.43.0"
+version = "0.43.1"
 edition = "2021"
 # №528 (issue #837; audit 30.09 Д-4+N-5): the MSRV lives in the build
 # contract — the resolver refuses older toolchains with a clear error.
@@ -195,7 +195,7 @@ default = ["svg", "chart", "diagram", "template", "llm", "server"]
 # Наряд №111: modular capability gates (opt-out via --no-default-features)
 svg = []
 chart = ["svg"]      # charts use shared + polar etc from svg module
-diagram = ["svg"]    # diagrams.rs imports icon_path_data from primitives
+diagram = ["svg"]
 template = []
 llm = []
 # №1116 (issue #2327): the RSI intercept rows of the unified interceptor
@@ -310,4 +310,3 @@ harness = false
 # metalogos-server/benches/ — it benchmarks the transport
 # (run_test_server_with_backend) and follows its subject; the fixtures
 # stay at the repo root.
-

@@ -1006,6 +1006,38 @@ jobs:
           python3 scripts/ci/debt_counters.py --list ignore | head -50
           python3 scripts/ci/debt_counters.py --list dead_code | head -50
 
+  attest-determinism:
+    name: attest-determinism (blocking)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build mlog
+        run: cargo build -p metalogos-server --bin mlog
+      - name: "Gate — the attest bundle builds TWICE, the documents are byte-identical (№1144)"
+        env:
+          METALOGOS_ATTEST_KEY: "1122334455667788112233445566778811223344556677881122334455667788"
+          SOURCE_DATE_EPOCH: "1700000000"
+        run: |
+          # №1144 (issue #2408, волна W-C — C1d): the determinism contract
+          # of the attest bundle (docs/spec/compliance-evidence.md §The
+          # determinism contract) as a MACHINE FACT, not a promise. The
+          # bundle over the REAL seed package builds TWICE on this runner
+          # (the fixed SOURCE_DATE_EPOCH, the fixed env, the CI-fixture
+          # signing seed — a test fixture, not a production key) and the
+          # two documents must be BYTE-IDENTICAL; a divergence = red with
+          # the diff in the log. The review test
+          # tests/naryad_1144_determinism_job.rs pins THIS structure —
+          # removing the second build turns that test red.
+          ./target/debug/mlog attest bundle build docs/compliance/attestation-map-v1.txt --out /tmp/bundle-a.json
+          ./target/debug/mlog attest bundle build docs/compliance/attestation-map-v1.txt --out /tmp/bundle-b.json
+          if ! diff -u /tmp/bundle-a.json /tmp/bundle-b.json; then
+            echo "##[error]the attest bundle is NOT deterministic — the diff above (the spec §The determinism contract)"
+            exit 1
+          fi
+          echo "the two bundles are byte-identical (the determinism contract holds)"
+
   type-signatures:
     name: type-signatures (blocking)
     runs-on: ubuntu-latest

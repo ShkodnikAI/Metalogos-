@@ -392,6 +392,38 @@ fn bundle_freshness() {
 }
 
 #[test]
+fn n77_attest_nondeterministic() {
+    // The negative (№1144, the task 2): an UNSTABLE field injected between
+    // the two builds — the wall-clock class the determinism job exists to
+    // catch. The injection rides the DECLARATION (a wall-clock note into
+    // the digest-pinned template): the payload moves, the bundle bytes
+    // move — the job's byte-diff reds. The honest boundary this negative
+    // RECORDS: the signature binds the content, not the history — each
+    // document self-verifies, so the ONLY cross-run control is the job's
+    // byte-diff (hence the job is blocking and
+    // tests/naryad_1144_determinism_job.rs pins its presence).
+    let package = fixture_package();
+    let stamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let stable = declaration_for("placeholder", 2, 2);
+    let unstable = declaration_for(&format!("placeholder-{stamp}"), 2, 2);
+    let a = build_signed(&package, &stable);
+    let b = build_signed(&package, &unstable);
+    assert_ne!(
+        a, b,
+        "the injected instability MUST move the bundle bytes — the job's diff is the control"
+    );
+    // The honest boundary: both documents self-verify — the signature is
+    // blind to the cross-run history, the job's diff is the only control.
+    assert!(
+        verify_bundle(&b, None, None, 1_800_000_000).is_ok(),
+        "the unstable document still self-verifies — the recorded boundary"
+    );
+}
+
+#[test]
 fn declaration_deterministic() {
     let a = declaration_for("digest-1", 3, 2);
     let b = declaration_for("digest-1", 3, 2);

@@ -1005,6 +1005,86 @@ def attest_map_live(package_text: str | None = None) -> int:
     return sum(1 for r in _package_raw_rows(package_text) if r["status"] == "live")
 
 
+# ── №1141 (wave W-C — C1a, ADR-0242): the NORM_MAP_ROWS machine ────────
+
+# The №1141 registry — the rule-mapping SSOT (policy/mapping/registry.yaml,
+# the carrier ADR-0242 records).
+REGISTRY_YAML = REPO / "policy" / "mapping" / "registry.yaml"
+
+# The floor OWNER constant (the wave-W-C start floor, only-up): the
+# landed fact at №1141's acceptance — 63 mapped rules (the whole-file
+# emission scan of src/audit.rs minus the documented EXCUSED set, the
+# same scan the conformance engine runs — the threshold the naryad
+# named is ≥30, the landing fact is 63).
+NORM_MAP_FLOOR_OWNER = 63
+
+# The EXCUSED vocabulary — mirrored from tests/conformance_mapping.rs
+# (the SSOT is the Rust scan; this copy feeds the metrics fact; a
+# divergence surfaces as the mapped/unmapped split moving).
+_NORM_MAP_EXCUSED = {
+    "AKIA", "ASIA", "API_KEY", "SECRET_KEY", "AUTH_TOKEN", "TOKEN",
+    "POST", "PUT", "DELETE", "ERROR", "WARN", "INFO", "HTML",
+    "METALOGOS_TAINT_DEPTH", "METALOGOS_TAINT_STRICT", "EXAMPLE",
+}
+
+
+def _class_word(word: str) -> bool:
+    # Mirrors tests/conformance_mapping.rs::class_word: 4+ chars, an
+    # uppercase head, then uppercase/digit/underscore.
+    return (
+        len(word) >= 4
+        and word[0].isupper()
+        and all(c.isupper() or c.isdigit() or c == '_' for c in word)
+    )
+
+
+def _audit_emission_roster(content: str | None = None) -> set:
+    """The LIVE audit roster — the whole-file emission scan (the same
+    rule the conformance engine runs: the quote-SPAN walk, every
+    class-word span in src/audit.rs minus the EXCUSED set). Mirrors
+    tests/conformance_mapping.rs::audit_roster — the span walk (not a
+    regex) is the Rust semantics: a span that opens with a bracket (the
+    [REDACTED:...] template form) is skipped by the head check, never
+    regex-matched."""
+    if content is None:
+        content = AUDIT_RS.read_text(encoding="utf-8")
+    roster = set()
+    i, n = 0, len(content)
+    while i < n:
+        if content[i] == '"':
+            j = content.find('"', i + 1)
+            if j == -1:
+                break
+            word = content[i + 1 : j]
+            if _class_word(word) and word not in _NORM_MAP_EXCUSED:
+                roster.add(word)
+            i = j + 1
+        else:
+            i += 1
+    return roster
+
+
+def norm_map_mapped() -> int:
+    """NORM_MAP_ROWS — the MAPPED share (the TERMINAL_STOP checker form;
+    the gate_046 identity pin requires the REGISTERED function object —
+    a lambda substitution never counts)."""
+    return norm_map_counts()[0]
+
+
+def norm_map_counts() -> tuple[int, int, int]:
+    """NORM_MAP_ROWS — (mapped, unmapped, total) over the LIVE audit
+    roster and the №1141 registry (№1141, ADR-0242 §2): mapped = the
+    roster classes the registry carries, unmapped = the roster classes
+    with NO row (the UNMAPPED_RULE posture — must stay 0 by the
+    conformance engine's fail-closed leg), total = the roster size."""
+    registry_text = REGISTRY_YAML.read_text(encoding="utf-8")
+    registry = set(re.findall(r"^\s*- rule: ([A-Z][A-Z0-9_]+)", registry_text, re.M))
+    roster = _audit_emission_roster()
+    mapped = len(roster & registry)
+    unmapped = len(roster - registry)
+    return mapped, unmapped, len(roster)
+
+
 # ── №875 (wave 77 — W-F, ADR-0207 §4): the PROVENANCE_SHARE machine ────
 
 def _provenance_registry(content: str | None = None) -> list[str]:
@@ -2192,6 +2272,13 @@ TERMINAL_SLOT_MAP: dict[str, tuple[dict, ...]] = {
         {"name": "ATTEST_MAP", "checker": attest_map_live,
          "roster": GATE_037_GOALS, "floor_key": "goal_attest_map",
          "owner": ATTEST_MAP_FLOOR_OWNER},
+        # №1141 (wave W-C — C1a): the norm-mapping share — the mapped
+        # rules over the LIVE audit roster (the unmapped count must stay
+        # 0 by the conformance engine's fail-closed leg; the floor is
+        # only-up, the landing fact 63).
+        {"name": "NORM_MAP_ROWS", "checker": norm_map_mapped,
+         "roster": GATE_037_GOALS, "floor_key": "goal_norm_map_rows",
+         "owner": NORM_MAP_FLOOR_OWNER},
     ),
     "C2": (
         {"name": "GRANT_COVERAGE", "checker": grant_coverage_bp,
@@ -4196,6 +4283,39 @@ def main() -> int:
             f"OK: the №869 floor holds — ATTEST_MAP {attest_live} live rows "
             f"(gate_037 floor {attest_floor}, only-up) — source: "
             f"{PACKAGE_0206.relative_to(REPO)} (the raw rows, structurally counted)"
+        )
+        # №1141 (wave W-C — C1a, ADR-0242): the NORM_MAP_ROWS floor — the
+        # same gate_037 file, the same only-up discipline.
+        norm_floor = attest_floors.get("goal_norm_map_rows")
+        if norm_floor is None:
+            print(
+                "ERROR: gate_037_goals.txt carries no goal_norm_map_rows floor",
+                file=sys.stderr,
+            )
+            return 2
+        if norm_floor < NORM_MAP_FLOOR_OWNER:
+            print(
+                "FLOOR LOWERING REFUSED: gate_037 "
+                f"(goal_norm_map_rows {norm_floor}) is below the owner constant "
+                f"({NORM_MAP_FLOOR_OWNER} — the wave-W-C landing fact); "
+                "the floor is only-up — the change is an explicit owner transaction",
+                file=sys.stderr,
+            )
+            return 1
+        norm_mapped, norm_unmapped, norm_total = norm_map_counts()
+        if norm_mapped < norm_floor:
+            print(
+                f"FLOOR BREACH: NORM_MAP_ROWS mapped {norm_mapped} < the gate_037 floor "
+                f"{norm_floor} (only-up) — the rule-mapping registry lost mapped rules "
+                "(the conformance engine would red first: tests/conformance_mapping.rs)",
+                file=sys.stderr,
+            )
+            return 1
+        print(
+            f"OK: the №1141 floor holds — NORM_MAP_ROWS mapped {norm_mapped} / "
+            f"unmapped {norm_unmapped} / total {norm_total} (gate_037 floor "
+            f"{norm_floor}, only-up) — source: "
+            f"{REGISTRY_YAML.relative_to(REPO)} + src/audit.rs (the emission scan)"
         )
 
     # №875: the PROVENANCE_SHARE floor twin (the only-up gate_038) —

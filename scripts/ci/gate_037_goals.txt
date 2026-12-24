@@ -34,3 +34,14 @@
 #
 # Fields (machine-read by scripts/gen_metrics.py load_floors_strict):
 goal_attest_map 30
+#
+# ── №1141 (wave W-C — C1a, ADR-0242): the NORM_MAP_ROWS floor ───────────
+# The rule-mapping registry (policy/mapping/registry.yaml) over the LIVE
+# audit roster (the whole-file emission scan the conformance engine runs
+# — tests/conformance_mapping.rs). The floor is the wave's landing fact
+# (63 mapped rules; the naryad's own threshold was ≥30 — the fact landed
+# at 63). ONLY-UP: the unmapped count must stay 0 (the conformance
+# engine's fail-closed leg reds first).
+#
+# Fields (machine-read by scripts/gen_metrics.py load_floors_strict):
+goal_norm_map_rows 63

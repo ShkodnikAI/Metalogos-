@@ -473,11 +473,11 @@ The §6.x wave-record sections moved to the monthly archive by №810 (the C4-a 
 | [docs/reality/2026-09.md](reality/2026-09.md) | 13 | 6.1 … 6.29 |
 | [docs/reality/2026-10.md](reality/2026-10.md) | 46 | 6.13 … 6.74 |
 | [docs/reality/2026-11.md](reality/2026-11.md) | 5 | 6.76 … 6.80 |
-| [docs/reality/2026-12.md](reality/2026-12.md) | 1 | 6.85 … 6.85 |
+| [docs/reality/2026-12.md](reality/2026-12.md) | 2 | 6.85 … 6.86 |
 | [docs/reality/release-0.40.0-retro-verification.md](reality/release-0.40.0-retro-verification.md) | 1 | 6.81 … 6.81 |
 | [docs/reality/release-0.40.1-verification.md](reality/release-0.40.1-verification.md) | 2 | 6.82 … 6.83 |
 | [docs/reality/release-0.40.2-verification.md](reality/release-0.40.2-verification.md) | 1 | 6.84 … 6.84 |
-| **total** | **69** | |
+| **total** | **70** | |
 
 <!-- END GENERATED REALITY STUB -->
 

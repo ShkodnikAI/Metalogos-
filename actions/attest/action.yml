@@ -1,0 +1,74 @@
+# №1145 (issue #2409, волна W-C — C1e): the composite GitHub Action — the
+# attest bundle WITHOUT the installed mlog. The inputs: the SARIF 2.1.0
+# document (the `mlog audit --format sarif` output — №1142 — or any SARIF
+# carrying the shape) and the checkout root the artifact URIs resolve
+# against. The outputs: the UNSIGNED bundle (the converter does not sign —
+# the №1143 signing is a separate act with a key) and the declaration.md,
+# both published as the build artifacts. Python stdlib only — no Rust, no
+# mlog, no network.
+name: "attest — the SARIF to the attest bundle (unsigned, №1145)"
+description: "Convert a SARIF 2.1.0 audit report into the METALOGOS attest bundle v1 (the unsigned form) and publish it as a build artifact — no mlog installation required (Python stdlib only)"
+inputs:
+  sarif:
+    description: "The path to the SARIF 2.1.0 document (relative to the workspace)"
+    required: true
+  source-root:
+    description: "The checkout root the SARIF artifact URIs resolve against (default: the workspace)"
+    required: false
+    default: "."
+  out:
+    description: "The bundle JSON output path"
+    required: false
+    default: "attest-bundle.json"
+  declaration-out:
+    description: "The declaration.md output path (default: declaration.md beside the bundle)"
+    required: false
+  issued-at:
+    description: "The window start (Unix epoch seconds; default: SOURCE_DATE_EPOCH or now)"
+    required: false
+  ttl-days:
+    description: "The window length in days (default 30)"
+    required: false
+    default: "30"
+  artifact-name:
+    description: "The build-artifact name the bundle publishes under"
+    required: false
+    default: "attest-bundle"
+outputs:
+  bundle-path:
+    description: "The path of the generated bundle JSON"
+    value: ${{ steps.convert.outputs.bundle-path }}
+  bundle-digest:
+    description: "The bundle digest (SHA-256 over the canonical payload)"
+    value: ${{ steps.convert.outputs.bundle-digest }}
+runs:
+  using: "composite"
+  steps:
+    - name: Convert the SARIF into the attest bundle (unsigned, №1145)
+      id: convert
+      shell: bash
+      env:
+        SARIF: ${{ inputs.sarif }}
+        SOURCE_ROOT: ${{ inputs.source-root }}
+        OUT: ${{ inputs.out }}
+        DECLARATION_OUT: ${{ inputs.declaration-out }}
+        ISSUED_AT: ${{ inputs.issued-at }}
+        TTL_DAYS: ${{ inputs.ttl-days }}
+      run: |
+        set -euo pipefail
+        ARGS=("$SARIF" --out "$OUT" --source-root "$SOURCE_ROOT")
+        if [[ -n "${DECLARATION_OUT}" ]]; then ARGS+=(--declaration-out "$DECLARATION_OUT"); fi
+        if [[ -n "${ISSUED_AT}" ]]; then ARGS+=(--issued-at "$ISSUED_AT"); fi
+        ARGS+=(--ttl-days "${TTL_DAYS:-30}")
+        python3 "$GITHUB_ACTION_PATH/../../tools/sarif2attest/sarif2attest.py" "${ARGS[@]}" | tee bundle-log.txt
+        BUNDLE_DIGEST=$(grep -o 'bundle built (UNSIGNED): [0-9a-f]*' bundle-log.txt | head -1 | awk '{print $4}')
+        echo "bundle-path=$OUT" >> "$GITHUB_OUTPUT"
+        echo "bundle-digest=$BUNDLE_DIGEST" >> "$GITHUB_OUTPUT"
+    - name: Publish the bundle as the build artifact
+      uses: actions/upload-artifact@v7
+      with:
+        name: ${{ inputs.artifact-name }}
+        path: |
+          ${{ inputs.out }}
+          declaration.md
+        if-no-files-found: error

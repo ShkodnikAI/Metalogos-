@@ -1004,10 +1004,10 @@ fn render_pdf(doc: &PdfDocument) -> Result<Vec<u8>, String> {
             let page_str = fmt
                 .replace("N", &current.to_string())
                 .replace("M", &total.to_string());
-            let (pn_x, pn_y) = doc.page_number_pos.unwrap_or_else(|| {
-                // Default: centered bottom margin
-                (page.width / 2.0 - 20.0, 30.0)
-            });
+            // Default: centered bottom margin
+            let (pn_x, pn_y) = doc
+                .page_number_pos
+                .unwrap_or((page.width / 2.0 - 20.0, 30.0));
             let font_idx = all_fonts.iter().position(|f| f == "Helvetica").unwrap_or(0) + 1;
             content.push_str(&format!(
                 "BT\n/F{} 10 Tf\n{} {} Td\n({}) Tj\nET\n",

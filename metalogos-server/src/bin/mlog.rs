@@ -303,6 +303,56 @@ enum AttestCmd {
         #[arg(long)]
         json: bool,
     },
+    /// №1143 (issue #2407, волна W-C — C1c): the compliance bundle — build
+    /// (sign + timestamp + declare) over a №868 evidence package and
+    /// verify (a third party's public key). The names do not intersect the
+    /// RSI Verify lane (the dedup guard of ADR-0206 §5).
+    Bundle {
+        #[command(subcommand)]
+        command: BundleCmd,
+    },
+}
+
+#[derive(clap::Subcommand, Debug)]
+enum BundleCmd {
+    /// Build the attest bundle over a compiled v1 evidence package: the
+    /// RFC 8785 canonical JSON (the integer subset), the ed25519 signature
+    /// (the 32-byte seed from METALOGOS_ATTEST_KEY — no key is a loud
+    /// refusal, no fallback), the RFC 3161 timestamp (the TSA from
+    /// METALOGOS_ATTEST_TSA_URL; unset = the honest unsigned marking) and
+    /// the deterministic declaration.md. Exit 0 = built.
+    Build {
+        /// Path to the compiled v1 evidence package (the №868 text)
+        package: PathBuf,
+        /// The bundle output path (the JSON document)
+        #[arg(long)]
+        out: PathBuf,
+        /// The declaration.md output path (default: declaration.md next to
+        /// the bundle)
+        #[arg(long)]
+        declaration_out: Option<PathBuf>,
+    },
+    /// Verify a bundle the way a third party does: the bundle digest, the
+    /// ed25519 signature (the given key, else the embedded one), the
+    /// package integrity (the digest + the row digests) and the freshness
+    /// (the live rows' windows against the verification moment). Exit 0 =
+    /// valid, 1 = the loud refusal.
+    Verify {
+        /// Path to the bundle JSON document
+        bundle: PathBuf,
+        /// The third party's verifying key (64 hex chars = the 32-byte
+        /// ed25519 public key); omitted = the embedded bundle key
+        #[arg(long)]
+        key: Option<String>,
+        /// Path to the declaration.md whose digest is checked against the
+        /// bundle's pinned value (omitted = the digest check is skipped
+        /// and the verdict says so)
+        #[arg(long)]
+        declaration: Option<PathBuf>,
+        /// The verification moment (Unix epoch seconds; default: now)
+        #[arg(long)]
+        at: Option<u64>,
+    },
 }
 
 #[derive(clap::Subcommand, Debug)]
@@ -986,13 +1036,23 @@ fn cmd_ledger(cmd: LedgerCmd) {
 /// weights BLOB is hashed in place. Exit 0 = provenance-consistent,
 /// 1 = refusal (the loud reason, human or JSON).
 fn cmd_attest(cmd: AttestCmd) {
-    let AttestCmd::Verify {
-        file,
-        model,
-        allow_stale,
-        json,
-    } = cmd;
+    match cmd {
+        // №1143: the compliance bundle lane — a separate layer, the RSI
+        // Verify lane below is byte-untouched (the dedup guard of
+        // ADR-0206 §5).
+        AttestCmd::Bundle { command } => cmd_attest_bundle(command),
+        AttestCmd::Verify {
+            file,
+            model,
+            allow_stale,
+            json,
+        } => cmd_attest_verify(file, model, allow_stale, json),
+    }
+}
 
+/// The RSI verify lane (№989 / ADR-0200 W4) — the body moved verbatim
+/// under the new match arm; zero semantics change.
+fn cmd_attest_verify(file: PathBuf, model: Option<String>, allow_stale: bool, json: bool) {
     let source = match fs::read_to_string(&file) {
         Ok(s) => s,
         Err(e) => {
@@ -1176,6 +1236,257 @@ fn cmd_attest(cmd: AttestCmd) {
             std::process::exit(1);
         }
     }
+}
+
+/// №1143 (issue #2407, волна W-C — C1c): the compliance bundle CLI — the
+/// IO layer over the pure `metalogos::attest_bundle` kernel. The build
+/// reads the seed from METALOGOS_ATTEST_KEY (a 64-hex-char 32-byte
+/// ed25519 seed; no key is a loud refusal, no fallback — the №1137 env
+/// form) and attempts the RFC 3161 timestamp when
+/// METALOGOS_ATTEST_TSA_URL is set (unset = the honest unsigned marking).
+/// The verify runs the full third-party chain and prints the verdict;
+/// exit 0 = valid, 1 = the loud refusal.
+fn cmd_attest_bundle(command: BundleCmd) {
+    match command {
+        BundleCmd::Build {
+            package,
+            out,
+            declaration_out,
+        } => {
+            let package_text = match fs::read_to_string(&package) {
+                Ok(s) => s,
+                Err(e) => {
+                    eprintln!("error: cannot read {:?}: {}", package, e);
+                    std::process::exit(1);
+                }
+            };
+
+            // The signing seed — the №1137 env form: no key = the loud
+            // refusal, no fallback, no generated-on-the-fly key.
+            let seed_hex = std::env::var("METALOGOS_ATTEST_KEY").unwrap_or_default();
+            if seed_hex.trim().is_empty() {
+                eprintln!(
+                    "error: METALOGOS_ATTEST_KEY is not set — the signing seed is required (a 64-hex-char 32-byte ed25519 seed); the bundle is not built (fail-closed, no fallback)"
+                );
+                std::process::exit(1);
+            }
+            let seed_bytes: [u8; 32] = match hex::decode(seed_hex.trim()) {
+                Ok(raw) if raw.len() == 32 => raw.try_into().expect("32 bytes"),
+                Ok(raw) => {
+                    eprintln!(
+                        "error: METALOGOS_ATTEST_KEY must carry exactly 32 bytes (64 hex chars), got {}",
+                        raw.len()
+                    );
+                    std::process::exit(1);
+                }
+                Err(e) => {
+                    eprintln!("error: METALOGOS_ATTEST_KEY is not hex: {}", e);
+                    std::process::exit(1);
+                }
+            };
+            // The declaration is derived from the REAL package facts (the
+            // digest-pinned template) — the pack's public API computes
+            // them before the single bundle_payload build.
+            let package_digest = match metalogos::compliance_pack::package_digest_of(&package_text)
+            {
+                Ok(d) => d,
+                Err(e) => {
+                    eprintln!("error: {}", e);
+                    std::process::exit(1);
+                }
+            };
+            let rows_total = metalogos::compliance_pack::count_raw_rows(&package_text);
+            let rows_live = metalogos::compliance_pack::count_live_rows(&package_text);
+            let declaration_text =
+                metalogos::attest_bundle::declaration_for(&package_digest, rows_total, rows_live);
+            let parts =
+                match metalogos::attest_bundle::bundle_payload(&package_text, &declaration_text) {
+                    Ok(p) => p,
+                    Err(e) => {
+                        eprintln!("error: {}", e);
+                        std::process::exit(1);
+                    }
+                };
+
+            let (public_key_hex, signature_hex) =
+                metalogos::attest_bundle::sign_canonical_with_seed(&parts.canonical, &seed_bytes);
+
+            // The RFC 3161 timestamp: only when the TSA is configured. No
+            // network in the kernel — this request is the CLI's act; an
+            // unset URL is the honest unsigned marking (loud on stderr).
+            let timestamp_block = match std::env::var("METALOGOS_ATTEST_TSA_URL") {
+                Ok(url) if !url.trim().is_empty() => {
+                    use sha2::Digest;
+                    let hash = sha2::Sha256::digest(parts.canonical.as_bytes());
+                    match attest_bundle_tsa_request(url.trim(), &hash.into()) {
+                        Ok(token_base64) => {
+                            println!(
+                                "timestamp: RFC 3161 token acquired from {} ({} B)",
+                                url.trim(),
+                                token_base64.len()
+                            );
+                            serde_json::json!({
+                                "mode": "rfc3161",
+                                "tsa": url.trim(),
+                                "token": token_base64,
+                            })
+                        }
+                        Err(e) => {
+                            eprintln!(
+                                "warning: the RFC 3161 request to {} refused: {} — the bundle ships with the honest unsigned marking",
+                                url.trim(),
+                                e
+                            );
+                            serde_json::json!({
+                                "mode": "unsigned",
+                                "note": "the TSA request was configured and refused — see stderr",
+                            })
+                        }
+                    }
+                }
+                _ => {
+                    eprintln!(
+                        "warning: METALOGOS_ATTEST_TSA_URL is not set — the bundle ships with the honest unsigned marking (no RFC 3161 timestamp)"
+                    );
+                    serde_json::json!({
+                        "mode": "unsigned",
+                        "note": "no TSA configured (METALOGOS_ATTEST_TSA_URL unset)",
+                    })
+                }
+            };
+
+            let document = match metalogos::attest_bundle::assemble_bundle(
+                &parts.payload,
+                &public_key_hex,
+                &signature_hex,
+                &timestamp_block,
+            ) {
+                Ok(d) => d,
+                Err(e) => {
+                    eprintln!("error: {}", e);
+                    std::process::exit(1);
+                }
+            };
+            if let Err(e) = fs::write(&out, &document) {
+                eprintln!("error: cannot write {:?}: {}", out, e);
+                std::process::exit(1);
+            }
+            let declaration_path = declaration_out.unwrap_or_else(|| {
+                out.with_file_name(
+                    out.file_name()
+                        .map(|n| format!("{}.declaration.md", n.to_string_lossy()))
+                        .unwrap_or_else(|| "declaration.md".to_string()),
+                )
+            });
+            if let Err(e) = fs::write(&declaration_path, &declaration_text) {
+                eprintln!("error: cannot write {:?}: {}", declaration_path, e);
+                std::process::exit(1);
+            }
+            println!(
+                "bundle built: {} (package_digest {}, rows_total {}, rows_live {})",
+                parts.bundle_digest, parts.package_digest, parts.rows_total, parts.rows_live
+            );
+            println!("declaration: {:?}", declaration_path);
+        }
+        BundleCmd::Verify {
+            bundle,
+            key,
+            declaration,
+            at,
+        } => {
+            let document_text = match fs::read_to_string(&bundle) {
+                Ok(s) => s,
+                Err(e) => {
+                    eprintln!("error: cannot read {:?}: {}", bundle, e);
+                    std::process::exit(1);
+                }
+            };
+            let declaration_text = match &declaration {
+                Some(path) => match fs::read_to_string(path) {
+                    Ok(s) => Some(s),
+                    Err(e) => {
+                        eprintln!("error: cannot read {:?}: {}", path, e);
+                        std::process::exit(1);
+                    }
+                },
+                None => None,
+            };
+            let at_epoch = at.unwrap_or_else(|| {
+                std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map(|d| d.as_secs())
+                    .unwrap_or(0)
+            });
+            match metalogos::attest_bundle::verify_bundle(
+                &document_text,
+                key.as_deref(),
+                declaration_text.as_deref(),
+                at_epoch,
+            ) {
+                Ok(verdict) => {
+                    println!("bundle: VALID (exit 0)");
+                    println!("  bundle_digest: {}", verdict.bundle_digest);
+                    println!("  package_digest: {}", verdict.package_digest);
+                    println!(
+                        "  rows: {} total, {} live, {} covering the verification moment {}",
+                        verdict.rows_total, verdict.rows_live, verdict.rows_covered_at, at_epoch
+                    );
+                    println!(
+                        "  signature: ed25519 verified with {} ({})",
+                        verdict.verified_with,
+                        if key.is_some() {
+                            "the THIRD-PARTY key"
+                        } else {
+                            "the embedded key"
+                        }
+                    );
+                    println!("  timestamp: {}", verdict.timestamp_mode);
+                    println!(
+                        "  declaration: {}",
+                        if verdict.declaration_checked {
+                            "digest checked"
+                        } else {
+                            "NOT checked (no --declaration given)"
+                        }
+                    );
+                    std::process::exit(0);
+                }
+                Err(e) => {
+                    eprintln!("error: {}", e);
+                    std::process::exit(1);
+                }
+            }
+        }
+    }
+}
+
+/// The RFC 3161 request over HTTP(S) — the CLI's act (the kernel stays
+/// pure). The request is the DER TimeStampReq (Content-Type
+/// application/timestamp-query); the reply must be
+/// application/timestamp-reply (the DER TimeStampResp) — the token rides
+/// the bundle verbatim after the loud status parse.
+fn attest_bundle_tsa_request(tsa_url: &str, canonical_hash: &[u8; 32]) -> Result<String, String> {
+    let request = metalogos::attest_bundle::timestamp::build_timestamp_request(canonical_hash);
+    let client = reqwest::blocking::Client::builder()
+        .timeout(std::time::Duration::from_secs(30))
+        .build()
+        .map_err(|e| format!("the HTTP client refused: {e}"))?;
+    let response = client
+        .post(tsa_url)
+        .header("Content-Type", "application/timestamp-query")
+        .header("Accept", "application/timestamp-reply")
+        .body(request)
+        .send()
+        .map_err(|e| format!("the TSA request failed: {e}"))?;
+    let status = response.status();
+    let reply = response
+        .bytes()
+        .map_err(|e| format!("the TSA reply read failed: {e}"))?;
+    if !status.is_success() {
+        return Err(format!("the TSA answered HTTP {}", status));
+    }
+    let token = metalogos::attest_bundle::timestamp::parse_timestamp_response(&reply)?;
+    Ok(metalogos::attest_bundle::timestamp::token_to_base64(&token))
 }
 
 /// №989 (ADR-0200 W4): the curriculum build over the persisted teaching

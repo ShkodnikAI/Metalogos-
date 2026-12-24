@@ -1,6 +1,7 @@
-# Artifact Provenance — the Boundary Record and the C2PA Profile (niche C3)
+# Artifact Provenance — the Boundary Record, the Three Label Channels and the C2PA Profile (niche C3)
 
-**Status: Proposed standard — ниша C3, формат v0.1 (2026-12-12).**
+**Status: Proposed standard — ниша C3, формат v0.2 (2026-12-24; extends
+v0.1 of 2026-12-12 through the versioned bump, never silently).**
 This page is the N1 niche spec of the strategy plan (the
 «publish the definition before everyone else» step; ADR-0201): the
 format of the provenance record for artifacts — the values that cross
@@ -13,8 +14,11 @@ registry), the C2PA profile of the media sidecars
 generation-event sidecar, the №337 media-store contour) and the
 Ledger export profile (ADR-0157 — the in-toto Statement and
 PROV-JSON mappings). The ADR records are
-[ADR-0207](../adr/0207-provenance-native-io.md) and
-[ADR-0222](../adr/0222-c2pa-generation-path-egress.md); the
+[ADR-0207](../adr/0207-provenance-native-io.md),
+[ADR-0222](../adr/0222-c2pa-generation-path-egress.md) and
+[ADR-0243](../adr/0243-artifact-provenance-three-channels.md) — the
+last one records the v0.2 label-channel forms (the code trailers, the
+HTTP headers, the tri-state verify contract) as PROPOSED; the
 acceptance machine fact is `PROVENANCE_SHARE` 10000 bp (7/7 — every
 registered I/O carrier's boundary record is live-wired; №875, the
 floor 10000 bp in `scripts/ci/gate_038_goals.txt`, only-up).
@@ -81,6 +85,105 @@ partial artifact on disk — the honest residue bounded by the window
 and named by the program-invisible generated filename. No opt-out, no
 optional flag: the marking is by default (the №320 Art. 50 posture).
 
+## The three label channels — media (live), code (new), HTTP (new)
+
+> **The v0.1 → v0.2 boundary.** v0.2 ADDS this section, §The
+> `provenance` declaration, §The tri-state verify contract, the
+> vocabulary entries, the correspondence row and the honest-limits
+> rewrite. The v0.1 sections are UNCHANGED — the boundary record, the
+> write order, the C2PA profile, the export form (the extends
+> posture, ADR-0243; never a rewrite of a recorded form). Until the
+> wave's emitters merge (№1148/№1149), the channel forms below are
+> DEFINED here but NOT live on main — the spec records format, never
+> a behavior that does not exist.
+
+The niche's three channels carry the SAME digest family (the origin
+and record digests of the boundary record) over three carriers, each
+with its status:
+
+| Channel | The form | Status |
+|---|---|---|
+| media | the sidecar C2PA profile (§The C2PA profile — the №706 base + the generation-event fields) | live — ADR-0152/0166/0222 |
+| code | the provenance trailer block on the generated code artifacts + the commit trailers | new (v0.2 — the emitter is №1148) |
+| HTTP | the `X-Content-Provenance` + `Content-Signature` response headers on the JSON egress | new (v0.2 — the emitter is №1148) |
+
+### Code trailers
+
+Every generated code artifact carries the trailer block — the
+plan §IV C3 vocabulary, verbatim:
+
+```text
+AI-Generated-By: mlog/<version>
+AI-Model: <model id — present only when the manifest carries one>
+AI-Provider: <provider id — present only when the manifest carries one>
+AI-Policy: sha256:…
+AI-Grant: <grant id>
+AI-Attestation: sha256:…
+```
+
+An unknown field is NOT invented — absent: the trailer vocabulary is
+closed the same way the carrier registry is (a field the manifest
+does not carry does not appear in a trailer). Commits that land
+generated code carry the same facts as git trailers (`git
+interpret-trailers` is the reference dictionary for the commit form —
+the correspondence posture, not a conformance claim).
+
+### HTTP headers
+
+The JSON egress of `serve` and of the `respond` / `respond_html`
+builtins carries:
+
+- `X-Content-Provenance` — the digest binding of the manifest bundle
+  (the same digest family the boundary record pins);
+- `Content-Signature` — the response-byte binding under the keyed-
+  digest mechanics the tree already carries (`hmac_sha256`, the
+  fail-loud key posture of №1134 — a missing key refuses, never
+  silently degrades). **No new cryptography** is introduced by this
+  channel; the signature discipline stays with the attest contour's
+  key surface (№1143-line), not a new one.
+
+The label is a digest fact, not a signature: the trailer and the
+header pin bytes, they never sign identity (the honest-limits
+boundary below, ADR-0243 §5).
+
+## The `provenance` declaration — the PROPOSED program surface
+
+```text
+provenance { mark_outputs, schemes, sign_key, verify_inbound }
+```
+
+The four-field declaration is PROPOSED — not in the grammar (as of
+v0.2 `src/grammar.pest` carries only the `from <origin>` ProvBind of
+Phase 2): `mark_outputs` (which egress classes must carry the label),
+`schemes` (the accepted label schemes), `sign_key` (the keyed-digest
+key surface — the fail-loud posture), `verify_inbound` (the inbound
+verification posture). The grammar decision — a reserved user word
+(the №1032/№1119 reservation line) or a member of the integrity axis
+of ADR-0154 — is the ADR-0243 open slot; **№1149 finalizes** the
+enforcement and the grammar answer. The book carries the PLANNED note
+only until then — no teaching snippet for syntax that does not
+parse.
+
+## The tri-state verify contract — OK / TAMPERED / UNSIGNED
+
+`verify-provenance` returns ONE of three verdicts, fail-closed, and
+the absence of a label is a VERDICT, not a pass:
+
+| Verdict | Meaning | Anchor |
+|---|---|---|
+| OK | the label present, the digest equality holds at the use site (§The freshness rule) | the spec v0.2 |
+| TAMPERED | one bit of the covered bytes changed → the digest diverges → the loud refusal with the named reason | the digest-pinning negative control of №828/№873 |
+| UNSIGNED | the label absent — NOT a silent pass; the inbound artifact becomes an **unverified carrier** | ADR-0243 §4 |
+
+**The silent «нет метки = ок» is a DEFECT** (the plan §IV C3 wording
+verbatim): an unverified carrier does not pass to `db_execute` — the
+gate refuses with the named reason (the №1149 record; the refusal
+rides the existing sink-clearance semantics, no new deny word — the
+frozen №385 vocabulary stands, the grant semantics of the №334 line
+are untouched). The verify does NOT re-invent signatures: the
+label is a digest fact; the cryptographic signature lives in the
+attest contour (ADR-0206, №1143).
+
 ## The C2PA profile — the sidecar manifests (the subset, honestly)
 
 The sidecar record is the fixed 6-field `MediaManifest` base (№706 —
@@ -124,6 +227,8 @@ profile bumps the `/v1` suffix, never mutates field meanings.
 | a sidecar write failure on an artifact egress | the LOUD `tts_generate(): …`-class error — the manifest-less egress never completes | ADR-0222 §2.2 |
 | the sidecar digests disagreeing with the media store's facts | the consistency guard REFUSES (the №337 digest forms agree — two records of the same bytes never contradict) | №873 |
 | a record-less boundary demand | the negative-control constructor REFUSES «provenance missing» | №873 |
+| a TAMPERED verify verdict (one bit changed under the label) | the loud refusal with the named reason — the digest divergence is never coerced to OK | ADR-0243 §4, №828 |
+| an unverified (UNSIGNED) carrier demanded by a sink | the gate refuses BEFORE the sink — `db_execute` never consumes an unverified inbound (the №1149 record) | ADR-0243 §4 |
 
 ## Vocabulary
 
@@ -141,6 +246,17 @@ profile bumps the `/v1` suffix, never mutates field meanings.
 - **profile (the C2PA profile)** — the honest SUBSET: the shared
   vocabulary over the sidecar form, without the binary C2PA/JUMBF
   conformance claims.
+- **label channel** — one of the three carriers of the digest family:
+  media (the sidecar), code (the trailer block), HTTP (the response
+  headers); each carries its status — live / new (v0.2).
+- **code trailer** — the closed-vocabulary `AI-*` trailer block on a
+  generated artifact (or the git-trailer commit form); an unknown
+  field is absent, never invented.
+- **unverified carrier** — an inbound artifact that arrived without a
+  valid label; the tri-state contract names the state instead of
+  silently passing it.
+- **tri-state verdict** — OK / TAMPERED / UNSIGNED; the absence of a
+  label is a verdict, not a pass.
 
 ## The external correspondence table
 
@@ -150,6 +266,7 @@ profile bumps the `/v1` suffix, never mutates field meanings.
 | the refusal texts of the HTTP carriers | RFC 9457 (Problem Details) | the REFERENCE DICTIONARY for the problem-shaped refusals; the carriers do not emit RFC 9457 bodies in v0.1 |
 | the export profile | in-toto (ITE-5 Statement) / W3C PROV-JSON | the live `ledger_export_intoto` mapping (ADR-0157) — lossless where possible, versioned by the URI suffix |
 | the origin digest / the artifact identity | SPDX (the provenance vocabulary) | the reference dictionary for the artifact/provenance terms |
+| the commit-trailer form | git trailers (`git interpret-trailers`) | the REFERENCE DICTIONARY for the commit form of the code channel; no conformance claim |
 
 ## Honest limits
 
@@ -161,13 +278,24 @@ profile bumps the `/v1` suffix, never mutates field meanings.
   — extending it is an explicit future transaction (ADR-0222 §3).
 - **Tamper-EVIDENT, not tamper-PROOF** — the ADR-0167 boundary
   verbatim; an attacker who controls the process can re-record.
-- **The code-trailer and HTTP-header record forms — ABSENT — вне
-  спеки v0.1.** The strategy plan's table names them for the niche;
-  on main no such record form exists (verified: no provenance header
-  emitter, no code-trailer provenance writer); v0.1 records the three
-  LIVE forms only — the boundary record, the sidecar manifest, the
-  Ledger export. When a machine form lands, the spec grows through a
-  versioned format bump, never silently.
+- **The code-trailer and HTTP-header forms — DEFINED in v0.2, the
+  emitters ABSENT from main (the honest line).** v0.2 fixes the FORMS
+  (§The three label channels, §The tri-state verify contract)
+  through the versioned format bump the v0.1 wording promised; the
+  machine EMITTERS are the wave's later naryads (№1148 — the trailers
+  and the headers, №1149 — the verify and the unverified gate, №1150 —
+  the conformance negatives/positive, №1151 — the post-wave docs-sync
+  and the `provenance_share_bp` fact). Until they merge, main carries
+  no provenance header emitter and no code-trailer writer (verified
+  2026-12-24 on `40392575`: `verify-provenance`,
+  `X-Content-Provenance`, `AI-Generated-By` — 0 occurrences) — the
+  spec records the format, never a behavior that does not exist.
+- **Not an identity system.** WebAuthn and biometric binding — OUT
+  (no form, no claim). SynthID — the external reference-dictionary
+  direction only, NOT an implementation. The consent/grant surface
+  (C11) — another wave's line (W-I), untouched. The multi-host label
+  transfer (a label re-bound across hosts) — beyond v0.2; the
+  transfer semantics need their own record.
 - **`tts_send` (the delivery egress) is OUTSIDE the contour** — the
   №325 sink clearance governs it; a delivery-side provenance record is
   a separate owner decision (ADR-0222 §3). The VideoSegment consumer

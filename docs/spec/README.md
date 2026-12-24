@@ -76,7 +76,7 @@ to any external standard.
 |---|---|---|---|
 | C1 | [compliance-evidence.md](compliance-evidence.md) | the attest-bundle + the norms-mapping registry (№1076) | ADR-0206 |
 | C2 | [capability-grant.md](capability-grant.md) | the typed carrier of a grant — issue/attenuation/revocation/consumption (№1077) | ADR-0203 |
-| C3 | [artifact-provenance.md](artifact-provenance.md) | the boundary record + the sidecar C2PA profile (the hash→data→sidecar order) (№1078) | ADR-0207/0222 |
+| C3 | [artifact-provenance.md](artifact-provenance.md) | the boundary record + the sidecar C2PA profile (the hash→data→sidecar order) (№1078); v0.2 — the three label channels (media live / code trailers / HTTP headers) + the tri-state verify contract (№1147) | ADR-0207/0222/0243 |
 | C4 | [model-passport.md](model-passport.md) | the license-typed weights artifact — fields, rights vocabulary, fail-closed (№1079) | ADR-0202 |
 | C5 | [provider-contract.md](provider-contract.md) | the provider-agnostic LLM contract + the degradation ladder (№1080) | ADR-0208 |
 | C7 | [reproducible-build.md](reproducible-build.md) | the reproduction definition + the ≤10-command verify instruction (№1081) | ADR-0218 |

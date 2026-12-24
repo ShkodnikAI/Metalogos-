@@ -23,6 +23,7 @@ pub mod compliance_pack; // №868 (ADR-0206, wave 76 — W-E): the evidence-pac
 pub mod decision_trace; // №892 (ADR-0210, wave 80 — W-I): DecisionTrace — the typed, append-only, verifiable trace of one irreversible decision (the 8G/C8 kernel; REPLAY_MATCH is the RECONCILIATION of a claim against the record, never a bit-for-bit replay — honest-limits №588; the trace rides the existing Ledger ACTION contour ADR-0167, never a parallel store; the version line reads through the ProviderContract №879; the refusal classes stay the frozen №385 set; privacy — digests, never raw payloads)
 use crate::audit::{audit_category_a, Severity};
 pub mod audit;
+pub mod audit_export; // №1142 (issue #2406, волна W-C — C1b): the SARIF 2.1.0 export of the static audit report — `mlog audit --format sarif`; reads the public audit structures + the №1141 registry (the embedded SSOT), fails closed on an unknown rule id / a broken span; EXPORT ONLY — zero audit semantics change, no structured fixes[] (the audit carries none — the honest scope)
 pub mod audit_ops;
 pub mod builtins;
 pub mod limits;

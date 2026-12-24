@@ -48,3 +48,31 @@ jobs:
         uses: github/codeql-action/upload-sarif@v3
         with:
           sarif_file: n1142.sarif
+
+  # The №1145 demo (the task 3): the bundle WITHOUT the installed mlog —
+  # the mlog binary produces only the SARIF INPUT (№1142), the conversion
+  # runs the AUTONOMOUS python converter via THIS REPO'S OWN composite
+  # action (actions/attest), the unsigned bundle publishes as the build
+  # artifact. The run of record rides the PR description.
+  sarif2attest-demo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build mlog (the SARIF producer only)
+        run: cargo build -p metalogos-server --bin mlog
+      - name: Produce the SARIF (the audit over the leak-corpus fixture)
+        run: |
+          code=0
+          ./target/debug/mlog audit examples/leak/n01_secret_print.mlog --format sarif > n1145.sarif || code=$?
+          if [[ $code -ne 0 && $code -ne 1 && $code -ne 2 ]]; then exit $code; fi
+      - name: Convert WITHOUT mlog (the local composite action)
+        uses: ./actions/attest
+        with:
+          sarif: n1145.sarif
+          source-root: .
+          out: n1145-attest-bundle.json
+          issued-at: "1700000000"
+          ttl-days: "30"
+          artifact-name: attest-bundle-1145

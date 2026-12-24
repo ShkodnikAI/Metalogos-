@@ -736,6 +736,8 @@ The scan scope: the same file list as §11.2.
 | METALOGOS_DISTILL_FREEZE_WINDOW_SECS | distill_hub.rs (the hysteresis window, default 3600) | №990 (W5) |
 | METALOGOS_DISTILL_AUTO_UNFREEZE_COOLDOWN_SECS | distill_hub.rs (the cooldown, default 86400 — the 24h) | №990 (W5) |
 | METALOGOS_TRACE_DISTILL | distill_hub.rs `distill_trace_enabled` (the CLI flag sets it — one SSOT) | №990 (W5) |
+| METALOGOS_ATTEST_KEY | metalogos-server/src/bin/mlog.rs `cmd_attest_bundle` (the compliance bundle's ed25519 signing seed — a 32-byte hex; no key is a loud refusal, no fallback, the №1137 env form) | №1143 (C1c) |
+| METALOGOS_ATTEST_TSA_URL | metalogos-server/src/bin/mlog.rs `cmd_attest_bundle` (the RFC 3161 TSA endpoint; unset = the honest unsigned marking — the bundle ships without the timestamp, loudly) | №1143 (C1c) |
 
 ### The limitations mirrors (§11.4)
 

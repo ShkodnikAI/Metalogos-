@@ -1,0 +1,6 @@
+mlogserver {
+  port: 8201
+  route "/s" method = GET {
+    return respond("signature prediction probe")
+  }
+}

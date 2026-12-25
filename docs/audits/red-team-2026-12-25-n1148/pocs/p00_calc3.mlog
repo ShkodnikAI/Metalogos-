@@ -1,0 +1,10 @@
+test "calc" {
+  print("hello")
+  let h = hash_keyed("abc")
+  print(h)
+  print(hash_keyed("abc"))
+  print(hash_keyed("different"))
+  let k = env_or("METALOGOS_REDACT_KEY", "")
+  print(k)
+  print(env("HOME"))
+}

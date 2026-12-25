@@ -1,0 +1,6 @@
+mlogserver {
+  port: 8203
+  route "/m" method = GET {
+    return respond("malformed-key prediction probe")
+  }
+}

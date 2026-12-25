@@ -1,0 +1,7 @@
+mlogserver {
+  port: 8111
+  route "/s" method = GET {
+    let r = { status: 200, body: "crlf struct?", content_type: "text/plain", headers: ["Cache-Control: no-store\r\nX-Evil: injected"] }
+    return r
+  }
+}

@@ -1,0 +1,6 @@
+mlogserver {
+  port: 8120
+  route "/p" method = GET {
+    return respond("plain respond, no boundary record")
+  }
+}

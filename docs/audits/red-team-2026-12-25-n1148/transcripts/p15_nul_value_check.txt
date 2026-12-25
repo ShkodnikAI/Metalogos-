@@ -1,0 +1,8 @@
+$ /tmp/rt1148/bin/mlog check pocs/p15_nul_value.mlog
+error: parse error:  --> 5:36
+  |
+5 |     set_header(r, "Cache-Control", "no-store\x00X-Evil: 1")
+  |                                    ^---
+  |
+  = expected unary_expr
+[check exit: 1]

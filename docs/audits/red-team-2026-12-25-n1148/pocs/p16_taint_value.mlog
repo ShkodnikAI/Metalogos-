@@ -1,0 +1,9 @@
+mlogserver {
+  port: 8106
+  route "/f" method = GET {
+    let q = query_param("q")
+    let r = respond("tainted header?")
+    set_header(r, "Cache-Control", q)
+    return r
+  }
+}

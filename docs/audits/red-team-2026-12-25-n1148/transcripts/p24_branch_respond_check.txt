@@ -1,0 +1,6 @@
+$ /tmp/rt1148/bin/mlog check pocs/p24_branch_respond.mlog
+3 warnings:
+  1: style: a bare respond* call outside the route tail chain — prefer the explicit early-answer form `return respond(...)`; (route GET /b)
+  2: style: a bare respond* call outside the route tail chain — prefer the explicit early-answer form `return respond(...)`; (route GET /b)
+  3: строка 1: mlogserver: no 'security_headers' middleware — recommend adding it for OWASP compliance
+[check exit: 0]

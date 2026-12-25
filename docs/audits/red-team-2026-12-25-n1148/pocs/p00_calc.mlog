@@ -1,0 +1,8 @@
+test "calc" {
+  let x = hash_sha256("abc")
+  print(x)
+  print(hmac_sha256("key", "data"))
+  print(hash_keyed("data"))
+  print(env_or("MISSING_ENV_XYZ", "fallback"))
+  print(hex_encode("abc"))
+}

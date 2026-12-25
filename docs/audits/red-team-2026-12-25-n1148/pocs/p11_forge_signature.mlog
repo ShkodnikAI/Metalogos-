@@ -1,0 +1,8 @@
+mlogserver {
+  port: 8101
+  route "/f" method = GET {
+    let r = respond("forged?")
+    set_header(r, "Content-Signature", "hmac-sha256=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
+    return r
+  }
+}

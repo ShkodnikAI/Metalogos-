@@ -1,0 +1,14 @@
+mlogserver {
+  port: 8084
+  route "/tail" method = GET {
+    let r = respond("tail resp")
+    set_header(r, "Cache-Control", "no-store")
+    set_header(r, "X-Probe", "abc")
+    return r
+  }
+  route "/mid" method = GET {
+    let r = respond("mid resp")
+    set_header(r, "Cache-Control", "no-store")
+    respond("second")
+  }
+}

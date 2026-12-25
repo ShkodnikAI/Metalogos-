@@ -1,0 +1,6 @@
+mlogserver {
+  port: 8206
+  route "/n" method = GET {
+    return respond("no-boundary prediction probe")
+  }
+}

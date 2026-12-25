@@ -1,0 +1,10 @@
+test "calc" {
+  print("hello")
+  let h = hash_sha256("abc")
+  print(redact(h, "hash_only"))
+  let a = "abc"
+  let b = "abc"
+  assert_eq(hash_sha256(a), hash_sha256(b))
+  let k = env_or("METALOGOS_REDACT_KEY", "")
+  print(k)
+}

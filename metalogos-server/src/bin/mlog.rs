@@ -1382,11 +1382,40 @@ fn cmd_attest_bundle(command: BundleCmd) {
                 eprintln!("error: cannot write {:?}: {}", declaration_path, e);
                 std::process::exit(1);
             }
+            // №1148 (волна W-D, ADR-0243 §2): the code-channel companion —
+            // the provenance trailer block as `<out>.provenance.txt`
+            // (spec v0.2 §Code trailers: the closed vocabulary; the fields
+            // the artifact actually carries: AI-Policy — the evidence
+            // package digest the bundle was built over, AI-Attestation —
+            // the signed bundle digest). Additive: the bundle and the
+            // declaration bytes are untouched (the digest-pinned surfaces
+            // — the determinism job's diff stays the bundle only).
+            let trailer_path = out.with_file_name(
+                out.file_name()
+                    .map(|n| format!("{}.provenance.txt", n.to_string_lossy()))
+                    .unwrap_or_else(|| "provenance.txt".to_string()),
+            );
+            let trailer_text = metalogos::provenance::trailer_lines(
+                None,
+                None,
+                None,
+                Some(&parts.package_digest),
+                Some(&parts.bundle_digest),
+            )
+            .unwrap_or_else(|e| {
+                eprintln!("error: {}", e);
+                std::process::exit(1);
+            });
+            if let Err(e) = fs::write(&trailer_path, trailer_text.as_bytes()) {
+                eprintln!("error: cannot write {:?}: {}", trailer_path, e);
+                std::process::exit(1);
+            }
             println!(
                 "bundle built: {} (package_digest {}, rows_total {}, rows_live {})",
                 parts.bundle_digest, parts.package_digest, parts.rows_total, parts.rows_live
             );
             println!("declaration: {:?}", declaration_path);
+            println!("trailers: {:?}", trailer_path);
         }
         BundleCmd::Verify {
             bundle,

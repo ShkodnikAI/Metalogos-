@@ -1,0 +1,6 @@
+mlogserver {
+  port: 8080
+  route "/" method = GET {
+    respond("hello world")
+  }
+}

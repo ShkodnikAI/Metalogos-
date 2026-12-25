@@ -288,6 +288,7 @@ pub static BUILTIN_CLASSES: &[BuiltClassEntry] = &[
     BuiltClassEntry { name: "weather_forecast", class: BuiltClass { role: Role::Source, default_label: Label::Network, reversibility: Reversibility::Pure, rationale: "ingests external forecast data" } },
     BuiltClassEntry { name: "hash_password", class: BuiltClass { role: Role::Lift, default_label: Label::Public, reversibility: Reversibility::Pure, rationale: "one-way de-identification of a password — output is safe for storage (argon2)" } },
     BuiltClassEntry { name: "verify_password", class: BuiltClass { role: Role::Pure, default_label: Label::Secret, reversibility: Reversibility::Pure, rationale: "" } },
+    BuiltClassEntry { name: "verify_provenance", class: BuiltClass { role: Role::Lift, default_label: Label::Internal, reversibility: Reversibility::Pure, rationale: "the tri-state verify over the session provenance store (№1149, issue #2422, ADR-0243 §4): returns the verdict word (ok/tampered/unsigned); a non-OK verdict flags the bytes unverified_provenance in the session origin-digest registry (the db_execute use-site gate consumes) — registry state only, no egress, no external content released" } },
     BuiltClassEntry { name: "ct_eq", class: BuiltClass { role: Role::Pure, default_label: Label::Internal, reversibility: Reversibility::Pure, rationale: "" } },
     BuiltClassEntry { name: "encrypt", class: BuiltClass { role: Role::Lift, default_label: Label::Public, reversibility: Reversibility::Pure, rationale: "ciphertext is safe for untrusted channels — sensitivity lifted (AES-GCM)" } },
     BuiltClassEntry { name: "decrypt", class: BuiltClass { role: Role::Pure, default_label: Label::Secret, reversibility: Reversibility::Pure, rationale: "" } },
@@ -757,6 +758,8 @@ pub fn sql_arg_position(name: &str) -> Option<usize> {
         .find(|(n, _)| *n == name)
         .map(|(_, pos)| *pos)
 }
+
+
 
 #[cfg(test)]
 // №475: the test mods exercise the REAL filesystem for fixtures — the

@@ -697,6 +697,175 @@ pub fn trailer_block(m: &ProvenanceManifest) -> Result<String, String> {
     trailer_lines(None, None, None, None, Some(&m.record_digest))
 }
 
+// ── №1149 (issue #2422, волна W-D — D3, P1, [core][security]): the
+// tri-state verify contract (ADR-0243 §4, spec v0.2 §The tri-state
+// verify contract) ──────────────────────────────────────────────────────
+//
+// `verify_inbound` returns ONE of three verdicts, fail-closed, and the
+// absence of a label is a VERDICT, not a pass (the spec wording):
+//   OK       — the label present, the digest equality holds at the use
+//              site (§The freshness rule — verify_bytes, the №828 form);
+//   TAMPERED — the covered bytes diverge from the pinned row → the loud
+//              refusal with the named reason (the digest-pinning
+//              negative control of №828/№873);
+//   UNSIGNED — the label absent — NOT a silent pass; the inbound
+//              artifact becomes an unverified carrier.
+//
+// The verify does NOT re-invent signatures: the label is a digest fact
+// (the record digest the №1148 label channels carry); the cryptographic
+// signature lives in the attest contour (ADR-0206, №1143). The refusal
+// vocabulary stays frozen (№385): the use-site gate rides the existing
+// sink-clearance semantics — no new deny word.
+
+/// The tri-state verdict of an inbound verification (the spec §The
+/// tri-state verify contract table, verbatim).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ProvenanceVerdict {
+    /// The label present, the digest equality holds at the use site.
+    Ok,
+    /// The covered bytes diverge from the pinned row — the named reason
+    /// rides the verdict (the loud refusal text is built from it).
+    Tampered(String),
+    /// The label absent or unresolvable — the artifact is an unverified
+    /// carrier (never a pass; the named reason rides).
+    Unsigned(String),
+}
+
+impl ProvenanceVerdict {
+    /// The verdict word the program surface sees (`verify_provenance`
+    /// returns it as a String — the program branches on it; the gate
+    /// refuses regardless of what the program decides).
+    pub fn word(&self) -> &'static str {
+        match self {
+            ProvenanceVerdict::Ok => "ok",
+            ProvenanceVerdict::Tampered(_) => "tampered",
+            ProvenanceVerdict::Unsigned(_) => "unsigned",
+        }
+    }
+
+    /// The named reason for a non-OK verdict (empty for OK — the
+    /// honest form: an OK verdict carries nothing extra).
+    pub fn reason(&self) -> &str {
+        match self {
+            ProvenanceVerdict::Ok => "",
+            ProvenanceVerdict::Tampered(r) | ProvenanceVerdict::Unsigned(r) => r,
+        }
+    }
+}
+
+/// The tri-state inbound verification (ADR-0243 §4). `label` — the
+/// record digest of the boundary row (the X-Content-Provenance header
+/// value / the trailer's AI-Attestation digest — the SAME digest family
+/// the №1148 channels carry). `bytes` — the EXACT observed bytes.
+///
+/// - a malformed label (not 64-hex) → `Unsigned` (the label does not
+///   resolve to any recorded fact — the honest verdict, never a pass);
+/// - no recorded row carries the label → `Unsigned` (the named reason);
+/// - a row exists but the observed bytes hash differently → `Tampered`
+///   (the digest-pinning negative control — one bit is enough);
+/// - the row exists and the bytes match → `Ok`.
+pub fn verify_inbound(bytes: &[u8], label: &str) -> Result<ProvenanceVerdict, String> {
+    if !is_sha256_hex(label) {
+        return Ok(ProvenanceVerdict::Unsigned(
+            "the label is not a 64-hex sha256 record digest — it resolves to no recorded fact"
+                .to_string(),
+        ));
+    }
+    let store = lock_store()?;
+    let row = store.rows().iter().find(|m| m.record_digest == label);
+    let Some(m) = row else {
+        return Ok(ProvenanceVerdict::Unsigned(
+            "no recorded boundary fact carries this label — the inbound artifact is an \
+             unverified carrier (the absence of a label is a verdict, not a pass)"
+                .to_string(),
+        ));
+    };
+    if let Err(e) = m.verify_bytes(bytes) {
+        return Ok(ProvenanceVerdict::Tampered(format!(
+            "the covered bytes diverge from the pinned row: {e}"
+        )));
+    }
+    Ok(ProvenanceVerdict::Ok)
+}
+
+// ── The unverified_provenance registry (the session-scoped byte flag) ──
+//
+// The runtime taint of №1149: an inbound artifact whose verification
+// FAILED (or whose label was absent) is flagged BY ITS ORIGIN DIGEST
+// for the rest of the session. The class word is
+// `labels::UNVERIFIED_PROVENANCE`; the use-site gate (`gate_unverified`
+// — wired at db_execute / db_execute_with_grant) refuses the flagged
+// bytes BEFORE the side effect. Byte-scoped by construction: the tree
+// carries no per-value runtime labels (the label twin is
+// expression-scoped) — the digest flag is the conservative fact that
+// survives variable rebinding and is BOTH-backends by one body.
+
+static UNVERIFIED: std::sync::OnceLock<std::sync::Mutex<std::collections::HashSet<String>>> =
+    std::sync::OnceLock::new();
+
+type UnverifiedSet = std::collections::HashSet<String>;
+
+fn lock_unverified() -> Result<std::sync::MutexGuard<'static, UnverifiedSet>, String> {
+    UNVERIFIED
+        .get_or_init(|| std::sync::Mutex::new(std::collections::HashSet::new()))
+        .lock()
+        .map_err(|e| format!("the unverified-provenance registry lock: {}", e))
+}
+
+/// Flag the bytes as an unverified carrier (the origin digest joins the
+/// session registry). The program surface calls this THROUGH the
+/// `verify_provenance` builtin on every non-OK verdict — never directly.
+pub fn note_unverified_bytes(bytes: &[u8]) {
+    let digest = origin_digest(bytes);
+    if let Ok(mut set) = lock_unverified() {
+        set.insert(digest);
+    }
+}
+
+/// The use-site check: do these bytes carry the unverified_provenance
+/// flag?
+pub fn is_unverified_bytes(bytes: &[u8]) -> bool {
+    let digest = origin_digest(bytes);
+    lock_unverified()
+        .map(|set| set.contains(&digest))
+        .unwrap_or(false)
+}
+
+/// The test-harness reset seam: the serial e2e harness clears the
+/// unverified registry together with the manifest store (the same
+/// posture as `store_reset`).
+pub fn unverified_reset() {
+    if let Ok(mut set) = lock_unverified() {
+        set.clear();
+    }
+}
+
+/// The use-site gate (ADR-0243 §4: «an unverified carrier does not pass
+/// to db_execute»): refuses when ANY String argument's bytes carry the
+/// unverified_provenance flag. The refusal rides the FROZEN
+/// SINK_CLEARANCE semantics (no new deny word — №385); the reason names
+/// the class, the origin digest and the gate. Wired at
+/// db_execute / db_execute_with_grant (the ONE body — both backends).
+pub fn gate_unverified(
+    name: &str,
+    args: &[crate::interpreter::values::Value],
+) -> Result<(), String> {
+    for arg in args {
+        if let crate::interpreter::values::Value::String(s) = arg {
+            if is_unverified_bytes(s.as_bytes()) {
+                let digest = origin_digest(s.as_bytes());
+                return Err(format!(
+                    "SINK_CLEARANCE: provenance unverified: '{name}' receives bytes carrying the \
+                     unverified_provenance flag (origin digest {digest}) — an unverified carrier \
+                     does not pass to this sink (ADR-0243 §4, №1149: fail-closed, the absence of \
+                     a label is a verdict, not a pass)"
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod kernel_tests {
     //! The negative controls are part of the CONTRACT (ADR-0207 §4,
@@ -939,5 +1108,73 @@ mod kernel_tests {
         // discipline — never a silent pass-through).
         let err = trailer_lines(None, None, None, Some("not-a-digest"), None).unwrap_err();
         assert!(err.contains("64-hex sha256 digest"), "got: {err}");
+    }
+
+    // ── №1149: the tri-state verify contract (ADR-0243 §4) ──
+
+    #[test]
+    fn the_tri_state_verdicts_are_fail_closed() {
+        store_reset();
+        unverified_reset();
+        // The crossing records; the label = the record digest.
+        let payload = b"the verified artifact bytes";
+        let m = ingest("write_file", payload).unwrap();
+        // OK: the exact bytes + the exact label.
+        let v = verify_inbound(payload, &m.record_digest).unwrap();
+        assert_eq!(v, ProvenanceVerdict::Ok);
+        // TAMPERED: one bit of the covered bytes → the digest diverges,
+        // the loud reason names the divergence.
+        let mut flipped = payload.to_vec();
+        flipped[4] ^= 0x01;
+        let v = verify_inbound(&flipped, &m.record_digest).unwrap();
+        assert!(matches!(v, ProvenanceVerdict::Tampered(_)), "got: {v:?}");
+        assert!(v.reason().contains("diverge"), "the reason names it: {}", v.reason());
+        assert_eq!(v.word(), "tampered");
+        // UNSIGNED: the label absent (no row carries it) — a verdict,
+        // never a pass.
+        let v = verify_inbound(payload, &"ab".repeat(32)).unwrap();
+        assert!(matches!(v, ProvenanceVerdict::Unsigned(_)), "got: {v:?}");
+        assert!(v.reason().contains("unverified carrier"));
+        // UNSIGNED: a malformed label — the honest refusal, not a panic.
+        let v = verify_inbound(payload, "not-hex").unwrap();
+        assert!(matches!(v, ProvenanceVerdict::Unsigned(_)), "got: {v:?}");
+        // the store_reset clears; the store lock error path stays loud
+        store_reset();
+        unverified_reset();
+    }
+
+    #[test]
+    fn the_unverified_gate_refuses_flagged_bytes_at_the_named_sink() {
+        store_reset();
+        unverified_reset();
+        let flagged = b"the unverified inbound artifact";
+        assert!(!is_unverified_bytes(flagged), "clean until flagged");
+        note_unverified_bytes(flagged);
+        assert!(is_unverified_bytes(flagged));
+        // one bit → the flag does NOT follow (the flag is byte-scoped)
+        let mut other = flagged.to_vec();
+        other[3] ^= 0x01;
+        assert!(!is_unverified_bytes(&other));
+        // the gate: the flagged String arg refuses at the named sink
+        use crate::interpreter::values::Value;
+        let args = vec![
+            Value::String("INSERT INTO t VALUES (1)".to_string()),
+            Value::String(String::from_utf8(flagged.to_vec()).unwrap()),
+        ];
+        let err = gate_unverified("db_execute", &args).unwrap_err();
+        assert!(err.starts_with("SINK_CLEARANCE"), "the frozen class: {err}");
+        assert!(err.contains("unverified_provenance"), "the class word: {err}");
+        assert!(err.contains("db_execute"), "the gate names the sink: {err}");
+        // the clean args pass (no semantics change for verified flows)
+        let clean = vec![Value::String("SELECT 1".to_string())];
+        assert!(gate_unverified("db_execute", &clean).is_ok());
+        // non-String args are not flagged bytes — they pass
+        let mixed = vec![
+            Value::Float(1.0),
+            Value::String(String::from_utf8(other.to_vec()).unwrap()),
+        ];
+        assert!(gate_unverified("db_execute", &mixed).is_ok());
+        unverified_reset();
+        assert!(!is_unverified_bytes(flagged), "the reset seam clears");
     }
 }

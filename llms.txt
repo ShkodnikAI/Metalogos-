@@ -52,7 +52,7 @@
 - [README.md](README.md): the general overview — features, project structure, milestones, roadmap, quickstart, links.
 - [docs/PLAN-SUMMARY.md](docs/PLAN-SUMMARY.md): the public digest of the wave plan (a derived artifact, the access mode §16.0-7).
 
-- [CHANGELOG.md](CHANGELOG.md): the full change history (naryads №1-№1150), the SSOT for "what's new".
+- [CHANGELOG.md](CHANGELOG.md): the full change history (naryads №1-№1151), the SSOT for "what's new".
 
 - [std/provenance.mlog](std/provenance.mlog): the std helpers of the artifact-provenance three label channels (№1148, ADR-0243) — the trailer-line renderer + the sha256-scheme check over the closed §Code-trailers vocabulary; the HTTP channel labels the respond-family egress (X-Content-Provenance + Content-Signature under METALOGOS_ATTEST_KEY), the CLI code channel writes the `<bundle>.provenance.txt` companion; the `provenance {...}` declaration is PROPOSED — the grammar rides №1149.
 

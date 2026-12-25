@@ -889,6 +889,16 @@ fn gate_unverified_value(
 
 #[cfg(test)]
 mod kernel_tests {
+    // The reset-heavy tests share the process-global registry: a
+    // sibling's `unverified_reset()` wipes the flag mid-test — the
+    // CI-caught flake (the unwrap_err-on-Ok panic). ONE guard
+    // serializes the two registry-coupled tests; the rest stay parallel.
+    static GATE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    fn gate_lock() -> std::sync::MutexGuard<'static, ()> {
+        GATE_LOCK.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
     //! The negative controls are part of the CONTRACT (ADR-0207 §4,
     //! the №860 form): the refusals run at construction/verification
     //! time, not only in the integration suite.
@@ -1135,6 +1145,7 @@ mod kernel_tests {
 
     #[test]
     fn the_tri_state_verdicts_are_fail_closed() {
+        let _g = gate_lock();
         store_reset();
         unverified_reset();
         // The crossing records; the label = the record digest.
@@ -1170,6 +1181,7 @@ mod kernel_tests {
 
     #[test]
     fn the_unverified_gate_refuses_flagged_bytes_at_the_named_sink() {
+        let _g = gate_lock();
         store_reset();
         unverified_reset();
         let flagged = b"the unverified inbound artifact";
@@ -1191,10 +1203,15 @@ mod kernel_tests {
         // was the CI-caught miss)
         let in_list = vec![
             Value::String("INSERT INTO t VALUES (?1)".to_string()),
-            Value::List(vec![Value::String(String::from_utf8(flagged.to_vec()).unwrap())]),
+            Value::List(vec![Value::String(
+                String::from_utf8(flagged.to_vec()).unwrap(),
+            )]),
         ];
         let err_list = gate_unverified("db_execute", &in_list).unwrap_err();
-        assert!(err_list.starts_with("SINK_CLEARANCE"), "the frozen class: {err_list}");
+        assert!(
+            err_list.starts_with("SINK_CLEARANCE"),
+            "the frozen class: {err_list}"
+        );
         let err = gate_unverified("db_execute", &args).unwrap_err();
         assert!(err.starts_with("SINK_CLEARANCE"), "the frozen class: {err}");
         assert!(

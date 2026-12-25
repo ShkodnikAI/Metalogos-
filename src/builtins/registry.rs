@@ -392,6 +392,11 @@ pub const BUILTIN_REGISTRY: &[BuiltinSpec] = &[
     // №1033 (б): the optional cost tail (password, m?, t?, p?) — min 1, max 4.
     spec!("hash_password", 1, 4, "crypto"; builtin_hash_password, "stable"),
     spec!("verify_password", 2, "crypto"; builtin_verify_password, "Bool", "stable"),
+    // №1149 (issue #2422, волна W-D — D3, ADR-0243 §4): the tri-state
+    // provenance verify — the verdict word ("ok"/"tampered"/"unsigned")
+    // returns; every non-OK verdict flags the bytes unverified_provenance
+    // and they refuse at the db_execute use-site gate (fail-closed).
+    spec!("verify_provenance", 2, "security"; builtin_verify_provenance, "String", "stable"),
     spec!("ct_eq", 2, "crypto"; builtin_ct_eq, "Bool", "stable"), // N2 (gh#1211): constant-time string equality — the secret-comparison builtin (no `==` timing leak)
     spec!("encrypt", 2, "crypto"; builtin_encrypt, "stable"), // №1033 (а): the ciphertext carries the source label verbatim (the key is a capability)
     spec!("decrypt", 2, "crypto"; builtin_decrypt, "String", "stable"), // №757 precise movement (N6, gh#1216): the verified single-shape handler fact (the ONLY Ok arm is Value::String(s)); №1033 (а): the plaintext RESTORES the source label verbatim (the miss default: the Secret floor)

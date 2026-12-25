@@ -377,6 +377,12 @@ pub fn db_execute(db: &mut impl DbAccess, args: &[Value]) -> Result<Value, Strin
     // (the audit example: a placeholder SQL with a non-List second
     // argument must never degrade into a silent no-params execute).
     let params: Vec<rusqlite::types::Value> = bind_params(NAME_DB_EXECUTE, args, 1)?;
+    // №1149 (issue #2422, волна W-D — D3, ADR-0243 §4): the
+    // unverified_provenance gate — bytes whose provenance verification
+    // failed or whose label was absent do NOT reach db_execute
+    // (fail-closed; the refusal rides the frozen SINK_CLEARANCE
+    // semantics, no new deny word; the grant semantics untouched).
+    crate::provenance::gate_unverified(NAME_DB_EXECUTE, args)?;
     // №409: the lazy open fires on the VM lane; a no-op through the TW
     // adapter.
     db.ensure_db_open();
@@ -484,6 +490,10 @@ pub fn db_execute_with_grant(db: &mut impl DbAccess, args: &[Value]) -> Result<V
             ))
         }
     };
+    // №1149 (ADR-0243 §4): the same unverified_provenance gate on the
+    // grant path — the flag does not care which db_execute shape carried
+    // the bytes (the SQL and the params both ride the check).
+    crate::provenance::gate_unverified(NAME_DB_EXECUTE_WITH_GRANT, args)?;
     // №553: the loud non-List refusal — ONE contract on both backends.
     // №783: the refusal lives in the SSOT binder (the `[x, y]` shape named).
     let params: Vec<rusqlite::types::Value> = bind_params(NAME_DB_EXECUTE_WITH_GRANT, args, 2)?;

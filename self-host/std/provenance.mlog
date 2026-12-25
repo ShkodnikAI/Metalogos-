@@ -17,8 +17,10 @@
 //     the sha256 digest family the boundary record pins);
 //   - sign_key     → the kernel key surface (METALOGOS_ATTEST_KEY — the
 //     fail-loud №1134/№1143 posture; no program-visible key handling);
-//   - verify_inbound → the №1149 verify contract (OK/TAMPERED/UNSIGNED,
-//     fail-closed) — nothing to call from std until it lands.
+//   - verify_inbound → the `verify_provenance(data, label)` builtin
+//     (№1149 — the tri-state verdict ok/tampered/unsigned; a non-OK
+//     verdict flags the bytes `unverified_provenance` and they refuse
+//     at `db_execute` — fail-closed).
 //
 // The trailer vocabulary is CLOSED (spec §Code trailers): a field the
 // caller does not carry is ABSENT — never an invented value; the label

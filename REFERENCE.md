@@ -1,7 +1,7 @@
 # METALOGOS — Language Reference
 
 > **Version:** 0.43.1
-> **Synced with code:** 2026-12-19 (naryad №1127) · 590 builtins · 231 ADR files
+> **Synced with code:** 2026-12-19 (naryad №1127) · 591 builtins · 231 ADR files
 > **Single source of truth** for developers writing in Metalogos.
 > Contains the full list of built-in functions with signatures, types, descriptions, and examples,
 > as well as a reference for syntax, data types, and the CLI.
@@ -2879,11 +2879,11 @@ sets: the C1 attest-bundle format and the rule-mapping registry —
 
 <!-- BEGIN GENERATED BUILTIN INDEX (scripts/gen_reference.py — do not edit inside) -->
 
-## 6. Builtin Index — 590 registered builtins — the three maturity tiers: stable 528 / experimental 41 / parked 21 (№809: the C3(a) levels)
+## 6. Builtin Index — 591 registered builtins — the three maturity tiers: stable 529 / experimental 41 / parked 21 (№809: the C3(a) levels)
 
 > Generated from `BUILTIN_REGISTRY` (`src/builtins/registry.rs`) by `scripts/gen_reference.py` — the SSOT per `AGENTS.md` §5. Arity follows ADR-0095 (`variadic` = any count). Descriptions are imported from the curated sections above when present, otherwise from the handler's doc comment; `TODO(doc)` marks a description nobody has written yet — `tests/reference_consistency.rs` keeps the NAMES at 100%, humans keep the prose honest. The sections read by MATURITY TIER (№809): the `stable` tier is the primary reference; `experimental` and `parked` are explicitly separated so a reader never mistakes a gated builtin for an always-available one.
 
-### Tier `stable` — the primary reference (528)
+### Tier `stable` — the primary reference (529)
 
 #### `action` — 6 builtin(s)
 
@@ -3341,7 +3341,7 @@ sets: the C1 attest-bundle format and the rule-mapping registry —
 | `backend_list(...)` | variadic | — | `backend_list()` — the static backend registry as `List[Struct { name, class, weights_id, pin, license, license_note }]`. | stable |
 | `backend_select(...)` | 2..3 | — | `backend_select(class, ladder, input?)` — the backend try-chain (Наряд №336, ADR-0165; the capability axis №973, ADR-0182 §3.2). Walks the ladder in priority order over the №333 registry SSOT; every rung attempt is an audit event (stderr line + the program-visible `attempts` list, №326 posture). | stable |
 
-#### `security` — 19 builtin(s)
+#### `security` — 20 builtin(s)
 
 | Builtin | Arity | Signature (curated) | Description | Tier |
 |---|---|---|---|---|
@@ -3364,6 +3364,7 @@ sets: the C1 attest-bundle format and the rule-mapping registry —
 | `likeness_verify(...)` | 1..3 | — | `likeness_verify(challenge, subject?, scope?)` — consume the challenge, record the consent-ledger grant, return the opaque token. | stable |
 | `quarantine_write(...)` | 1..2 | — | `quarantine_write(value, reason?)` — the quarantine sink: the ONLY legal egress for a poisoned value. Returns a machine id of the program-visible half of the event (deterministic, reset per program run on both backends — the golden-pair crosscheck requires it); the reason goes to the audit journal on stderr (№326 unconditional event), not into the return (№983). | stable |
 | `safety_review(...)` | 3 | — | `safety_review(payload, doubles, note)` — the typed review wrap (№1038, ADR-0232 §2.3): the compile-observable carry the invariant demands on classify-derived egress. `needs_review` is ALWAYS true at construction — the wrap exists to mark the low-confidence egress; a false marker would be the fictitious form (the №717 posture). Pure: deterministic compute on in-program values. | stable |
+| `verify_provenance(...)` | 2 | — | `verify_provenance(data, label)` — the tri-state provenance verify (№1149, issue #2422, ADR-0243 §4): returns the verdict word — `ok` (the label present, the digest equality holds at the use site), `tampered` (the covered bytes diverge from the pinned row — one bit is enough), `unsigned` (the label absent — a VERDICT, never a pass). `label` is the record digest of the boundary row — the SAME digest family the №1148 label channels carry (the `X-Content-Provenance` header value / the trailer's `AI-Attestation` digest). Every non-OK verdict announces loudly on stderr AND flags the bytes `unverified_provenance` (the session origin-digest registry) — the flagged bytes refuse at `db_execute` / `db_execute_with_grant` (fail-closed: the refusal happens at the sink regardless of what the program branches on; the refusal rides the frozen SINK_CLEARANCE semantics, no new deny word). The verify does NOT re-invent signatures — the label is a digest fact; the cryptographic signature lives in the attest contour (ADR-0206, №1143). | stable |
 
 #### `session` — 8 builtin(s)
 
@@ -3951,6 +3952,7 @@ sets: the C1 attest-bundle format and the rule-mapping registry —
 | `weather_forecast` | source | network | pure | ingests external forecast data |
 | `hash_password` | lift | public | pure | one-way de-identification of a password — output is safe for storage (argon2) |
 | `verify_password` | pure | secret | pure | — |
+| `verify_provenance` | lift | internal | pure | the tri-state verify over the session provenance store (№1149, issue #2422, ADR-0243 §4): returns the verdict word (ok/tampered/unsigned); a non-OK verdict flags the bytes unverified_provenance in the session origin-digest registry (the db_execute use-site gate consumes) — registry state only, no egress, no external content released |
 | `ct_eq` | pure | internal | pure | — |
 | `encrypt` | lift | public | pure | ciphertext is safe for untrusted channels — sensitivity lifted (AES-GCM) |
 | `decrypt` | pure | secret | pure | — |

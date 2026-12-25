@@ -61,7 +61,7 @@ goal_quorum_den: 3
 # №816 (gh#1584, wave 67): #1584 (the #1555 self-parse divergence) closed
 # by the merge 61fbb667 — the open release-block set is EMPTY (the
 # machine count 0); the 0.34.0 train holds nothing.
-fact_open_high_server: 0
+fact_open_high_server: 1
 # The transfer domain quorum fact: (groups still carrying duplicates)
 # / (the №466 group total at the transfer start).
 # Source: `python3 scripts/ci/count_duplicated_names.py --quorum`

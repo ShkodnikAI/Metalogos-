@@ -546,6 +546,7 @@ vault_validate|2|2
 vcard_generate|1|1
 vcard_parse|1|1
 verify_password|2|2
+verify_provenance|2|2
 vision_list|0|*
 vision_load|1|1
 vision_save|2|2

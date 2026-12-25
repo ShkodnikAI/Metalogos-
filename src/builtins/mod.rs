@@ -520,6 +520,12 @@ pub mod ledger;
 pub mod attest;
 pub use attest::{attest_verify_dispatch, spec_of_dispatch, NAME_ATTEST_VERIFY, NAME_SPEC_OF};
 use attest::{builtin_attest_verify_stub, builtin_spec_of_stub};
+// №1149 (issue #2422, волна W-D — D3): the tri-state provenance verify —
+// `verify_provenance(data, label)` (ADR-0243 §4; the program-side surface
+// of `provenance::verify_inbound`; every non-OK verdict flags the bytes
+// unverified_provenance — they refuse at the db_execute use-site gate).
+pub(crate) mod provenance;
+use provenance::builtin_verify_provenance;
 // Наряд №275 (ADR-0137): LLM streaming builtins — llm_stream_open/next/close.
 // Module is NOT feature-gated: the opaque handle + registry + SSE parser
 // live in `crate::llm` (always available); HTTP streaming requires

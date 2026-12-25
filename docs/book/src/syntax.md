@@ -498,3 +498,11 @@ pattern Demo() -> String {
 - Project manifest: `mlog.toml`
 - Lock file: `mlog.lock`
 - Standard library: `std/*.mlog`
+
+## Planned Syntax (not yet in the grammar)
+
+- `provenance { mark_outputs, schemes, sign_key, verify_inbound }` —
+  the artifact-provenance declaration is PLANNED, not part of the
+  grammar yet (docs/spec/artifact-provenance.md v0.2; ADR-0243). The
+  grammar decision rides the provenance-verify naryad (№1149); do not
+  use it in programs — the language rejects it today.

@@ -112,6 +112,15 @@ ATTEST_MAP_FLOOR_OWNER = 30
 # never lower it silently (the №846 discipline, verbatim).
 GATE_038_GOALS = REPO / "scripts" / "ci" / "gate_038_goals.txt"
 PROVENANCE_SHARE_FLOOR_OWNER_BP = 10000
+# №1151 (issue #2424, волна W-D — D5): the D2 form of the machine fact —
+# the share of the registered EGRESS carriers whose boundary record is
+# live (the outgoing artifacts' marking share, bps). The egress set =
+# the carriers whose LIVE wiring is the fail-closed `gate_emit` form
+# (the `ingest` form marks the ingress twin — the same split the
+# wired-check docstring carries); the mark channels of №1148 (the HTTP
+# label headers / the code-trailer companion) ride the respond/write
+# surfaces these carriers drive. The floor: only-up, the owner constant.
+PROVENANCE_SHARE_EGRESS_FLOOR_OWNER_BP = 10000
 PROVENANCE_RS = REPO / "src" / "provenance.rs"
 BUILTINS_IO_RS = REPO / "src" / "builtins" / "io.rs"
 BUILTINS_HTTP_RS = REPO / "src" / "builtins" / "http.rs"
@@ -1223,6 +1232,93 @@ def provenance_share_pair(
     return covered, total
 
 
+def _egress_carriers(
+    registry: list[str], io_text: str, http_text: str
+) -> list[str]:
+    """The registered EGRESS carriers: the names whose LIVE wiring is
+    the fail-closed `gate_emit` form (the ingress twins record through
+    `ingest` — the same split `_provenance_boundary_wired` carries in
+    its docstring)."""
+    return [
+        name
+        for name in registry
+        if f'crate::provenance::gate_emit("{name}"' in io_text
+        or f'crate::provenance::gate_emit("{name}"' in http_text
+    ]
+
+
+def provenance_share_egress_bp(
+    registry: list[str] | None = None,
+    classification: set[str] | None = None,
+    io_text: str | None = None,
+    http_text: str | None = None,
+    composition_site: bool | None = None,
+) -> int:
+    """PROVENANCE_SHARE_EGRESS — the D2 form (№1151, issue #2424,
+    ADR-0243): the share of the registered EGRESS carriers whose
+    boundary provenance record is LIVE-wired, bps — the marking share
+    of the OUTGOING artifacts (the wave W-D D2 target 10000: every
+    outgoing artifact the runtime emits rides a labeled egress — the
+    respond surface carries the №1148 label headers, the file/media
+    surfaces the sidecar contour). Numerator: the egress names that
+    are classified AND carry the live boundary call. Denominator: the
+    registered EGRESS set. An empty egress set is 0 bp (a vacuous class
+    is a gate failure, never a pass); a missing composition site zeroes
+    the share (the gate working, not a pass)."""
+    if registry is None:
+        registry = _provenance_registry()
+    if classification is None:
+        classification = _classified_carrier_names()
+    if io_text is None:
+        io_text = BUILTINS_IO_RS.read_text(encoding="utf-8")
+    if http_text is None:
+        http_text = BUILTINS_HTTP_RS.read_text(encoding="utf-8")
+    if composition_site is None:
+        composition_site = _provenance_gate_composition_site()
+    egress = _egress_carriers(registry, io_text, http_text)
+    total = len(egress)
+    if total == 0 or not composition_site:
+        return 0
+    covered = sum(
+        1
+        for name in egress
+        if name in classification and _provenance_boundary_wired(name, io_text, http_text)
+    )
+    return covered * 10000 // total
+
+
+def provenance_share_egress_pair(
+    registry: list[str] | None = None,
+    classification: set[str] | None = None,
+    io_text: str | None = None,
+    http_text: str | None = None,
+    composition_site: bool | None = None,
+) -> tuple[int, int]:
+    """PROVENANCE_SHARE_EGRESS — (live-wired egress, egress total); the
+    №900 pair form of the D2 fact. A dead composition site reads
+    (0, egress total)."""
+    if registry is None:
+        registry = _provenance_registry()
+    if classification is None:
+        classification = _classified_carrier_names()
+    if io_text is None:
+        io_text = BUILTINS_IO_RS.read_text(encoding="utf-8")
+    if http_text is None:
+        http_text = BUILTINS_HTTP_RS.read_text(encoding="utf-8")
+    if composition_site is None:
+        composition_site = _provenance_gate_composition_site()
+    egress = _egress_carriers(registry, io_text, http_text)
+    total = len(egress)
+    if total == 0 or not composition_site:
+        return 0, total
+    covered = sum(
+        1
+        for name in egress
+        if name in classification and _provenance_boundary_wired(name, io_text, http_text)
+    )
+    return covered, total
+
+
 # ── №881 (wave 78 — W-G, ADR-0208 §2.5): the OFFLINE_SUITE machine ────
 
 def _offline_suite_registry(content: str | None = None) -> list[tuple[str, bool]]:
@@ -2289,6 +2385,11 @@ TERMINAL_SLOT_MAP: dict[str, tuple[dict, ...]] = {
         {"name": "PROVENANCE_SHARE", "checker": provenance_share_bp,
          "roster": GATE_038_GOALS, "floor_key": "goal_provenance_share_bp",
          "owner": PROVENANCE_SHARE_FLOOR_OWNER_BP},
+        # №1151 (issue #2424, волна W-D — D5): the D2 form — the marking
+        # share of the OUTGOING artifacts (the egress-scoped numerator).
+        {"name": "PROVENANCE_SHARE_EGRESS", "checker": provenance_share_egress_bp,
+         "roster": GATE_038_GOALS, "floor_key": "goal_provenance_share_egress_bp",
+         "owner": PROVENANCE_SHARE_EGRESS_FLOOR_OWNER_BP},
     ),
     "C4": (
         {"name": "LICENSED_FLOOR", "checker": licensed_floor_bp,
@@ -3762,6 +3863,7 @@ def full_block() -> str:
     n_pas, t_pas = passport_fresh_pair()
     n_grant, t_grant = grant_coverage_pair()
     n_prov, t_prov = provenance_share_pair()
+    n_pegr, t_pegr = provenance_share_egress_pair()
     n_off, t_off = offline_suite_pair()
     n_repl, t_repl = replay_match_pair()
     n_repro, t_repro = repro_bitforbit_pair()
@@ -3789,7 +3891,7 @@ def full_block() -> str:
         f"| GRANT_COVERAGE (the 8B-1 machine fact, №846) | {grant_coverage_bp()} bp ({n_grant}/{t_grant}) — the irreversible carriers whose rights decision passes the capability layer (ADR-0203 §2.7; the gate_034 floor) |\n"
         f"| SEMA_EXTERNAL (the 8F-1 machine fact, №857) | {sema_external()['count']} — the live external-consumption artifacts of the Portable Refusal Algebra (ADR-0204 §5; the gate_035 only-up floor ≥ 1): {', '.join(sema_external()['counted']) or 'none yet'} |\n"
         f"| PROVENANCE_SHARE (the 8C/C3 machine fact, №875) | {provenance_share_bp()} bp ({n_prov}/{t_prov}) — the registered I/O carriers whose boundary provenance record is LIVE-wired (ADR-0207 §4; the gate_038 floor 10000 bp, only-up) |\n"
-        f"| OFFLINE_SUITE (the 8E-1/C5 machine fact, №881) | {offline_suite_bp()} bp ({n_off}/{t_off}) — the registered LLM-surface checks that execute without the external network (ADR-0208 §2.5; the gate_039 floor 8000 bp, only-up) |\n"
+        f"| PROVENANCE_SHARE_EGRESS (the D2 marking share of the OUTGOING artifacts, №1151) | {n_pegr * 10000 // t_pegr} bp ({n_pegr}/{t_pegr}) — the registered EGRESS carriers whose boundary provenance record is LIVE-wired (ADR-0243; the gate_038 floor 10000 bp, only-up) |\n"        f"| OFFLINE_SUITE (the 8E-1/C5 machine fact, №881) | {offline_suite_bp()} bp ({n_off}/{t_off}) — the registered LLM-surface checks that execute without the external network (ADR-0208 §2.5; the gate_039 floor 8000 bp, only-up) |\n"
         f"| JURISDICTION_MATRIX (the 8D-2/C10 machine fact, №888) | {jurisdiction_matrix_count()} — the registered jurisdictions with ≥ 1 live rule in the seed matrix (ADR-0209 §4; the gate_040 floor 3, only-up) |\n"
         f"| REPLAY_MATCH (the 8G/C8 machine fact, №894) | {replay_match_bp()} bp ({n_repl}/{t_repl}) — the registered decision carriers whose trace is written through the Ledger ACTION contour and verified by the replay_gate REPLAY_MATCH contract (ADR-0210 §3-4; the gate_041 floor 10000 bp, only-up) |\n"
         f"| TAINT_GENERATOR_SPACE (the 8F-2/C9 machine fact, №906; named TAINT_GENERATOR_SPACE until №959) | {taint_generator_space()} — the exact reachable taint-program space of the wave-81 generator, the integer product over the live anchors (ADR-0217 §2; the gate_042 floor 10^9, only-up) |\n"

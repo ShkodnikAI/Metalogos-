@@ -1,0 +1,9 @@
+mlogserver {
+  port: 8133
+  route "/d" method = GET {
+    let h1 = redact("artifact-A", "hash_keyed")
+    let h2 = redact("artifact-B", "hash_keyed")
+    let m = hmac_sha256("unit-key", "response-bytes")
+    return respond(h1 + "|" + h2 + "|" + m)
+  }
+}

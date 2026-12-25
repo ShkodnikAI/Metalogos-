@@ -1,0 +1,7 @@
+mlogserver {
+  port: 8083
+  route "/s" method = GET {
+    let r = { status: 200, body: "struct resp", content_type: "text/plain", headers: ["Cache-Control: no-store", "X-Probe: abc"] }
+    return r
+  }
+}

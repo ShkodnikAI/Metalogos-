@@ -158,12 +158,17 @@ pub(crate) fn builtin_respond(args: &[Value]) -> Result<Value, String> {
     // №874 (ADR-0207 §2.5): the fail-closed egress gate — no live
     // boundary record, no response value (the server would have
     // nothing pinned at the boundary).
-    crate::provenance::gate_emit("respond", body.as_bytes())?;
+    let manifest = crate::provenance::gate_emit("respond", body.as_bytes())?;
+    // №1148 (ADR-0243 §2): the HTTP-channel label — the record-digest
+    // binding + the keyed signature under the attest key surface. The
+    // gated respond path is refuse-capable: a malformed-key defect
+    // propagates (the №1134 posture), never a silent unlabeled pass.
+    let headers = crate::provenance::provenance_headers(&manifest, body.as_bytes())?;
     Ok(Value::HttpResponse {
         status,
         body,
         content_type: None,
-        headers: Vec::new(),
+        headers,
     })
 }
 
@@ -250,17 +255,50 @@ fn build_html_document(title: &str, body: &str) -> String {
 ///   - respond_html(title, body)   → respond_html_doc(title, body)
 ///
 /// The 1-argument form is the UNCHANGED SSOT contract (gh#899).
+///
+/// №1148 (ADR-0243 §2): the html family labels its egress through
+/// `html_response_labelled` — the boundary crossing is recorded BESIDE
+/// the side effect (`emit`, №873 — this family never refused on
+/// provenance and does not start: the semantics are unchanged, a failed
+/// record is a LOUD stderr note and the response ships without the
+/// label headers). The label cannot be forged from a route: the N7
+/// `set_header` allowlist does not carry the kernel label names.
+fn html_response_labelled(status: u16, body: String) -> Value {
+    let headers = match crate::provenance::emit("respond", body.as_bytes()) {
+        Ok(m) => match crate::provenance::provenance_headers(&m, body.as_bytes()) {
+            Ok(h) => h,
+            Err(e) => {
+                eprintln!(
+                    "[PROVENANCE] respond_html: the keyed signature refused ({e}) — \
+                     the response ships without the label headers (the html family \
+                     never refuses on provenance, №1148)"
+                );
+                Vec::new()
+            }
+        },
+        Err(e) => {
+            eprintln!(
+                "[PROVENANCE] respond_html: the boundary record failed ({e}) — \
+                 the response ships without the label headers (the html family \
+                 never refuses on provenance, №1148)"
+            );
+            Vec::new()
+        }
+    };
+    Value::HttpResponse {
+        status,
+        body,
+        content_type: Some(RESPOND_HTML_CT.to_string()),
+        headers,
+    }
+}
+
 pub(crate) fn builtin_respond_html(args: &[Value]) -> Result<Value, String> {
     match args.len() {
         0 => Err("respond_html() requires an argument at position 0".to_string()),
         1 => {
             let html = expect_string_arg("respond_html", args, 0)?;
-            Ok(Value::HttpResponse {
-                status: 200,
-                body: html,
-                content_type: Some(RESPOND_HTML_CT.to_string()),
-                headers: Vec::new(),
-            })
+            Ok(html_response_labelled(200, html))
         }
         _ => {
             let first = expect_string_arg("respond_html", args, 0)?;
@@ -273,21 +311,14 @@ pub(crate) fn builtin_respond_html(args: &[Value]) -> Result<Value, String> {
                     .next()
                     .and_then(|tok| tok.parse::<u16>().ok())
                     .unwrap_or(200);
-                Ok(Value::HttpResponse {
-                    status,
-                    body: html,
-                    content_type: Some(RESPOND_HTML_CT.to_string()),
-                    headers: Vec::new(),
-                })
+                Ok(html_response_labelled(status, html))
             } else {
                 // Form 3: the office (title, body) — full HTML document.
                 // DEPRECATED since №565 — migrate to respond_html_doc.
-                Ok(Value::HttpResponse {
-                    status: 200,
-                    body: build_html_document(&first, &html),
-                    content_type: Some(RESPOND_HTML_CT.to_string()),
-                    headers: Vec::new(),
-                })
+                Ok(html_response_labelled(
+                    200,
+                    build_html_document(&first, &html),
+                ))
             }
         }
     }
@@ -337,12 +368,7 @@ pub(crate) fn builtin_respond_html_status(args: &[Value]) -> Result<Value, Strin
         }
     };
     let body = expect_string_arg("respond_html_status", args, 1)?;
-    Ok(Value::HttpResponse {
-        status,
-        body,
-        content_type: Some(RESPOND_HTML_CT.to_string()),
-        headers: Vec::new(),
-    })
+    Ok(html_response_labelled(status, body))
 }
 
 /// `respond_html_doc(title, body)` — the EXPLICIT document form (№565):
@@ -362,12 +388,10 @@ pub(crate) fn builtin_respond_html_doc(args: &[Value]) -> Result<Value, String> 
     }
     let title = expect_string_arg("respond_html_doc", args, 0)?;
     let body = expect_string_arg("respond_html_doc", args, 1)?;
-    Ok(Value::HttpResponse {
-        status: 200,
-        body: build_html_document(&title, &body),
-        content_type: Some(RESPOND_HTML_CT.to_string()),
-        headers: Vec::new(),
-    })
+    Ok(html_response_labelled(
+        200,
+        build_html_document(&title, &body),
+    ))
 }
 
 // ── N7 (gh#1217): the application response headers ─────────────────────

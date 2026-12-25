@@ -1,0 +1,8 @@
+mlogserver {
+  port: 8102
+  route "/f" method = GET {
+    let r = respond("forged?")
+    set_header(r, "AI-Generated-By", "metalogos")
+    return r
+  }
+}

@@ -1,0 +1,8 @@
+mlogserver {
+  port: 8107
+  route "/f" method = GET {
+    let r = respond("lowercase?")
+    set_header(r, "x-content-provenance", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
+    return r
+  }
+}

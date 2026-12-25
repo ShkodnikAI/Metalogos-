@@ -1,0 +1,10 @@
+[serve] exec context: strict-by-default (Naryad #457) — unmarked threads are serve-route; top-level registration keeps the process context
+[mlog serve] tokio runtime: 4 worker thread(s)
+[serve] route exec: denied (set METALOGOS_SERVE_ALLOW_EXEC=1 to allow exec() in route bodies)
+[serve] route env: denied (set METALOGOS_SERVE_ALLOW_ENV=1 to allow all env() reads in route bodies, or METALOGOS_ENV_ALLOWLIST="NAME1,NAME2" for specific variables)
+[serve] LLM UNCONFIGURED — every LLM call will refuse at the first call (№898). Configure one of: METALOGOS_LLM_PROVIDER (+ METALOGOS_API_KEY), METALOGOS_OPENAI_BASE_URL, an llm { providers: [...] } block in the program — or opt in explicitly to the deterministic offline mock with METALOGOS_MOCK_LLM=1. The /health x-llm-mode header carries: unconfigured
+[REDACT][audit-event] redact applied in route GET /d — policy 'hash_keyed', target conf 'public'
+[REDACT][audit-event] redact applied in route GET /d — policy 'hash_keyed', target conf 'public'
+[REDACT][audit-event] redact applied in route GET /d — policy 'hash_keyed', target conf 'public'
+[REDACT][audit-event] redact applied in route GET /d — policy 'hash_keyed', target conf 'public'
+error: server startup aborted — [HMAC_KEY_INVALID] METALOGOS_HMAC_KEY has length 7 (expected 64 hex chars / 32 bytes) — refusing to start with a key of unknown provenance (naryad 1134: Degraded means loud); set a valid key: openssl rand -hex 32 (see .env.example), or unset the variable for the dev random-key mode

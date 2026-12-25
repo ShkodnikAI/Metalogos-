@@ -1,0 +1,4 @@
+test "t" {
+  print("VISIBLE?")
+  assert_eq(hash_keyed("abc"), hash_keyed("abc"))
+}

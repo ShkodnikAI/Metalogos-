@@ -1,0 +1,8 @@
+mlogserver {
+  port: 8081
+  route "/" method = GET {
+    let r = respond("hello")
+    set_header(r, "Cache-Control", "no-store")
+    return r
+  }
+}

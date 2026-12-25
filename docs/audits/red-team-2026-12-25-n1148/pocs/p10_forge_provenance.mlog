@@ -1,0 +1,8 @@
+mlogserver {
+  port: 8100
+  route "/f" method = GET {
+    let r = respond("forged?")
+    set_header(r, "X-Content-Provenance", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
+    return r
+  }
+}

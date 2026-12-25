@@ -1,0 +1,8 @@
+mlogserver {
+  port: 8109
+  route "/loc" method = GET {
+    let r = respond("loc header")
+    set_header(r, "Location", "/next")
+    return r
+  }
+}

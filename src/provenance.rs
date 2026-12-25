@@ -526,6 +526,177 @@ pub fn store_reset() {
     }
 }
 
+// ── The three label channels — the emitters (№1148, волна W-D, P1;
+// ADR-0243 §2, spec v0.2 §The three label channels) ────────────────────
+//
+// The HTTP channel carries the SAME digest family the boundary record
+// pins; the code channel renders the closed trailer vocabulary. The
+// section is ADDITIVE ONLY: no existing constructor, builtin, Ledger
+// record or DenyEvent changes shape or semantics (ADR-0207 §6 — the 1:1
+// migration discipline; the №385 deny vocabulary does not grow — the
+// label is a digest fact, never a refusal class).
+
+/// The strict three-state read of the attest signing key surface
+/// (`METALOGOS_ATTEST_KEY` — the №1143 contour; the №1134 posture):
+///   - `Ok(None)` — the variable is unset or empty (the HONEST dev
+///     state; the keyed header is absent, announced loudly once —
+///     never silently degraded);
+///   - `Ok(Some(seed))` — a valid 64-hex-char 32-byte seed;
+///   - `Err` — the variable is set but malformed (a DEFECT — the keyed
+///     label cannot be built over a key nobody can reason about; the
+///     refuse-capable carriers propagate, the rest announce loudly).
+fn attest_seed_from_env() -> Result<Option<[u8; 32]>, String> {
+    static UNSET_NOTE: std::sync::Once = std::sync::Once::new();
+    let raw = std::env::var("METALOGOS_ATTEST_KEY").unwrap_or_default();
+    let raw = raw.trim();
+    if raw.is_empty() {
+        UNSET_NOTE.call_once(|| {
+            eprintln!(
+                "[PROVENANCE] METALOGOS_ATTEST_KEY is unset — the Content-Signature header \
+                 is absent (the honest dev state, the №1134 posture; set a 64-hex-char \
+                 32-byte seed to label the keyed binding)"
+            );
+        });
+        return Ok(None);
+    }
+    let bytes = decode_seed_32(raw)?;
+    Ok(Some(bytes))
+}
+
+/// The 64-hex → 32-byte decode (the №1143 CLI form — the same refusal
+/// wording family: the length and the hex faults are named separately).
+fn decode_seed_32(raw: &str) -> Result<[u8; 32], String> {
+    if raw.len() != 64 {
+        return Err(format!(
+            "METALOGOS_ATTEST_KEY must carry exactly 32 bytes (64 hex chars), got {} chars",
+            raw.len()
+        ));
+    }
+    let mut out = [0u8; 32];
+    for (i, byte) in out.iter_mut().enumerate() {
+        *byte = u8::from_str_radix(&raw[i * 2..i * 2 + 2], 16)
+            .map_err(|e| format!("METALOGOS_ATTEST_KEY is not hex: {e}"))?;
+    }
+    Ok(out)
+}
+
+/// The HTTP-channel label headers (spec v0.2 §HTTP headers, №1148):
+///   - `X-Content-Provenance` — the manifest's record digest (the digest
+///     binding of the boundary row — the same digest family the record
+///     pins);
+///   - `Content-Signature` — `hmac-sha256=<hex>` over the EXACT response
+///     bytes under the attest key (the keyed-digest mechanics the tree
+///     already carries — `hmac_sha256`/`hash_keyed`; NO new cryptography
+///     is introduced: the signature discipline stays with the attest
+///     contour's key surface, the spec §HTTP headers wording).
+///
+/// Pure and deterministic over `(manifest, body, key)` — the env-reading
+/// wrapper below is the production entry; this form is the testable core.
+pub fn provenance_headers_with_key(
+    m: &ProvenanceManifest,
+    body: &[u8],
+    key: Option<&[u8; 32]>,
+) -> Vec<(String, String)> {
+    let mut headers = vec![("X-Content-Provenance".to_string(), m.record_digest.clone())];
+    if let Some(seed) = key {
+        use hmac::{Hmac, KeyInit, Mac};
+        // Unreachable by construction: the seed is a non-empty 32-byte
+        // key (HMAC accepts every length ≥ 1) — the attest-seed decode
+        // above guarantees the shape. The №1137 ratchet forbids expect;
+        // the match makes the impossible arm explicit and loud.
+        let mut mac = match <Hmac<sha2::Sha256> as KeyInit>::new_from_slice(seed) {
+            Ok(mac) => mac,
+            Err(e) => panic!("the HMAC construction refused a 32-byte attest seed: {e}"),
+        };
+        mac.update(body);
+        let out = mac.finalize().into_bytes();
+        let mut sig = String::with_capacity(64);
+        for byte in out.iter() {
+            sig.push_str(&format!("{byte:02x}"));
+        }
+        headers.push((
+            "Content-Signature".to_string(),
+            format!("hmac-sha256={sig}"),
+        ));
+    }
+    headers
+}
+
+/// The production entry: reads the attest key surface (the strict
+/// three-state ladder above) and builds the label headers. `Err` — the
+/// malformed-key defect: the refuse-capable carriers (the gated respond
+/// path, №874) propagate the refusal; the never-refusing html family
+/// announces it loudly and ships unlabeled.
+pub fn provenance_headers(
+    m: &ProvenanceManifest,
+    body: &[u8],
+) -> Result<Vec<(String, String)>, String> {
+    match attest_seed_from_env()? {
+        None => Ok(provenance_headers_with_key(m, body, None)),
+        Some(seed) => Ok(provenance_headers_with_key(m, body, Some(&seed))),
+    }
+}
+
+/// The code-channel trailer block (spec v0.2 §Code trailers — the plan
+/// §IV C3 vocabulary, VERBATIM; the vocabulary is CLOSED the same way
+/// the carrier registry is: a field the caller does not carry does not
+/// appear — an unknown field is NOT invented):
+///   - `AI-Generated-By: mlog/<version>` — always (the generating
+///     runtime; the crate version at compile time);
+///   - `AI-Model` / `AI-Provider` / `AI-Grant` — present only when the
+///     caller carries one (a bare boundary manifest carries none);
+///   - `AI-Policy: sha256:<digest>` — the digest of the policy/evidence
+///     package the artifact was built over;
+///   - `AI-Attestation: sha256:<digest>` — the digest of the attestation
+///     artifact that pins the bytes (for a bare manifest: its own record
+///     digest — the fact-of-record is the attestation of the crossing).
+///
+/// The digest args must be 64-hex (the digest-family discipline — a
+/// malformed digest is a loud Err, never a silent pass-through).
+pub fn trailer_lines(
+    model: Option<&str>,
+    provider: Option<&str>,
+    grant: Option<&str>,
+    policy_digest: Option<&str>,
+    attestation_digest: Option<&str>,
+) -> Result<String, String> {
+    let mut lines = vec![format!(
+        "AI-Generated-By: mlog/{}",
+        env!("CARGO_PKG_VERSION")
+    )];
+    if let Some(v) = model {
+        lines.push(format!("AI-Model: {v}"));
+    }
+    if let Some(v) = provider {
+        lines.push(format!("AI-Provider: {v}"));
+    }
+    if let Some(v) = grant {
+        lines.push(format!("AI-Grant: {v}"));
+    }
+    for (name, value) in [
+        ("AI-Policy", policy_digest),
+        ("AI-Attestation", attestation_digest),
+    ] {
+        if let Some(d) = value {
+            if !is_sha256_hex(d) {
+                return Err(format!(
+                    "{name} must carry a 64-hex sha256 digest, got {d:?}"
+                ));
+            }
+            lines.push(format!("{name}: sha256:{d}"));
+        }
+    }
+    Ok(lines.join("\n"))
+}
+
+/// The manifest-form wrapper: the trailer of a bare boundary manifest —
+/// the generator line plus the manifest's own record digest as the
+/// attestation of the crossing (the honest closed-vocabulary form; the
+/// optional fields stay absent — the manifest does not carry them).
+pub fn trailer_block(m: &ProvenanceManifest) -> Result<String, String> {
+    trailer_lines(None, None, None, None, Some(&m.record_digest))
+}
+
 #[cfg(test)]
 mod kernel_tests {
     //! The negative controls are part of the CONTRACT (ADR-0207 §4,
@@ -679,5 +850,94 @@ mod kernel_tests {
         assert!(require(&origin_digest(b"never")).is_err());
         store_reset();
         assert!(snapshot().is_empty(), "the reset seam clears the store");
+    }
+
+    // ── №1148: the label-channel emitters (ADR-0243 §2) ──
+
+    #[test]
+    fn the_headers_carry_the_record_digest_and_the_keyed_signature() {
+        let m = ProvenanceManifest::build("respond", &origin_digest(b"body"), 7, 123).unwrap();
+        let body = b"the exact response bytes";
+        // No key → the provenance header only (the honest dev state).
+        let bare = provenance_headers_with_key(&m, body, None);
+        assert_eq!(bare.len(), 1);
+        assert_eq!(bare[0].0, "X-Content-Provenance");
+        assert_eq!(bare[0].1, m.record_digest);
+        // With the key → the keyed signature over the EXACT bytes.
+        let seed: [u8; 32] = core::array::from_fn(|i| i as u8);
+        let labeled = provenance_headers_with_key(&m, body, Some(&seed));
+        assert_eq!(labeled.len(), 2);
+        assert!(labeled[1].0 == "Content-Signature" && labeled[1].1.starts_with("hmac-sha256="));
+        let hex_sig = labeled[1].1.trim_start_matches("hmac-sha256=");
+        assert_eq!(hex_sig.len(), 64, "the signature is 64 hex chars");
+        // The signature re-computes (the keyed-digest mechanics — the
+        // hmac_sha256 idiom of builtins/string.rs).
+        use hmac::{Hmac, KeyInit, Mac};
+        let mut mac = <Hmac<sha2::Sha256> as KeyInit>::new_from_slice(&seed).unwrap();
+        mac.update(body);
+        let expected: String = mac
+            .finalize()
+            .into_bytes()
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect();
+        assert_eq!(hex_sig, expected);
+        // The bytes changed → the signature changes (the binding is real).
+        let other = provenance_headers_with_key(&m, b"tampered", Some(&seed));
+        assert_ne!(other[1].1, labeled[1].1);
+    }
+
+    #[test]
+    fn the_seed_decode_names_the_length_and_hex_faults_separately() {
+        let err = decode_seed_32("abc").unwrap_err();
+        assert!(err.contains("64 hex chars"), "got: {err}");
+        let err = decode_seed_32(&"zz".repeat(32)).unwrap_err();
+        assert!(err.contains("not hex"), "got: {err}");
+        let ok = decode_seed_32(&"11".repeat(32)).unwrap();
+        assert_eq!(ok, [0x11u8; 32]);
+    }
+
+    #[test]
+    fn the_trailer_vocabulary_is_closed_absent_fields_are_absent() {
+        // The bare manifest form: the generator line + the record digest
+        // as the attestation of the crossing — nothing invented.
+        let m = ProvenanceManifest::build("respond", &origin_digest(b"body"), 7, 123).unwrap();
+        let t = trailer_block(&m).unwrap();
+        let lines: Vec<&str> = t.lines().collect();
+        assert_eq!(
+            lines[0],
+            format!("AI-Generated-By: mlog/{}", env!("CARGO_PKG_VERSION"))
+        );
+        assert_eq!(
+            lines[1],
+            format!("AI-Attestation: sha256:{}", m.record_digest)
+        );
+        assert_eq!(lines.len(), 2, "no invented fields, got: {t:?}");
+        assert!(
+            !t.contains("AI-Model")
+                && !t.contains("AI-Provider")
+                && !t.contains("AI-Grant")
+                && !t.contains("AI-Policy")
+        );
+        // The caller-carried facts appear in the plan's order.
+        let full = trailer_lines(
+            Some("teacher-7b"),
+            Some("colibri"),
+            Some("g-123"),
+            Some(&"ab".repeat(32)),
+            Some(&"cd".repeat(32)),
+        )
+        .unwrap();
+        let fl: Vec<&str> = full.lines().collect();
+        assert_eq!(fl.len(), 6);
+        assert_eq!(fl[1], "AI-Model: teacher-7b");
+        assert_eq!(fl[2], "AI-Provider: colibri");
+        assert_eq!(fl[3], "AI-Grant: g-123");
+        assert_eq!(fl[4], format!("AI-Policy: sha256:{}", "ab".repeat(32)));
+        assert_eq!(fl[5], format!("AI-Attestation: sha256:{}", "cd".repeat(32)));
+        // The malformed digest refuses loudly (the digest-family
+        // discipline — never a silent pass-through).
+        let err = trailer_lines(None, None, None, Some("not-a-digest"), None).unwrap_err();
+        assert!(err.contains("64-hex sha256 digest"), "got: {err}");
     }
 }

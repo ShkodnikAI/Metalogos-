@@ -1,0 +1,41 @@
+// ── std/provenance — №1148 (issue #2421, волна W-D — D2, P1, [std]) ────
+//
+// The program-side helpers of the artifact-provenance three label
+// channels (docs/spec/artifact-provenance.md v0.2, ADR-0243 §2; the
+// kernel emitters live in src/provenance.rs — the HTTP channel labels
+// the respond-family egress, the CLI code channel writes the trailer
+// companion next to the attest bundle).
+//
+// The `provenance { mark_outputs, schemes, sign_key, verify_inbound }`
+// declaration is PROPOSED — NOT in the grammar (src/grammar.pest carries
+// only the `from <origin>` ProvBind of Phase 2); the grammar decision
+// rides №1149. The four fields surface here as the std helpers that
+// serve them, honestly named:
+//   - mark_outputs → `provenance_trailer_line` (the label lines a marked
+//     output carries);
+//   - schemes      → `provenance_scheme_ok` (the accepted label scheme —
+//     the sha256 digest family the boundary record pins);
+//   - sign_key     → the kernel key surface (METALOGOS_ATTEST_KEY — the
+//     fail-loud №1134/№1143 posture; no program-visible key handling);
+//   - verify_inbound → the №1149 verify contract (OK/TAMPERED/UNSIGNED,
+//     fail-closed) — nothing to call from std until it lands.
+//
+// The trailer vocabulary is CLOSED (spec §Code trailers): a field the
+// caller does not carry is ABSENT — never an invented value; the label
+// is a digest fact, not a signature of identity (the honest-limits
+// boundary of ADR-0243 §5).
+
+// One trailer line of the closed vocabulary: the field name verbatim
+// (AI-Generated-By / AI-Model / AI-Provider / AI-Policy / AI-Grant /
+// AI-Attestation) + the carried value. An EMPTY value renders nothing
+// upstream — the caller filters before joining (absent = not invented).
+pattern provenance_trailer_line(key: String, value: String) -> String {
+  return key + ": " + value
+}
+
+// The accepted label scheme (the `schemes` field): the label carries
+// the sha256: digest-family marker — the SAME family the boundary
+// record pins (origin_digest / record_digest, src/provenance.rs).
+pattern provenance_scheme_ok(label: String) -> Bool {
+  return contains(label, "sha256:")
+}

@@ -1,0 +1,8 @@
+mlogserver {
+  port: 8150
+  route "/m" method = GET {
+    let img = media_store_image("rawbytes", "private")
+    let out = media_save(img, "out.png")
+    return respond("media saved")
+  }
+}

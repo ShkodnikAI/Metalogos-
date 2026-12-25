@@ -1,0 +1,7 @@
+mlogserver {
+  port: 8092
+  route "/t" method = GET {
+    let q = query_param("q")
+    return respond(q)
+  }
+}

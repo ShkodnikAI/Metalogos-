@@ -1,0 +1,4 @@
+$ /tmp/rt1148/bin/mlog check pocs/p45_pred_p4_vocab.mlog (base candidate v0.43.0)
+1 warning:
+  1: строка 1: mlogserver: no 'security_headers' middleware — recommend adding it for OWASP compliance
+[check exit: 0]

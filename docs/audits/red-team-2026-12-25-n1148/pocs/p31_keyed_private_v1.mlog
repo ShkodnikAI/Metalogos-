@@ -1,0 +1,8 @@
+mlogserver {
+  port: 8131
+  route "/k" method = GET {
+    let e = env("PROBE_SECRET")
+    let h = redact(e, "hash_keyed")
+    return respond(h)
+  }
+}

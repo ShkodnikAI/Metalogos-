@@ -1,0 +1,12 @@
+mlogserver {
+  port: 8091
+  route "/b" method = GET {
+    let q = query_param("q")
+    if q == "a" {
+      respond("AAA")
+    } else {
+      respond("BBB")
+    }
+    respond("CCC")
+  }
+}

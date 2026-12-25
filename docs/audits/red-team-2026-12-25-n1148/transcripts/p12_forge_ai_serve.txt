@@ -1,0 +1,1 @@
+$ /tmp/rt1148/bin/mlog serve pocs/p12_forge_ai.mlog  (backgrounded; curl GET http://127.0.0.1:<port><path>)

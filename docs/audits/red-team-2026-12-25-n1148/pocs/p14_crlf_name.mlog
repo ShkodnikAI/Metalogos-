@@ -1,0 +1,8 @@
+mlogserver {
+  port: 8104
+  route "/f" method = GET {
+    let r = respond("crlf name?")
+    set_header(r, "Cache-Control\r\nX-Evil: 1", "v")
+    return r
+  }
+}

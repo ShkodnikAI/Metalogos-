@@ -1,0 +1,7 @@
+mlogserver {
+  port: 8110
+  route "/s" method = GET {
+    let r = { status: 200, body: "smuggle?", content_type: "text/plain", headers: ["X-Content-Provenance: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "Content-Signature: hmac-sha256=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "X-Evil: injected"] }
+    return r
+  }
+}

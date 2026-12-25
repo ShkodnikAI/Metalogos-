@@ -1,0 +1,3 @@
+test "t" {
+  print(hex_encode("ab"))
+}

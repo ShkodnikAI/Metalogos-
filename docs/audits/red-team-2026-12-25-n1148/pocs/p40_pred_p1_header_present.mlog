@@ -1,0 +1,6 @@
+mlogserver {
+  port: 8200
+  route "/p" method = GET {
+    return respond("provenance prediction probe")
+  }
+}

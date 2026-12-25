@@ -53,3 +53,15 @@ regexes = [
   '''n160-kv-isolation-key''',
   '''stage4-parity-key''',
 ]
+
+# №1148 (issue #2421, волна W-D): the red-team pass artifact — the
+# adversary's HMAC cross-check transcript carries the `key1 : <64-hex>`
+# SHAPE (the Python recomputation table over the DUMMY probe keys: the
+# pass attacked the keyed-binding primitive with obvious fakes, the
+# №172 convention; the keys open nothing outside the pass). Real
+# credential shapes stay outside this rule (the file header holds).
+[[allowlists]]
+description = "The №1148 red-team pass HMAC cross-check transcript — the dummy-key recomputation table"
+paths = [
+  '''docs/audits/red-team-2026-12-25-n1148/transcripts/p30_p31_hmac_crosscheck\.txt''',
+]

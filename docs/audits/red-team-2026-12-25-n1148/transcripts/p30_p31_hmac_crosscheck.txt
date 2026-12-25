@@ -1,0 +1,8 @@
+$ python3 -c 'import hmac,hashlib; print(hmac.new(b"unit-key", b"response-bytes", hashlib.sha256).hexdigest())'
+b42584700d4ffbd7f2695454206c866c70ce94242d6bc6a1cfefaf1dfda119c2
+observed on wire (port 8130 /d, third segment): b42584700d4ffbd7f2695454206c866c70ce94242d6bc6a1cfefaf1dfda119c2
+
+$ python3 HMAC cross-check for p31b malformed-key digest:
+tooshort: a1c36f97eeabf7e4025351663f3bc7bdd1e5db45982b49b2e7c6d0f0886ac2f9
+key1    : cda5aa9c3099ea04469afa2b3a2752ee0f3b767c03cfe8948d6d7eb7a547c8e7
+observed: BADKEY wire [HMAC:a1c36f97eeabf7e4025351663f3bc7bdd1e5db45982b49b2e7c6d0f0886ac2f9]; KEY1 wire [HMAC:cda5aa9c3099ea04469afa2b3a2752ee0f3b767c03cfe8948d6d7eb7a547c8e7]

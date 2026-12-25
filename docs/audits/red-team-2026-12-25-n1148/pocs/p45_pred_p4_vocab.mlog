@@ -1,0 +1,7 @@
+mlogserver {
+  port: 8205
+  route "/v" method = GET {
+    let body = "vocab prediction probe — the caller carries no AI-* fields"
+    return respond(body)
+  }
+}

@@ -1,0 +1,6 @@
+mlogserver {
+  port: 8202
+  route "/m" method = GET {
+    return respond("missing-key prediction probe")
+  }
+}

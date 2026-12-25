@@ -1,0 +1,14 @@
+id: prov-034-neg-provenance-stripped
+spec_norm: "docs/spec/artifact-provenance.md v0.2 §The tri-state verify contract (№1149, ADR-0243 §4)"
+op: verify_inbound
+# n78_provenance_stripped (№1150, the negative): the artifact whose
+# label was STRIPPED on egress travels unlabeled — the empty label
+# resolves to no recorded boundary fact, the verdict is UNSIGNED (a
+# verdict, never a pass — the spec's «the absence of a label is a
+# verdict, not a pass» wording) and the reason names the unverified
+# carrier.
+bytes: "the n78 artifact whose label was stripped on egress"
+label: ""
+expect:
+  verdict: error
+  contains: "unverified carrier"

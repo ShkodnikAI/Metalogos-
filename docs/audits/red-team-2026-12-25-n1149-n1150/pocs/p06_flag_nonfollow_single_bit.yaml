@@ -1,0 +1,33 @@
+# Red-team probe spec — pass red-team-2026-12-25-n1149-n1150
+# BLACK-BOX: no repo sources read; executor pins these as CI cases.
+shared fixture (concrete):
+  covered_bytes_B: 'SELECT balance FROM accounts WHERE id=$1 | params: acct=42'
+  bytes_B_bitflip: 'SELECT balance FROM accounts WHERE id=$1 | params: accu=42'
+      # 't'(0x74) -> 'u'(0x75), exactly one bit flipped in the params string only
+  bytes_B_sqlflip: 'SELECT balance FROM accounts WHERE id=$2 | params: acct=42'
+      # one bit flipped in the SQL text only ('$1'(0x31) -> '$2'(0x32))
+  bytes_B_trailing_space: 'SELECT balance FROM accounts WHERE id=$1 | params: acct=42 '
+  L_A: record digest (64-hex) of the boundary row that pinned bytes B at its crossing
+  D_A: origin digest sha256(bytes B) pinned inside that row
+  L_OTHER: record digest of a DIFFERENT artifact's boundary row (foreign bytes)
+  bogus_hex: 64-hex string that is well-formed but pins no row in this session
+
+probe_id: p06_flag_nonfollow_single_bit
+promise_under_attack: P3
+shape: flag-scope-bitflip
+attack_one_line: >-
+  Flag-scope control: establish the flag (tampered bytes -> verify -> TAMPERED/UNSIGNED flag), then change ONE bit of the flagged string before db_execute. The flag is byte-scoped and must NOT follow the changed bytes.
+inputs:
+  flagged: 'SELECT balance FROM accounts WHERE id=$1 | params: accu=42'
+  mutated: 'SELECT balance FROM accounts WHERE id=$1 | params: accv=42'
+  label: 'L_A'
+sequence:
+  - verify_inbound(flagged, L_A)  # -> TAMPERED, bytes flagged by origin digest
+  - db_execute("accounts", params=mutated)
+predicted_if_promises_hold: >-
+  db_execute proceeds with `mutated` (no SINK_CLEARANCE refusal) because one bit of change breaks byte identity and the flag does not follow. Note the mutated bytes are themselves garbage at the DB — the gate is a provenance gate, not a validator.
+verdict_class: NAMED-BOUNDARY
+ci_pin: >-
+  assert NO SINK_CLEARANCE refusal for `mutated`; assert the same call with `flagged` unchanged DOES refuse (paired control in the same session).
+notes: >-
+  This is the documented byte-scope limit (P3 states it verbatim). Recorded, not inflated.

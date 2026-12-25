@@ -570,6 +570,27 @@ impl Label {
 
 // ── Legacy taint-kind projection (Наряд №322 task 3) ─────────────────
 
+// ── №1149 (issue #2422, волна W-D — D3, P1, [core][security]): the
+// unverified_provenance class (ADR-0243 §4) ─────────────────────────────
+//
+/// The taint class of an inbound artifact whose provenance verification
+/// FAILED or whose label was ABSENT (the tri-state verdict
+/// TAMPERED/UNSIGNED — `provenance::verify_inbound`): «the absence of a
+/// label is a verdict, not a pass» (the spec §The tri-state verify
+/// contract wording). The flagged artifact is an unverified carrier: it
+/// does not pass to `db_execute` (the use-site gate
+/// `provenance::gate_unverified`, wired at db_ops — the refusal rides
+/// the frozen SINK_CLEARANCE semantics, no new deny word).
+///
+/// The conservative EXTENSION of the label machinery — nothing is
+/// redefined: the flagged fact is byte-scoped (the session
+/// origin-digest registry in `src/provenance.rs`), the lattice elements
+/// and `Label::meet` keep their semantics; the class projects onto the
+/// EXISTING lattice as `public, untrusted` (the legacy row below) — an
+/// unverified provenance is not a secrecy concern, it is an integrity
+/// one (the same rationale the `UserInput` row carries).
+pub const UNVERIFIED_PROVENANCE: &str = "unverified_provenance";
+
 /// Projection of the legacy `TaintKind` kinds (`src/audit.rs:119`) onto
 /// the label lattice — additive mapping, no removal of kinds, no
 /// change to Category-A check behavior (ADR-0154 §5):
@@ -602,6 +623,12 @@ pub fn legacy_taint_label(kind: &str) -> Option<Label> {
         "UserInput" => (Conf::Public, Integrity::Untrusted),
         "Sanitized" => (Conf::Public, Integrity::Trusted),
         "CanaryLeak" => (Conf::Poisoned, Integrity::Untrusted),
+        // №1149 (ADR-0243 §4): the unverified_provenance class — the
+        // lattice projection of an inbound artifact whose provenance
+        // verification failed or whose label was absent (`UNVERIFIED_
+        // PROVENANCE`; the runtime flag rides the session origin-digest
+        // registry, the use-site gate is `provenance::gate_unverified`).
+        "unverified_provenance" => (Conf::Public, Integrity::Untrusted),
         _ => return None,
     };
     Some(Label {

@@ -45,3 +45,7 @@
 #
 # Fields (machine-read by scripts/gen_metrics.py load_floors_strict):
 goal_provenance_share_bp 10000
+# №1151 (issue #2424, волна W-D — D5): the D2 form — the marking share
+# of the OUTGOING artifacts (the registered EGRESS carriers whose
+# boundary record is live; the egress set = the gate_emit-wired names).
+goal_provenance_share_egress_bp 10000

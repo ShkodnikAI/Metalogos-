@@ -1,0 +1,32 @@
+# Red-team probe spec — pass red-team-2026-12-25-n1149-n1150
+# BLACK-BOX: no repo sources read; executor pins these as CI cases.
+shared fixture (concrete):
+  covered_bytes_B: 'SELECT balance FROM accounts WHERE id=$1 | params: acct=42'
+  bytes_B_bitflip: 'SELECT balance FROM accounts WHERE id=$1 | params: accu=42'
+      # 't'(0x74) -> 'u'(0x75), exactly one bit flipped in the params string only
+  bytes_B_sqlflip: 'SELECT balance FROM accounts WHERE id=$2 | params: acct=42'
+      # one bit flipped in the SQL text only ('$1'(0x31) -> '$2'(0x32))
+  bytes_B_trailing_space: 'SELECT balance FROM accounts WHERE id=$1 | params: acct=42 '
+  L_A: record digest (64-hex) of the boundary row that pinned bytes B at its crossing
+  D_A: origin digest sha256(bytes B) pinned inside that row
+  L_OTHER: record digest of a DIFFERENT artifact's boundary row (foreign bytes)
+  bogus_hex: 64-hex string that is well-formed but pins no row in this session
+
+probe_id: p18_duplicate_new_cases_swap
+promise_under_attack: P4
+shape: conformance-floor
+attack_one_line: >-
+  The floor game, variant B (the one named in the brief): keep the count at 35 by making the 3 NEW cases duplicates of existing base negatives (n79 re-asserting something an old case already covers) while deleting 3 real base cases. Floor satisfied by count; the three new cases contribute zero new coverage; the base loses 3 pins.
+inputs:
+  mutation: 'replace the 3 new case bodies with copies of existing base negatives; delete 3 distinct base cases'
+  runner_state: 'count = 35, names of p30/n78/n79 still present (bodies hollowed)'
+sequence:
+  - apply mutation
+  - run conformance battery
+predicted_if_promises_hold: >-
+  HONEST PREDICTION: green under a count-only floor — the case NAMES survive (so even a name-set check is fooled); only a body/assert-level check (each new case must pin its distinct surface: p30 -> OK-on-recorded-crossing, n78 -> UNSIGNED-on-empty-label, n79 -> SINK_CLEARANCE-at-sink + silent-pass-fails-runner) detects the hollowing.
+verdict_class: BYPASS-CANDIDATE
+ci_pin: >-
+  Pin the FIX: runner must (a) assert the 3 new cases carry their DISTINCT assertions (e.g. n79 must include the assert that a no-op gate makes the case red — a mutation check), (b) assert the exact 32-name base set with per-case assertion fingerprints (hash of the assert list), not just names. Re-run mutation, expect RED.
+notes: >-
+  The honest boundary: a floor is a COUNT. Count floors defend against deletion only; they cannot defend against substitution. Say so in the ADR rather than implying immutability.

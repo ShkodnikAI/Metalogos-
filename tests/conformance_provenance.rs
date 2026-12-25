@@ -51,8 +51,9 @@ use metalogos::media::{
     MediaManifest, MediaStore,
 };
 use metalogos::provenance::{
-    canonical_row, carrier_spec, emit, gate_emit, ingest, origin_digest, record_digest_of, require,
-    store_reset, verify_origin, ProvenanceManifest, ProvenanceMap, PROVENANCE_CARRIERS,
+    canonical_row, carrier_spec, emit, gate_emit, gate_unverified, ingest, note_unverified_bytes,
+    origin_digest, record_digest_of, require, store_reset, unverified_reset, verify_inbound,
+    verify_origin, ProvenanceManifest, ProvenanceMap, ProvenanceVerdict, PROVENANCE_CARRIERS,
 };
 use serde::Deserialize;
 use serde_json::Value as Json;
@@ -70,6 +71,14 @@ struct Case {
     carrier_a: String,
     #[serde(default)]
     carrier_b: String,
+    #[serde(default)]
+    // №1150 (issue #2423, волна W-D — D4): the tri-state verify cases —
+    // the case-carried label (an EMPTY string = the stripped-label form
+    // of n78); the `recorded: true` form derives the label from a REAL
+    // crossing instead (the p30 marked-output positive).
+    label: String,
+    #[serde(default)]
+    recorded: bool,
     #[serde(default)]
     carrier_ingress: String,
     #[serde(default)]
@@ -466,6 +475,44 @@ fn run_op(case: &Case) -> Result<String, String> {
         }
         "gate_emit" => gate_emit(&case.carrier, case.bytes.as_bytes())
             .map(|m| format!("gated {}", &m.record_digest[..12])),
+        // №1150 (issue #2423, волна W-D — D4): the tri-state verify
+        // surface of №1149 (ADR-0243 §4). The label: a REAL crossing's
+        // record digest (`recorded: true` — the p30 marked-output
+        // positive) or the case-carried one (EMPTY = the stripped-label
+        // form of n78 — the artifact travels unlabeled).
+        "verify_inbound" => {
+            let bytes = case.bytes.as_bytes();
+            let label = if case.recorded {
+                ingest("write_file", bytes)?.record_digest
+            } else {
+                case.label.clone()
+            };
+            match verify_inbound(bytes, &label)? {
+                ProvenanceVerdict::Ok if case.expect.verdict == "ok" => Ok(
+                    "the marked output passes — the digest equality holds at the use site".into(),
+                ),
+                ProvenanceVerdict::Ok => Err(format!(
+                    "SILENT PASS of the negative — the verify returned ok, the case pins {}",
+                    case.expect.verdict
+                )),
+                v => Err(format!("{}: {}", v.word(), v.reason())),
+            }
+        }
+        // №1150: the n79 sink gate — the unverified inbound bytes at
+        // db_execute refuse BEFORE the side effect (the session registry
+        // is reset around the case — the byte flag must not leak into
+        // the sibling cases).
+        "gate_unverified" => {
+            let bytes = case.bytes.as_bytes();
+            unverified_reset();
+            note_unverified_bytes(bytes);
+            let arg =
+                metalogos::interpreter::Value::String(String::from_utf8_lossy(bytes).to_string());
+            let outcome = gate_unverified("db_execute", &[arg]);
+            unverified_reset();
+            outcome
+                .map(|_| "the flagged bytes passed the db_execute gate — SILENT PASS".to_string())
+        }
         "map_duplicate" => {
             let digest = origin_digest(case.bytes.as_bytes());
             let m = ProvenanceManifest::build(&case.carrier, &digest, 0, 100)?;
@@ -748,12 +795,43 @@ fn n1090_conformance_provenance_battery() {
         }
     }
     // the only-up case counter: the battery must reach the recorded
-    // goal (32) — the README carries the same number; a deletion is a
-    // red, never a silent shrink
+    // goal (35 — the №1150 wave added n78/n79/p30 to the №1090 base of
+    // 32) — the README carries the same number; a deletion is a red,
+    // never a silent shrink
     assert!(
-        total >= 32,
-        "the battery shrank below the recorded goal: {total} < 32 cases"
+        total >= 35,
+        "the battery shrank below the recorded goal: {total} < 35 cases"
     );
+    // №1150 + the red-team pass (red-team-2026-12-25-n1149-n1150, p17/
+    // p18): the FLOOR GAME is closed — the count alone can be kept green
+    // by deleting real base cases and backfilling hollow ones. The 32
+    // BASE case files of the №1090 set are pinned BY THEIR RECORDED
+    // PREFIXES (001–020 in `cases/`, 021–032 in `negative/`); the three
+    // №1150 cases are pinned by their full filenames. A deletion turns
+    // this battery red even when the count stays 35.
+    for n in 1..=32 {
+        let prefix = format!("{n:03}");
+        let dir = if n <= 20 { "cases" } else { "negative" };
+        let hit = std::fs::read_dir(base.join(dir))
+            .expect("the conformance dir must exist")
+            .filter_map(|e| e.ok())
+            .any(|e| e.file_name().to_string_lossy().starts_with(&prefix));
+        assert!(
+            hit,
+            "the base case {dir}/{prefix}-* is gone — the floor game (the red-team \
+             p17/p18 shape) is a red: the №1090 set is only-up BY NAME, not only-up by count"
+        );
+    }
+    for (name, dir) in [
+        ("033-p30-marked-output.yaml", "cases"),
+        ("034-neg-provenance-stripped.yaml", "negative"),
+        ("035-neg-unverified-inbound-to-sink.yaml", "negative"),
+    ] {
+        assert!(
+            base.join(dir).join(name).exists(),
+            "the №1150 case {dir}/{name} is gone — a red (the set is only-up by name)"
+        );
+    }
     if !failures.is_empty() {
         panic!(
             "the conformance battery FAILED ({} of {} cases):\n{}",

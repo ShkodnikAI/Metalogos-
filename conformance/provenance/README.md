@@ -4,8 +4,10 @@
 — the niche-C3 Proposed standard, format v0.1 (2026-12-12) (the
 provenance record for artifacts: the I/O boundary manifest, the
 sidecar C2PA profile, the loud-refusal write order; ADR-0207 /
-ADR-0222). **The set version:** v1 — **32 cases** (20
-positive/boundary in `cases/`, 12 negative in `negative/`). The
+ADR-0222; the set v0.2 extension №1150 adds the tri-state verify
+cases — the spec §The tri-state verify contract, №1149). **The set
+version:** v1.1 — **35 cases** (21
+positive/boundary in `cases/`, 14 negative in `negative/`). The
 counter is ONLY-UP: a case is added, never removed or merged away; a
 shrink is a red (the runner asserts the recorded floor).
 
@@ -140,7 +142,7 @@ Ops: `boundary_record`, `digest_form`, `registry_closed`,
   (the test-harness seam — a serve process never calls it); the
   revision asserts are relative (monotonicity), never absolute, so
   the battery is order-independent.
-- The plan's ≥50-cases-per-set metric: this first battery records 32
+- The plan's ≥50-cases-per-set metric: this battery records 35
   (above the issue's own 30 target); the counter grows with the
   niche, never shrinks. An external implementation passing this
   battery is the plan's year-scale N2 metric (≥1 per year) — outside

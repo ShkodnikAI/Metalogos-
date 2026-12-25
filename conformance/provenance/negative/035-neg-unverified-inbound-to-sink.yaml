@@ -1,0 +1,13 @@
+id: prov-035-neg-unverified-inbound-to-sink
+spec_norm: "docs/spec/artifact-provenance.md v0.2 §The tri-state verify contract (ADR-0243 §4, №1149 — the db_execute use-site gate)"
+op: gate_unverified
+# n79_unverified_inbound_to_sink (№1150, the negative): the
+# unverified_provenance-flagged inbound bytes aimed at db_execute
+# refuse BEFORE the side effect — the refusal rides the frozen
+# SINK_CLEARANCE semantics (no new deny word — №385) and names the
+# class word; a silent pass of this negative fails the runner.
+bytes: "the n79 unverified inbound artifact aimed at db_execute"
+expect:
+  verdict: error
+  code: "SINK_CLEARANCE"
+  contains: "unverified_provenance"

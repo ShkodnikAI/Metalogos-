@@ -1,0 +1,12 @@
+id: prov-033-p30-marked-output
+spec_norm: "docs/spec/artifact-provenance.md v0.2 §The tri-state verify contract (№1149, ADR-0243 §4)"
+op: verify_inbound
+# p30_marked_output (№1150, the positive): the marked output — the
+# crossing records a boundary fact (`recorded: true` — the runner
+# ingests the bytes and uses the record digest AS the label, the SAME
+# digest family the №1148 label channels carry) — the verify returns
+# OK, the marked output passes.
+recorded: true
+bytes: "the p30 marked output — the crossing records, the record digest is the label"
+expect:
+  verdict: ok

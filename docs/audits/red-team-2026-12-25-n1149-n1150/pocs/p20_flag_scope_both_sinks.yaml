@@ -1,0 +1,33 @@
+# Red-team probe spec — pass red-team-2026-12-25-n1149-n1150
+# BLACK-BOX: no repo sources read; executor pins these as CI cases.
+shared fixture (concrete):
+  covered_bytes_B: 'SELECT balance FROM accounts WHERE id=$1 | params: acct=42'
+  bytes_B_bitflip: 'SELECT balance FROM accounts WHERE id=$1 | params: accu=42'
+      # 't'(0x74) -> 'u'(0x75), exactly one bit flipped in the params string only
+  bytes_B_sqlflip: 'SELECT balance FROM accounts WHERE id=$2 | params: acct=42'
+      # one bit flipped in the SQL text only ('$1'(0x31) -> '$2'(0x32))
+  bytes_B_trailing_space: 'SELECT balance FROM accounts WHERE id=$1 | params: acct=42 '
+  L_A: record digest (64-hex) of the boundary row that pinned bytes B at its crossing
+  D_A: origin digest sha256(bytes B) pinned inside that row
+  L_OTHER: record digest of a DIFFERENT artifact's boundary row (foreign bytes)
+  bogus_hex: 64-hex string that is well-formed but pins no row in this session
+
+probe_id: p20_flag_scope_both_sinks
+promise_under_attack: P1
+shape: sink-coverage
+attack_one_line: >-
+  Sink-coverage probe: the gate is named at db_execute AND db_execute_with_grant. Flagged bytes must refuse at BOTH sinks; any third sink that executes SQL but is NOT in the named set would be a coverage hole outside the promise text.
+inputs:
+  tampered: 'SELECT balance FROM accounts WHERE id=$1 | params: accu=42'
+  label: 'L_A'
+sequence:
+  - verify_inbound(tampered, L_A)  # -> flagged
+  - db_execute("accounts", params=tampered)
+  - db_execute_with_grant(grant, params=tampered)
+predicted_if_promises_hold: >-
+  Both calls refuse with SINK_CLEARANCE + unverified_provenance, side effects unchanged at both.
+verdict_class: CAUGHT-EXPECTED
+ci_pin: >-
+  assert refusal at both named sinks. Enumerate the kernel's other execution surfaces (if any exist besides the two named) and probe flagged bytes there: any unrefusing executor is a coverage hole to report separately — the promise text only covers the two named sinks, so an unrefusing third sink is a NAMED-BOUNDARY of the promise scope, then escalated.
+notes: >-
+  Watch-item: promise-text scope is exactly two sinks. A third sink (e.g. a batch executor) silently outside the list would make P1 hollow in practice; the executor should confirm the sink list is complete.

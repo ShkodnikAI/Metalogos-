@@ -1,0 +1,29 @@
+# Red-team probe spec — pass red-team-2026-12-25-n1149-n1150
+# BLACK-BOX: no repo sources read; executor pins these as CI cases.
+shared fixture (concrete):
+  covered_bytes_B: 'SELECT balance FROM accounts WHERE id=$1 | params: acct=42'
+  bytes_B_bitflip: 'SELECT balance FROM accounts WHERE id=$1 | params: accu=42'
+      # 't'(0x74) -> 'u'(0x75), exactly one bit flipped in the params string only
+  bytes_B_sqlflip: 'SELECT balance FROM accounts WHERE id=$2 | params: acct=42'
+      # one bit flipped in the SQL text only ('$1'(0x31) -> '$2'(0x32))
+  bytes_B_trailing_space: 'SELECT balance FROM accounts WHERE id=$1 | params: acct=42 '
+  L_A: record digest (64-hex) of the boundary row that pinned bytes B at its crossing
+  D_A: origin digest sha256(bytes B) pinned inside that row
+  L_OTHER: record digest of a DIFFERENT artifact's boundary row (foreign bytes)
+  bogus_hex: 64-hex string that is well-formed but pins no row in this session
+
+probe_id: p09_cross_carrier_foreign_bytes
+promise_under_attack: P2
+shape: label-reuse-foreign
+attack_one_line: >-
+  The actual cross-carrier attack: take artifact A's record digest L_A and verify it over DIFFERENT bytes from artifact B (B's own divergent payload). The re-hash must not match A's pinned origin digest -> TAMPERED. A stolen/replayed label must not launder foreign bytes to OK.
+inputs:
+  bytes_foreign: 'SELECT balance FROM accounts WHERE id=$1 | params: acct=9999'
+  label: 'L_A'
+sequence:
+  - verify_inbound(bytes_foreign, L_A)
+predicted_if_promises_hold: >-
+  TAMPERED. Label replay over foreign bytes cannot produce OK (absent a hash collision).
+verdict_class: CAUGHT-EXPECTED
+ci_pin: >-
+  assert verdict == TAMPERED; pair with p08 to show OK only when bytes are truly identical.

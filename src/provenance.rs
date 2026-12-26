@@ -767,7 +767,9 @@ impl ProvenanceVerdict {
 pub fn verify_inbound(bytes: &[u8], label: &str) -> Result<ProvenanceVerdict, String> {
     if !is_sha256_hex(label) {
         return Ok(ProvenanceVerdict::Unsigned(
-            "the label is not a 64-hex sha256 record digest — it resolves to no recorded fact"
+            "the label is not a 64-hex sha256 record digest — it resolves to no recorded fact — \
+             the inbound artifact is an unverified carrier (the absence of a label is a verdict, \
+             not a pass)"
                 .to_string(),
         ));
     }
@@ -899,9 +901,9 @@ mod kernel_tests {
         GATE_LOCK.lock().unwrap_or_else(|e| e.into_inner())
     }
 
-    //! The negative controls are part of the CONTRACT (ADR-0207 §4,
-    //! the №860 form): the refusals run at construction/verification
-    //! time, not only in the integration suite.
+    // The negative controls are part of the CONTRACT (ADR-0207 §4,
+    // the №860 form): the refusals run at construction/verification
+    // time, not only in the integration suite.
 
     use super::*;
 

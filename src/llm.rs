@@ -471,6 +471,25 @@ impl RealLlm {
 
 impl LlmBackend for RealLlm {
     fn call(&self, prompt: &str, input: &str) -> Result<String, String> {
+        // №1155 (gh#2449, волна W-E — E4, ADR-0244 §2.2): the offline
+        // declaration gate on the LEGACY lane — the ONE gate body both
+        // dispatch paths read (llm_local.rs). The in-process lanes
+        // (candle/replay) are never dialed — they skip the gate and
+        // answer from their own posture.
+        match &self.provider {
+            Provider::CandleGguf | Provider::Replay => {}
+            p => {
+                let rung = match p {
+                    Provider::Anthropic => "anthropic",
+                    Provider::OpenAI => "openai",
+                    Provider::Ollama => "ollama",
+                    Provider::Colibri => "colibri",
+                    Provider::LlamaCpp => "llamacpp",
+                    _ => unreachable!("the in-process lanes returned above"),
+                };
+                crate::llm_local::check_net_gate(rung, &self.resolve_endpoint())?;
+            }
+        }
         // N13: no legacy usage is attributable to THIS call until a
         // provider branch reports one (the honest default).
         set_last_legacy_usage(None);
@@ -2132,6 +2151,23 @@ impl SmartRouter {
 
             let (ref _alias, ref provider_type, ref api_key, ref url, ref provider_model) =
                 self.providers[idx];
+            // №1155 (gh#2449, волна W-E — E4, ADR-0244 §2.2): the offline
+            // declaration gate — the FIRST check of the loop, before the
+            // pre-key refusal and before any client build or connect.
+            // Under METALOGOS_OFFLINE=1 / METALOGOS_NET=0 a rung whose
+            // resolved endpoint is non-loopback refuses with the named
+            // network_required reason (the frozen class, №385); the
+            // in-process lanes (local/replay/candle) and the loopback
+            // engine lanes pass by construction (the loopback exemption).
+            {
+                // The in-process lanes never dial — the gate does not
+                // resolve them (the `local` word's generic endpoint
+                // fabrication is not a real dial target either).
+                if !matches!(provider_type.as_str(), "local" | "replay" | "candle") {
+                    let gate_endpoint = self.resolve_endpoint(provider_type, url.as_deref());
+                    crate::llm_local::check_net_gate(provider_type, &gate_endpoint)?;
+                }
+            }
             // №880 (ADR-0208 §4, wave 78 — W-G): the pre-network refusal
             // half of the coverage rule — a rung whose provider class
             // REQUIRES an API key (anthropic) refuses BEFORE any HTTP
@@ -2348,6 +2384,9 @@ impl SmartRouter {
             "temperature": self.temperature
         });
 
+        // №1153: the endpoint resolves ONCE here (the dispatch arms read
+        // the resolved form — the OpenAI-compatible branch and the
+        // in-process lanes' absence of dialing are unchanged).
         let endpoint = self.resolve_endpoint(provider_type, url);
 
         match provider_type {

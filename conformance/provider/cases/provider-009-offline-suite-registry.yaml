@@ -10,8 +10,8 @@
   "registry": "scripts/ci/gate_039_goals.txt",
   "expect": {
     "verdict": "ok",
-    "checks": 12,
-    "offline_rows": 12,
+    "checks": 15,
+    "offline_rows": 15,
     "floor_bp": 8000
   }
 }

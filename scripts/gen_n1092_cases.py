@@ -163,7 +163,10 @@ CASES = {
             "spec_norm": f"{SPEC} §The offline guarantee",
             "op": "offline_registry",
             "registry": "scripts/ci/gate_039_goals.txt",
-            "expect": {"verdict": "ok", "checks": 12, "offline_rows": 12,
+            # №1153/№1154/№1155 (gh#2449, волна W-E): the offline-contract
+            # legs joined the roster — 12 → 15 (only-up; the behavioral
+            # proof of the suite is №1155 — the unshare -n CI job).
+            "expect": {"verdict": "ok", "checks": 15, "offline_rows": 15,
                        "floor_bp": 8000},
         },
         {

@@ -1,0 +1,45 @@
+// ── std/offline — №1152 (issue #2444, волна W-E — E1, P1, [std]) ───────
+//
+// The program-side helpers of the offline execution contract
+// (docs/spec/offline-execution.md v0.1, ADR-0244 §2; the gate lives in
+// the dispatch path — METALOGOS_OFFLINE / METALOGOS_NET=0 refuse a
+// non-loopback rung BEFORE any connect, the refusal rides the EXISTING
+// LLM_PROVIDER_UNAVAILABLE class, №385).
+//
+// The `METALOGOS_OFFLINE=1` declaration is the fail-closed posture:
+// offline means EXTERNAL-network-less, not engine-less — the loopback
+// engine lanes (llamacpp on 127.0.0.1, the colibri default, ollama on
+// localhost) keep serving; every non-loopback rung refuses with the
+// named network_required reason (the spec §The refusal contract).
+//
+// The registry is CLOSED (spec §The registry): a network rung enters
+// with its local pair in the same explicit transaction; a pair the
+// caller does not name is ABSENT — never an invented value. The
+// byte-determinism is claimed ONLY for the byte-exact lanes (replay,
+// the cache hits, MockLlm) — the №237 honest-posture lesson.
+
+// One registry row of the closed pairing table: the network rung name
+// verbatim + the local pair name. An EMPTY pair renders nothing
+// upstream — the caller filters before joining (absent = not invented;
+// `local` and `replay` carry no pair — they ARE local).
+pattern offline_registry_row(rung: String, pair: String) -> String {
+  return rung + " <-> " + pair
+}
+
+// The named refusal reason (the `network_required` contract): the gate
+// names the rung the declaration refuses — the operator retargets the
+// rung to a loopback pair or drops the declaration. The refusal rides
+// the EXISTING LLM_PROVIDER_UNAVAILABLE class — the vocabulary does
+// not grow (№385).
+pattern offline_refusal_reason(rung: String) -> String {
+  return "network_required: rung '" + rung + "' refuses before any connect (METALOGOS_OFFLINE)"
+}
+
+// The byte-exact lane check (the honest determinism boundary): the
+// lane claims byte-identical answers ONLY when it is one of the
+// byte-exact lanes — replay (the recorded session), local (MockLlm)
+// or the cache-hit surface. The sampling engines (llamacpp, candle's
+// real-sampling posture) never claim it (the №237 lesson).
+pattern offline_byte_exact_lane(lane: String) -> Bool {
+  return contains(lane, "replay") or contains(lane, "local")
+}

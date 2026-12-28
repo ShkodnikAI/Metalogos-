@@ -454,6 +454,7 @@ fn sample_files() -> Vec<&'static str> {
         "self-host/std/math.mlog",
         "self-host/std/collections.mlog",
         "self-host/std/provenance.mlog",
+        "self-host/std/offline.mlog",
     ]
 }
 

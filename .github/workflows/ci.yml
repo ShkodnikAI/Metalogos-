@@ -352,12 +352,13 @@ jobs:
       # below has none) — the test binaries land in target/ for the
       # offline phase (--offline never touches the index).
       - name: Build the test binaries (the network phase)
-        run: cargo test --no-run \
-          --test run_leak_suite \
-          --test conformance_provider \
-          --test naryad_1153_local_providers \
-          --test naryad_1154_content_addressed_cache \
-          --test naryad_1155_offline_gate
+        run: |
+          cargo test --no-run \
+            --test run_leak_suite \
+            --test conformance_provider \
+            --test naryad_1153_local_providers \
+            --test naryad_1154_content_addressed_cache \
+            --test naryad_1155_offline_gate
       # The proof: the namespace carries loopback ONLY (the script
       # asserts the interface list — a non-loopback interface is a proof
       # bug, loud), the declaration is set, the registered suite green.

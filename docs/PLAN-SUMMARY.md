@@ -1146,7 +1146,7 @@ owner's ADR gate.
 | APPROVAL_COVERAGE — the 8B-2 machine fact (№862) | 10000 bp (1/1) |
 | ATTEST_MAP — the 8A-1 machine fact (№869) | 46 live attestation rows |
 | PROVENANCE_SHARE — the 8C/C3 machine fact (№875) | 10000 bp (7/7) |
-| OFFLINE_SUITE — the 8E-1/C5 machine fact (№881) | 10000 bp (12/12) |
+| OFFLINE_SUITE — the 8E-1/C5 machine fact (№881) | 10000 bp (15/15) |
 | JURISDICTION_MATRIX — the 8D-2/C10 machine fact (№888) | 3 (3/3) jurisdictions |
 | REPLAY_MATCH — the 8G/C8 machine fact (№894) | 10000 bp (2/2) |
 | TAINT_GENERATOR_SPACE — the 8F-2/C9 machine fact (№906) | 442147839441466715799120 |

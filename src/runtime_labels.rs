@@ -282,6 +282,22 @@ pub fn record_store_write(
 /// lane, the per-stream defaults in `source_return_label` on the VM
 /// lane). The №455 sensitive-path verdict is NEVER lifted: a recorded
 /// label cannot lower the confidentiality a sensitive path carries.
+///
+/// №1119 (the CI flake of the wave W-E run 52251092482, the
+/// test-integration leg): the recorded fact wins over the STATIC
+/// verdict — but the reserved `sealed` word is NOT a fact the record
+/// can replace. The runtime mirror (`source_return_label`) joins the
+/// word AFTER the store lookup, so the VM answered
+/// `…, user(sealed)` and refused; the TW walk answered from THIS
+/// table WITHOUT the word, the sink gate let the sealed content reach
+/// the builtin, and the program failed on the builtin's own verdict
+/// (`WS_NO_CONTEXT`) instead of the clearance refusal — an order-
+/// dependent TW/VM divergence (it needed a process that had recorded
+/// a `file:<sealed path>` label BEFORE the read — the n1119 binary's
+/// write-into test scheduling, the exact CI interleaving). The file-
+/// stream branch joins the same word on the same hit condition the
+/// sealed read arm applies (`seal_hit_raw`, the literal form) — one
+/// rule, two lanes, the parity restored BY CONSTRUCTION.
 pub fn store_lookup_recorded(name: &str, args: &[crate::ast::Expr]) -> Option<Label> {
     // The walk's arguments are EXPRESSIONS — the runtime key exists only
     // for a LITERAL argument; a computed key keeps the conservative
@@ -302,7 +318,25 @@ pub fn store_lookup_recorded(name: &str, args: &[crate::ast::Expr]) -> Option<La
             if crate::builtins::io::sensitive_path_match(&path) {
                 return None;
             }
-            ("file", path)
+            // №1119 (the CI flake leg): the recorded fact wins over the
+            // static verdict, the SEALED word does not ride the record —
+            // it joins ON TOP of whichever base answers, on the same
+            // `seal_hit_raw` hit the sealed read arm (semantic.rs, the
+            // runtime mirror) applies. The hit check rides the LITERAL
+            // form — the same zero-syscall fast path the label sites
+            // take (seal_set.rs).
+            let sealed_hit = crate::seal_set::seal_hit_raw(&path);
+            let tagged = format!("file:{path}");
+            let mut label = kv_label_table()
+                .lock()
+                .ok()
+                .and_then(|t| t.get(&tagged).cloned())?;
+            if sealed_hit {
+                label
+                    .user
+                    .insert(crate::semantic::RESERVED_SEALED_LABEL.to_string());
+            }
+            return Some(label);
         }
         _ => return None,
     };

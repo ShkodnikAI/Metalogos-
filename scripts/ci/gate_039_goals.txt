@@ -56,3 +56,12 @@ check naryad_385_try_codes offline=yes
 check naryad_n12_model_choice offline=yes
 check naryad_n13_reasoning_content offline=yes
 check mock_llm_not_default_in_serve offline=yes
+# №1153/№1154/№1155 (gh#2449, волна W-E — E2/E3/E4): the offline-contract
+# legs join the registered roster (only-up — the rows carry offline=yes
+# AND the files exist; the №862 form: the declaration is checked, not
+# declared). The BEHAVIORAL proof of the suite is №1155: the CI job runs
+# these checks inside unshare -n with METALOGOS_NET=0 (the ADR-0244 §2.2
+# posture — the two layers compose).
+check naryad_1153_local_providers offline=yes
+check naryad_1154_content_addressed_cache offline=yes
+check naryad_1155_offline_gate offline=yes

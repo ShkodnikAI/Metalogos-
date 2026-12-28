@@ -176,6 +176,21 @@ chrono-tz = "0.10"
 # Feature-gated off-by-default via [features].candle in the features table below.
 candle-core = { version = "0.11", optional = true }
 candle-nn = { version = "0.11", optional = true }
+# №1153 (gh#2449, волна W-E — E2): the in-process GGUF lane — the
+# quantized-llama weights + the greedy sampling over the GGUF-embedded
+# vocab (candle-transformers, the same 0.11 line as the existing
+# candle-core/candle-nn). Off-by-default: rides the EXISTING `candle`
+# feature — the wave boundary holds (candle stays off-by-default,
+# nothing vendored; the engine weights come from the operator's
+# METALOGOS_CANDLE_GGUF path, never from the repo).
+candle-transformers = { version = "0.11", optional = true }
+# №1153: the greedy decode of the GGUF lane — the HF fast tokenizer over
+# the operator-supplied tokenizer.json (the candle-examples pattern; the
+# GGUF vocab itself is llama.cpp-format metadata, hand-rolling the
+# pre-tokenizer is the high-risk path the reflex wrapper already
+# refused — see metalogos-reflex/src/vision/tokenizer.rs). Same 0.23
+# line as the reflex `vision` feature — ONE tokenizers version in the tree.
+tokenizers = { version = "0.23", optional = true }
 
 # Наряд №212 (R3): HF fast tokenizer + image save.
 # Both gated under `vision` (NOT in default/full). tokenizers is the canonical
@@ -226,7 +241,7 @@ full = ["svg", "chart", "diagram", "template", "llm", "server"]
 # Наряд №183 (ADR-0118): candle for sequence-layer (attention) extension.
 # Off by default — adds significant build time and dependency surface.
 # Enable with: cargo build --features candle
-candle = ["dep:candle-core", "dep:candle-nn", "metalogos-reflex/candle"]
+candle = ["dep:candle-core", "dep:candle-nn", "dep:candle-transformers", "dep:tokenizers", "metalogos-reflex/candle"]
 
 # Наряд №272 (ADR-0134): векторный контур языка — embed / vec_store /
 # vec_search над vec0-таблицами. Off-by-default (ADR-0104 measured impact:

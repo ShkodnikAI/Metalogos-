@@ -269,6 +269,26 @@ pub enum Provider {
     /// the lane LOUDLY refuses when the engine is absent from the
     /// machine (the connect-failure class, never a silent fallback).
     Colibri,
+    /// №1153 (gh#2449, волна W-E — E2, ADR-0244 §2.1): the llama.cpp
+    /// engine lane — the local OpenAI-compatible engine (the registry's
+    /// local pair of the anthropic/openai/colibri rungs), served at
+    /// `127.0.0.1:8080/v1` (`METALOGOS_LLAMACPP_BASE_URL` overrides).
+    /// The Colibri precedent shape: an external runtime engine — nothing
+    /// vendored, no Cargo dependency — the connect-failure refusal is
+    /// loud when the engine is absent (the offline contract keeps the
+    /// lane WORKING under the declaration: loopback is exempt).
+    LlamaCpp,
+    /// №1153: the in-process GGUF lane (the registry's candle pair) —
+    /// the quantized-llama weights + the greedy decode over the HF fast
+    /// tokenizer (src/llm_local.rs). Off-by-default: the `candle`
+    /// feature (the wave boundary); the lane refuses LOUDLY naming the
+    /// rebuild when the feature is off. Greedy = deterministic (the
+    /// byte-determinism claim of the spec §The registry).
+    CandleGguf,
+    /// №1153: the byte-exact session lane (the registry's replay pair) —
+    /// the recorded exchange replays VERBATIM; a session miss refuses
+    /// loudly, never a network fall-through (src/llm_local.rs).
+    Replay,
 }
 
 impl Provider {
@@ -282,6 +302,12 @@ impl Provider {
             "openai" => Provider::OpenAI,
             "ollama" => Provider::Ollama,
             "colibri" => Provider::Colibri,
+            // №1153: the local pairs of the offline execution contract
+            // (the registry table, ADR-0244 §2.1) — the switch is a CONFIG
+            // word, zero lines of program code.
+            "llamacpp" | "llama.cpp" => Provider::LlamaCpp,
+            "candle" | "candle-gguf" => Provider::CandleGguf,
+            "replay" => Provider::Replay,
             _ => Provider::Anthropic,
         }
     }
@@ -295,6 +321,15 @@ impl Provider {
             Provider::OpenAI => "gpt-4o",
             Provider::Ollama => "llama3",
             Provider::Colibri => "glm-5.2",
+            // №1153: the engine lanes carry an HONEST placeholder — the
+            // model identity belongs to the engine/weights the operator
+            // serves (llama.cpp answers with its loaded model, the candle
+            // lane with the GGUF on disk); the name names the LANE, never
+            // an invented weights identity (the ShaPin::PendingNo334 form:
+            // no identity is fabricated).
+            Provider::LlamaCpp => "llamacpp-engine-loaded",
+            Provider::CandleGguf => "candle-gguf-greedy",
+            Provider::Replay => "replayed-session",
         }
     }
 
@@ -308,6 +343,14 @@ impl Provider {
             Provider::OpenAI => "https://api.openai.com/v1/chat/completions",
             Provider::Ollama => "http://localhost:11434/api/generate",
             Provider::Colibri => "http://127.0.0.1:8000/v1/chat/completions",
+            // №1153: the llama.cpp engine default (llm_local.rs carries
+            // the override env). The in-process lanes (candle/replay)
+            // carry NO dialed endpoint — their scheme-less marker names
+            // the lane; the dispatch never dials them (the gate predicate
+            // reads "no scheme" as not-an-endpoint, llm_local.rs).
+            Provider::LlamaCpp => crate::llm_local::LLAMACPP_DEFAULT_ENDPOINT,
+            Provider::CandleGguf => "in-process://candle-gguf",
+            Provider::Replay => "session://replay",
         }
     }
 
@@ -401,6 +444,9 @@ impl RealLlm {
         // ADR-0241 address (the engine on the machine).
         let base_url = match provider {
             Provider::Colibri => env::var("METALOGOS_COLIBRI_BASE_URL").ok(),
+            // №1153: the llama.cpp lane reads ITS env (the same posture —
+            // the OpenAI override stays OpenAI's).
+            Provider::LlamaCpp => env::var(crate::llm_local::LLAMACPP_BASE_URL_ENV).ok(),
             _ => env::var("METALOGOS_OPENAI_BASE_URL").ok(),
         };
 
@@ -425,6 +471,25 @@ impl RealLlm {
 
 impl LlmBackend for RealLlm {
     fn call(&self, prompt: &str, input: &str) -> Result<String, String> {
+        // №1155 (gh#2449, волна W-E — E4, ADR-0244 §2.2): the offline
+        // declaration gate on the LEGACY lane — the ONE gate body both
+        // dispatch paths read (llm_local.rs). The in-process lanes
+        // (candle/replay) are never dialed — they skip the gate and
+        // answer from their own posture.
+        match &self.provider {
+            Provider::CandleGguf | Provider::Replay => {}
+            p => {
+                let rung = match p {
+                    Provider::Anthropic => "anthropic",
+                    Provider::OpenAI => "openai",
+                    Provider::Ollama => "ollama",
+                    Provider::Colibri => "colibri",
+                    Provider::LlamaCpp => "llamacpp",
+                    _ => unreachable!("the in-process lanes returned above"),
+                };
+                crate::llm_local::check_net_gate(rung, &self.resolve_endpoint())?;
+            }
+        }
         // N13: no legacy usage is attributable to THIS call until a
         // provider branch reports one (the honest default).
         set_last_legacy_usage(None);
@@ -549,6 +614,14 @@ impl RealLlm {
             // call_openai (the cloud lane's key requirement must not
             // leak onto the local lane: Colibri requires NO API key).
             Provider::Colibri => self.call_colibri(client, prompt, input),
+            // №1153: the llama.cpp engine lane — the same own-fn shape
+            // (no key requirement, the METALOGOS_LLAMACPP_BASE_URL
+            // override rides resolve_endpoint via base_url).
+            Provider::LlamaCpp => self.call_llamacpp(client, prompt, input),
+            // №1153: the in-process lanes never build an HTTP client —
+            // the lane bodies live in llm_local.rs (the offline pairs).
+            Provider::CandleGguf => crate::llm_local::CandleGgufProvider::call(prompt),
+            Provider::Replay => crate::llm_local::ReplayProvider::call(prompt, input, &self.model),
         }
     }
 
@@ -767,6 +840,75 @@ impl RealLlm {
         );
         parse_openai_response(&body_text).map(|(text, reason)| {
             record_finish_reason("colibri", reason.as_deref());
+            text
+        })
+    }
+
+    // ── llama.cpp (local engine, №1153) ─────────────────────────────
+
+    /// Call the llama.cpp engine (the local OpenAI-compatible server —
+    /// №1153, ADR-0244 §2.1: the registry's local pair of the
+    /// anthropic/openai/colibri rungs). The Colibri precedent shape: an
+    /// own fn (the cloud lanes' key requirements must not leak onto the
+    /// local lane — llama.cpp requires NO API key; an operator-supplied
+    /// key rides Bearer as the OpenAI-compatible branch does), the
+    /// endpoint resolves through base_url (`METALOGOS_LLAMACPP_BASE_URL`,
+    /// default `127.0.0.1:8080/v1`). Under the offline declaration the
+    /// loopback endpoint is EXEMPT (llm_local.rs §check_net_gate — the
+    /// router path enforces the gate; the legacy lane stays the honest
+    /// engine lane: an engine absent from the machine refuses with the
+    /// loud connect failure, the №1132 posture).
+    fn call_llamacpp(
+        &self,
+        client: &reqwest::blocking::Client,
+        prompt: &str,
+        input: &str,
+    ) -> Result<String, String> {
+        // №757: the ceiling is configurable, the temperature reads the
+        // block-level value (default stays 0.0 — no behavior change).
+        let body = serde_json::json!({
+            "model": self.model,
+            "messages": [{
+                "role": "user",
+                "content": format!("{}\n\nInput: {}", prompt, input)
+            }],
+            "max_tokens": effective_max_tokens_legacy(),
+            "temperature": effective_temperature_legacy()
+        });
+
+        let mut request = client
+            .post(self.resolve_endpoint())
+            .header("content-type", "application/json")
+            .json(&body);
+        if let Some(ref key) = self.api_key {
+            request = request.header("Authorization", format!("Bearer {}", key));
+        }
+
+        let response = request
+            .send()
+            .map_err(|e| llm_send_error("llama.cpp engine request failed", &e))?;
+
+        let status = response.status();
+        let body_text = response
+            .text()
+            .map_err(|e| llm_send_error("llama.cpp engine response read error", &e))?;
+
+        if !status.is_success() {
+            return Err(format!(
+                "llama.cpp engine API error ({}): {}",
+                status.as_u16(),
+                truncate(&body_text, 500)
+            ));
+        }
+
+        // The OpenAI-compatible response shape (the engine's declared
+        // protocol) — the same parser, the honest provider tag.
+        set_last_legacy_usage(
+            extract_provider_usage("llamacpp", &body_text)
+                .map(|u| (u.input_tokens, u.output_tokens)),
+        );
+        parse_openai_response(&body_text).map(|(text, reason)| {
+            record_finish_reason("llamacpp", reason.as_deref());
             text
         })
     }
@@ -1360,6 +1502,11 @@ pub fn provider_env_name() -> &'static str {
         // №1132: the honest custom value — the same posture as "ollama"
         // (a well-known local lane, named by its full form's engine).
         Provider::Colibri => "colibri",
+        // №1153: the local pairs carry their roster names (the honest
+        // trace names the lane that answered).
+        Provider::LlamaCpp => "llamacpp",
+        Provider::CandleGguf => "candle",
+        Provider::Replay => "replay",
     }
 }
 
@@ -1922,7 +2069,13 @@ impl SmartRouter {
     /// addressed to an external provider either ends in this covered
     /// fallback or in that refusal — never in a silent degradation.
     pub fn has_covered_local_fallback(&self) -> bool {
-        self.providers.iter().any(|(_, t, ..)| t == "local") || self.providers.is_empty()
+        // №1153 (ADR-0244 §2.1): the local PAIRS read as the local side
+        // they are — a chain ending in llamacpp / candle / replay IS
+        // covered (the pairs execute without the external network).
+        self.providers
+            .iter()
+            .any(|(_, t, ..)| matches!(t.as_str(), "local" | "llamacpp" | "candle" | "replay"))
+            || self.providers.is_empty()
     }
 
     /// Call the LLM with smart routing.
@@ -1998,6 +2151,23 @@ impl SmartRouter {
 
             let (ref _alias, ref provider_type, ref api_key, ref url, ref provider_model) =
                 self.providers[idx];
+            // №1155 (gh#2449, волна W-E — E4, ADR-0244 §2.2): the offline
+            // declaration gate — the FIRST check of the loop, before the
+            // pre-key refusal and before any client build or connect.
+            // Under METALOGOS_OFFLINE=1 / METALOGOS_NET=0 a rung whose
+            // resolved endpoint is non-loopback refuses with the named
+            // network_required reason (the frozen class, №385); the
+            // in-process lanes (local/replay/candle) and the loopback
+            // engine lanes pass by construction (the loopback exemption).
+            {
+                // The in-process lanes never dial — the gate does not
+                // resolve them (the `local` word's generic endpoint
+                // fabrication is not a real dial target either).
+                if !matches!(provider_type.as_str(), "local" | "replay" | "candle") {
+                    let gate_endpoint = self.resolve_endpoint(provider_type, url.as_deref());
+                    crate::llm_local::check_net_gate(provider_type, &gate_endpoint)?;
+                }
+            }
             // №880 (ADR-0208 §4, wave 78 — W-G): the pre-network refusal
             // half of the coverage rule — a rung whose provider class
             // REQUIRES an API key (anthropic) refuses BEFORE any HTTP
@@ -2180,6 +2350,18 @@ impl SmartRouter {
         if provider_type == "local" {
             return Ok((mock_response(prompt), None, None));
         }
+        // №1153 (ADR-0244 §2.1): the in-process local-pair lanes never
+        // build an HTTP client — the lane bodies live in llm_local.rs.
+        // The usage is honest-None (the lanes carry no provider-side
+        // token accounting) and the finish reason is lane-named.
+        if provider_type == "replay" {
+            return crate::llm_local::ReplayProvider::call(prompt, input, resolved_model)
+                .map(|s| (s, None, None));
+        }
+        if provider_type == "candle" {
+            return crate::llm_local::CandleGgufProvider::call(prompt)
+                .map(|s| (s, None, Some("stop".to_string())));
+        }
         let effective_timeout = match timeout_override {
             Some(override_dur) => {
                 let config_dur = Duration::from_secs(self.timeout.max(5) as u64);
@@ -2202,6 +2384,9 @@ impl SmartRouter {
             "temperature": self.temperature
         });
 
+        // №1153: the endpoint resolves ONCE here (the dispatch arms read
+        // the resolved form — the OpenAI-compatible branch and the
+        // in-process lanes' absence of dialing are unchanged).
         let endpoint = self.resolve_endpoint(provider_type, url);
 
         match provider_type {
@@ -2305,6 +2490,10 @@ impl SmartRouter {
                 "anthropic" => "https://api.anthropic.com/v1/messages",
                 "openai" => "https://api.openai.com/v1/chat/completions",
                 "ollama" => "http://localhost:11434/api/generate",
+                // №1153: the llama.cpp engine lane (the local
+                // OpenAI-compatible default — the loopback exemption of
+                // the offline declaration applies to it).
+                "llamacpp" => crate::llm_local::LLAMACPP_DEFAULT_ENDPOINT,
                 "groq" => "https://api.groq.com/openai/v1/chat/completions",
                 "cerebras" => "https://api.cerebras.ai/v1/chat/completions",
                 "nvidia" => "https://integrate.api.nvidia.com/v1/chat/completions",
@@ -2326,6 +2515,8 @@ impl SmartRouter {
                 "anthropic" => "https://api.anthropic.com/v1/messages".to_string(),
                 "openai" => "https://api.openai.com/v1/chat/completions".to_string(),
                 "ollama" => "http://localhost:11434/api/generate".to_string(),
+                // №1153: the llama.cpp engine lane default.
+                "llamacpp" => crate::llm_local::LLAMACPP_DEFAULT_ENDPOINT.to_string(),
                 "groq" => "https://api.groq.com/openai/v1/chat/completions".to_string(),
                 "cerebras" => "https://api.cerebras.ai/v1/chat/completions".to_string(),
                 "nvidia" => "https://integrate.api.nvidia.com/v1/chat/completions".to_string(),
@@ -2511,6 +2702,19 @@ fn effective_temperature_legacy() -> f64 {
         }
     }
     0.0
+}
+
+/// №1154 (gh#2449, волна W-E — E3, ADR-0244 §2.2): the effective
+/// generation-param pair the CONTENT-ADDRESSED cache key binds to —
+/// the SAME block → env → default precedence the legacy body sites use
+/// (one source, never a mirrored value). The cache key includes the
+/// params so a ceiling/temperature change never serves a foreign
+/// answer (the n80 negative).
+pub fn effective_llm_params() -> (u32, f64) {
+    (
+        effective_max_tokens_legacy(),
+        effective_temperature_legacy(),
+    )
 }
 
 /// The last finish_reason/stop_reason observed on ANY completed call or

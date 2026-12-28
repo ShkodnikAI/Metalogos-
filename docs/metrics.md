@@ -17,17 +17,17 @@ construction.
 | Typed Signatures (stable tier — the PRIMARY definition, №809/ADR-0199) | 409/529 (77.31%) — the full-registry figure beside: 438/591 (74.11%) |
 | SVG/Graphics | 48 builtins, hand-rolled in pure Rust |
 | Grammar | 418 rules |
-| Architecture Decisions | 231 ADRs |
+| Architecture Decisions | 232 ADRs |
 | Example Programs | 277 .mlog programs |
-| Reference | REFERENCE.md (~448 KB) — 100% registry coverage |
-| Changelog | CHANGELOG.md (~772 KB) — every wave documented |
+| Reference | REFERENCE.md (~450 KB) — 100% registry coverage |
+| Changelog | CHANGELOG.md (~787 KB) — every wave documented |
 | LICENSED_FLOOR (the 8D-1 machine fact, №841) | 10000 bp (21/21) — the license class explicit + the license_note filled over the backend registry (ADR-0163/ADR-0202 terms; №900: the denominator rides the fact) |
 | PASSPORT_FRESH (the 8D-1 machine fact, №841) | 10000 bp (21/21) — the passports fresh within the 180-day verification window (the №842 rule) |
 | GRANT_COVERAGE (the 8B-1 machine fact, №846) | 10000 bp (57/57) — the irreversible carriers whose rights decision passes the capability layer (ADR-0203 §2.7; the gate_034 floor) |
 | SEMA_EXTERNAL (the 8F-1 machine fact, №857) | 3 — the live external-consumption artifacts of the Portable Refusal Algebra (ADR-0204 §5; the gate_035 only-up floor ≥ 1): wasm-facade, policy-check action, spec page |
 | PROVENANCE_SHARE (the 8C/C3 machine fact, №875) | 10000 bp (7/7) — the registered I/O carriers whose boundary provenance record is LIVE-wired (ADR-0207 §4; the gate_038 floor 10000 bp, only-up) |
 | PROVENANCE_SHARE_EGRESS (the D2 marking share of the OUTGOING artifacts, №1151) | 10000 bp (5/5) — the registered EGRESS carriers whose boundary provenance record is LIVE-wired (ADR-0243; the gate_038 floor 10000 bp, only-up) |
-| OFFLINE_SUITE (the 8E-1/C5 machine fact, №881) | 10000 bp (12/12) — the registered LLM-surface checks that execute without the external network (ADR-0208 §2.5; the gate_039 floor 8000 bp, only-up) |
+| OFFLINE_SUITE (the 8E-1/C5 machine fact, №881) | 10000 bp (15/15) — the registered LLM-surface checks that execute without the external network (ADR-0208 §2.5; the gate_039 floor 8000 bp, only-up) |
 | JURISDICTION_MATRIX (the 8D-2/C10 machine fact, №888) | 3 — the registered jurisdictions with ≥ 1 live rule in the seed matrix (ADR-0209 §4; the gate_040 floor 3, only-up) |
 | REPLAY_MATCH (the 8G/C8 machine fact, №894) | 10000 bp (2/2) — the registered decision carriers whose trace is written through the Ledger ACTION contour and verified by the replay_gate REPLAY_MATCH contract (ADR-0210 §3-4; the gate_041 floor 10000 bp, only-up) |
 | TAINT_GENERATOR_SPACE (the 8F-2/C9 machine fact, №906; named TAINT_GENERATOR_SPACE until №959) | 442147839441466715799120 — the exact reachable taint-program space of the wave-81 generator, the integer product over the live anchors (ADR-0217 §2; the gate_042 floor 10^9, only-up) |

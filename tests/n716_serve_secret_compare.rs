@@ -294,7 +294,7 @@ fn n716_untrusted_decision_message_names_hash_only_recipe() {
 fn n806_hash_keyed_deterministic_comparable_keyed_shape() {
     let _g = lock_env();
     let prev = std::env::var("METALOGOS_REDACT_KEY").ok();
-    set_key("n716-n806-process-key-0123456789abcdef");
+    set_key("7171717171717171717171717171717171717171717171717171717171717171");
     let a = redact_ok("abcdefgh1369abcdefghi13ab", "hash_keyed");
     let b = redact_ok("abcdefgh1369abcdefghi13ab", "hash_keyed");
     restore_key(prev);
@@ -320,7 +320,7 @@ fn n806_hash_keyed_recipe_decides_on_both_backends() {
     // sides decides (the static label is bottom — the №327 gate passes).
     let _g = lock_env();
     let prev = std::env::var("METALOGOS_REDACT_KEY").ok();
-    set_key("n716-n806-process-key-0123456789abcdef");
+    set_key("7171717171717171717171717171717171717171717171717171717171717171");
     let v = "abcdefgh1369abcdefghi13ab";
     let src = compare_src("hash_keyed", v, v);
     let tw = tw_out(&src);

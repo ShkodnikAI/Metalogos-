@@ -20,15 +20,24 @@ export METALOGOS_NET=0
 export METALOGOS_OFFLINE=1
 export CARGO_NET_OFFLINE=true
 
-# The namespace assertion: loopback ONLY. /sys/class/net lists the
-# interfaces the namespace carries — anything but `lo` is a proof bug.
-ifaces="$(ls /sys/class/net 2>/dev/null | grep -v '^lo$' || true)"
+# The namespace assertion: loopback ONLY. The namespace-correct
+# interface list is /proc/net/dev — it ALWAYS answers for the netns the
+# READING process runs in. /sys/class/net is bound to the netns sysfs
+# was mounted in (the host's — `unshare -n` does not re-mount sysfs),
+# so it false-positives the host interfaces inside the namespace (the
+# honest lesson of the first CI run: the proof reads the process's OWN
+# netns, never a mount-bound view).
+ifaces="$(awk -F: 'NR>2 {gsub(/ /,"",$1); print $1}' /proc/net/dev 2>/dev/null | grep -v '^lo$' || true)"
 if [ -n "$ifaces" ]; then
     echo "::error::OFFLINE_SUITE: the namespace carries non-loopback interfaces: ${ifaces}"
     echo "::error::the behavioral proof must run in unshare -n (no network interface at all)"
     exit 1
 fi
-echo "OFFLINE_SUITE: interfaces: $(ls /sys/class/net | tr '\n' ' ')— loopback only"
+# The loopback lane: a fresh netns ships `lo` DOWN — bring it up (the
+# machine with loopback-only networking, the honest model the proof
+# runs against; best-effort, a failure here is not a proof bug).
+ip link set lo up 2>/dev/null || true
+echo "OFFLINE_SUITE: interfaces: $(awk -F: 'NR>2 {gsub(/ /,"",$1); print $1}' /proc/net/dev | tr '\n' ' ')— loopback only"
 echo "OFFLINE_SUITE: METALOGOS_NET=$METALOGOS_NET METALOGOS_OFFLINE=$METALOGOS_OFFLINE"
 
 # The registered check files (the gate_039 roster — the offline legs the

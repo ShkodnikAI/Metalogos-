@@ -330,7 +330,6 @@ fn generate_greedy(prompt: &str) -> Result<String, String> {
     use candle_core::DType;
     use candle_transformers::generation::LogitsProcessor;
     use candle_transformers::models::quantized_llama::ModelWeights;
-    use std::io::Seek as _;
 
     let weights_path = std::env::var(CANDLE_GGUF_ENV).map_err(|_| {
         coded_error(

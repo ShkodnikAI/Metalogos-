@@ -363,7 +363,11 @@ jobs:
       # asserts the interface list — a non-loopback interface is a proof
       # bug, loud), the declaration is set, the registered suite green.
       - name: Run the suite in a namespace WITHOUT a network interface
-        run: sudo -E unshare -n bash scripts/ci/offline_suite.sh
+        # sudo drops the runner env (-E is a no-op for the whole-env
+        # form) — the PATH/CARGO/HOME the namespace phase needs are
+        # passed EXPLICITLY (the first green fix: cargo was "command
+        # not found" inside the namespace).
+        run: sudo unshare -n env "PATH=$PATH" "CARGO_HOME=${CARGO_HOME:-$HOME/.cargo}" "RUSTUP_HOME=${RUSTUP_HOME:-$HOME/.rustup}" "HOME=$HOME" bash scripts/ci/offline_suite.sh
 
   minimal-build:
     name: minimal-build (blocking)

@@ -2665,6 +2665,19 @@ fn effective_temperature_legacy() -> f64 {
     0.0
 }
 
+/// №1154 (gh#2449, волна W-E — E3, ADR-0244 §2.2): the effective
+/// generation-param pair the CONTENT-ADDRESSED cache key binds to —
+/// the SAME block → env → default precedence the legacy body sites use
+/// (one source, never a mirrored value). The cache key includes the
+/// params so a ceiling/temperature change never serves a foreign
+/// answer (the n80 negative).
+pub fn effective_llm_params() -> (u32, f64) {
+    (
+        effective_max_tokens_legacy(),
+        effective_temperature_legacy(),
+    )
+}
+
 /// The last finish_reason/stop_reason observed on ANY completed call or
 /// stream (OpenAI "stop"/"length", Anthropic "end_turn"/"max_tokens",
 /// Ollama "stop"/"length", ...). Empty string = no call observed a

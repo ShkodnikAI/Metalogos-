@@ -251,6 +251,17 @@ CASES = {
             ],
             "expect": {"verdict": "ok", "deterministic": True},
         },
+        # ── №1154 (gh#2449, волна W-E — E3): the content-addressed cache.
+        {
+            "id": "provider-018-cache-content-addressed",
+            "spec_norm": "docs/spec/offline-execution.md v0.1 §Honest limits + ADR-0244 §2.2 (the cache address binds the answer to the identity that PRODUCED it: prompt + input + model + params + policy; the hit returns the bytes verbatim)",
+            "op": "cache_addressed",
+            "prompt": "the addressed request",
+            "env": [
+                {"name": "METALOGOS_MOCK_LLM", "value": "1"}
+            ],
+            "expect": {"verdict": "ok", "deterministic": True},
+        },
     ],
     "negative": [
         # ── negatives: every claim below MUST be refused (10) ──────────
@@ -374,6 +385,16 @@ CASES = {
             "op": "candle_feature",
             "prompt": "the greedy request",
             "expect": {"verdict": "error"},  # the feature-off lane must refuse
+        },
+        {
+            "id": "provider-neg-016-cache-cross-model",
+            "spec_norm": "n80_cache_nondeterministic — ADR-0244 §2.2 (the ADR-0047 prompt+input key let a MODEL swap serve a foreign answer; the content address refuses the claim: the same prompt under a foreign model invokes the LLM again)",
+            "op": "cache_cross_model",
+            "prompt": "the shared prompt",
+            "env": [
+                {"name": "METALOGOS_MOCK_LLM", "value": "1"}
+            ],
+            "expect": {"verdict": "error"},  # the claim «the foreign model is served from cache» is refused
         },
     ],
 }

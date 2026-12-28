@@ -46,9 +46,10 @@ use serde::Deserialize;
 use serde_yaml::Value as Yaml;
 use std::path::{Path, PathBuf};
 
-/// The recorded only-up floor of the set (README v3: 32 cases —
-/// №1153/gh#2449 added the offline-contract local-pair cases over v2).
-const CASE_FLOOR: usize = 32;
+/// The recorded only-up floor of the set (README v4: 34 cases —
+/// №1153 added the offline-contract local-pair cases over v2; №1154
+/// added the content-addressed cache pair over v3).
+const CASE_FLOOR: usize = 34;
 
 // ── the case schema (the YAML contract) ────────────────────────────────
 
@@ -804,11 +805,134 @@ fn run_case(case: &Case) -> Result<String, String> {
         "replay_determinism" => run_replay_determinism(case),
         "replay_miss" => run_replay_miss(case),
         "candle_feature" => run_candle_feature(case),
+        // ── №1154: the content-addressed cache (ADR-0244 §2.2) ────────
+        "cache_addressed" => run_cache_addressed(case),
+        "cache_cross_model" => run_cache_cross_model(case),
         other => Err(format!("case bug: unknown op {}", other)),
     }
 }
 
 // ── the №1153 ops (the offline-contract local pairs, ADR-0244 §2.1) ────
+
+use metalogos::ast::{ContextStrategy, Expr, LearnablePatternDecl, Param};
+use metalogos::interpreter::Interpreter;
+use metalogos::llm::MockLlm;
+
+/// A cached learnable declaration for the cache ops (the llm_cache_contract
+/// fixture form).
+fn cache_decl(name: &str, prompt: &str, model: Option<&str>) -> Declaration {
+    Declaration::LearnablePattern(LearnablePatternDecl {
+        span: metalogos::ast::Span::unknown(),
+        name: name.to_string(),
+        params: vec![Param {
+            span: metalogos::ast::Span::unknown(),
+            name: "text".to_string(),
+            type_name: "String".to_string(),
+            label: None,
+        }],
+        return_type: "String".to_string(),
+        prompt: prompt.to_string(),
+        context: None,
+        context_strategy: ContextStrategy::None,
+        max_context_tokens: 2000,
+        max_tokens: None,
+        cache: true,
+        cache_ttl: 3600,
+        cache_semantic: false,
+        cache_threshold: 0.92,
+        model: model.map(|m| m.to_string()),
+        conversation: None,
+        distill_to: None,
+        distill_after: 0,
+        source: String::new(),
+        effects: None,
+        fallback_if: None,
+        distill_min_accuracy: None,
+        distill_margin: None,
+    })
+}
+
+fn cache_call(interp: &mut Interpreter, name: &str, input: &str) -> Result<String, String> {
+    interp
+        .eval_expr(&Expr::FnCall {
+            name: name.to_string(),
+            args: vec![Expr::StringLit {
+                value: input.to_string(),
+                span: metalogos::ast::Span::unknown(),
+            }],
+            span: metalogos::ast::Span::unknown(),
+        })
+        .map(|v| format!("{}", v))
+}
+
+/// №1154 positive: the content-addressed hit — identical calls invoke
+/// the LLM ONCE and the hit returns the bytes verbatim.
+fn run_cache_addressed(case: &Case) -> Result<String, String> {
+    let prompt = case
+        .prompt
+        .as_deref()
+        .ok_or_else(|| "case bug: cache_addressed needs prompt".to_string())?;
+    MockLlm::reset_call_count();
+    let mut interp = Interpreter::new();
+    interp.set_base_dir(std::path::PathBuf::from("."));
+    interp
+        .run(vec![cache_decl("AddrEcho", prompt, None)])
+        .map_err(|e| format!("the fixture pattern refused: {}", e))?;
+    let r1 = cache_call(&mut interp, "AddrEcho", "the addressed input")?;
+    if MockLlm::call_count() != 1 {
+        return Err(format!(
+            "the first call diverged: {} LLM invocations (expected 1)",
+            MockLlm::call_count()
+        ));
+    }
+    let r2 = cache_call(&mut interp, "AddrEcho", "the addressed input")?;
+    if MockLlm::call_count() != 1 {
+        return Err("the second call did NOT hit the cache".to_string());
+    }
+    if r1.as_bytes() != r2.as_bytes() {
+        return Err("the hit diverged from the recorded bytes".to_string());
+    }
+    Ok("the content address hit once and returned the bytes verbatim".into())
+}
+
+/// №1154 negative (n80_cache_nondeterministic): the claim «the foreign
+/// model is served from the cache» must be REFUSED — the same prompt
+/// under a different model invokes the LLM again.
+fn run_cache_cross_model(case: &Case) -> Result<String, String> {
+    let prompt = case
+        .prompt
+        .as_deref()
+        .ok_or_else(|| "case bug: cache_cross_model needs prompt".to_string())?;
+    MockLlm::reset_call_count();
+    let mut interp = Interpreter::new();
+    interp.set_base_dir(std::path::PathBuf::from("."));
+    interp
+        .run(vec![
+            cache_decl("ModelA", prompt, Some("model-a")),
+            cache_decl("ModelB", prompt, Some("model-b")),
+        ])
+        .map_err(|e| format!("the fixture patterns refused: {}", e))?;
+    let _ = cache_call(&mut interp, "ModelA", "the shared input")?;
+    if MockLlm::call_count() != 1 {
+        return Err(format!(
+            "the A leg diverged: {} LLM invocations (expected 1)",
+            MockLlm::call_count()
+        ));
+    }
+    let _ = cache_call(&mut interp, "ModelB", "the shared input")?;
+    if MockLlm::call_count() == 1 {
+        // The foreign model WAS served from the cache — the claim holds,
+        // the format diverged (the SILENT PASS of the n80 negative).
+        Ok("the foreign model was served from cache — the claim holds".into())
+    } else {
+        // The claim is refused honestly: the LLM ran again.
+        Err(format!(
+            "n80 refused: the foreign model invoked the LLM again ({} invocations) — \
+             the content address binds the answer to the model that produced it",
+            MockLlm::call_count()
+        ))
+    }
+}
 
 /// The pair-contract probe: the name resolves on the closed roster, the
 /// LOCAL side answers, the determinism claim is the honest per-member

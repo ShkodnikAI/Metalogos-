@@ -427,6 +427,42 @@ fn generate_greedy(prompt: &str) -> Result<String, String> {
 
 // ── the contract surfaces ────────────────────────────────────────────
 
+/// №1154 (gh#2449, волна W-E — E3, ADR-0244 §2.2): the CONTENT-ADDRESSED
+/// cache key — `hash(prompt + input + model_digest + params +
+/// policy_digest)`. ADR-0047's prompt+input key let a MODEL swap serve a
+/// foreign answer (the same prompt on model B replayed model A's bytes);
+/// the content address binds the answer to the identity that PRODUCED it:
+///   - model_digest — the resolved model name (or the empty binding when
+///     the call carries no model);
+///   - params — the generation pair the call is bound by (the per-pattern
+///     ceiling override else the effective block→env→default pair; the
+///     effective temperature);
+///   - policy_digest — the execution posture (the sandbox name+forbidden
+///     set, the conversation binding, the provider word — the surfaces
+///     that change WHAT the answer is without changing the prompt).
+///
+/// The hash is SipHash-13 over the tuple (the same family ADR-0047 used
+/// — the DefaultHasher), stable across runs in-process; the BYTE-exact
+/// replay claims rest on the lanes (replay / cache-hit), never on the
+/// hash itself.
+pub fn content_addressed_cache_key(
+    prompt: &str,
+    input: &str,
+    model_digest: &str,
+    params: &str,
+    policy_digest: &str,
+) -> u64 {
+    use std::collections::hash_map::DefaultHasher;
+    use std::hash::{Hash, Hasher};
+    let mut hasher = DefaultHasher::new();
+    prompt.hash(&mut hasher);
+    input.hash(&mut hasher);
+    model_digest.hash(&mut hasher);
+    params.hash(&mut hasher);
+    policy_digest.hash(&mut hasher);
+    hasher.finish()
+}
+
 /// The local-pair roster names the closed roster accepts (the registry
 /// table of ADR-0244 §2.1). The ROSTER lookup reads this — the names
 /// are part of the closed roster extension, never free-form.

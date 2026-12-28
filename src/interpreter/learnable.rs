@@ -332,6 +332,15 @@ impl Interpreter {
         // Build the effective system prompt (base prompt + optional context)
         let effective_prompt = self.build_effective_prompt(learnable, args);
 
+        // №1154 (gh#2449, волна W-E — E3): the resolved model is computed
+        // BEFORE the cache probe — the CONTENT-ADDRESSED key binds the
+        // answer to the model identity that produces it (a foreign model
+        // never replays another model's bytes; the n80 negative).
+        let resolved_model = learnable
+            .model
+            .as_ref()
+            .map(|alias| llm::resolve_model(alias));
+
         // ADR-0047: Check LLM response cache
         // Наряд №276: a cache hit is itself an observable LLM event — traced
         // with cache="exact"; latency here measures the cache lookup, not
@@ -339,7 +348,12 @@ impl Interpreter {
         // store them — honest data).
         if learnable.cache {
             let t0 = std::time::Instant::now();
-            let cache_key = self.compute_cache_key(&effective_prompt, &input);
+            let cache_key = self.compute_cache_key(
+                &effective_prompt,
+                &input,
+                resolved_model.as_deref(),
+                learnable,
+            );
             if let Some(cached) = self.llm_cache_get(&cache_key, learnable.cache_ttl) {
                 // Cache hit — return cached response without calling LLM
                 // ADR-0051: record stats — cache hit
@@ -407,10 +421,6 @@ impl Interpreter {
 
         // No few-shot match — call LLM backend
         // Наряд №4: Use SmartRouter if llm config is present, otherwise legacy backend
-        let resolved_model = learnable
-            .model
-            .as_ref()
-            .map(|alias| llm::resolve_model(alias));
 
         // Наряд #156: Pass sandbox timeout to LLM call.
         // SmartRouter path: reqwest::blocking::Client::timeout() performs
@@ -434,7 +444,12 @@ impl Interpreter {
 
         // ADR-0047: Store response in cache
         if learnable.cache {
-            let cache_key = self.compute_cache_key(&effective_prompt, &input);
+            let cache_key = self.compute_cache_key(
+                &effective_prompt,
+                &input,
+                resolved_model.as_deref(),
+                learnable,
+            );
             let now = SystemTime::now()
                 .duration_since(UNIX_EPOCH)
                 .map(|d| d.as_secs() as i64)
@@ -462,7 +477,12 @@ impl Interpreter {
         // semantic contour (independent of the exact `cache` flag).
         #[cfg(feature = "vec")]
         if let Some(emb) = semantic_embedding {
-            let cache_key = self.compute_cache_key(&effective_prompt, &input);
+            let cache_key = self.compute_cache_key(
+                &effective_prompt,
+                &input,
+                resolved_model.as_deref(),
+                learnable,
+            );
             self.llm_semantic_store(&cache_key, &response, &emb, learnable);
         }
 
@@ -1156,13 +1176,62 @@ impl Interpreter {
         Ok(Value::String(response.to_string()))
     }
 
-    fn compute_cache_key(&self, prompt: &str, input: &str) -> u64 {
-        use std::collections::hash_map::DefaultHasher;
-        use std::hash::{Hash, Hasher};
-        let mut hasher = DefaultHasher::new();
-        prompt.hash(&mut hasher);
-        input.hash(&mut hasher);
-        hasher.finish()
+    fn compute_cache_key(
+        &self,
+        prompt: &str,
+        input: &str,
+        model: Option<&str>,
+        learnable: &CompiledLearnable,
+    ) -> u64 {
+        // №1154 (gh#2449, волна W-E — E3, ADR-0244 §2.2): the
+        // CONTENT-ADDRESSED key — hash(prompt + input + model_digest +
+        // params + policy_digest). The pure composition lives in
+        // llm_local.rs (the pub fn the conformance runner pins too);
+        // this site supplies the call's own identity:
+        //   - model_digest: the RESOLVED model (the alias env ladder —
+        //     `METALOGOS_LLM_MODEL_{alias}` — is applied here, the same
+        //     string the call hands the backend), empty when unset;
+        //   - params: the per-pattern ceiling override else the effective
+        //     block→env→default pair, plus the effective temperature;
+        //   - policy_digest: the execution posture (the active sandbox's
+        //     name + forbidden set, the conversation binding, the provider
+        //     word — the surfaces that change WHAT the answer is without
+        //     changing the prompt bytes).
+        let model_digest = model.unwrap_or("");
+        let (eff_max_tokens, eff_temperature) = llm::effective_llm_params();
+        let params = format!(
+            "mt={};temp={}",
+            learnable.max_tokens.unwrap_or(eff_max_tokens),
+            eff_temperature
+        );
+        let policy_digest = self.cache_policy_binding(learnable);
+        crate::llm_local::content_addressed_cache_key(
+            prompt,
+            input,
+            model_digest,
+            &params,
+            &policy_digest,
+        )
+    }
+
+    /// №1154: the policy half of the cache key — the execution posture
+    /// surfaces that alter the answer WITHOUT altering the prompt bytes.
+    /// A sandbox swap, a conversation binding or a provider word change
+    /// is a DIFFERENT content address (the stale-foreign-answer trap of
+    /// the ADR-0047 key, closed for the posture axis too).
+    fn cache_policy_binding(&self, learnable: &CompiledLearnable) -> String {
+        let mut parts: Vec<String> = Vec::new();
+        if let Some(ref sb) = self.active_sandbox {
+            parts.push(format!("sandbox={}:forbidden={:?}", sb.name, sb.forbidden));
+        }
+        if let Some(ref conv) = learnable.conversation {
+            parts.push(format!("conversation={}", conv));
+        }
+        // The provider word: the same model name served by different
+        // providers is a different answer surface (the roster view of
+        // №879 — the trace already names it honestly).
+        parts.push(format!("provider={}", llm::provider_env_name()));
+        parts.join(";")
     }
 
     /// ADR-0047: Look up a cached response. Checks TTL expiry.

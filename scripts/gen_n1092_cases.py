@@ -223,6 +223,34 @@ CASES = {
             "probes": ["warm", "cold", "kv-cache", "session", "stateful"],
             "expect": {"verdict": "ok"},
         },
+        # ── №1153 (gh#2449, волна W-E — E2): the LOCAL PAIRS of the
+        # offline execution contract (ADR-0244 §2.1) join the battery.
+        {
+            "id": "provider-016-local-pair-contracts",
+            "spec_norm": "docs/spec/offline-execution.md v0.1 §The registry (the pairs join the closed roster; the honest determinism split: the byte-exact lanes claim, the sampling engine does NOT)",
+            "op": "contract_name",
+            "probes": [
+                {"name": "llamacpp", "local": True, "deterministic": False},
+                {"name": "llama.cpp", "local": True, "deterministic": False},
+                {"name": "candle", "local": True, "deterministic": True},
+                {"name": "replay", "local": True, "deterministic": True},
+            ],
+            "expect": {"verdict": "ok"},
+        },
+        {
+            "id": "provider-017-replay-byte-exact",
+            "spec_norm": "docs/spec/offline-execution.md v0.1 §The registry (the replay pair: the recorded exchange returns VERBATIM — byte-exact across runs; the model is PART of the session key)",
+            "op": "replay_determinism",
+            "prompt": "the recorded request",
+            "model": "replayed-session",
+            "env": [
+                {
+                    "name": "METALOGOS_MOCK_LLM",
+                    "value": "1"  # the record upstream: the explicit deterministic mock
+                }
+            ],
+            "expect": {"verdict": "ok", "deterministic": True},
+        },
     ],
     "negative": [
         # ── negatives: every claim below MUST be refused (10) ──────────
@@ -329,6 +357,23 @@ CASES = {
                 "verdict": "error",
                 "contains": ["DISTILL_TEACHER_UNLICENSED", "llama3", "non-osi"],
             },  # the claim «the non-Osi teacher is admitted» is refused
+        },
+        # ── №1153 (gh#2449, волна W-E — E2): the offline-contract
+        # negatives (the fail-closed postures of the local pairs).
+        {
+            "id": "provider-neg-014-replay-session-miss",
+            "spec_norm": "docs/spec/offline-execution.md v0.1 §Honest limits (a session miss REFUSES loudly — the replay lane never falls through to a network lane)",
+            "op": "replay_miss",
+            "prompt": "the unrecorded request",
+            "model": "replayed-session",
+            "expect": {"verdict": "error"},  # the miss must refuse — a silent pass fails the runner
+        },
+        {
+            "id": "provider-neg-015-candle-feature-off",
+            "spec_norm": "docs/spec/offline-execution.md v0.1 §Honest limits (the candle lane is off-by-default — the default build refuses loudly naming the rebuild; never a silent degradation)",
+            "op": "candle_feature",
+            "prompt": "the greedy request",
+            "expect": {"verdict": "error"},  # the feature-off lane must refuse
         },
     ],
 }

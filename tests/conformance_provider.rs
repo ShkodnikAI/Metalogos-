@@ -18,7 +18,7 @@
 // `tests/naryad_336_backend_ladder.rs` — this battery pins the FORMAT
 // contract seams, not the loop.
 //
-// The battery: 28 cases (15 positive/boundary + 13 negative) — the case
+// The battery: 32 cases (17 positive/boundary + 15 negative) — the case
 // count is only-up (the conformance/provider/README.md contract; the
 // plan's ≥50-per-set metric is the year-scale N2 line, not this first
 // battery). №1133 (gh#2347, wave COL-1 — naryad 4 of 4) added the
@@ -46,8 +46,9 @@ use serde::Deserialize;
 use serde_yaml::Value as Yaml;
 use std::path::{Path, PathBuf};
 
-/// The recorded only-up floor of the set (README v2: 28 cases).
-const CASE_FLOOR: usize = 28;
+/// The recorded only-up floor of the set (README v3: 32 cases —
+/// №1153/gh#2449 added the offline-contract local-pair cases over v2).
+const CASE_FLOOR: usize = 32;
 
 // ── the case schema (the YAML contract) ────────────────────────────────
 
@@ -798,7 +799,116 @@ fn run_case(case: &Case) -> Result<String, String> {
                 }
             }
         }
+        // ── №1153: the offline-contract local pairs (ADR-0244 §2.1) ────
+        "contract_name" => run_contract_name(case),
+        "replay_determinism" => run_replay_determinism(case),
+        "replay_miss" => run_replay_miss(case),
+        "candle_feature" => run_candle_feature(case),
         other => Err(format!("case bug: unknown op {}", other)),
+    }
+}
+
+// ── the №1153 ops (the offline-contract local pairs, ADR-0244 §2.1) ────
+
+/// The pair-contract probe: the name resolves on the closed roster, the
+/// LOCAL side answers, the determinism claim is the honest per-member
+/// split (the byte-exact lanes claim, the sampling engine does not).
+fn run_contract_name(case: &Case) -> Result<String, String> {
+    for p in &case.probes {
+        let name = probe_str(p, "name");
+        let local = probe_bool(p, "local");
+        let deterministic = probe_bool(p, "deterministic");
+        let contract = metalogos::provider_contract::contract_for_name(&name)?;
+        let is_local = contract.kind == metalogos::provider_contract::ProviderKind::Local;
+        if is_local != local {
+            return Err(format!(
+                "the pair '{}' kind diverged: local = {}",
+                name, is_local
+            ));
+        }
+        if contract.capabilities.deterministic_answer != deterministic {
+            return Err(format!(
+                "the pair '{}' determinism claim diverged: {}",
+                name, contract.capabilities.deterministic_answer
+            ));
+        }
+    }
+    Ok("the local pairs answer with their honest contracts".into())
+}
+
+/// The replay pair: record ONCE over the explicit mock upstream, then
+/// replay twice — the bytes are identical across runs (and identical to
+/// the recorded answer). The session lives in a tempfile (the op's own
+/// surface; the env case vars restore around the op).
+fn run_replay_determinism(case: &Case) -> Result<String, String> {
+    let prompt = case
+        .prompt
+        .as_deref()
+        .ok_or_else(|| "case bug: replay_determinism needs prompt".to_string())?;
+    let model = case
+        .model
+        .as_deref()
+        .ok_or_else(|| "case bug: replay_determinism needs model".to_string())?;
+    let dir = tempfile::tempdir().map_err(|e| format!("the session tempdir failed: {}", e))?;
+    let session = dir.path().join("case-session.jsonl");
+    let session = session.to_str().ok_or("the session path is not utf-8")?;
+
+    set_env("METALOGOS_REPLAY_FILE", Some(session));
+    set_env("METALOGOS_REPLAY_MODE", Some("record"));
+    let recorded = metalogos::llm_local::ReplayProvider::call(prompt, "the case input", model)?;
+    set_env("METALOGOS_REPLAY_MODE", None); // the default posture IS replay
+    let first = metalogos::llm_local::ReplayProvider::call(prompt, "the case input", model)?;
+    let second = metalogos::llm_local::ReplayProvider::call(prompt, "the case input", model)?;
+    set_env("METALOGOS_REPLAY_FILE", None);
+
+    if first.as_bytes() != recorded.as_bytes() || second.as_bytes() != recorded.as_bytes() {
+        return Err("the replay diverged from the recorded bytes".to_string());
+    }
+    Ok(format!(
+        "the replay returned the recorded bytes verbatim ({} bytes, two runs)",
+        recorded.len()
+    ))
+}
+
+/// The negative: the session MISS refuses loudly (fail-closed — never a
+/// fall-through).
+fn run_replay_miss(case: &Case) -> Result<String, String> {
+    let prompt = case
+        .prompt
+        .as_deref()
+        .ok_or_else(|| "case bug: replay_miss needs prompt".to_string())?;
+    let model = case
+        .model
+        .as_deref()
+        .ok_or_else(|| "case bug: replay_miss needs model".to_string())?;
+    let dir = tempfile::tempdir().map_err(|e| format!("the session tempdir failed: {}", e))?;
+    let session = dir.path().join("empty-session.jsonl");
+    let session = session.to_str().ok_or("the session path is not utf-8")?;
+
+    set_env("METALOGOS_REPLAY_FILE", Some(session));
+    set_env("METALOGOS_REPLAY_MODE", Some("replay"));
+    let outcome = metalogos::llm_local::ReplayProvider::call(prompt, "the missed input", model);
+    set_env("METALOGOS_REPLAY_FILE", None);
+    set_env("METALOGOS_REPLAY_MODE", None);
+    match outcome {
+        Err(e) if e.contains("replay session miss") => Err(e),
+        Err(e) => Err(format!("the miss refused with a FOREIGN reason: {}", e)),
+        Ok(_) => Err("SILENT FALL-THROUGH: the miss answered".to_string()),
+    }
+}
+
+/// The negative: the feature-off candle lane refuses loudly (the
+/// default build names the rebuild; a feature-on build without the
+/// weights path names the env — both are the same fail-closed posture).
+fn run_candle_feature(case: &Case) -> Result<String, String> {
+    let prompt = case.prompt.as_deref().unwrap_or("the greedy request");
+    set_env("METALOGOS_CANDLE_GGUF", None);
+    set_env("METALOGOS_CANDLE_TOKENIZER", None);
+    let outcome = metalogos::llm_local::CandleGgufProvider::call(prompt);
+    match outcome {
+        Err(e) if e.contains("[LLM_PROVIDER_UNAVAILABLE]") => Err(e),
+        Err(e) => Err(format!("the refusal rode a FOREIGN reason: {}", e)),
+        Ok(_) => Err("SILENT PASS: the feature-off lane answered".to_string()),
     }
 }
 

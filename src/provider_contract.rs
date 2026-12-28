@@ -41,12 +41,19 @@ pub(crate) const PROVIDER_HEALTH_WINDOW: usize = 20;
 pub(crate) const DEFAULT_CIRCUIT_BREAKER: u32 = 3;
 
 /// Which side of the contract answers: the local provider (the
-/// deterministic, offline, non-echo backend — ADR-0208 §2.2's
-/// local-first default) or an external one (the HTTP ladder).
+/// offline, non-echo side — ADR-0208 §2.2's local-first default) or an
+/// external one (the HTTP ladder). №1153: the offline contract's local
+/// pairs (llamacpp / candle / replay) answer on the LOCAL side — the
+/// offline posture does not imply byte-determinism: the contract's
+/// `capabilities.deterministic_answer` carries the honest per-member
+/// claim (the byte-exact lanes claim, the sampling engine does not).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ProviderKind {
     /// `MockLlm` — the local provider: deterministic, offline, the
     /// visible `[mock-llm:<hex>]` marker in every answer (№454/№487).
+    /// №1153: the local pairs (llamacpp / candle / replay) share the
+    /// kind — offline by construction, per-member determinism in the
+    /// capabilities view (ADR-0244 §2.1).
     Local,
     /// The external roster (`RealLlm` over `Provider`: anthropic /
     /// openai / ollama) — the network optimization, never a
@@ -182,17 +189,53 @@ impl ProviderContract {
             // SAME external limits view: the 120s ceiling, the 3-rung
             // backoff (№879 — the ladder is untouched), the №757 ceiling.
             Provider::Colibri => "colibri",
+            // №1153 (gh#2449, ADR-0244 §2.1): the LOCAL PAIRS of the
+            // offline execution contract. The kind is Local — the pairs
+            // execute WITHOUT the external network (the loopback engines
+            // and the in-process lanes). The honest capability split: the
+            // byte-determinism is claimed ONLY where it is proven — the
+            // replay lane (the recorded bytes return verbatim) and the
+            // greedy-pinned candle lane; the llama.cpp engine makes NO
+            // determinism claim (server-side sampling, the №237 lesson).
+            // The in-process lanes carry honest 0 ceilings (no client, no
+            // ladder — the local() form); the engine lane carries the
+            // legacy view (the engine's latency is real wall-clock).
+            Provider::LlamaCpp => "llamacpp",
+            Provider::CandleGguf => "candle",
+            Provider::Replay => "replay",
+        };
+        let local_pair = matches!(
+            provider,
+            Provider::LlamaCpp | Provider::CandleGguf | Provider::Replay
+        );
+        let (kind, deterministic, timeout_secs) = if local_pair {
+            let deterministic = match provider {
+                // The byte-exact lanes: replay (the recorded bytes return
+                // verbatim) and candle (the greedy posture pins the
+                // sample). The engine lane makes NO claim.
+                Provider::Replay | Provider::CandleGguf => true,
+                _ => false,
+            };
+            let timeout = match provider {
+                // The engine lane's latency is real wall-clock — the same
+                // honest 120s view the external roster reports.
+                Provider::LlamaCpp => LEGACY_REAL_LLM_TIMEOUT_SECS,
+                _ => 0,
+            };
+            (ProviderKind::Local, deterministic, timeout)
+        } else {
+            (ProviderKind::External, false, LEGACY_REAL_LLM_TIMEOUT_SECS)
         };
         ProviderContract {
             name,
-            kind: ProviderKind::External,
+            kind,
             capabilities: ProviderCapabilities {
-                deterministic_answer: false,
+                deterministic_answer: deterministic,
                 per_call_model: true,
                 deadline_cancellation: true,
             },
             limits: ProviderLimits {
-                timeout_secs: LEGACY_REAL_LLM_TIMEOUT_SECS,
+                timeout_secs,
                 max_tokens: DEFAULT_LLM_MAX_TOKENS,
                 retries: MAX_RETRIES,
             },
@@ -309,12 +352,20 @@ pub fn contract_for_name(name: &str) -> Result<ProviderContract, String> {
         // roster — the external Colibri runtime (JustVugg/colibri,
         // ADR-0241), the Ollama precedent shape.
         "colibri" => Ok(ProviderContract::for_provider(&Provider::Colibri)),
+        // №1153 (gh#2449, ADR-0244 §2.1): the LOCAL PAIRS join the
+        // closed roster — the offline execution contract's registry
+        // rows. A rung enters the registry with its pair in the SAME
+        // explicit transaction; the names are closed here.
+        "llamacpp" | "llama.cpp" => Ok(ProviderContract::for_provider(&Provider::LlamaCpp)),
+        "candle" | "candle-gguf" => Ok(ProviderContract::for_provider(&Provider::CandleGguf)),
+        "replay" => Ok(ProviderContract::for_provider(&Provider::Replay)),
         other => Err(coded_error(
             CODE_LLM_PROVIDER_UNAVAILABLE,
             format!(
                 "provider contract: the name '{}' is not in the closed roster \
-                 (local | anthropic | openai | ollama | colibri) — the call refuses before \
-                 any network is touched (ADR-0208 §2.1, №879)",
+                 (local | anthropic | openai | ollama | colibri | llamacpp | candle | replay) — \
+                 the call refuses before any network is touched (ADR-0208 §2.1, №879; \
+                 the local pairs of ADR-0244 §2.1)",
                 other
             ),
         )),

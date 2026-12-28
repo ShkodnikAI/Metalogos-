@@ -4,11 +4,18 @@
 — the niche-C5 Proposed standard, format v0.1 (2026-12-12) (the
 provider-agnostic LLM layer + the degradation ladder + the offline
 guarantee; ADR-0208).
-**The set version:** v2 — **28 cases** (15 positive/boundary in
-`cases/`, 13 negative in `negative/`). The counter is ONLY-UP: a case
+**The set version:** v3 — **32 cases** (17 positive/boundary in
+`cases/`, 15 negative in `negative/`). The counter is ONLY-UP: a case
 is added, never removed or merged away; a shrink is a red (the runner
-asserts the recorded floor). v2 (№1133, gh#2347, wave COL-1 — naryad 4
-of 4) added the colibri cases over the v1 set (№1092, 20 cases).
+asserts the recorded floor). v3 (№1153, gh#2449, волна W-E — E2) added
+the offline-contract local-pair cases over the v2 set (№1133, 28
+cases): the pair contracts on the closed roster (the honest determinism
+split — the byte-exact lanes claim, the sampling engine does not), the
+replay byte-exact double-run, the session-miss refusal and the
+candle-feature-off refusal (the fail-closed postures of ADR-0244 §2.1;
+the spec under test grew: docs/spec/offline-execution.md v0.1). v2
+(№1133, gh#2347, wave COL-1 — naryad 4 of 4) added the colibri cases
+over the v1 set (№1092, 20 cases).
 
 ## What «conforms» means here
 

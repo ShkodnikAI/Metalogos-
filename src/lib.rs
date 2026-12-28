@@ -96,6 +96,15 @@ pub mod interpreter;
 pub mod jurisdiction; // №886 (ADR-0209, wave 79 — W-H): the jurisdiction-aware policy compilation — JurisdictionRule + the append-only JurisdictionMatrix + the fail-closed compile site (the 8D-2/C10 kernel; the KPI C10 — 100% of the rules carry norm_ref + checked_at — is a machine check; the refusal rides the existing classes, №385 frozen; the rights SSOT ADR-0203 never widened, the egress SSOT ADR-0207 never duplicated)
 pub mod labels;
 pub mod llm;
+/// №1153 (gh#2449, волна W-E — E2, ADR-0244 §2.1): the LOCAL provider
+/// rungs of the offline execution contract — the replay session lane
+/// (byte-exact), the in-process GGUF lane (candle, off-by-default,
+/// greedy-pinned) and the offline gate seam (`offline_enforced` /
+/// `check_net_gate` — the №1155 behavioral leg reads the same body).
+/// The transport of the llama.cpp engine lane rides the existing
+/// dispatch (llm.rs, the Colibri own-fn precedent); this module carries
+/// the lane bodies, the env names and the refusal builders.
+pub mod llm_local;
 pub mod mcp_session; // №793: the MCP stdio session layer (the gateway upstream pool form)
 pub mod model_passport; // №838 (ADR-0202, wave 71 — W-A): the model passport — the License-Typed Model Layer (the 8D-1 subphase)
 pub mod pattern_ratchet; // №1124 (issue #2336, ADR-0240 §3): the I1+I3 ratchet of pattern_compile — the no-self-grant scan, the cross-generation meet check (I2 — №1117's ONE shared profile, consumed here), the [RSI_SELF_GRANT]/[RSI_AUDIT_BYPASS] classes

@@ -504,6 +504,31 @@ const FROZEN_SCCS: &[FrozenScc] = &[
     // touches no transport, no server, no builtins dispatch
     // (C1/C2/C3/C5/C6 stay green on this same commit). The inventory
     // moves with ownership (AGENTS.md §7), one PR.
+    //
+    // №1153/№1155 (issues #2445/#2447, волна W-E — dispatch #2449) join
+    // `src/llm_local.rs` to THIS SAME merged SCC — the deliberate
+    // inventory move, one PR. The module is the offline contract's ONE
+    // gate body (ADR-0244 §2.2): `offline_enforced` / `check_net_gate`
+    // (the loopback exemption, the named network_required refusal) is
+    // consumed by BOTH dispatchers in `src/llm.rs` (the SmartRouter
+    // failover loop and the legacy RealLlm lane — the same posture, two
+    // call sites), and the local rune lanes (llamacpp default endpoint
+    // consts, CandleGgufProvider) are dispatched from `Provider`'s
+    // match arms. The module reads ONLY `interpreter::values` (the
+    // coded refusal form, №385 — the frozen vocabulary); the cycle is
+    // BY CONSTRUCTION of the one-body design (two dispatchers, one
+    // gate). The reverse edge (`llm_local → llm.rs`) is the replay
+    // RECORD seam's upstream delegation (the №1154 session record
+    // delegates ONCE to the configured upstream — the legacy chain
+    // minus the replay lane itself, the recursion guard). The
+    // weight/tokenizer file legs of the candle lane read the
+    // №475 FS-GATE facade (`fs_gate::open_read`/`read_bytes` — the
+    // honest default for reads), so `src/fs_gate.rs` joins with the
+    // same move (its own edge: builtins/io — the sandbox resolution).
+    // No forbidden layer gains an edge: llm_local touches no
+    // transport, no server, no builtins dispatch (C1/C2/C3/C5/C6 stay
+    // green on this same commit). The inventory moves with ownership
+    // (AGENTS.md §7), one PR.
     FrozenScc {
         files: &[
             "src/ast.rs",
@@ -517,12 +542,14 @@ const FROZEN_SCCS: &[FrozenScc] = &[
             "src/depth_guard.rs",
             "src/distill_hub.rs",
             "src/forecast.rs",
+            "src/fs_gate.rs",
             "src/grants.rs",
             "src/html_label.rs",
             "src/intercept_registry.rs",
             "src/interpreter/mod.rs",
             "src/limits.rs",
             "src/llm.rs",
+            "src/llm_local.rs",
             "src/parser/mod.rs",
             "src/pattern_ratchet.rs",
             "src/profile.rs",
@@ -585,6 +612,11 @@ const FROZEN_SCCS: &[FrozenScc] = &[
             &["src/limits.rs", "src/interpreter/mod.rs"],
             &["src/llm.rs", "src/ast.rs"],
             &["src/llm.rs", "src/interpreter/mod.rs"],
+            &["src/llm.rs", "src/llm_local.rs"],
+            &["src/llm_local.rs", "src/fs_gate.rs"],
+            &["src/llm_local.rs", "src/interpreter/mod.rs"],
+            &["src/llm_local.rs", "src/llm.rs"],
+            &["src/fs_gate.rs", "src/builtins/mod.rs"],
             &["src/parser/mod.rs", "src/ast.rs"],
             &["src/parser/mod.rs", "src/limits.rs"],
             &["src/parser/mod.rs", "src/runtime_labels.rs"],

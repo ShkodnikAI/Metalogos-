@@ -279,6 +279,6 @@ real ADRs (№309/№320/№412) before the booking.
 | 0239 | the cron_add dispatch-target guard — the check-time refusal | Proposed (executed within naryad №1108, MX-009 out-of-queue, P2 |
 | 0240 | the RSI contour and the ratchet — the R1 skeleton | Proposed (the R1 skeleton of the RSI-1 wave "Substrate"; the status flips to Accepted at the owner's acceptance |
 | 0241 | the local inference lane — Colibri as an external runtime engine | Proposed (executed within naryad №1130, волна COL-1 «Локальный учитель», P1 |
-| 0242 | the compliance mapping registry — the audit check classes mapped to the external norms, fail-closed | Proposed (executed within naryad №1141, волна W-C, P1 |
+| 0242 | the compliance mapping registry — the audit check classes mapped to the external norms, fail-closed | accepted (naryad №1141, волна W-C, issue #2405 |
 | 0243 | the artifact provenance — the three label channels (code trailers / HTTP headers / media C2PA live), the tri-state verify contract | Proposed (executed within naryad №1147, волна W-D «Провенанс: три канала метки», P1 |
 | 0244 | the offline execution contract — the network-rung ↔ local-pair registry, the METALOGOS_OFFLINE declaration, the network_required refusal contract | Proposed (executed within naryad №1152, волна W-E «Provider-Agnostic Local-First: оффлайн-контракт», P1 |

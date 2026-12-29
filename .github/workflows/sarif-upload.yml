@@ -45,7 +45,7 @@ jobs:
           head -40 n1142.sarif
           python3 -c "import json; d=json.load(open('n1142.sarif')); print('rules:', len(d['runs'][0]['tool']['driver']['rules']), '| results:', len(d['runs'][0]['results']))"
       - name: Upload to GitHub code scanning
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@v4
         with:
           sarif_file: n1142.sarif
 

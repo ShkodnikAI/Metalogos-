@@ -177,6 +177,32 @@ jobs:
           test "${{ steps.policy.outputs.verdict }}" = "deny"
           test "${{ steps.policy.outputs.code }}" = "IRREVERSIBLE_NO_GRANT"
 
+  # ── №1160 (issue #2458, волна W-F): the policy-pack CI matrix — the
+  # three live pack files (policy/eu.pack, policy/ru.pack,
+  # policy/us-ca.pack; DATA 1:1 with the seed matrix, ADR-0245 §2.1)
+  # run the canonical examples through the №1159 flag form
+  # (`mlog check --policy=<pack>`). Blocking: the «jurisdictions ≥ 3 in
+  # the CI matrix» DoD holds on the LIVE packs (the gate_040 floor
+  # stays untouched, №735/№777). The legs: 9 positive (the erasure
+  # examples PASS under all three packs), 3 coverage (the minimisation
+  # example PASSes under EU and loudly REFUSES under RU/US-CA — the
+  # №845 uncovered-carrier form, in CI, not only in tests), 2 negative
+  # (the digest-drifted pack and the unknown-jurisdiction pack refuse).
+  policy-pack-matrix:
+    name: policy-pack-matrix (blocking)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        continue-on-error: true
+        with:
+          prefix-key: v2
+      - name: Build mlog
+        run: cargo build --release -p metalogos-server --bin mlog
+      - name: The pack matrix (9 positive + 3 coverage + 2 negative legs)
+        run: bash scripts/ci/policy_pack_matrix.sh target/release/mlog
+
   html-tests:
     name: html-tests (blocking)
     runs-on: ubuntu-latest

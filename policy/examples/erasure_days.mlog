@@ -1,0 +1,12 @@
+// ── №1160 canonical example (the live pack set) ──────────────────────
+// The two-argument legacy erasure surface `forget(query, days?)`
+// (№539/№631): the audited carrier set is again exactly [forget] —
+// the erasure `allow` every live pack carries. One more positive leg
+// of the policy-pack-matrix CI job (all three packs).
+pattern erasure_days(input: String) -> String {
+  let r = forget(input, 36500)
+  return "erasure=ok"
+}
+flow Main {
+  input: String = "user note" -> erasure_days -> output
+}

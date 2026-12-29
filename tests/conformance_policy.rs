@@ -32,7 +32,7 @@
 //   recompile-identical view; the policy-check Action (№856) rides
 //   the frozen 14-word refusal vocabulary — its own surface.
 //
-// The battery: 25 cases (16 positive/boundary + 9 negative) — the
+// The battery: 36 cases (21 positive/boundary + 15 negative) — the
 // case count is only-up (conformance/policy/README.md; the plan's
 // ≥50-per-set metric is the year-scale N2 line, not this first
 // battery).
@@ -514,6 +514,105 @@ fn run_case(case: &Case) -> Result<(), String> {
                         })
                 })
         }
+        // №1160 (ADR-0245 §2.1): the pack compiled-view DETERMINISM
+        // case — the pack loads twice, the view compiles twice; the
+        // digest and the compiled fingerprint must be byte-identical
+        // (the W-C byte-identity family, no wall-clock anywhere).
+        "pack_view_deterministic" => {
+            let pack_text = case.raw_pack.replace("<US>", "\u{1f}");
+            let fingerprint = |v: &metalogos::jurisdiction::JurisdictionPolicy| {
+                format!(
+                    "deny=[{}] limit=[{}] allow=[{}] digest={}",
+                    v.deny.join(","),
+                    v.limit.join(","),
+                    v.allow.join(","),
+                    v.matrix_digest
+                )
+            };
+            let a = metalogos::policy_pack::load_pack_document("case.pack", &pack_text)?;
+            let b = metalogos::policy_pack::load_pack_document("case.pack", &pack_text)?;
+            if a.digest != b.digest {
+                return Err(format!(
+                    "the pack digest moved between two loads: {} vs {}",
+                    a.digest, b.digest
+                ));
+            }
+            let mut m = JurisdictionMatrix::new();
+            for r in &a.rules {
+                m.issue(r.clone())?;
+            }
+            let v1 = compile_jurisdiction_policy(&m, &case.jurisdiction)?;
+            let v2 = compile_jurisdiction_policy(&m, &case.jurisdiction)?;
+            if fingerprint(&v1) != fingerprint(&v2) {
+                return Err("the compiled view moved between two compiles".to_string());
+            }
+            Ok(format!(
+                "deterministic: digest {} view {}",
+                a.digest,
+                fingerprint(&v1)
+            ))
+        }
+        // №1160 (ADR-0245 §2.1): the pack-vs-seed 1:1 equivalence case
+        // — the pack's canonical row digests equal the seed matrix's
+        // rows of the SAME jurisdiction (in issue order, `source`
+        // included), and the pack-built and seed-built matrices carry
+        // the SAME digest and compile to the SAME view (the
+        // «расхождение = громкий отказ» form).
+        "pack_seed_equivalence" => {
+            let pack_text = case.raw_pack.replace("<US>", "\u{1f}");
+            let pack = metalogos::policy_pack::load_pack_document("case.pack", &pack_text)?;
+            let seed_rows: Vec<JurisdictionRule> = seed_matrix()
+                .rows()
+                .iter()
+                .filter(|r| r.jurisdiction.as_str() == case.jurisdiction)
+                .cloned()
+                .collect();
+            if pack.rules.len() != seed_rows.len() {
+                return Err(format!(
+                    "the pack carries {} row(s), the seed {} carries {} — the 1:1 contract refuses",
+                    pack.rules.len(),
+                    case.jurisdiction,
+                    seed_rows.len()
+                ));
+            }
+            for (i, (p, s)) in pack.rules.iter().zip(seed_rows.iter()).enumerate() {
+                if canonical_rule_digest(p) != canonical_rule_digest(s) {
+                    return Err(format!(
+                        "the pack row {i} diverges from the seed {} row {i} — the 1:1 contract refuses",
+                        case.jurisdiction
+                    ));
+                }
+            }
+            let mut from_pack = JurisdictionMatrix::new();
+            for r in &pack.rules {
+                from_pack.issue(r.clone())?;
+            }
+            let mut from_seed = JurisdictionMatrix::new();
+            for r in seed_rows {
+                from_seed.issue(r)?;
+            }
+            if from_pack.digest() != from_seed.digest() {
+                return Err(format!(
+                    "the matrix digests diverge: {} vs {} — the 1:1 contract refuses",
+                    from_pack.digest(),
+                    from_seed.digest()
+                ));
+            }
+            let v1 = compile_jurisdiction_policy(&from_pack, &case.jurisdiction)?;
+            let v2 = compile_jurisdiction_policy(&from_seed, &case.jurisdiction)?;
+            let same = v1.deny == v2.deny
+                && v1.limit == v2.limit
+                && v1.allow == v2.allow
+                && v1.matrix_digest == v2.matrix_digest;
+            if !same {
+                return Err("the compiled views diverge — the 1:1 contract refuses".to_string());
+            }
+            Ok(format!(
+                "1:1 with the seed: {} row digest(s) match, matrix digest {}, views equal",
+                pack.rules.len(),
+                from_pack.digest()
+            ))
+        }
         other => Err(format!("case bug: the unknown op {other}")),
     };
     verdict_check(case, outcome)
@@ -554,11 +653,12 @@ fn n1097_conformance_policy_battery() {
         }
     }
     // the only-up case counter: the battery must reach the recorded
-    // goal (33 — 25 of №1097 + 8 of №1159; the README carries the same
-    // number) — a deletion is a red, never a silent shrink
+    // goal (36 — 25 of №1097 + 8 of №1159 + 3 of №1160; the README
+    // carries the same number) — a deletion is a red, never a silent
+    // shrink
     assert!(
-        total >= 33,
-        "the battery shrank below the recorded goal: {total} < 33 cases"
+        total >= 36,
+        "the battery shrank below the recorded goal: {total} < 36 cases"
     );
     if !failures.is_empty() {
         panic!(

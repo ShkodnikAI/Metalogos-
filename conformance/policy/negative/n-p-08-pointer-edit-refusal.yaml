@@ -1,0 +1,9 @@
+id: policy-n-p-08-pointer-edit-refusal
+spec_norm: "docs/spec/policy-pack.md v0.2 §The file-based pack document (№1160) — a norm-pointer edit with the stale digest refuses the load (the pack is tamper-evident, №868)"
+op: pack_load
+raw_pack: |
+  EU<US>forget<US>allow<US>GDPR (EU) 2016/679 Art. 71<US>2026-11-03<US>seed/wave-79 (№886)
+  digest=41ac637bff5ab2f29cbf4b4603d0835e8d16d98a059396eb0f599f09a6d18ef1
+expect:
+  verdict: error
+  contains: ["drifted from its digest"]

@@ -1,0 +1,7 @@
+# METALOGOS policy pack — EU (the live seed set, №1160; ADR-0245 §2.1).
+# Each row: jurisdiction <US> carrier <US> effect <US> norm_ref <US> checked_at <US> source
+# (<US> is the \x1f unit separator). DATA, never code; 1:1 with the
+# seed-matrix rows for EU (src/jurisdiction.rs::seed_matrix, №886).
+EUforgetallowGDPR (EU) 2016/679 Art. 172026-11-03seed/wave-79 (№886)
+EUhttp_postlimitGDPR (EU) 2016/679 Art. 5(1)(c)2026-11-03seed/wave-79 (№886)
+digest=8e53d962fd9de512bdea98246436bbccf2077a7d0daee1470ce59a97525a9b71

@@ -1,0 +1,18 @@
+// ── №1160 canonical example (the live pack set) ──────────────────────
+// The TOOL method body is audited too (policy_pack.rs::audited_carriers
+// walks the Pattern AND the Tool declarations): the carrier set is
+// exactly [forget] again. One more positive leg of the
+// policy-pack-matrix CI job (all three packs).
+tool erasure_api {
+  wipe(query: String) -> String {
+    let r = forget(query)
+    return "erasure=ok"
+  }
+}
+pattern Test(input: String) -> String {
+  let r = erasure_api.wipe(input)
+  return r
+}
+flow Main {
+  input: String = "user note" -> Test -> output
+}

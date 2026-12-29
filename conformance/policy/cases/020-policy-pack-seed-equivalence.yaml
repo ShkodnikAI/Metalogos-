@@ -1,0 +1,11 @@
+id: policy-020-pack-seed-equivalence
+spec_norm: "docs/spec/policy-pack.md v0.2 §The reference instances (№1160) — the pack is DATA mapped 1:1 onto the seed rows; the divergence is a loud refusal"
+op: pack_seed_equivalence
+jurisdiction: EU
+raw_pack: |
+  EU<US>forget<US>allow<US>GDPR (EU) 2016/679 Art. 17<US>2026-11-03<US>seed/wave-79 (№886)
+  EU<US>http_post<US>limit<US>GDPR (EU) 2016/679 Art. 5(1)(c)<US>2026-11-03<US>seed/wave-79 (№886)
+  digest=8e53d962fd9de512bdea98246436bbccf2077a7d0daee1470ce59a97525a9b71
+expect:
+  verdict: ok
+  contains: ["1:1 with the seed: 2 row digest(s) match", "views equal"]

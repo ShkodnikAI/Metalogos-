@@ -1,0 +1,8 @@
+id: policy-n-p-05-pack-incomplete-rule
+spec_norm: "docs/spec/policy-pack.md v0.2 §The file-based pack document — a rule without norm_ref refuses at the load-site (KPI C10)"
+op: pack_load
+raw_pack: |
+  EU<US>forget<US>allow<US><US>2026-11-03<US>pack/wf-n1160
+expect:
+  verdict: error
+  contains: ["rule refuses"]

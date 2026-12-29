@@ -1,0 +1,8 @@
+id: policy-n-p-04-pack-unknown-effect
+spec_norm: "docs/spec/policy-pack.md v0.2 §The file-based pack document — the closed three-word effect vocabulary"
+op: pack_load
+raw_pack: |
+  EU<US>forget<US>maybe<US>GDPR (EU) 2016/679 Art. 17<US>2026-11-03<US>pack/wf-n1160
+expect:
+  verdict: error
+  contains: ["outside the closed vocabulary"]

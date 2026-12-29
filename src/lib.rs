@@ -108,6 +108,16 @@ pub mod llm_local;
 pub mod mcp_session; // №793: the MCP stdio session layer (the gateway upstream pool form)
 pub mod model_passport; // №838 (ADR-0202, wave 71 — W-A): the model passport — the License-Typed Model Layer (the 8D-1 subphase)
 pub mod pattern_ratchet; // №1124 (issue #2336, ADR-0240 §3): the I1+I3 ratchet of pattern_compile — the no-self-grant scan, the cross-generation meet check (I2 — №1117's ONE shared profile, consumed here), the [RSI_SELF_GRANT]/[RSI_AUDIT_BYPASS] classes
+/// №1159 (issue #2456, волна W-F, ADR-0245 §2.1/§2.2): the file-based
+/// policy-pack loader + the program-level policy gate + the serve model
+/// gate — the pack is DATA mapped 1:1 onto the kernel's
+/// `JurisdictionRule` rows (the load-site REFUSING constructor re-run,
+/// the SHA-256 digest over the canonical serialization, №828/№868);
+/// the assembled matrix feeds the SAME `compile_jurisdiction_policy`
+/// the MCP narrowing uses (one composition, ADR-0196/ADR-0209 §3);
+/// deny/uncovered refuse, limit marks, a jurisdiction never widens a
+/// right (ADR-0203); the vocabulary stays frozen (№385).
+pub mod policy_pack;
 pub mod property;
 /// №1119 (issue #2330, ADR-0240 §3): the sealed holdout — seal as a
 /// compile-time capability: the immutable path set installed from the

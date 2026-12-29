@@ -60,12 +60,33 @@ enum Commands {
         /// specify the main file so its declarations are available.
         #[arg(long)]
         root: Option<PathBuf>,
+        /// №1159 (issue #2456, волна W-F, ADR-0245 §2.2): check the
+        /// program under the named policy sources — comma-separated
+        /// pack-file paths plus the reserved word `code` (the built-in
+        /// seed matrix). The program's audited carriers must carry a
+        /// verdict under EVERY jurisdiction the sources assemble: a
+        /// deny refuses LOUDLY before any run (fail-closed, №845), an
+        /// uncovered carrier refuses, a limit marks the row.
+        #[arg(long)]
+        policy: Option<String>,
     },
     /// Start HTTP server from mlogserver block (Phase 6)
     #[cfg(feature = "server")]
     Serve {
         /// Path to .mlog source file
         file: PathBuf,
+        /// №1159 (ADR-0245 §2.2): the policy sources for the runtime
+        /// jurisdiction gate (comma-separated pack paths + `code`) —
+        /// REQUIRED WITH --region (the pair refuses apart).
+        #[arg(long)]
+        policy: Option<String>,
+        /// №1159 (ADR-0245 §2.2): the region code the server serves
+        /// under — REQUIRED WITH --policy. An unknown region refuses
+        /// BEFORE the listen (fail-closed); a deny over the program's
+        /// audited carriers refuses the start; the model gate reads the
+        /// C4 passport registry per request.
+        #[arg(long)]
+        region: Option<String>,
     },
     /// №511: liveness probe — GET the built-in /health route and exit
     /// 0 (200) or 1 (anything else). NO curl needed (bookworm-slim has
@@ -510,9 +531,13 @@ fn main() {
     match cli.command {
         Commands::Run { file } => cmd_run(file, cli.reference),
         Commands::Repl => cmd_repl_stdio(cli.reference),
-        Commands::Check { file, root } => cmd_check(file, root),
+        Commands::Check { file, root, policy } => cmd_check(file, root, policy.as_deref()),
         #[cfg(feature = "server")]
-        Commands::Serve { file } => cmd_serve(file),
+        Commands::Serve {
+            file,
+            policy,
+            region,
+        } => cmd_serve(file, policy.as_deref(), region.as_deref()),
         Commands::Compile { file } => cmd_compile(file),
         Commands::Eval { file } => cmd_eval(file, cli.reference),
         Commands::Test {
@@ -2517,7 +2542,7 @@ fn cmd_mcp_serve(
 /// `mlog check <file> [--root <main.mlog>]` — parse + semantic analysis, no execution.
 /// When --root is provided, imports in `file` are resolved against the
 /// declarations in the root file (same as `mlog serve` would do).
-fn cmd_check(file: PathBuf, root: Option<PathBuf>) {
+fn cmd_check(file: PathBuf, root: Option<PathBuf>, policy: Option<&str>) {
     let source = match fs::read_to_string(&file) {
         Ok(s) => s,
         Err(e) => {
@@ -2525,6 +2550,11 @@ fn cmd_check(file: PathBuf, root: Option<PathBuf>) {
             std::process::exit(1);
         }
     };
+
+    // №1159 (issue #2456, волна W-F, ADR-0245 §2.2): the policy sources
+    // assemble BEFORE any pass — a broken pack or an unknown jurisdiction
+    // code refuses HERE (the load-site refusals), not after the analysis.
+    let policy_gate = policy.map(resolve_policy_sources);
 
     match metalogos::check_program_with_root(&source, root.as_deref()) {
         Ok(result) => {
@@ -2538,11 +2568,65 @@ fn cmd_check(file: PathBuf, root: Option<PathBuf>) {
             std::process::exit(1);
         }
     }
+
+    // the policy gate runs AFTER the semantic verdict is ok — the check
+    // reports the semantic state first, then the jurisdiction verdicts;
+    // any deny/uncovered refusal exits 1 (fail-closed).
+    if let Some(sources) = policy_gate {
+        let (matrix, digests) =
+            metalogos::policy_pack::assemble_matrix(&sources).unwrap_or_else(|e| {
+                eprintln!("error: {e}");
+                std::process::exit(1);
+            });
+        let carriers = metalogos::policy_pack::program_carriers(&source).unwrap_or_else(|e| {
+            eprintln!("error: {e}");
+            std::process::exit(1);
+        });
+        eprintln!("[policy] sources: {}", digests.join(", "));
+        let rows =
+            metalogos::policy_pack::policy_check_program(&matrix, &carriers).unwrap_or_else(|e| {
+                eprintln!("error: {e}");
+                std::process::exit(1);
+            });
+        for row in &rows {
+            println!(
+                "[policy] {} {} {}",
+                row.jurisdiction, row.carrier, row.effect
+            );
+        }
+        println!(
+            "[policy] verdict: PASS — {} carrier verdict(s) under {} jurisdiction(s)",
+            rows.len(),
+            matrix.jurisdictions().len()
+        );
+    }
+}
+
+/// №1159 (ADR-0245 §2.2): resolve the `--policy=<…>` list — parse the
+/// words, read every pack file at the CLI loader boundary (the №475
+/// trust domain: the binary reads the argv paths the user named), and
+/// attach the texts. Any failure is a loud exit 1.
+fn resolve_policy_sources(spec: &str) -> Vec<metalogos::policy_pack::PolicySource> {
+    let mut list = metalogos::policy_pack::parse_policy_list(spec).unwrap_or_else(|e| {
+        eprintln!("error: {e}");
+        std::process::exit(1);
+    });
+    for src in &mut list {
+        if let metalogos::policy_pack::PolicySource::Pack { name, text } = src {
+            let path: &str = name;
+            let content = fs::read_to_string(path).unwrap_or_else(|e| {
+                eprintln!("error: cannot read the policy pack {path:?}: {e}");
+                std::process::exit(1);
+            });
+            *text = content;
+        }
+    }
+    list
 }
 
 /// `mlog serve <file>` — parse + start HTTP server
 #[cfg(feature = "server")]
-fn cmd_serve(file: PathBuf) {
+fn cmd_serve(file: PathBuf, policy: Option<&str>, region: Option<&str>) {
     let source = match fs::read_to_string(&file) {
         Ok(s) => s,
         Err(e) => {
@@ -2550,6 +2634,58 @@ fn cmd_serve(file: PathBuf) {
             std::process::exit(1);
         }
     };
+
+    // №1159 (issue #2456, волна W-F, ADR-0245 §2.2): the runtime
+    // jurisdiction gate — --policy and --region are a PAIR (one without
+    // the other refuses, fail-closed); the whole gate compiles and
+    // verifies BEFORE the listen: an unknown region refuses here, a
+    // deny over the program's audited carriers refuses the START, an
+    // uncovered carrier refuses the START (the №845 form — the service
+    // never launches under a policy that does not cover its effects);
+    // the model gate reads the C4 passport registry per request.
+    if policy.is_some() != region.is_some() {
+        eprintln!(
+            "error: --policy and --region are a pair — one without the other refuses (fail-closed)"
+        );
+        std::process::exit(1);
+    }
+    if let (Some(spec), Some(region)) = (policy, region) {
+        let sources = resolve_policy_sources(spec);
+        let (matrix, digests) =
+            metalogos::policy_pack::assemble_matrix(&sources).unwrap_or_else(|e| {
+                eprintln!("error: {e}");
+                std::process::exit(1);
+            });
+        let carriers = metalogos::policy_pack::program_carriers(&source).unwrap_or_else(|e| {
+            eprintln!("error: {e}");
+            std::process::exit(1);
+        });
+        let rows =
+            metalogos::policy_pack::policy_check_program(&matrix, &carriers).unwrap_or_else(|e| {
+                eprintln!("error: [serve] the jurisdiction gate refuses the start: {e}");
+                std::process::exit(1);
+            });
+        let gate = metalogos::jurisdiction::ServeModelGate::compile(&matrix, region)
+            .unwrap_or_else(|e| {
+                eprintln!("error: [serve] the jurisdiction gate refuses the start: {e}");
+                std::process::exit(1);
+            });
+        metalogos::jurisdiction::install_serve_model_gate(gate).unwrap_or_else(|e| {
+            eprintln!("error: [serve] {e}");
+            std::process::exit(1);
+        });
+        eprintln!(
+            "[serve] jurisdiction gate: region={region} sources={} carrier-verdicts={}",
+            digests.join(", "),
+            rows.len()
+        );
+        for row in &rows {
+            eprintln!(
+                "[serve] policy {} {} {}",
+                row.jurisdiction, row.carrier, row.effect
+            );
+        }
+    }
 
     // Наряд №457: инверсия умолчания контекста исполнения — в serve всё,
     // что явно не помечено (роуты, тики cron/webhook, MCP-инструменты,

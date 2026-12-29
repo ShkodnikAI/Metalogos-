@@ -394,6 +394,22 @@ def count_adrs() -> int:
     )
 
 
+def conformance_policy_counts() -> tuple[int, int, int]:
+    """№1162 (issue #2460, волна W-F — A.3): the conformance/policy battery
+    counters as a GENERATED fact (the №735 form — the fact comes with its
+    generator): (positive in cases/, negative in negative/, total). The
+    battery is ONLY-UP — the counter can grow, never shrink; the runner
+    (tests/conformance_policy.rs) asserts the recorded floor independently."""
+    base = REPO / "conformance" / "policy"
+    pos = sum(
+        1 for p in (base / "cases").iterdir() if p.suffix in (".yaml", ".yml")
+    )
+    neg = sum(
+        1 for p in (base / "negative").iterdir() if p.suffix in (".yaml", ".yml")
+    )
+    return pos, neg, pos + neg
+
+
 def count_examples() -> int:
     examples = REPO / "examples"
     return sum(
@@ -3979,6 +3995,7 @@ def plan_summary_block() -> str:
         f"| {typed_bp} bp ({typed}/{total_fns}) — {typed}/{total_fns} = {typed_bp / 100:.2f}% "
         f"(precise {precise}/{total_fns} = {precise_bp / 100:.2f}%) |\n"
         f"| BUILTIN_REGISTRY rows | {total_fns} |\n"
+        f"| conformance/policy battery (№1097; v2 33 → v3 36 → v4 by №1159/№1160/№1161) | {sum(conformance_policy_counts())} cases ({conformance_policy_counts()[0]} positive + {conformance_policy_counts()[1]} negative; only-up) |\n"
         f"| LICENSED_FLOOR — the 8D-1 machine fact (№841) | {licensed_floor_bp()} bp ({n_lic}/{t_lic}) |\n"
         f"| PASSPORT_FRESH — the 8D-1 machine fact (№841) | {passport_fresh_bp()} bp ({n_pas}/{t_pas}) |\n"
         f"| GRANT_COVERAGE — the 8B-1 machine fact (№846) | {grant_coverage_bp()} bp ({n_grant}/{t_grant}) |\n"

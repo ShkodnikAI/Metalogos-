@@ -1,6 +1,6 @@
 # Policy Pack — the Jurisdiction-Aware Policy Format (niche C10)
 
-**Status: Proposed standard — ниша C10, формат v0.1 (2026-12-12).**
+**Status: Proposed standard — ниша C10, формат v0.2 (2026-12-29; v0.1 2026-12-12, №1085).**
 This page is the N1 niche spec of the strategy plan (the
 «publish the definition before everyone else» step; ADR-0201): the
 format of the policy pack — the rule DSL, the precedence, the
@@ -19,6 +19,16 @@ refusal-policy JSON DSL). The ADR record is
 the machine fact is `JURISDICTION_MATRIX` = 3 (the registered
 jurisdictions with ≥ 1 live rule in the seed matrix; №888, the
 gate_040 floor 3, only-up).
+
+**v0.2 (the wave W-F record, ADR-0245, №1158):** the three surfaces
+the v0.1 honest limits named ABSENT — the file-based pack document,
+the CLI flag form and the declaration autogeneration — move INTO the
+specified sections below (§The file-based pack document,
+§The CLI flag form, §The declaration autogeneration); their code
+lands as №1159 / №1160 / №1161. Every live claim of this spec is
+fact-checked against the code by `tests/spec_policy_pack_check.rs`
+(the №735 form: the fact comes with its checker); the registry of the
+checked claims is §The surface registry.
 
 ## The rule DSL — the typed artifact
 
@@ -98,6 +108,90 @@ classes (`IRREVERSIBLE_NO_GRANT` / `SANDBOX_VIOLATION` — №385 stays
 frozen). The e2e trace (jurisdiction → rule → compiled view →
 carrier verdict) runs on BOTH backends (№887).
 
+## The file-based pack document (v0.2 — the format; the code is №1159)
+
+A pack document is a UTF-8 text file where each non-comment line is
+ONE `JurisdictionRule` in the canonical `\x1f`-joined field order
+(`jurisdiction`, `carrier`, `effect`, `norm_ref`, `checked_at`,
+`source`) — the same canonical form `canonical_rule` digests
+(№828/№868). The contract (ADR-0245 §2.1):
+
+- the pack is **DATA, never code** — no logic, no program text, no
+  legal text, only the six fields per row;
+- **no new carrier name space** — the carriers are the existing names
+  `ToolPolicy` and `builtins_classification` speak;
+- the loader re-runs the kernel's REFUSING constructor per row: a
+  rule without `norm_ref`/`checked_at`, an unknown jurisdiction code,
+  an unknown effect word — a LOUD refusal at the load-site, before
+  anything runs;
+- **append-only rides the row**: a changed rule is a NEW row that
+  supersedes; the loader never silently overwrites a matrix row
+  (the ADR-0206 §2.2 form);
+- the pack carries a **SHA-256 digest of its canonical serialization**
+  — the pack is verifiable against its compiled view.
+
+## The CLI flag form (v0.2 — the contract; the code is №1159)
+
+- `mlog check --policy=<pack|code|…>,… <file.mlog>` — semantic
+  analysis under the named policy sources: comma-separated pack-file
+  paths plus the reserved word `code` (the built-in seed matrix).
+  Multiple sources assemble ONE matrix; conflicts resolve by the
+  kernel's strictest-wins («the last one wins» is impossible by
+  construction).
+- `mlog serve --policy=<…> --region=<code>` — the HTTP server with
+  the runtime jurisdiction gate: a `deny`-covered carrier refuses the
+  request BEFORE any network effect (the №845 form); `model_region`
+  restrictions read the C4 passport registry (ADR-0202) — deny/limit
+  only (ADR-0203).
+- an unknown jurisdiction in the list refuses BEFORE any pass.
+- ONE composition: the serve gate and the MCP narrowing consume the
+  same `compile_jurisdiction_policy`; byte-identical when no policy
+  is given.
+
+## The declaration autogeneration (v0.2 — the contract; the code is №1161)
+
+`--emit-declaration` produces, per policy source, a compliance
+declaration FILE: the jurisdiction, the rule composition (carrier,
+effect, `norm_ref`, `checked_at`), the pack digest, the
+`matrix_digest` of the compiled view and the format version. The
+contract (ADR-0245 §2.3):
+
+- two runs in a row are **byte-identical** (the W-C bundle
+  precedent): canonical sorting of the rules, NO wall-clock inside
+  the declaration body;
+- the attest bundle gains an ADDITIVE `policy_packs` section (the
+  pack digest + the compiled-view digest); the byte-identical bundle
+  contract of W-C stays green;
+- a declaration carries POINTERS and DIGESTS — never program
+  content, never secrets, never legal texts (the secret posture of
+  №858/№860: a secret in a declaration field refuses);
+- `--emit-declaration` without `--policy` refuses loudly (fail-closed,
+  not an empty declaration).
+
+## The surface registry (v0.2 — the fact-checked claims, №735 form)
+
+Every LIVE row names the code anchor it addresses;
+`tests/spec_policy_pack_check.rs` re-checks each row against the live
+tree and refuses the drift (exit 1). Rows whose status names a slot
+(№1159 / №1160 / №1161) are checked to carry the slot — never a
+filled-in claim.
+
+| # | Claim (the surface) | Anchor | Status |
+|---|---|---|---|
+| 1 | the typed rule with the REFUSING constructor | `src/jurisdiction.rs::JurisdictionRule::new` | live |
+| 2 | the append-only matrix | `src/jurisdiction.rs::JurisdictionMatrix::issue` | live |
+| 3 | the canonical row + digest | `src/jurisdiction.rs::canonical_rule_digest` | live |
+| 4 | strictest-wins resolution | `src/jurisdiction.rs::effect_of` | live |
+| 5 | fail-closed compilation (unknown jurisdiction, incomplete rule) | `src/jurisdiction.rs::compile_jurisdiction_policy` | live |
+| 6 | the uncovered-carrier refusal at the consumption point | `src/jurisdiction.rs::jurisdiction_verdict` | live |
+| 7 | the seed matrix EU/RU/US-CA as CODE DATA | `src/jurisdiction.rs::seed_matrix` | live |
+| 8 | the MCP narrowing — one composition | `metalogos-server/src/mcp_policy.rs::jurisdiction_gate` | live |
+| 9 | the policy-check Action (the JSON DSL layer) | `action.yml` | live |
+| 10 | the file-based pack loader (the load-site refusals, the pack digest) | `src/policy_pack.rs::load_pack_document` | №1159 |
+| 11 | `mlog check --policy=<…>` and `mlog serve --policy --region` | `metalogos-server/src/bin/mlog.rs::cmd_check_policy_sources` | №1159 |
+| 12 | the three pack files of the live set (EU/RU/US-CA) + the CI matrix | `policy/eu.pack` | №1160 |
+| 13 | `--emit-declaration` + the `policy_packs` bundle section | `src/attest_bundle/policy_packs.rs` | №1161 |
+
 ## The refusal set (format → verdict)
 
 | Violation | Verdict | Anchor |
@@ -128,17 +222,35 @@ carrier verdict) runs on BOTH backends (№887).
 | the RU package (the seed `RU` rules) | 152-ФЗ (the seed's ст. 21 pointer) | the same frame |
 | the neutral mapping vocabulary | ISO/IEC 42001 (the AI-management controls) | the neutral control dictionary the norm pointers can be mapped onto |
 
+## The plan-word adaptation table (v0.2 — honest, the W-D/W-E precedent)
+
+| The plan-word (slot F1–F4) | The live fact on main | The honest resolution |
+|---|---|---|
+| F1: «ADR-0202 + спека policy-pack.md» | ADR-0202 is taken (the model passport); the spec v0.1 + ADR-0209 already live | the wave takes the free **ADR-0245** and raises the spec to v0.2 (this revision) |
+| F2: «загрузчик пакетов + CLI-флаги» | the file loader and the flag form are ABSENT (v0.1 honest limits) | №1159 lands them over the kernel — consumed, not rewritten |
+| F3: «eu.mlog / us_ca.mlog / gov.mlog» | the live seed set is **EU/RU/US-CA**; no `gov` jurisdiction exists (№1097) | the packs follow the LIVE set (`.pack` extension per №1158); **GOV stays an owner decision** (append-only transaction with real norm pointers + verified dates) |
+| F4: «--emit-declaration» | ABSENT (v0.1 honest limits) | №1161 lands it with the byte-identical contract; the `policy_packs` bundle section is additive |
+
 ## Honest limits
 
 - **Not legal advice, not a compliance verdict** — the layer carries
   POINTERS and DATES; it cannot say «this is legal in X» (ADR-0209 §5
   verbatim; the plan's own frame: «конфигурация ограничений, не
   юридический совет»). The legal texts stay outside the repository.
-- **The file-based policy pack (a loadable pack document) and the
-  declaration autogeneration from the matrix are ABSENT — вне спеки
-  v0.1.** The live forms are the CODE-DATA seed matrix and the
-  compiled view; the `mlog check --policy=…` CI step for foreign
-  projects (N3) — the Action is live, the flag form is not.
+  The generated declaration (№1161) is a composition statement with
+  pointers and digests — NOT a verdict that the program complies with
+  the law.
+- **The pack surfaces are specified, the code lands per-slot** — the
+  format, the CLI flags and the declaration are specified as of v0.2
+  (ADR-0245); the loader is №1159, the packs are №1160, the
+  declaration is №1161. Until each lands, its surface-registry row
+  carries the slot — the fact-checker refuses a filled-in claim where
+  the slot is named.
+- **The GOV jurisdiction is an owner decision** — the plan-word «gov»
+  does not invent the norms: adding GOV is an append-only matrix
+  transaction (seed rules with REAL norm pointers + verified dates +
+  the gate_040 registry rows) and stays with the owner (№1160
+  prepares candidates only).
 - **No second network gate** — the egress contour (ADR-0207) stays
   the network policy; the jurisdiction `deny` rides the capability/
   clearance path.
@@ -147,3 +259,8 @@ carrier verdict) runs on BOTH backends (№887).
   the policy pack configures limits; neither rewrites the other.
 - **No new refusal vocabulary** — the frozen 14 stand; the narrowing
   refuses through the existing classes.
+- **The Action layer stays its own layer** — №856 checks policy
+  THROUGH the Portable Refusal Algebra (ADR-0204) for foreign
+  projects without compiling or running the language; the `mlog
+  check --policy` flag form is the same-side layer for METALOGOS
+  sources — neither replaces the other.

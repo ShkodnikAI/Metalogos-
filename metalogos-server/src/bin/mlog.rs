@@ -2665,12 +2665,12 @@ fn cmd_serve(file: PathBuf, policy: Option<&str>, region: Option<&str>) {
                 eprintln!("error: [serve] the jurisdiction gate refuses the start: {e}");
                 std::process::exit(1);
             });
-        let gate =
-            metalogos::policy_pack::ServeModelGate::compile(&matrix, region).unwrap_or_else(|e| {
+        let gate = metalogos::jurisdiction::ServeModelGate::compile(&matrix, region)
+            .unwrap_or_else(|e| {
                 eprintln!("error: [serve] the jurisdiction gate refuses the start: {e}");
                 std::process::exit(1);
             });
-        metalogos::policy_pack::install_serve_model_gate(gate).unwrap_or_else(|e| {
+        metalogos::jurisdiction::install_serve_model_gate(gate).unwrap_or_else(|e| {
             eprintln!("error: [serve] {e}");
             std::process::exit(1);
         });

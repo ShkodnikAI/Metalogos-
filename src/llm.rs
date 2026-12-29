@@ -2200,7 +2200,7 @@ impl SmartRouter {
             // refuses too (never an implicit allow); NO gate installed →
             // pass (the byte-identical no-policy behaviour, the 1:1
             // composition rule).
-            crate::policy_pack::serve_model_gate_check(resolved_model)?;
+            crate::jurisdiction::serve_model_gate_check(resolved_model)?;
             last_resolved_model = resolved_model.to_string();
             let start = Instant::now();
             last_attempted = Some(provider_type.clone());

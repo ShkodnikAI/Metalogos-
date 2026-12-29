@@ -1,0 +1,10 @@
+id: policy-021-declaration-deterministic
+spec_norm: "docs/spec/policy-pack.md v0.2 §The declaration autogeneration (ADR-0245 §2.3, №1161) — two builds, byte-identical, no wall-clock"
+op: declaration_deterministic
+raw_pack: |
+  EU<US>forget<US>allow<US>GDPR (EU) 2016/679 Art. 17<US>2026-11-03<US>seed/wave-79 (№886)
+  EU<US>http_post<US>limit<US>GDPR (EU) 2016/679 Art. 5(1)(c)<US>2026-11-03<US>seed/wave-79 (№886)
+  digest=8e53d962fd9de512bdea98246436bbccf2077a7d0daee1470ce59a97525a9b71
+expect:
+  verdict: ok
+  contains: ["byte-identical", "no wall-clock"]

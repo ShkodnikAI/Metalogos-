@@ -34,6 +34,7 @@
 //! pins it in the unsigned mode).
 
 pub mod jcs;
+pub mod policy_packs;
 pub mod timestamp;
 
 use crate::compliance_pack;
@@ -200,6 +201,21 @@ pub fn bundle_payload(
     package_text: &str,
     declaration_text: &str,
 ) -> Result<PayloadParts, BundleError> {
+    bundle_payload_with_policy_packs(package_text, declaration_text, &[])
+}
+
+/// The payload build with the №1161 ADDITIVE `policy_packs` section
+/// (ADR-0245 §2.3): an EMPTY entry list leaves the payload bytes exactly
+/// as before (the W-C byte-identity contract — the §868 guard stays
+/// green); a non-empty list adds ONE deterministic section (the pack
+/// digest + the per-view digests per source, `policy_packs::build_entries`).
+/// The section rides the SIGNED payload: a tampered section breaks the
+/// digest before the signature is consulted.
+pub fn bundle_payload_with_policy_packs(
+    package_text: &str,
+    declaration_text: &str,
+    policy_packs: &[policy_packs::PolicyPackEntry],
+) -> Result<PayloadParts, BundleError> {
     let package_digest =
         compliance_pack::package_digest_of(package_text).map_err(BundleError::PackageFormat)?;
     compliance_pack::verify_row_digests(package_text).map_err(BundleError::RowIntegrity)?;
@@ -227,7 +243,7 @@ pub fn bundle_payload(
     }
 
     let declaration_digest = sha256_hex(declaration_text.as_bytes());
-    let payload = json!({
+    let mut payload = json!({
         "bundle_version": BUNDLE_VERSION,
         "kind": BUNDLE_KIND,
         "package": {
@@ -242,6 +258,20 @@ pub fn bundle_payload(
             "digest": declaration_digest,
         },
     });
+    if !policy_packs.is_empty() {
+        let obj = match payload.as_object_mut() {
+            Some(o) => o,
+            None => {
+                return Err(BundleError::Malformed(
+                    "the payload is not a JSON object — the section cannot ride it".to_string(),
+                ))
+            }
+        };
+        obj.insert(
+            "policy_packs".to_string(),
+            policy_packs::section_value(policy_packs),
+        );
+    }
     let canonical = jcs::canonicalize(&payload).map_err(BundleError::Jcs)?;
     let bundle_digest = sha256_hex(canonical.as_bytes());
     Ok(PayloadParts {
@@ -346,21 +376,32 @@ pub fn verify_bundle(
             doc["bundle_version"].as_str().unwrap_or("(missing)")
         )));
     }
-    // (2) the payload rebuild — ONLY the four signed fields, verbatim from
+    // (2) the payload rebuild — ONLY the signed fields, verbatim from
     // the document; anything edited breaks the digest before the
-    // signature is even consulted.
+    // signature is even consulted. №1161: the ADDITIVE `policy_packs`
+    // section rides the signed payload too — present in the document,
+    // rebuilt verbatim here; absent → the legacy four-field rebuild (the
+    // W-C byte-identity contract of the old bundles is untouched).
     let package = doc
         .get("package")
         .ok_or_else(|| BundleError::Malformed("the bundle carries no package block".to_string()))?;
     let declaration = doc.get("declaration").ok_or_else(|| {
         BundleError::Malformed("the bundle carries no declaration block".to_string())
     })?;
-    let payload = json!({
+    let mut payload = json!({
         "bundle_version": doc["bundle_version"],
         "kind": doc["kind"],
         "package": package,
         "declaration": declaration,
     });
+    if let Some(section) = doc.get("policy_packs") {
+        payload
+            .as_object_mut()
+            .ok_or_else(|| {
+                BundleError::Malformed("the rebuilt payload is not a JSON object".to_string())
+            })?
+            .insert("policy_packs".to_string(), section.clone());
+    }
     let canonical = jcs::canonicalize(&payload).map_err(BundleError::Jcs)?;
     let bundle_digest = sha256_hex(canonical.as_bytes());
     let stated_digest = doc["bundle_digest"]

@@ -1,0 +1,6 @@
+id: policy-n-p-09-declaration-no-sources
+spec_norm: "docs/spec/policy-pack.md v0.2 §The declaration autogeneration (№1161) — --emit-declaration without a policy source refuses (fail-closed, never an empty declaration)"
+op: declaration_no_sources
+expect:
+  verdict: error
+  contains: ["no policy source"]

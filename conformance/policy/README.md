@@ -1,12 +1,12 @@
 # conformance/policy — the N2 conformance set of niche C10
 
 **The spec under test:** [docs/spec/policy-pack.md](../../docs/spec/policy-pack.md)
-— the niche-C10 Proposed standard, format v0.1 (2026-12-12) (the
-jurisdiction-aware policy pack: the typed rule DSL, the
-strictest-wins conflict semantics, the fail-closed compile, the
-EU/RU/US-CA seed instances; ADR-0209). **The set version:** v1 —
-**25 cases** (16 positive/boundary in `cases/`, 9 negative in
-`negative/`). The counter is ONLY-UP: a case is added, never removed
+— the niche-C10 Proposed standard, format v0.2 (2026-12-29;
+v0.1 2026-12-12; the jurisdiction-aware policy pack: the typed rule
+DSL, the strictest-wins conflict semantics, the fail-closed compile,
+the EU/RU/US-CA seed instances; ADR-0209 + ADR-0245). **The set
+version:** v2 — **33 cases** (18 positive/boundary in `cases/`, 15
+negative in `negative/`). The counter is ONLY-UP: a case is added, never removed
 or merged away; a shrink is a red (the runner asserts the recorded
 floor).
 
@@ -145,7 +145,7 @@ consumption-point refusal).
 - The vertical profiles (C13) extend the lattice — the boundary with
   docs/spec/vertical-profiles.md: a profile adds labels/sinks, the
   policy pack configures limits; neither rewrites the other.
-- The plan's ≥50-cases-per-set metric: this first battery records 25
+- The plan's ≥50-cases-per-set metric: this battery records 33 (25 of №1097 + 8 of №1159)
   (the issue's own target); the counter grows with the niche, never
   shrinks. An external implementation passing this battery is the
   plan's year-scale N2 metric (≥1 per year) — outside this naryad.

@@ -1,0 +1,8 @@
+id: policy-n-p-01-pack-missing-digest
+spec_norm: "docs/spec/policy-pack.md v0.2 §The file-based pack document — the digest line is the last content line (ADR-0245 §2.1)"
+op: pack_load
+raw_pack: |
+  EU<US>forget<US>allow<US>GDPR (EU) 2016/679 Art. 17<US>2026-11-03<US>pack/wf-n1160
+expect:
+  verdict: error
+  contains: ["no digest line"]

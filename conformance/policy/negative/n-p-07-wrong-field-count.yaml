@@ -1,0 +1,8 @@
+id: policy-n-p-07-pack-wrong-field-count
+spec_norm: "docs/spec/policy-pack.md v0.2 §The file-based pack document — a rule row carries exactly 6 fields"
+op: pack_load
+raw_pack: |
+  EU<US>forget<US>allow
+expect:
+  verdict: error
+  contains: ["exactly 6"]

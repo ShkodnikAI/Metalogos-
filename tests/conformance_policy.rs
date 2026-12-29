@@ -88,6 +88,8 @@ struct Case {
     rules: Vec<RuleSpec>,
     #[serde(default)]
     raw_rule: String,
+    #[serde(default)]
+    raw_pack: String,
     expect: Expect,
 }
 
@@ -459,6 +461,59 @@ fn run_case(case: &Case) -> Result<(), String> {
                 )),
             }
         }
+        // №1159 (issue #2456, волна W-F, ADR-0245 §2.1): the pack
+        // loader cases — the load-site refusals and the verified load.
+        // The YAML cannot carry the raw \x1f byte — the cases mark the
+        // separator with the visible `<US>` token, the runner unfolds
+        // it into the REAL separator byte before the load (the same
+        // bytes the pack file on disk carries).
+        "pack_load" => {
+            let pack_text = case.raw_pack.replace("<US>", "\u{1f}");
+            // NOTE: no `?` here — the loader's Err is the case OUTCOME
+            // (the negative cases expect it); a `?` would short-circuit
+            // run_case and bypass the verdict_check's negative handling.
+            match metalogos::policy_pack::load_pack_document("case.pack", &pack_text) {
+                Ok(pack) => Ok(format!(
+                    "loaded {} rule row(s), digest {}",
+                    pack.rules.len(),
+                    pack.digest
+                )),
+                Err(msg) => Err(msg),
+            }
+        }
+        // №1159 (ADR-0245 §2.2): the assembled-matrix case — the seed
+        // (`code`) + the pack rows, the strictest-wins verdict over the
+        // named carrier (the «last one wins» impossibility pin).
+        "pack_assemble" => {
+            let pack_text = case.raw_pack.replace("<US>", "\u{1f}");
+            let sources = vec![
+                metalogos::policy_pack::PolicySource::Code,
+                metalogos::policy_pack::PolicySource::Pack {
+                    name: "case.pack".to_string(),
+                    text: pack_text,
+                },
+            ];
+            // the outcome VALUE (no `?` — same reason as pack_load)
+            metalogos::policy_pack::assemble_matrix(&sources)
+                .and_then(|(matrix, _)| compile_jurisdiction_policy(&matrix, &case.jurisdiction))
+                .and_then(|view| {
+                    view.effect_of(&case.carrier)
+                        .map(|e| {
+                            format!(
+                                "{} over '{}' in {} (strictest-wins)",
+                                e.as_str(),
+                                case.carrier,
+                                case.jurisdiction
+                            )
+                        })
+                        .ok_or_else(|| {
+                            format!(
+                                "the carrier '{}' is uncovered in {}",
+                                case.carrier, case.jurisdiction
+                            )
+                        })
+                })
+        }
         other => Err(format!("case bug: the unknown op {other}")),
     };
     verdict_check(case, outcome)
@@ -499,11 +554,11 @@ fn n1097_conformance_policy_battery() {
         }
     }
     // the only-up case counter: the battery must reach the recorded
-    // goal (25) — the README carries the same number; a deletion is a
-    // red, never a silent shrink
+    // goal (33 — 25 of №1097 + 8 of №1159; the README carries the same
+    // number) — a deletion is a red, never a silent shrink
     assert!(
-        total >= 25,
-        "the battery shrank below the recorded goal: {total} < 25 cases"
+        total >= 33,
+        "the battery shrank below the recorded goal: {total} < 33 cases"
     );
     if !failures.is_empty() {
         panic!(

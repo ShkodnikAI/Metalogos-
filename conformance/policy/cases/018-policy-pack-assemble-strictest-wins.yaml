@@ -1,0 +1,11 @@
+id: policy-018-pack-assemble-strictest-wins
+spec_norm: "docs/spec/policy-pack.md v0.2 §The CLI flag form (ADR-0245 §2.2, №1159) — the seed limit + the pack deny over the same carrier"
+op: pack_assemble
+jurisdiction: EU
+carrier: http_post
+raw_pack: |
+  EU<US>http_post<US>deny<US>Test Norm (pin, №1159 fixture)<US>2026-11-03<US>conformance-c10
+  digest=d7a025936b396846bd074a600abdd68c1cf399ba59b45a145b9eddcfa34d10bd
+expect:
+  verdict: ok
+  contains: ["deny"]

@@ -1,0 +1,9 @@
+id: policy-n-p-02-pack-digest-mismatch
+spec_norm: "docs/spec/policy-pack.md v0.2 §The file-based pack document — the pack is verifiable against its digest"
+op: pack_load
+raw_pack: |
+  EU<US>forget<US>allow<US>GDPR (EU) 2016/679 Art. 17<US>2026-11-03<US>pack/wf-n1160
+  digest=0000000000000000000000000000000000000000000000000000000000000000
+expect:
+  verdict: error
+  contains: ["does not match the computed"]

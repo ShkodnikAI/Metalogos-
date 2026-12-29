@@ -187,8 +187,8 @@ filled-in claim.
 | 7 | the seed matrix EU/RU/US-CA as CODE DATA | `src/jurisdiction.rs::seed_matrix` | live |
 | 8 | the MCP narrowing — one composition | `metalogos-server/src/mcp_policy.rs::jurisdiction_gate` | live |
 | 9 | the policy-check Action (the JSON DSL layer) | `action.yml` | live |
-| 10 | the file-based pack loader (the load-site refusals, the pack digest) | `src/policy_pack.rs::load_pack_document` | №1159 |
-| 11 | `mlog check --policy=<…>` and `mlog serve --policy --region` | `metalogos-server/src/bin/mlog.rs::cmd_check_policy_sources` | №1159 |
+| 10 | the file-based pack loader (the load-site refusals, the pack digest) | `src/policy_pack.rs::load_pack_document` | live |
+| 11 | `mlog check --policy=<…>` and `mlog serve --policy --region` | `metalogos-server/src/bin/mlog.rs::resolve_policy_sources` | live |
 | 12 | the three pack files of the live set (EU/RU/US-CA) + the CI matrix | `policy/eu.pack` | №1160 |
 | 13 | `--emit-declaration` + the `policy_packs` bundle section | `src/attest_bundle/policy_packs.rs` | №1161 |
 

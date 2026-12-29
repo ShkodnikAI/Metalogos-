@@ -1,0 +1,8 @@
+id: policy-n-p-06-pack-zero-rules
+spec_norm: "docs/spec/policy-pack.md v0.2 §The file-based pack document — a zero-rule pack refuses (fail-closed, not an empty policy)"
+op: pack_load
+raw_pack: |
+  # only a comment
+expect:
+  verdict: error
+  contains: ["no rule rows"]

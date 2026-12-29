@@ -2191,6 +2191,16 @@ impl SmartRouter {
                 .or(provider_model.as_deref())
                 .or(self.default_model.as_deref())
                 .unwrap_or("default");
+            // №1159 (issue #2456, волна W-F, ADR-0245 §2.2): the serve
+            // model gate — the region's jurisdiction rules over the C4
+            // passport identities, consulted PER RUNG before the provider
+            // dispatch: a `deny` over the resolved model refuses BEFORE
+            // any network effect (the №845 fail-closed form); a
+            // passport-registered model uncovered by the region's rules
+            // refuses too (never an implicit allow); NO gate installed →
+            // pass (the byte-identical no-policy behaviour, the 1:1
+            // composition rule).
+            crate::policy_pack::serve_model_gate_check(resolved_model)?;
             last_resolved_model = resolved_model.to_string();
             let start = Instant::now();
             last_attempted = Some(provider_type.clone());

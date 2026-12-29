@@ -1,0 +1,10 @@
+id: policy-017-pack-load-valid
+spec_norm: "docs/spec/policy-pack.md v0.2 §The file-based pack document (ADR-0245 §2.1, №1159)"
+op: pack_load
+raw_pack: |
+  EU<US>forget<US>allow<US>GDPR (EU) 2016/679 Art. 17<US>2026-11-03<US>pack/wf-n1160
+  EU<US>http_post<US>limit<US>GDPR (EU) 2016/679 Art. 5(1)(c)<US>2026-11-03<US>pack/wf-n1160
+  digest=1d0de688dfe64aac23868acfab2d568e632e3bf41bb777cfa988300def359e10
+expect:
+  verdict: ok
+  contains: ["2 rule row(s)", "1d0de688dfe64aac23868acfab2d568e632e3bf41bb777cfa988300def359e10"]

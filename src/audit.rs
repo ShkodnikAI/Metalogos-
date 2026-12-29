@@ -3123,6 +3123,215 @@ fn check_set_header(declarations: &[Declaration], source: &str, findings: &mut V
     }
 }
 
+// ── Check: PROGRAM STRUCT HEADERS gate (№2437 F2, naryad 1157) ──────────
+// The `headers:` field of a PROGRAM-built struct literal is the
+// kernel-only surface: real response headers are born in the builtins
+// (`respond` → the provenance channel, `set_header` → the allowlist +
+// CR/LF + taint gates, N7). The red-team pass red-team-2026-12-25-n1148
+// (p21/p21b) observed a route-tail struct literal carrying forged label
+// headers and a raw `Cache-Control: no-store\r\nX-Evil: injected` entry
+// PASS `mlog check` — the latent wire-smuggling form (on the observed
+// binary the struct stringifies into the BODY; any backend step that
+// ever materializes a program struct as a response would turn it into a
+// live P3 bypass). The one-rule-two-lanes contract:
+//   - THIS static lane: a `headers` field on a program struct literal is
+//     refused at compile time ([HTTP_HEADER_NOT_ALLOWED], Error); a
+//     literal entry carrying CR/LF/NUL additionally reports the sharper
+//     [HTTP_HEADER_INJECTION] verdict;
+//   - the runtime twin (metalogos-server value_to_response): a Struct
+//     value carrying `headers` NEVER reaches the response boundary — a
+//     loud typed refusal, never a silent stringify.
+
+/// The verdict for one literal `headers` entry of a program struct:
+/// CR/LF/NUL → injection; the name outside the set_header allowlist →
+/// not-allowed. `None` = the entry is clean (which still does not lift
+/// the field-level refusal — the channel is kernel-only).
+fn struct_header_entry_verdict(entry: &str) -> Option<(&'static str, String)> {
+    if crate::builtins::http::header_value_is_injection(entry) {
+        return Some((
+            "HTTP_HEADER_INJECTION",
+            format!(
+                "the program struct's `headers` entry carries CR/LF/NUL — the response-splitting vector is refused at compile time (№2437 F2): {entry:?}"
+            ),
+        ));
+    }
+    let name = entry.split(':').next().unwrap_or("").trim();
+    if !name.is_empty() && crate::builtins::http::canonical_header_name(name).is_none() {
+        return Some((
+            "HTTP_HEADER_NOT_ALLOWED",
+            format!(
+                "the program struct's `headers` entry names {name:?} — not an application header (the allowlist is Cache-Control, ETag, Content-Type, Location, Content-Disposition); the header channel is kernel-only — build the response with respond()/set_header() (№2437 F2)"
+            ),
+        ));
+    }
+    None
+}
+
+/// Walk the response-boundary containers (routes, WS bodies, patterns,
+/// tools, hooks — the same scope the N7 set_header gates patrol) and
+/// refuse any struct literal carrying a `headers` field (№2437 F2).
+fn check_program_struct_headers(
+    declarations: &[Declaration],
+    source: &str,
+    findings: &mut Vec<AuditFinding>,
+) {
+    fn check_struct_expr(expr: &Expr, source: &str, findings: &mut Vec<AuditFinding>) {
+        match expr {
+            Expr::StructLit { fields, .. } => {
+                if let Some((_, hdr_expr)) = fields.iter().find(|(k, _)| k.as_str() == "headers") {
+                    let line = find_line(source, "headers");
+                    // The field-level refusal (kernel-only surface).
+                    findings.push(AuditFinding {
+                        severity: Severity::Error,
+                        check_id: "HTTP_HEADER_NOT_ALLOWED",
+                        line,
+                        message: "the program struct literal carries a `headers` field — the response-header channel is kernel-only (born in respond()/set_header() behind the allowlist + CR/LF + taint gates, N7); a program-built header list never reaches the wire (№2437 F2, red-team-2026-12-25-n1148 p21)".to_string(),
+                    });
+                    // The sharper per-entry verdicts (the p21b raw CR/LF form).
+                    match hdr_expr {
+                        Expr::List { items, .. } => {
+                            for item in items {
+                                if let Expr::StringLit { value, .. } = item {
+                                    if let Some((id, msg)) = struct_header_entry_verdict(value) {
+                                        findings.push(AuditFinding {
+                                            severity: Severity::Error,
+                                            check_id: id,
+                                            line,
+                                            message: msg,
+                                        });
+                                    }
+                                }
+                            }
+                        }
+                        Expr::StringLit { value, .. } => {
+                            if let Some((id, msg)) = struct_header_entry_verdict(value) {
+                                findings.push(AuditFinding {
+                                    severity: Severity::Error,
+                                    check_id: id,
+                                    line,
+                                    message: msg,
+                                });
+                            }
+                        }
+                        _ => {}
+                    }
+                }
+                // Recurse: a smuggled struct can nest in any field.
+                for v in fields.values() {
+                    check_struct_expr(v, source, findings);
+                }
+            }
+            Expr::List { items, .. } => {
+                for item in items {
+                    check_struct_expr(item, source, findings);
+                }
+            }
+            Expr::FnCall { args, .. } => {
+                for a in args {
+                    check_struct_expr(a, source, findings);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn process_stmt(stmt: &Statement, source: &str, findings: &mut Vec<AuditFinding>) {
+        match stmt {
+            Statement::LetBinding { value, .. } | Statement::Assign { value, .. } => {
+                check_struct_expr(value, source, findings)
+            }
+            Statement::ExprStmt { expr, .. } | Statement::Return { value: expr, .. } => {
+                check_struct_expr(expr, source, findings)
+            }
+            Statement::Each { body, .. } | Statement::EachWithIndex { body, .. } => {
+                for s in body {
+                    process_stmt(s, source, findings);
+                }
+            }
+            Statement::While { body, .. } => {
+                for s in body {
+                    process_stmt(s, source, findings);
+                }
+            }
+            Statement::IfElseBlock {
+                then_body,
+                else_ifs,
+                else_body,
+                ..
+            } => {
+                for s in then_body {
+                    process_stmt(s, source, findings);
+                }
+                for (_, body) in else_ifs {
+                    for s in body {
+                        process_stmt(s, source, findings);
+                    }
+                }
+                if let Some(body) = else_body {
+                    for s in body {
+                        process_stmt(s, source, findings);
+                    }
+                }
+            }
+            Statement::IfThen { body, .. } => {
+                for s in body {
+                    process_stmt(s, source, findings);
+                }
+            }
+            Statement::Match {
+                arms, else_body, ..
+            } => {
+                for arm in arms {
+                    for s in arm.body() {
+                        process_stmt(s, source, findings);
+                    }
+                }
+                if let Some(body) = else_body {
+                    for s in body {
+                        process_stmt(s, source, findings);
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+
+    for decl in declarations {
+        match decl {
+            Declaration::MlogServer(srv) => {
+                for route in &srv.routes {
+                    for stmt in &route.body {
+                        process_stmt(stmt, source, findings);
+                    }
+                }
+                for body in srv.ws_bodies() {
+                    for stmt in body {
+                        process_stmt(stmt, source, findings);
+                    }
+                }
+            }
+            Declaration::Pattern(p) => {
+                for stmt in &p.body {
+                    process_stmt(stmt, source, findings);
+                }
+            }
+            Declaration::Tool(t) => {
+                for m in &t.methods {
+                    for stmt in &m.body {
+                        process_stmt(stmt, source, findings);
+                    }
+                }
+            }
+            Declaration::Hook(h) => {
+                for stmt in &h.body {
+                    process_stmt(stmt, source, findings);
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
 // ── Check: TAINT_PERSISTENCE — memorize(LLM-source) + recall in respond() ──
 // Наряд #141: file-level heuristic — if a file both stores LLM output via
 // `memorize` and passes `recall()` results to `respond`/`respond_html`,
@@ -7544,6 +7753,10 @@ pub fn audit_category_a(declarations: &[Declaration], source: &str) -> Vec<Audit
     // injection and the tainted-value refusal are Category A (blocking
     // on run/compile/serve).
     check_set_header(declarations, source, &mut findings);
+    // №2437 F2 (naryad 1157): the program struct `headers` field is the
+    // kernel-only surface — the static half of the one-rule-two-lanes
+    // gate (the runtime twin lives in the server's value_to_response).
+    check_program_struct_headers(declarations, source, &mut findings);
     // Naryad N3 (gh#1212): the Telegram HTML-render gate — BEFORE the
     // №325 sink clearance so the shared site names the scenario and the
     // fix, not just the generic UNTRUSTED_EGRESS_NETWORK.
@@ -7653,6 +7866,9 @@ pub fn audit_program(source: &str) -> Result<AuditResult, String> {
     // N7 (gh#1217): the set_header gates (the audit CLI visibility —
     // the same three refusals, Category A severity).
     check_set_header(&declarations, source, &mut findings);
+    // №2437 F2 (naryad 1157): the audit-CLI visibility of the program
+    // struct `headers` gate (the same refusal, Category A severity).
+    check_program_struct_headers(&declarations, source, &mut findings);
     // Naryad N3 (gh#1212): the Telegram HTML-render gate (advisory in
     // `mlog audit`, promoted to a compile error on the compile path).
     check_telegram_html_injection(&declarations, source, &mut findings);

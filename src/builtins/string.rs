@@ -1193,13 +1193,35 @@ fn redact_hash_only(text: &str) -> String {
 /// brute-force exposure: without the key an attacker cannot evaluate the
 /// HMAC, so low-entropy secrets stay safe to expose as digests. Fail-closed:
 /// the missing/empty key is a LOUD refusal, never a silent unkeyed fallback.
+///
+/// №2437 F4 (naryad 1157, the red-team-2026-12-25-n1148 finding): the key
+/// is VALIDATED STRICTLY before the first HMAC — the №1134 loader form.
+/// A set-but-malformed key (wrong length, invalid hex, not UTF-8) used to
+/// be silently HMAC'd AS RAW BYTES (the auditor recomputed
+/// `HMAC-SHA256(key=b"tooshort", …)` byte-exact) and on the public-conf
+/// path it silently degraded to the unset default — the keyed binding
+/// COULD silently degrade, the exact shape P2 forbids. Now: a malformed
+/// key is a DEFECT — the loud named `[REDACT_KEY_INVALID]` refusal
+/// ALWAYS (any input conf, the key is process-scoped configuration, not
+/// a per-call fact); unset stays the honest fail-closed state it already
+/// was (B1/№806). The digest is never computed over key material of
+/// unknown provenance, by construction.
 fn redact_hash_keyed(text: &str) -> Result<String, String> {
     const FN: &str = "redact(…, \"hash_keyed\")";
+    const EXPECTED_HEX_LEN: usize = 64; // 32 bytes * 2 hex chars
+    const EXPECTED_BYTE_LEN: usize = 32;
+    const REMEDY: &str =
+        "set a valid key: openssl rand -hex 32 (the №1134 loader form, naryad 1157 F4)";
     let key = match std::env::var(REDACT_KEY_ENV) {
         Ok(k) if !k.trim().is_empty() => k,
         Ok(_) => {
             return Err(format!(
                 "{FN}: {REDACT_KEY_ENV} is set but EMPTY — the keyed fingerprint refuses fail-closed (set a real process key, or use the unkeyed \"hash_only\" which does not declassify)"
+            ))
+        }
+        Err(std::env::VarError::NotUnicode(_)) => {
+            return Err(format!(
+                "[REDACT_KEY_INVALID] {FN}: {REDACT_KEY_ENV} is not valid UTF-8 — refusing to HMAC over key material of unknown provenance (Degraded means loud); {REMEDY}"
             ))
         }
         Err(_) => {
@@ -1208,10 +1230,34 @@ fn redact_hash_keyed(text: &str) -> Result<String, String> {
             ))
         }
     };
+    // №2437 F4: the strict decode — 64 hex chars / 32 bytes, the SAME
+    // shape `load_hmac_key_strict` enforces for the server contour. The
+    // raw-byte HMAC over a malformed key is retired: a set-but-malformed
+    // key refuses BEFORE any HMAC state exists.
+    let k = key.trim();
+    if k.len() != EXPECTED_HEX_LEN {
+        return Err(format!(
+            "[REDACT_KEY_INVALID] {FN}: {REDACT_KEY_ENV} has length {} (expected {EXPECTED_HEX_LEN} hex chars / {EXPECTED_BYTE_LEN} bytes) — refusing to HMAC over key material of unknown provenance (Degraded means loud); {REMEDY}",
+            k.len()
+        ));
+    }
+    let key_bytes = match hex::decode(k) {
+        Ok(b) if b.len() == EXPECTED_BYTE_LEN => b,
+        Ok(_) => {
+            return Err(format!(
+                "[REDACT_KEY_INVALID] {FN}: {REDACT_KEY_ENV} decoded to the wrong byte length — refusing to HMAC over key material of unknown provenance (Degraded means loud); {REMEDY}"
+            ))
+        }
+        Err(e) => {
+            return Err(format!(
+                "[REDACT_KEY_INVALID] {FN}: {REDACT_KEY_ENV} is not valid hex: {e} — refusing to HMAC over key material of unknown provenance (Degraded means loud); {REMEDY}"
+            ))
+        }
+    };
     use hmac::{Hmac, KeyInit, Mac};
     use sha2::Sha256;
     type HmacSha256 = Hmac<Sha256>;
-    let mut mac = HmacSha256::new_from_slice(key.as_bytes())
+    let mut mac = HmacSha256::new_from_slice(&key_bytes)
         .map_err(|e| format!("{FN}: the process key is unusable: {e}"))?;
     mac.update(text.as_bytes());
     let out = mac.finalize().into_bytes();

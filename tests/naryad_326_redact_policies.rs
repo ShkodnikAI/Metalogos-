@@ -307,7 +307,10 @@ fn n806_hash_keyed_is_deterministic_and_differs_from_unkeyed() {
     // distinct from the unkeyed digest, [HMAC: shape, full 64 hex.
     // The env set/remove guard is this file's own — the file-scoped allow.
     let prev = std::env::var("METALOGOS_REDACT_KEY").ok();
-    std::env::set_var("METALOGOS_REDACT_KEY", "n806-process-key-0123456789abcdef");
+    std::env::set_var(
+        "METALOGOS_REDACT_KEY",
+        "8080808080808080808080808080808080808080808080808080808080808080",
+    );
     let a = metalogos::builtins::string::redact_string("секрет-данные-123", "hash_keyed").unwrap();
     let b = metalogos::builtins::string::redact_string("секрет-данные-123", "hash_keyed").unwrap();
     match prev {

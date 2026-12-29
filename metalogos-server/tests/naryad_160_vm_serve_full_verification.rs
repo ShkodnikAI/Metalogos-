@@ -403,7 +403,10 @@ async fn block3_vm_parallel_kv_isolation() {
     // №806 (B1): the keyed fingerprint declassifies only under the
     // process-scoped REDACT key — the kv-isolation block fingerprints its
     // request keys, so the window anchor is set BEFORE the server boots.
-    std::env::set_var("METALOGOS_REDACT_KEY", "n160-kv-isolation-key");
+    std::env::set_var(
+        "METALOGOS_REDACT_KEY",
+        "1616161616161616161616161616161616161616161616161616161616161616",
+    );
     let (port, _handle) = start_server(SOURCE_KV_ROUTES, ServeBackend::Vm).await;
     let mut handles = Vec::new();
     for i in 0..8u32 {

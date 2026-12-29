@@ -29,6 +29,11 @@ pub mod audit_ops;
 pub mod builtins;
 pub mod limits;
 pub mod secret_label;
+// №1161 (issue #2459, волна W-F): the secret-shape scanner as its own
+// LEAF — the patterns moved OUT of audit.rs verbatim (the №1135
+// split-debt ratchet); ONE scanner, two callers (the audit SECRETS
+// check + the declaration autogeneration). Zero behavior change.
+pub mod secret_scan;
 // №544 (gh#882) step 2: the SQL lane's label semantics — the leaf module
 // the audit's check_sql_dynamic consumes (the Labeled migration).
 pub mod sql_label;

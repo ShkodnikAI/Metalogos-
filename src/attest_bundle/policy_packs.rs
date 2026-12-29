@@ -27,13 +27,13 @@ use serde_json::json;
 use sha2::{Digest, Sha256};
 
 use super::jcs;
-use crate::audit::field_carries_secret;
 use crate::jurisdiction::{
     compile_jurisdiction_policy, seed_matrix, JurisdictionPolicy, JurisdictionRule,
 };
 use crate::policy_pack::{
     load_pack_document, pack_canonical_serialization, pack_digest, PolicySource,
 };
+use crate::secret_scan::field_carries_secret;
 
 /// The declaration format version (the spec v0.2 §The declaration
 /// autogeneration).

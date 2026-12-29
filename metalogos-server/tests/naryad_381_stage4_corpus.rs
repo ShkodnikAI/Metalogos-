@@ -219,7 +219,10 @@ async fn n381_route_parity_interpreter_vs_vm() {
     // №806 (B1): the workload's kv fingerprints are keyed — the parity
     // window carries the process-scoped REDACT key (same lock, same env
     // anchor discipline as the mock above).
-    std::env::set_var("METALOGOS_REDACT_KEY", "stage4-parity-key");
+    std::env::set_var(
+        "METALOGOS_REDACT_KEY",
+        "3838383838383838383838383838383838383838383838383838383838383838",
+    );
 
     let interp = run_all_routes(ServeBackend::Interpreter).await;
     let vm = run_all_routes(ServeBackend::Vm).await;

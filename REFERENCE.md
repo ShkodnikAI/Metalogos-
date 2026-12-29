@@ -305,7 +305,7 @@ target label:
 | policy       | target conf | notes |
 |--------------|-------------|-------|
 | `hash_only`  | `private`   | one-way SHA-256 fingerprint, full 256-bit hex — keeps the source label (the unkeyed digest of a low-entropy secret is brute-forceable offline, №806/B1), restores integrity for decisions |
-| `hash_keyed` | `public`    | one-way HMAC-SHA256 under `METALOGOS_REDACT_KEY` — the sanctioned public fingerprint (process-scoped comparability; loud refusal without the key, №806/B1) |
+| `hash_keyed` | `public`    | one-way HMAC-SHA256 under `METALOGOS_REDACT_KEY` — the sanctioned public fingerprint (process-scoped comparability; loud refusal without the key, №806/B1; the key is STRICT — exactly 64 hex chars / 32 bytes, a malformed key is the loud `[REDACT_KEY_INVALID]` defect refusal, never a raw-byte HMAC, №1157 F4 / the №1134 form) |
 | `all`        | `public`    | full masking (legacy ADR-0136) |
 | `secrets`    | `public`    | secret-pattern masking (legacy) |
 | `pii`        | `private`   | conservative — pattern strips can miss data |

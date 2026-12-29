@@ -3571,6 +3571,22 @@ fn value_to_response(val: Value) -> Response {
         Value::Html(html) => AxumHtml(html).into_response(),
         Value::String(s) => (StatusCode::OK, s).into_response(),
         Value::Unit => StatusCode::OK.into_response(),
+        // №2437 F2 (naryad 1157): the runtime twin of the static
+        // `check_program_struct_headers` lane — a program-built struct
+        // carrying a `headers` field NEVER reaches the response boundary.
+        // The header channel is kernel-only (respond/set_header behind
+        // the allowlist + CR/LF + taint gates, N7): today this shape
+        // stringifies into the BODY (the silent latent form the
+        // red-team pass p21/p21b observed passing `mlog check`); any
+        // backend step that ever materialized it would be a live P3
+        // bypass. Fail-closed BY CONSTRUCTION: a loud typed refusal,
+        // the same verdict the static lane reports (one rule, two
+        // lanes). The remedy names the sanctioned builders.
+        Value::Struct { fields, .. } if fields.contains_key("headers") => {
+            let message = "[HTTP_HEADER_NOT_ALLOWED] the route returned a program-built struct carrying a `headers` field — the response-header channel is kernel-only (build the response with respond()/set_header(); №2437 F2, red-team-2026-12-25-n1148 p21/p21b)";
+            eprintln!("[HTTP_HEADER_NOT_ALLOWED][audit-event] {message}");
+            (StatusCode::INTERNAL_SERVER_ERROR, message.to_string()).into_response()
+        }
         other => (StatusCode::OK, format!("{}", other)).into_response(),
     }
 }

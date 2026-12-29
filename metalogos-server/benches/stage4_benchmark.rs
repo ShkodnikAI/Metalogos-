@@ -443,12 +443,15 @@ mod stage4 {
         std::env::set_var("METALOGOS_LLM_MOCK", "true");
         // №806 (B1): the workload's kv fingerprints are keyed — the child
         // inherits the process-scoped REDACT key (the same anchor discipline
-        // as the №381 parity window, which carries "stage4-parity-key").
+        // as the №381 parity window, which carries "3838383838383838383838383838383838383838383838383838383838383838").
         // Without it the keyed fingerprint refuses fail-closed and the
         // harness loud-fails at the first keyed route (issue #1967: the
         // №381 test got its anchor, the bench harness did not — the lane
         // went red on every keyed workload since №952 landed the fixture).
-        std::env::set_var("METALOGOS_REDACT_KEY", "stage4-parity-key");
+        std::env::set_var(
+            "METALOGOS_REDACT_KEY",
+            "3838383838383838383838383838383838383838383838383838383838383838",
+        );
 
         let self_exe = std::env::current_exe().expect("current_exe");
         let mut results = Vec::new();
@@ -646,12 +649,15 @@ mod stage4 {
         // readiness race, not an llvm-cov timeout — the deterministic
         // fail-closed refusal on the pre-№968 trees. The anchor is the
         // benchmark fixture's own key (the №968 discipline:
-        // "stage4-parity-key"), SET-IF-UNSET so a real operator key is
+        // "3838383838383838383838383838383838383838383838383838383838383838"), SET-IF-UNSET so a real operator key is
         // never clobbered, with a loud line when it lands here.
         const ANCHORS: [(&str, &str); 3] = [
             ("METALOGOS_MOCK_LLM", "true"),
             ("METALOGOS_LLM_MOCK", "true"),
-            ("METALOGOS_REDACT_KEY", "stage4-parity-key"),
+            (
+                "METALOGOS_REDACT_KEY",
+                "3838383838383838383838383838383838383838383838383838383838383838",
+            ),
         ];
         for (k, v) in ANCHORS {
             if std::env::var(k).is_err() {

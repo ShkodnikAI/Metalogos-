@@ -373,17 +373,22 @@ fn generate_greedy(prompt: &str) -> Result<String, String> {
 
     let tokenizer_bytes = crate::fs_gate::read_bytes(&tokenizer_path, "candle tokenizer load")
         .map_err(|e| format!("candle lane: the tokenizer load refused: {}", e))?;
-    let tokenizer = tokenizers::Tokenizer::from_bytes(&tokenizer_bytes)
+    let tokenizer = tokenizers::from_bytes(&tokenizer_bytes)
         .map_err(|e| format!("candle lane: the tokenizer parse failed: {}", e))?;
 
     // Greedy = deterministic: temperature None → argmax (no RNG in the
     // sample path — the byte-determinism claim of the spec §The
     // registry rests on this posture).
     let mut logits_processor = LogitsProcessor::new(299_792_458, None, None);
-    let mut tokens = tokenizer
-        .encode(prompt, true)
-        .map_err(|e| format!("candle lane: the prompt encode failed: {}", e))?
-        .get_ids()
+    let encoding = tokenizer
+        .encode(prompt, &tokenizers::EncodeOptions::default())
+        .wait()
+        .map_err(|e| format!("candle lane: the prompt encode failed: {}", e))?;
+    let mut tokens = encoding
+        .into_iter()
+        .next()
+        .ok_or_else(|| "candle lane: the prompt encode returned no encoding".to_string())?
+        .ids()
         .to_vec();
 
     let mut generated = String::new();
@@ -404,17 +409,18 @@ fn generate_greedy(prompt: &str) -> Result<String, String> {
             .sample(&logits)
             .map_err(|e| format!("candle lane: the greedy sample failed: {}", e))?;
         tokens.push(next);
-        if next
-            == tokenizer
-                .get_vocab(true)
-                .get("</s>")
-                .copied()
-                .unwrap_or(u32::MAX)
-        {
+        // the EOS id from the vocab (the 1.0 get_vocab is an iterator over
+        // (token, id); the pre-1.0 form was the HashMap lookup "</s>")
+        let eos_id = tokenizer
+            .get_vocab(true)
+            .find(|(token, _)| token == "</s>")
+            .map(|(_, id)| id)
+            .unwrap_or(u32::MAX);
+        if next == eos_id {
             break;
         }
         if let Some(piece) = tokenizer
-            .decode(&[next], true)
+            .decode(&[next], &tokenizers::DecodeOptions::default())
             .ok()
             .filter(|s| !s.is_empty())
         {

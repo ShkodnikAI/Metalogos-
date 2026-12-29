@@ -1,18 +1,9 @@
 //! Tokenizer wrapper for Vision R3 (naryad №212).
 //!
-//! Thin wrapper around the HF `tokenizers` crate (canonical BPE implementation).
-//!
-//! ## Why not hand-roll?
-//!
-//! Qwen2Tokenizer uses byte-level BPE with a 151,643-token base vocab +
-//! 119 special tokens. The pre-tokenizer is a GPT-2-style regex split;
-//! getting the regex wrong silently changes tokenization for non-ASCII
-//! inputs. The merges file is rank-ordered; reading it with the wrong
-//! order silently produces different IDs.
-//!
-//! `tokenizers` is HF's verified reference implementation and is
-//! deterministic (no RNG). Adding it as an optional dep gated behind
-//! `vision` is the lowest-risk path (ADR-0124 update).
+//! Thin wrapper around the HF `tokenizers` crate (canonical BPE implementation),
+//! on the 1.0 pipeline API (tk-encode). Hand-rolling is forbidden: byte-level BPE
+//! with a GPT-2-style pre-tokenizer regex silently changes tokenization on
+//! non-ASCII input when the regex or merge ranks are wrong (№212, ADR-0124).
 //!
 //! ## NO network access
 //!
@@ -21,17 +12,14 @@
 
 use std::path::Path;
 
-/// Thin wrapper around `tokenizers::Tokenizer`.
-#[derive(Debug)]
+/// Thin wrapper around `tokenizers::Tokenizer` (not Debug — the tk-encode core is not).
 pub struct Tokenizer {
     inner: tokenizers::Tokenizer,
 }
 
 impl Tokenizer {
-    /// Load a tokenizer from `{tokenizer_dir}/tokenizer.json`.
-    ///
-    /// `tokenizer.json` is the canonical HF fast-tokenizer format (~11 MB for
-    /// Qwen2). The `tokenizers` crate reads it directly.
+    /// Load a tokenizer from `{tokenizer_dir}/tokenizer.json` (the canonical
+    /// HF fast-tokenizer format, ~11 MB for Qwen2).
     pub fn from_dir(tokenizer_dir: &Path) -> Result<Self, String> {
         let tokenizer_path = tokenizer_dir.join("tokenizer.json");
         if !tokenizer_path.exists() {
@@ -42,7 +30,7 @@ impl Tokenizer {
                 tokenizer_path.display()
             ));
         }
-        let inner = tokenizers::Tokenizer::from_file(&tokenizer_path).map_err(|e| {
+        let inner = tokenizers::from_file(&tokenizer_path).map_err(|e| {
             format!(
                 "Tokenizer::from_dir: failed to load {}: {}",
                 tokenizer_path.display(),
@@ -52,19 +40,22 @@ impl Tokenizer {
         Ok(Self { inner })
     }
 
-    /// Encode a text prompt to token IDs.
-    ///
-    /// Per diffusers `ZImagePipeline.encode_prompt`: NO chat template is
-    /// applied for Z-Image-Turbo T2I — the raw text is encoded as-is.
-    /// No BOS/EOS injection (Qwen3 model handles token IDs as given; the
-    /// pipeline does not add special tokens for T2I prompts — verified by
-    /// inspecting diffusers `pipelines/z_image/pipeline_z_image.py`).
+    /// Encode a text prompt to token IDs. NO chat template (Z-Image-Turbo T2I,
+    /// per diffusers `ZImagePipeline.encode_prompt`): the raw text is encoded
+    /// as-is, no BOS/EOS injection.
     pub fn encode(&self, text: &str) -> Result<Vec<u32>, String> {
-        let encoding = self
+        // no_specials() ≡ the pre-1.0 encode(text, false)
+        let batch = self
             .inner
-            .encode(text, false)
+            .encode(text, &tokenizers::EncodeOptions::no_specials())
+            .wait()
             .map_err(|e| format!("Tokenizer::encode: failed to encode: {}", e))?;
-        Ok(encoding.get_ids().to_vec())
+        Ok(batch
+            .into_iter()
+            .next()
+            .ok_or_else(|| "Tokenizer::encode: empty batch".to_string())?
+            .ids()
+            .to_vec())
     }
 
     /// Number of tokens in the encoding (convenience).
@@ -84,7 +75,11 @@ mod tests {
         let tmp = tempfile::tempdir().expect("tmpdir");
         let result = Tokenizer::from_dir(tmp.path());
         assert!(result.is_err());
-        let err = result.unwrap_err();
+        // not Debug (the tk-encode core is not) — no unwrap_err; match the Err
+        let err = match result {
+            Err(err) => err,
+            Ok(_) => panic!("from_dir should refuse a missing tokenizer.json"),
+        };
         assert!(
             err.contains("tokenizer.json not found"),
             "err should mention missing file: {}",

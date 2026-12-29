@@ -32,7 +32,7 @@
 //   recompile-identical view; the policy-check Action (№856) rides
 //   the frozen 14-word refusal vocabulary — its own surface.
 //
-// The battery: 36 cases (21 positive/boundary + 15 negative) — the
+// The battery: 40 cases (23 positive/boundary + 17 negative) — the
 // case count is only-up (conformance/policy/README.md; the plan's
 // ≥50-per-set metric is the year-scale N2 line, not this first
 // battery).
@@ -613,6 +613,71 @@ fn run_case(case: &Case) -> Result<(), String> {
                 from_pack.digest()
             ))
         }
+        // №1161 (ADR-0245 §2.3): the declaration build over ONE pack —
+        // the rules compose, the pack digest binds, the views digest-pin.
+        "declaration_build" => {
+            let pack_text = case.raw_pack.replace("<US>", "\u{1f}");
+            let sources = vec![metalogos::policy_pack::PolicySource::Pack {
+                name: "case.pack".to_string(),
+                text: pack_text,
+            }];
+            let entries = metalogos::attest_bundle::policy_packs::build_entries(&sources)?;
+            let e = &entries[0];
+            let text = metalogos::attest_bundle::policy_packs::declaration_json(e)?;
+            if let Some(want) = case.expect.rows {
+                if e.rules.len() != want {
+                    return Err(format!(
+                        "the declaration carries {} rule(s), the case expects {want}",
+                        e.rules.len()
+                    ));
+                }
+            }
+            Ok(format!(
+                "declaration: {} rule(s), pack digest {}, views {}, format {}, body {} bytes",
+                e.rules.len(),
+                e.pack_digest,
+                e.views.len(),
+                metalogos::attest_bundle::policy_packs::POLICY_PACK_DECLARATION_FORMAT,
+                text.len()
+            ))
+        }
+        // №1161: the byte-identity of the declaration — two builds, two
+        // serializations, byte-equal (canonical sorting, no wall-clock).
+        "declaration_deterministic" => {
+            let pack_text = case.raw_pack.replace("<US>", "\u{1f}");
+            let sources = vec![metalogos::policy_pack::PolicySource::Pack {
+                name: "case.pack".to_string(),
+                text: pack_text,
+            }];
+            let a = metalogos::attest_bundle::policy_packs::declaration_json(
+                &metalogos::attest_bundle::policy_packs::build_entries(&sources)?[0],
+            )?;
+            let b = metalogos::attest_bundle::policy_packs::declaration_json(
+                &metalogos::attest_bundle::policy_packs::build_entries(&sources)?[0],
+            )?;
+            if a != b {
+                return Err("the declaration moved between two builds".to_string());
+            }
+            Ok(format!(
+                "byte-identical: body {} bytes (canonical, no wall-clock)",
+                a.len()
+            ))
+        }
+        // №1161: the fail-closed form — --emit-declaration without a
+        // policy source refuses (never an empty declaration).
+        "declaration_no_sources" => metalogos::attest_bundle::policy_packs::build_entries(&[])
+            .map(|_| "the empty source list built — the fail-closed posture is DEAD".to_string()),
+        // №1161: the secret posture — a secret-shaped string in a
+        // declaration field refuses the generation (the №858/№860 class).
+        "declaration_secret_refuses" => {
+            let pack_text = case.raw_pack.replace("<US>", "\u{1f}");
+            let sources = vec![metalogos::policy_pack::PolicySource::Pack {
+                name: "case.pack".to_string(),
+                text: pack_text,
+            }];
+            metalogos::attest_bundle::policy_packs::build_entries(&sources)
+                .map(|_| "the secret-shaped field built — the secret posture is DEAD".to_string())
+        }
         other => Err(format!("case bug: the unknown op {other}")),
     };
     verdict_check(case, outcome)
@@ -653,12 +718,12 @@ fn n1097_conformance_policy_battery() {
         }
     }
     // the only-up case counter: the battery must reach the recorded
-    // goal (36 — 25 of №1097 + 8 of №1159 + 3 of №1160; the README
-    // carries the same number) — a deletion is a red, never a silent
-    // shrink
+    // goal (40 — 25 of №1097 + 8 of №1159 + 3 of №1160 + 4 of №1161; the
+    // README carries the same number) — a deletion is a red, never a
+    // silent shrink
     assert!(
-        total >= 36,
-        "the battery shrank below the recorded goal: {total} < 36 cases"
+        total >= 40,
+        "the battery shrank below the recorded goal: {total} < 40 cases"
     );
     if !failures.is_empty() {
         panic!(

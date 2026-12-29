@@ -7,6 +7,7 @@
 use crate::ast::*;
 use crate::builtins::sig_types::Type;
 use crate::parser;
+use crate::secret_scan::{looks_like_secret, SECRET_MIN_LENGTH};
 use std::collections::HashMap;
 
 /// Severity of an audit finding.
@@ -502,73 +503,7 @@ fn find_line(source: &str, keyword: &str) -> usize {
     1
 }
 
-// ── Secret detection patterns ───────────────────────────────────────
-
-/// Substrings that indicate a hardcoded secret.
-const SECRET_PATTERNS: &[&str] = &[
-    // original 18 — do not modify
-    "sk-",
-    "sk_",
-    "skant",
-    "sk-ant",
-    "api_key",
-    "apikey",
-    "API_KEY",
-    "secret_key",
-    "secretkey",
-    "SECRET_KEY",
-    "access_token",
-    "accesstoken",
-    "auth_token",
-    "authtoken",
-    "private_key",
-    "privatekey",
-    "token=",
-    "TOKEN=",
-    // real token formats — naryad #102
-    "ghp_",
-    "gho_",
-    "ghs_",
-    "github_pat_", // GitHub (classic + fine-grained)
-    "xoxb-",
-    "xoxp-",
-    "xoxa-",      // Slack
-    "glpat-",     // GitLab
-    "AIza",       // Google API key
-    "-----BEGIN", // PEM private key
-];
-
-/// Patterns with their own, lower length threshold — inherently distinctive
-/// formats that don't need the generic 30-char guard.
-const SHORT_SECRET_PATTERNS: &[(&str, usize)] = &[
-    ("AKIA", 20), // AWS access key ID: AKIA + 16 alphanumeric
-    ("ASIA", 20), // AWS temporary access key ID: ASIA + 16 alphanumeric
-];
-
-/// Minimum string length to be considered a possible secret (generic guard).
-const SECRET_MIN_LENGTH: usize = 30;
-
-/// Check if a string literal looks like a hardcoded secret.
-fn looks_like_secret(s: &str) -> bool {
-    let lower = s.to_lowercase();
-
-    // Check short patterns first — they have their own length thresholds
-    for (pattern, min_len) in SHORT_SECRET_PATTERNS {
-        if s.len() >= *min_len && lower.contains(&pattern.to_lowercase()) {
-            return true;
-        }
-    }
-
-    if s.len() < SECRET_MIN_LENGTH {
-        return false;
-    }
-    for pattern in SECRET_PATTERNS {
-        if lower.contains(&pattern.to_lowercase()) {
-            return true;
-        }
-    }
-    false
-}
+// ── Secret detection: the scanner SSOT moved to the secret_scan LEAF (№1161, the №1135 ratchet) — the same function object via `use crate::secret_scan::looks_like_secret`; zero behavior change.
 
 // ── AST walking helpers ─────────────────────────────────────────────
 

@@ -190,7 +190,7 @@ filled-in claim.
 | 10 | the file-based pack loader (the load-site refusals, the pack digest) | `src/policy_pack.rs::load_pack_document` | live |
 | 11 | `mlog check --policy=<…>` and `mlog serve --policy --region` | `metalogos-server/src/bin/mlog.rs::resolve_policy_sources` | live |
 | 12 | the three pack files of the live set (EU/RU/US-CA) + the CI matrix | `policy/eu.pack` | live |
-| 13 | `--emit-declaration` + the `policy_packs` bundle section | `src/attest_bundle/policy_packs.rs` | №1161 |
+| 13 | `--emit-declaration` + the `policy_packs` bundle section | `src/attest_bundle/policy_packs.rs` | live |
 
 ## The refusal set (format → verdict)
 

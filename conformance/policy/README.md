@@ -5,7 +5,7 @@
 v0.1 2026-12-12; the jurisdiction-aware policy pack: the typed rule
 DSL, the strictest-wins conflict semantics, the fail-closed compile,
 the EU/RU/US-CA seed instances; ADR-0209 + ADR-0245). **The set
-version:** v3 — **36 cases** (21 positive/boundary in `cases/`, 15
+version:** v4 — **40 cases** (23 positive/boundary in `cases/`, 17
 negative in `negative/`). The counter is ONLY-UP: a case is added, never removed
 or merged away; a shrink is a red (the runner asserts the recorded
 floor).
@@ -140,8 +140,12 @@ compiled view + the digest binding + the recompile identity),
 consumption-point refusal), `pack_load` (the loader with the digest
 verification), `pack_assemble` (the seed+pack strictest-wins
 assembly), `pack_view_deterministic` (the two-loads-two-compiles
-byte identity, №1160) and `pack_seed_equivalence` (the pack-vs-seed
-1:1 digest equivalence, №1160).
+byte identity, №1160), `pack_seed_equivalence` (the pack-vs-seed
+1:1 digest equivalence, №1160), `declaration_build` (the declaration
+composition + the pack digest + the format version, №1161),
+`declaration_deterministic` (the two-builds byte identity, №1161),
+`declaration_no_sources` (the fail-closed empty refusal, №1161) and
+`declaration_secret_refuses` (the secret-shaped field refusal, №1161).
 
 ## Honest scope
 
@@ -168,7 +172,7 @@ byte identity, №1160) and `pack_seed_equivalence` (the pack-vs-seed
 - The vertical profiles (C13) extend the lattice — the boundary with
   docs/spec/vertical-profiles.md: a profile adds labels/sinks, the
   policy pack configures limits; neither rewrites the other.
-- The plan's ≥50-cases-per-set metric: this battery records 36 (25 of №1097 + 8 of №1159 + 3 of №1160)
+- The plan's ≥50-cases-per-set metric: this battery records 40 (25 of №1097 + 8 of №1159 + 3 of №1160 + 4 of №1161)
   (the issue's own target); the counter grows with the niche, never
   shrinks. An external implementation passing this battery is the
   plan's year-scale N2 metric (≥1 per year) — outside this naryad.

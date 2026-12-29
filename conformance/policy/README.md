@@ -5,7 +5,7 @@
 v0.1 2026-12-12; the jurisdiction-aware policy pack: the typed rule
 DSL, the strictest-wins conflict semantics, the fail-closed compile,
 the EU/RU/US-CA seed instances; ADR-0209 + ADR-0245). **The set
-version:** v2 — **33 cases** (18 positive/boundary in `cases/`, 15
+version:** v3 — **36 cases** (21 positive/boundary in `cases/`, 15
 negative in `negative/`). The counter is ONLY-UP: a case is added, never removed
 or merged away; a shrink is a red (the runner asserts the recorded
 floor).
@@ -30,9 +30,15 @@ the YAML); the runner knows nothing outside the case files.
   fact, №888), the seed verdicts (the erasure `allow` over `forget`
   in EU / RU / US-CA, the data-minimisation `limit` over `http_post`
   in EU), the strictest-wins conflict resolution (deny > limit >
-  allow over the same carrier), and the compiled view (the
+  allow over the same carrier), the compiled view (the
   `deny` / `limit` / `allow` buckets, the `matrix_digest` binding,
-  the recompile identity — the byte-identical reproduction).
+  the recompile identity — the byte-identical reproduction), the
+  valid pack document load with the verified SHA-256 digest (the
+  №1159 loader form), the seed+pack strictest-wins assembly, and the
+  №1160 pack facts: the pack compiled-view DETERMINISM (two loads,
+  two compiles — byte-identical digest and view) and the pack-vs-seed
+  1:1 equivalence (the canonical row digests equal the seed's rows of
+  the same jurisdiction, the matrix digests equal, the views equal).
 - **Negative** (`negative/*.yaml`, `expect.verdict: error`): the
   empty and the lowercase jurisdiction code, the `GOV` form (no
   `gov` jurisdiction exists — GOV is not even a valid code form),
@@ -45,7 +51,12 @@ the YAML); the runner knows nothing outside the case files.
   `norm_ref` — the compile-site re-check refuses it: the KPI C10 is
   a machine check on the compiled path, not a constructor courtesy),
   and the uncovered carrier at the consumption point (the gate
-  verdict refuses — never an implicit allow).
+  verdict refuses — never an implicit allow), plus the pack-loader
+  negatives (the missing digest, the digest mismatch, the unknown
+  jurisdiction, the unknown effect word, the incomplete rule, the
+  zero-rule pack, the wrong field count — №1159) and the №1160
+  tamper-evidence case: a norm-pointer edit with the stale digest
+  refuses the load (the pack is tamper-evident, №868).
 
 ## The honest contour mapping (the issue's case words → the spec v0.1)
 
@@ -126,26 +137,38 @@ vocabulary), `matrix_append` (the append-only store),
 compiled view + the digest binding + the recompile identity),
 `compile_unknown` (the fail-closed compile site), `serde_incomplete`
 (the constructor-bypass re-check), `verdict_uncovered` (the №845
-consumption-point refusal).
+consumption-point refusal), `pack_load` (the loader with the digest
+verification), `pack_assemble` (the seed+pack strictest-wins
+assembly), `pack_view_deterministic` (the two-loads-two-compiles
+byte identity, №1160) and `pack_seed_equivalence` (the pack-vs-seed
+1:1 digest equivalence, №1160).
 
 ## Honest scope
 
-- The battery tests the FORMAT (the spec v0.1), not the quality of
+- The battery tests the FORMAT (the spec v0.2), not the quality of
   the implementation — the kernel's own suite lives inside
   `src/jurisdiction.rs` (the №887 e2e trace over both backends).
 - The reference implementation is the jurisdiction kernel
   (`src/jurisdiction.rs`, the issue's own anchor — the
-  `JURISDICTION_MATRIX` machine fact №888). No CLI form exists on
-  main and none is named by the spec v0.1 — the set drives the
-  library kernel.
-- The `gov` jurisdiction, the file-based policy pack (a loadable
-  pack document), the declaration autogeneration and the
-  `mlog check --policy=…` flag form are ABSENT in v0.1 — the battery
-  pins the spec's live surface, not the plan's future forms.
+  `JURISDICTION_MATRIX` machine fact №888) plus the pack loader
+  (`src/policy_pack.rs`, №1159). The CLI flag form
+  (`mlog check --policy=…`) is NOT driven by this battery — its
+  acceptance evidence is `tests/naryad_1159_policy_gate.rs` and the
+  `policy-pack-matrix` CI job over the live packs (№1160).
+- The `gov` jurisdiction and the declaration autogeneration are
+  ABSENT — GOV is an owner decision (№1160 prepares the candidate
+  pointers only; the battery pins the `GOV`-form refusal), the
+  declaration is the №1161 slot (the spec v0.2 §Honest limits).
+- The live pack files (`policy/eu.pack`, `policy/ru.pack`,
+  `policy/us-ca.pack`) are checked 1:1 against the seed by
+  `tests/naryad_1160_policy_packs.rs` — the battery's pack cases
+  carry the SAME bytes as the live EU pack (the digest
+  `8e53d962…` is the live pack's digest), so the battery pins the
+  live artifacts, not detached fixtures.
 - The vertical profiles (C13) extend the lattice — the boundary with
   docs/spec/vertical-profiles.md: a profile adds labels/sinks, the
   policy pack configures limits; neither rewrites the other.
-- The plan's ≥50-cases-per-set metric: this battery records 33 (25 of №1097 + 8 of №1159)
+- The plan's ≥50-cases-per-set metric: this battery records 36 (25 of №1097 + 8 of №1159 + 3 of №1160)
   (the issue's own target); the counter grows with the niche, never
   shrinks. An external implementation passing this battery is the
   plan's year-scale N2 metric (≥1 per year) — outside this naryad.

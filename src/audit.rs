@@ -548,6 +548,15 @@ const SHORT_SECRET_PATTERNS: &[(&str, usize)] = &[
 /// Minimum string length to be considered a possible secret (generic guard).
 const SECRET_MIN_LENGTH: usize = 30;
 
+/// The secret-posture gate for the GENERATED artifacts (the №858/№860
+/// class — №1161 rides it): a generated declaration field that carries a
+/// secret-shaped string refuses the generation (fail-closed). The audit
+/// SSOT's patterns are the single scanner — this wrapper is the public
+/// seam, the checker itself stays private.
+pub fn field_carries_secret(s: &str) -> bool {
+    looks_like_secret(s)
+}
+
 /// Check if a string literal looks like a hardcoded secret.
 fn looks_like_secret(s: &str) -> bool {
     let lower = s.to_lowercase();

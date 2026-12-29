@@ -38,6 +38,23 @@ pub const PACK_DIGEST_PREFIX: &str = "digest=";
 /// `--policy=<…>` list (ADR-0245 §2.2).
 pub const CODE_SOURCE_WORD: &str = "code";
 
+/// The №1161 pair rule (ADR-0245 §2.3): `--emit-declaration` without a
+/// `--policy` source list refuses, and a `--policy` list without the
+/// declaration target refuses too (fail-closed, never a half-wired
+/// form). `mlog serve` carries its own pair rule (--policy/--region,
+/// №1159) — this one is the compile-path's.
+pub fn check_emit_pair(policy_given: bool, emit_given: bool) -> Result<(), String> {
+    if policy_given != emit_given {
+        return Err(
+            "policy: --policy and --emit-declaration are a pair — one without \
+             the other refuses (fail-closed; the declaration needs sources, \
+             the sources alone declare nothing)"
+                .to_string(),
+        );
+    }
+    Ok(())
+}
+
 /// The pack canonical serialization: the canonical rows joined with
 /// `\n`, no trailing newline — the bytes the pack digest vouches for.
 pub fn pack_canonical_serialization(rules: &[JurisdictionRule]) -> String {

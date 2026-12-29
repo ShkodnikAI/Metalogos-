@@ -102,6 +102,17 @@ enum Commands {
     Compile {
         /// Path to .mlog source file
         file: PathBuf,
+        /// №1161 (ADR-0245 §2.3): the policy sources (`--policy=<pack|code>,…`)
+        /// the compliance declarations are generated under — REQUIRED WITH
+        /// --emit-declaration (the pair rule: one without the other refuses,
+        /// fail-closed)
+        #[arg(long)]
+        policy: Option<String>,
+        /// №1161: write one compliance declaration FILE per policy source
+        /// into this directory (byte-identical two runs, no wall-clock in
+        /// the body) — REQUIRED WITH --policy
+        #[arg(long, value_name = "DIR")]
+        emit_declaration: Option<PathBuf>,
     },
     /// Run eval blocks: test learnable patterns against datasets (ADR-0050)
     Eval {
@@ -352,6 +363,12 @@ enum BundleCmd {
         /// the bundle)
         #[arg(long)]
         declaration_out: Option<PathBuf>,
+        /// №1161 (ADR-0245 §2.3): the policy sources the ADDITIVE
+        /// `policy_packs` section rides from (`--policy=<pack|code>,…`);
+        /// omitted = the legacy four-field payload, byte-identical
+        /// (the W-C contract is untouched)
+        #[arg(long)]
+        policy: Option<String>,
     },
     /// Verify a bundle the way a third party does: the bundle digest, the
     /// ed25519 signature (the given key, else the embedded one), the
@@ -538,7 +555,11 @@ fn main() {
             policy,
             region,
         } => cmd_serve(file, policy.as_deref(), region.as_deref()),
-        Commands::Compile { file } => cmd_compile(file),
+        Commands::Compile {
+            file,
+            policy,
+            emit_declaration,
+        } => cmd_compile(file, policy.as_deref(), emit_declaration.as_deref()),
         Commands::Eval { file } => cmd_eval(file, cli.reference),
         Commands::Test {
             file,
@@ -1277,6 +1298,7 @@ fn cmd_attest_bundle(command: BundleCmd) {
             package,
             out,
             declaration_out,
+            policy,
         } => {
             let package_text = match fs::read_to_string(&package) {
                 Ok(s) => s,
@@ -1324,14 +1346,34 @@ fn cmd_attest_bundle(command: BundleCmd) {
             let rows_live = metalogos::compliance_pack::count_live_rows(&package_text);
             let declaration_text =
                 metalogos::attest_bundle::declaration_for(&package_digest, rows_total, rows_live);
-            let parts =
-                match metalogos::attest_bundle::bundle_payload(&package_text, &declaration_text) {
-                    Ok(p) => p,
-                    Err(e) => {
-                        eprintln!("error: {}", e);
-                        std::process::exit(1);
-                    }
-                };
+            // №1161 (ADR-0245 §2.3): the ADDITIVE `policy_packs` section —
+            // the sources resolve and load HERE (a bad pack refuses the
+            // bundle build, fail-closed); omitted → the legacy payload.
+            let pack_entries = match policy {
+                Some(spec) => {
+                    let sources = resolve_policy_sources(&spec);
+                    Some(
+                        metalogos::attest_bundle::policy_packs::build_entries(&sources)
+                            .unwrap_or_else(|e| {
+                                eprintln!("error: [attest bundle] {e}");
+                                std::process::exit(1);
+                            }),
+                    )
+                }
+                None => None,
+            };
+            let parts = match &pack_entries {
+                Some(entries) => metalogos::attest_bundle::bundle_payload_with_policy_packs(
+                    &package_text,
+                    &declaration_text,
+                    entries,
+                ),
+                None => metalogos::attest_bundle::bundle_payload(&package_text, &declaration_text),
+            }
+            .unwrap_or_else(|e| {
+                eprintln!("error: {}", e);
+                std::process::exit(1);
+            });
 
             let (public_key_hex, signature_hex) =
                 metalogos::attest_bundle::sign_canonical_with_seed(&parts.canonical, &seed_bytes);
@@ -2119,7 +2161,15 @@ fn cmd_run_bytecode(file: PathBuf) {
 }
 
 /// `mlog compile <file.mlog>` — parse, compile to bytecode, write .mbc
-fn cmd_compile(file: PathBuf) {
+fn cmd_compile(file: PathBuf, policy: Option<&str>, emit_declaration: Option<&std::path::Path>) {
+    // №1161 (ADR-0245 §2.3): the pair rule fires BEFORE anything runs —
+    // a half-wired form refuses at the argv boundary (fail-closed).
+    if let Err(e) =
+        metalogos::policy_pack::check_emit_pair(policy.is_some(), emit_declaration.is_some())
+    {
+        eprintln!("error: {e}");
+        std::process::exit(1);
+    }
     let source = match fs::read_to_string(&file) {
         Ok(s) => s,
         Err(e) => {
@@ -2168,6 +2218,16 @@ fn cmd_compile(file: PathBuf) {
         }
     };
 
+    // №1161: the declarations build BEFORE any file write — a refused
+    // declaration (a bad pack, a secret in a field) leaves NO artifacts.
+    let declarations = policy.map(|spec| {
+        let sources = resolve_policy_sources(spec);
+        metalogos::attest_bundle::policy_packs::build_entries(&sources).unwrap_or_else(|e| {
+            eprintln!("error: [emit-declaration] {e}");
+            std::process::exit(1);
+        })
+    });
+
     // Write to same filename with .mbc extension
     let mbc_path = file.with_extension("mbc");
     match fs::write(&mbc_path, &bytecode) {
@@ -2182,6 +2242,61 @@ fn cmd_compile(file: PathBuf) {
         Err(e) => {
             eprintln!("error: cannot write {:?}: {}", mbc_path, e);
             std::process::exit(1);
+        }
+    }
+
+    // №1161 (ADR-0245 §2.3): one declaration FILE per policy source, into
+    // the --emit-declaration directory; the file name derives from the
+    // source string (a collision refuses — fail-closed, never a silent
+    // overwrite of a different source's declaration).
+    if let (Some(dir), Some(entries)) = (emit_declaration, declarations) {
+        if let Err(e) = fs::create_dir_all(dir) {
+            eprintln!(
+                "error: cannot create the declaration directory {:?}: {}",
+                dir, e
+            );
+            std::process::exit(1);
+        }
+        let mut seen: Vec<String> = Vec::new();
+        for entry in &entries {
+            let stem: String = entry
+                .source
+                .chars()
+                .map(|c| {
+                    if c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-') {
+                        c
+                    } else {
+                        '_'
+                    }
+                })
+                .collect();
+            let file_name = format!("{stem}.declaration.json");
+            if seen.iter().any(|s| s == &file_name) {
+                eprintln!(
+                    "error: [emit-declaration] the file name {} collides with another source's declaration — the write refuses (fail-closed)",
+                    file_name
+                );
+                std::process::exit(1);
+            }
+            seen.push(file_name.clone());
+            let text = metalogos::attest_bundle::policy_packs::declaration_json(entry)
+                .unwrap_or_else(|e| {
+                    eprintln!("error: [emit-declaration] {e}");
+                    std::process::exit(1);
+                });
+            let path = dir.join(&file_name);
+            match fs::write(&path, text.as_bytes()) {
+                Ok(_) => println!(
+                    "[declaration] {} -> {} (pack digest {})",
+                    entry.source,
+                    path.display(),
+                    entry.pack_digest
+                ),
+                Err(e) => {
+                    eprintln!("error: cannot write {:?}: {}", path, e);
+                    std::process::exit(1);
+                }
+            }
         }
     }
 }

@@ -1,0 +1,16 @@
+// ── №1160 canonical example (the live pack set) ──────────────────────
+// The audited carrier set is exactly [forget] — the erasure `allow`
+// EVERY pack of the live set carries (EU / RU / US-CA, №886). The
+// policy-pack-matrix CI job passes this example under ALL THREE packs:
+//   mlog check --policy=policy/eu.pack    policy/examples/erasure_query.mlog
+//   mlog check --policy=policy/ru.pack    policy/examples/erasure_query.mlog
+//   mlog check --policy=policy/us-ca.pack policy/examples/erasure_query.mlog
+// DATA-adjacent reference source: not legal advice, ADR-0209 §5 — the
+// packs configure limits, they do not interpret the norms.
+pattern erasure_query(input: String) -> String {
+  let r = forget(input)
+  return "erasure=ok"
+}
+flow Main {
+  input: String = "user note" -> erasure_query -> output
+}

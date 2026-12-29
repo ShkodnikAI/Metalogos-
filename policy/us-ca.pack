@@ -1,0 +1,6 @@
+# METALOGOS policy pack — US-CA (the live seed set, №1160; ADR-0245 §2.1).
+# Each row: jurisdiction <US> carrier <US> effect <US> norm_ref <US> checked_at <US> source
+# (<US> is the \x1f unit separator). DATA, never code; 1:1 with the
+# seed-matrix rows for US-CA (src/jurisdiction.rs::seed_matrix, №886).
+US-CAforgetallowCal. Civ. Code §1798.105 (CPRA)2026-11-03seed/wave-79 (№886)
+digest=bbae2bbca147312b4f21d678be5b1c43dbb0d4d37b2cd5ba4a04f1c90f824afa

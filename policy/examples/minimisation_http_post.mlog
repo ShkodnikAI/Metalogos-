@@ -1,0 +1,16 @@
+// ── №1160 canonical example (the live pack set) — the COVERAGE leg ───
+// The audited carrier set is exactly [http_post] — covered ONLY by the
+// EU pack (the data-minimisation `limit`, GDPR Art. 5(1)(c), №886).
+// The RU and the US-CA packs carry no `http_post` row, so under them
+// the carrier is UNCOVERED and the gate refuses (the №845 form —
+// never an implicit allow). The policy-pack-matrix CI job runs this
+// example under all three packs and asserts BOTH behaviours: PASS
+// under EU, a loud refusal under RU and US-CA (the jurisdictions ≥ 3
+// matrix fact on the live packs).
+pattern minimise(input: String) -> String {
+  let page = http_post("http://example.com/api", input)
+  return page
+}
+flow Main {
+  input: String = "payload" -> minimise -> output<public, untrusted>
+}

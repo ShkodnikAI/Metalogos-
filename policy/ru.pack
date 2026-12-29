@@ -1,0 +1,6 @@
+# METALOGOS policy pack — RU (the live seed set, №1160; ADR-0245 §2.1).
+# Each row: jurisdiction <US> carrier <US> effect <US> norm_ref <US> checked_at <US> source
+# (<US> is the \x1f unit separator). DATA, never code; 1:1 with the
+# seed-matrix rows for RU (src/jurisdiction.rs::seed_matrix, №886).
+RUforgetallow152-ФЗ «О персональных данных» ст. 212026-11-03seed/wave-79 (№886)
+digest=41ac637bff5ab2f29cbf4b4603d0835e8d16d98a059396eb0f599f09a6d18ef1

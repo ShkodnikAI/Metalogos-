@@ -190,7 +190,7 @@ candle-transformers = { version = "0.11", optional = true }
 # pre-tokenizer is the high-risk path the reflex wrapper already
 # refused — see metalogos-reflex/src/vision/tokenizer.rs). Same 0.23
 # line as the reflex `vision` feature — ONE tokenizers version in the tree.
-tokenizers = { version = "0.23", optional = true }
+tokenizers = { version = "1.0", optional = true }
 
 # Наряд №212 (R3): HF fast tokenizer + image save.
 # Both gated under `vision` (NOT in default/full). tokenizers is the canonical

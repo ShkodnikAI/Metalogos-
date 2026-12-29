@@ -1,11 +1,11 @@
 # ADR-0242: the compliance mapping registry — the audit check classes mapped to the external norms, fail-closed
 
-**Status:** Proposed (executed within naryad №1141, волна W-C, P1 — the status flips to Accepted at the owner's acceptance)
+**Status:** accepted (naryad №1141, волна W-C, issue #2405 — the owner's acceptance word of 2026-12-29, verbatim: «Делай всё, моё решение есть. Делай» — recorded in the acceptance comment on issue #2405; the flip leg carries the word reference, the №926 ADR-status-pass form)
 **Date:** 2026-12-23
 **Naryad:** №1141 (issue #2405, the dispatch gh#2411 — the owner's verbatim word of 2026-12-23 recorded in the dispatch issue)
 **Depends on:** ADR-0206 (the compliance evidence compiler — the honest-limits §5 carried verbatim below), docs/spec/compliance-evidence.md v0.1 (§"The rule-mapping registry — claims onto the external norms" and §"UNMAPPED_RULE — the fail-closed mapping verdict"), ADR-0163 (the claims-with-named-bases discipline), №383 (the docs language lint — the registry and this ADR sit in technical English)
 **Extends:** the C1 line (8A-1) — the mapping layer ON TOP of the accepted kernel (compliance.rs / compliance_pack.rs are consumed, never rewritten). Supersedes nothing; corrects the spec's EXAMPLE-table ISO numbering (§3 below).
-**Owner decisions:** the ADR files Proposed — the Acceptance is the separate owner word (the plan C1a `owner_decision: true`; the ADR-0235…0241 precedent).
+**Owner decisions:** the ADR filed Proposed (the plan C1a `owner_decision: true`; the ADR-0235…0241 precedent) — **accepted by the owner's word of 2026-12-29** (see Status).
 
 ## 1. Context
 

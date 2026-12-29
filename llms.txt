@@ -52,7 +52,7 @@
 - [README.md](README.md): the general overview — features, project structure, milestones, roadmap, quickstart, links.
 - [docs/PLAN-SUMMARY.md](docs/PLAN-SUMMARY.md): the public digest of the wave plan (a derived artifact, the access mode §16.0-7).
 
-- [CHANGELOG.md](CHANGELOG.md): the full change history (naryads №1-№1158), the SSOT for "what's new".
+- [CHANGELOG.md](CHANGELOG.md): the full change history (naryads №1-№1159), the SSOT for "what's new".
 
 - [docs/adr/0244-offline-execution-contract.md](docs/adr/0244-offline-execution-contract.md): the offline execution contract (№1152, волна W-E, Proposed) — the network-rung ↔ local-pair registry over the closed provider roster (llamacpp / candle / replay), the METALOGOS_OFFLINE declaration, the named network_required refusal contract (ADR-0244 §2.1–2.3).
 - [docs/spec/offline-execution.md](docs/spec/offline-execution.md): the offline-execution spec v0.1 (niche 8E-1/C5, №1152) — the registry, the declaration, the behavioral OFFLINE_SUITE proof (№1155: the suite green inside unshare -n), the honest limits v0.1 (byte-determinism claimed only for the byte-exact lanes — the №237 lesson).

@@ -65,3 +65,17 @@ description = "The №1148 red-team pass HMAC cross-check transcript — the dum
 paths = [
   '''docs/audits/red-team-2026-12-25-n1148/transcripts/p30_p31_hmac_crosscheck\.txt''',
 ]
+
+# №1164 (issue #2470, волна W-G): the red-team pass artifact — the
+# adversary's anchor-pin follow-up transcript carries the
+# `anchor_expect_key: <64-hex>` SHAPE (the CLI `--anchor-key` pin is the
+# FULL SIGNER PUBKEY of the synthetic fixture chain — a pubkey is public
+# by definition; the signing seed never appears — the chain crafter
+# generates a throwaway Ed25519 key at run time). The generic-api-key
+# rule trips on the `key: <64-hex>` SHAPE, not on a secret. Real
+# credential shapes stay outside this rule (the file header above holds).
+[[allowlists]]
+description = "The №1164 red-team pass anchor-pin transcript — the fixture fixture pubkey (public by definition)"
+paths = [
+  '''docs/audits/red-team-2026-12-30-n1164/pocs/t16_p11d_anchorkey_pubkey\.txt''',
+]

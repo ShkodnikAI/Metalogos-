@@ -124,9 +124,9 @@ fn spec_surface_registry_matches_the_live_tree() {
             s if s.starts_with("№") => {
                 // the slot rows: the status must name a real slot number
                 let num: String = s.chars().skip(1).collect();
-                if !matches!(num.as_str(), "1169" | "1170") {
+                if !matches!(num.as_str(), "1170") {
                     failures.push(format!(
-                        "row «{}» names an unknown slot {} (the wave slots are 1169/1170)",
+                        "row «{}» names an unknown slot {} (the only open wave slot is 1170 — the №1169 rows flipped live in the producer's landing PR)",
                         row.claim, s
                     ));
                     continue;
@@ -245,8 +245,9 @@ fn spec_anchors_point_at_real_evidence() {
         "src/attest_bundle/mod.rs does not speak the JCS/sign kernel — \
          the consumed signature layer must be real"
     );
-    // the negative probe: the package producer surfaces do NOT exist
-    // yet — a landed producer under a slot row is the №1169 PR's job
+    // the positive probe (the №1169 landing): the rows 9–10 claim live —
+    // the producer surfaces MUST exist in the bin (the rows and the code
+    // land in the SAME change, the №1168 contract)
     let mlog = fs::read_to_string(
         repo_root()
             .join("metalogos-server")
@@ -255,10 +256,26 @@ fn spec_anchors_point_at_real_evidence() {
             .join("mlog.rs"),
     )
     .expect("metalogos-server/src/bin/mlog.rs readable");
+    for sym in [
+        "fn cmd_audit_evidence_build(",
+        "fn cmd_audit_evidence_verify(",
+    ] {
+        assert!(
+            mlog.contains(sym),
+            "the registry rows 9-10 claim live but metalogos-server/src/bin/mlog.rs \
+             does not define {sym} — the rows and the code land in the SAME change \
+             (the №1169 contract)"
+        );
+    }
+    // the negative probe (the №1170 slot): the battery surface does NOT
+    // exist yet — a landed battery under a slot row is the №1170 PR's job
     assert!(
-        !mlog.contains("cmd_audit_evidence_"),
-        "metalogos-server/src/bin/mlog.rs already defines the audit-evidence \
-         surfaces while the registry still carries the №1169 slots — flip the \
-         rows to live in the landing PR (the №1168 contract)"
+        !repo_root()
+            .join("conformance")
+            .join("audit-evidence")
+            .exists(),
+        "conformance/audit-evidence already exists while the registry still \
+         carries the №1170 slot — flip the row to live in the landing PR \
+         (the №1168 contract)"
     );
 }

@@ -442,11 +442,11 @@ shifted on main are recorded in this table and in section 0.
 ## 6. The current machine truth (generated — the verbatim machine outputs)
 
 ```
-typed signatures: 438/591 (74.11%)
-precise signatures: 401/591 (67.85%) — №560: the two shares side by side
+typed signatures: 439/592 (74.15%)
+precise signatures: 402/592 (67.90%) — №560: the two shares side by side
 parameterized signatures: 127/161 (78.88%) — №623: the third share (among List/Struct)
 field-label signatures: 81/84 (96.42%) — №627: the fourth share (among the parameterized Struct rows)
-stable typed signatures: 409/529 (77.31%) — №809: the PRIMARY definition (ADR-0199; the full-526 figure above stays beside it)
+stable typed signatures: 410/530 (77.35%) — №809: the PRIMARY definition (ADR-0199; the full-526 figure above stays beside it)
 sensitive-surface coverage: 134/174 (7701 bp) — №644: the fixed-denominator share among Role::Source ∧ label ≠ Public
   the denominator by label: Internal 135, Network 32, Secret 7 (the Public sources 5 excluded by the definition)
   the uncovered by reason: struct-no-meta 3, typed-coarse 4, untyped 33 — the covered = typed ∧ (scalar ∨ parameterized) ∧ (¬Struct ∨ fields labeled)
@@ -473,11 +473,11 @@ The §6.x wave-record sections moved to the monthly archive by №810 (the C4-a 
 | [docs/reality/2026-09.md](reality/2026-09.md) | 13 | 6.1 … 6.29 |
 | [docs/reality/2026-10.md](reality/2026-10.md) | 46 | 6.13 … 6.74 |
 | [docs/reality/2026-11.md](reality/2026-11.md) | 5 | 6.76 … 6.80 |
-| [docs/reality/2026-12.md](reality/2026-12.md) | 5 | 6.85 … 6.89 |
+| [docs/reality/2026-12.md](reality/2026-12.md) | 6 | 6.85 … 6.90 |
 | [docs/reality/release-0.40.0-retro-verification.md](reality/release-0.40.0-retro-verification.md) | 1 | 6.81 … 6.81 |
 | [docs/reality/release-0.40.1-verification.md](reality/release-0.40.1-verification.md) | 2 | 6.82 … 6.83 |
 | [docs/reality/release-0.40.2-verification.md](reality/release-0.40.2-verification.md) | 1 | 6.84 … 6.84 |
-| **total** | **73** | |
+| **total** | **74** | |
 
 <!-- END GENERATED REALITY STUB -->
 

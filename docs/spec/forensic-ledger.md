@@ -1,11 +1,11 @@
 # Forensic Ledger — the Decision Trace, the Hash Chain and the Replay Contract (niche C8)
 
-**Status: Proposed standard — ниша C8, формат v0.1 (2026-12-12).**
+**Status: Proposed standard — ниша C8, формат v0.2 (2026-12-30; v0.1 2026-12-12, №1082).**
 This page is the N1 niche spec of the strategy plan (the
 «publish the definition before everyone else» step; ADR-0201): the
 format of the forensic journal — the decision trace, the hash chain,
 the anchoring and the replay contract — plus the incident-report
-export posture. The machine content is live on main: the Action
+format (v0.2). The machine content is live on main: the Action
 Ledger (`src/ledger.rs`, 1061 lines — the append-only Ed25519-signed
 prev-hash chain of ADR-0167, №393), the decision-trace kernel
 (`src/decision_trace.rs`, 839 lines — №892), the operational runbook
@@ -15,6 +15,16 @@ out-of-band anchor, the periodic verification). The ADR record is
 machine fact is `REPLAY_MATCH` 10000 bp (2/2 — the registered
 decision carriers whose traces are written AND verified; №894, the
 gate_041 floor 10000, only-up).
+
+**v0.2 (the wave W-G record, ADR-0246, №1163):** the incident-report
+surface the v0.1 §«The incident-report export» declared as a form —
+assembled from ONE contour, digest-pinned end to end — moves INTO the
+specified sections below (§The incident-report format, §The surface
+registry); its code lands as №1164 (the producer + the CLI). Every
+LIVE row of this spec is fact-checked against the code by
+`tests/spec_forensic_ledger_check.rs` (the №735 form: the fact comes
+with its checker); the registry of the checked claims is §The surface
+registry.
 
 ## The record — the typed decision trace
 
@@ -81,18 +91,68 @@ irreversible decision WITHOUT a live trace refuses BEFORE the effect
 and journals a Ledger deny row (the №874 fire_on_deny form, the
 existing refusal classes — №385 stays frozen).
 
-## The incident-report export
+## The incident-report format (v0.2 — ADR-0246, the code lands as №1164)
 
 The forensic export form (the runbook §2–3): `ledger_export(path)`
 writes the verifiable chain WITHOUT stopping the runtime — the JSONL
 stream + the in-toto sidecar (ADR-0157); the periodic verification
 runs via the native cron (0.21.0); the out-of-band anchor protocol
 re-publishes the head digest outside the machine. The incident
-report a forensic auditor consumes: the exported chain + the trace
-rows + the anchor — assembled from ONE contour, digest-pinned end to
-end (a hand-assembled artifact from five scattered contours cannot
-be pinned, appended honestly, or verified — the ADR-0210 §1 gap this
-record closed).
+report a forensic auditor consumes is assembled from ONE contour by
+ONE producer (the ADR-0210 §1 gap closed): a hand-assembled artifact
+from five scattered contours cannot be pinned, appended honestly, or
+verified.
+
+**The parts and the canonical order (ADR-0246 §2.1):**
+
+| # | Part | Content | The constraint |
+|---|---|---|---|
+| 1 | the chain | the exported JSONL chain, VERBATIM | the exact export bytes — a byte drift between the chain and the report's copy REFUSES; the report quotes the evidence, it never rewrites it |
+| 2 | the trace rows | the decision-trace rows extracted from the ACTION contour of the SAME chain | the №892 canonical `\x1f` form; the selection rides the chain's own rows — never a parallel store |
+| 3 | the anchor material | the `head_hash` + the `key_id` at the snapshot / export points | the runbook §3 out-of-band form; the report CARRIES the material, it does not re-anchor |
+| 4 | the digest pin | SHA-256 over the canonical serialization of parts 1–3 in the fixed order | the №868 form: the report pins its own assembly end to end |
+
+**The determinism contract (ADR-0246 §2.2):** identical inputs → a
+byte-identical report; the producer is a PURE function over the chain
+bytes + the selection parameters — canonical sorting where the format
+sorts, NO wall-clock inside the artifact body, no runtime state
+consulted (the W-C bundle and the №1161 declaration precedents). A
+double build over the same inputs is the machine evidence.
+
+**The fail-closed refusals (ADR-0246 §2.3):** a chain that fails the
+internal verification refuses BEFORE anything is assembled (a broken
+chain never becomes a report); a selection that yields ZERO trace
+rows refuses (an incident report about nothing is a lie); a missing
+anchor material (`head_hash` / `key_id`) refuses; a digest mismatch
+on re-verification refuses. The refusals ride the EXISTING classes —
+the №385 vocabulary stays frozen.
+
+**The producer surfaces (ADR-0246 §2.4, №1164):** the builtin
+`ledger_incident_report` (the assembly over the live Ledger contour)
+and the CLI `mlog ledger incident-report` (the OFFLINE producer over
+an exported chain file — the №415 precedent: verification without the
+runtime). Both share ONE assembly routine — the surfaces cannot drift
+apart byte-wise.
+
+## The surface registry (v0.2 — the fact-checked claims, №735 form)
+
+Every LIVE row names the code anchor it addresses;
+`tests/spec_forensic_ledger_check.rs` re-checks each row against the
+live tree and refuses the drift (exit 1). Rows whose status names a
+slot (№1164) are checked to carry the slot — never a filled-in claim.
+
+| # | Claim (the surface) | Anchor | Status |
+|---|---|---|---|
+| 1 | the append-only chain (the prev-hash + Ed25519 append) | `src/ledger.rs::append_record` | live |
+| 2 | the verbatim JSONL export | `src/ledger.rs::export_jsonl` | live |
+| 3 | the in-toto sidecar export | `src/ledger.rs::export_intoto` | live |
+| 4 | the snapshot pin | `src/ledger.rs::snapshot` | live |
+| 5 | the chain verification (обрыв/подмена detection) | `src/ledger.rs::verify_records` | live |
+| 6 | the typed decision trace + the canonical digest | `src/decision_trace.rs::canonical_trace_digest` | live |
+| 7 | the replay comparison | `src/decision_trace.rs::verify_replay` | live |
+| 8 | the replay gate (record-on-refusal-only) | `src/decision_trace.rs::replay_gate` | live |
+| 9 | the incident-report producer (the one-contour assembly + the digest pin) | `src/incident_report.rs::build_incident_report` | №1164 |
+| 10 | the CLI form `mlog ledger incident-report` | `metalogos-server/src/bin/mlog.rs::cmd_ledger_incident_report` | №1164 |
 
 ## The refusal set (format → verdict)
 
@@ -105,6 +165,10 @@ record closed).
 | an altered record in the chain | the chain verification REFUSES loudly | ADR-0167 |
 | a truncated chain (обрыв) | the head-vs-anchor verification REFUSES | the runbook |
 | a substituted record (подмена) | the per-record digest + signature REFUSE | ADR-0167 |
+| a chain that fails verification at the report build | the producer REFUSES before the assembly | ADR-0246 §2.3 (the code lands as №1164) |
+| an incident selection with ZERO trace rows | the producer REFUSES | ADR-0246 §2.3 (the code lands as №1164) |
+| a missing anchor material in the report build | the producer REFUSES | ADR-0246 §2.3 (the code lands as №1164) |
+| a digest mismatch on the report re-verification | the re-verify REFUSES | ADR-0246 §2.3 (the code lands as №1164) |
 
 ## Vocabulary
 
@@ -118,8 +182,11 @@ record closed).
   machine; the wholesale-rewrite catch.
 - **the snapshot** — `ledger_snapshot()`: the pinned head at a point
   in time.
-- **the incident report** — the exported chain + traces + anchor: the
-  one-contour forensic artifact.
+- **the incident report** — the one-contour forensic artifact: the
+  verbatim chain + the trace rows + the anchor material, pinned by
+  the report digest (the four parts, §The incident-report format).
+- **the digest pin** — SHA-256 over the canonical serialization of
+  the report parts in the fixed order; the report's identity (№868).
 
 ## The external correspondence table
 
@@ -141,7 +208,17 @@ record closed).
   the wholesale-rewrite catch; the external anchoring mechanism
   (public logs, external publication) is the N5 contour, outside
   this spec (the ADR-0210 §5 boundary; «якоризация во внешних
-  логах/блокчейн — вне»).
+  логах/блокчейн — вне»); the report CARRIES the anchor material, it
+  does not replace the protocol.
+- **The producer is specified, the code lands per-slot** — the
+  incident-report format is specified as of v0.2 (ADR-0246, №1163);
+  the producer and the CLI are №1164. Until it lands, its
+  surface-registry row carries the slot — the fact-checker refuses a
+  filled-in claim where the slot is named.
+- **The report is evidence material, not a verdict** — it packages
+  the chain, the traces and the anchor for a forensic auditor; it
+  cannot say «who is guilty» or «the incident is closed».
 - **No SIEM integrations** — the export form is the file/JSONL chain;
-  the consumer-side tooling is outside.
-- **No new refusal vocabulary** — the frozen 14 stay the classes.
+  the consumer-side tooling is outside (recorded, not silenced).
+- **No new refusal vocabulary** — the frozen 14 stay the classes; the
+  report introduces no verdict words of its own (№385).

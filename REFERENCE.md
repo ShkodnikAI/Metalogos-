@@ -1,7 +1,7 @@
 # METALOGOS — Language Reference
 
 > **Version:** 0.43.1
-> **Synced with code:** 2026-12-30 (naryad №1163) · 591 builtins · 234 ADR files
+> **Synced with code:** 2026-12-30 (naryad №1164) · 592 builtins · 234 ADR files
 > **Single source of truth** for developers writing in Metalogos.
 > Contains the full list of built-in functions with signatures, types, descriptions, and examples,
 > as well as a reference for syntax, data types, and the CLI.
@@ -63,6 +63,7 @@ The `mlog` binary supports the following commands:
 | `mlog mcp-serve <file.mlog> --allowlist t1.m1,t2` | Expose `tool` constructs as MCP tools (transports: stdio default \| http \| sse — see below) |
 | `mlog ledger verify <file.jsonl> [--expect-head H] [--expect-key K]` | External verification of an exported Action Ledger chain (no runtime; Naryad #393, ADR-0167) |
 | `mlog ledger archive <in.jsonl> <out.jsonl> --at <seq>` | Archive the chain at a snapshot anchor (verified before written) |
+| `mlog ledger incident-report <chain.jsonl> --out <path> [--anchor-head H] [--anchor-key K] [--json]` | №1164 (issue #2470, волна W-G, ADR-0246 §2.4): assemble the ONE-contour incident report (the verbatim chain + the trace rows + the anchor material + the SHA-256 digest pin) over an EXPORTED chain — the OFFLINE producer, no runtime (the №415 precedent); the structural verification (the №415 verdict) runs FIRST, then the assembly. Exit 0 = built, 1 = fault (the loud reason), 2 = usage; `--json` — the machine verdict {ok, records, traces, head_hash, key_id, report_digest}. The builtin twin `ledger_incident_report(path, opts?)` assembles over the LIVE contour (FILE EGRESS, classified Sink, audited; the opts dictionary is CLOSED: anchor_head/anchor_key — an unknown field refuses, №1060/№284). Both share ONE assembly routine — byte-identical rebuilds, no wall-clock in the artifact body (ADR-0246 §2.2) |
 | `mlog attest verify <file.mlog> [--model=Name] [--allow-stale] [--json]` | Verify a reflex model's attestation certificate against the CURRENT declarations — pure parse + SQLite read, the program is NOT executed (Naryad #825, ADR-0200). Exit 0 = provenance-consistent, 1 = refusal (the loud reason). |
 | `mlog attest bundle build <package.txt> --out <bundle.json> [--declaration-out <path>]` | №1143 (issue #2407, волна W-C): build the SIGNED attest bundle over a compiled v1 evidence package — the RFC 8785 canonical JSON (the integer subset), the ed25519 signature (the 32-byte seed from `METALOGOS_ATTEST_KEY` — no key is a loud refusal, no fallback), the RFC 3161 timestamp (the TSA from `METALOGOS_ATTEST_TSA_URL`; unset = the honest unsigned marking) and the deterministic declaration.md written beside the bundle. The provenance trailer companion `<out>.provenance.txt` is written beside them (№1148 — the code channel of the three-channels spec: AI-Generated-By, AI-Policy = the package digest, AI-Attestation = the bundle digest; the bundle and the declaration bytes are untouched). Exit 0 = built. The double-run byte-identity is pinned by the `attest-determinism (blocking)` CI job (№1144) |
 | `mlog attest bundle verify <bundle.json> [--key <64-hex>] [--declaration <path>] [--at <epoch>]` | №1143: verify a bundle the way a third party does — the bundle digest (the canonical rebuild), the ed25519 signature (the given third-party key, else the embedded), the package integrity (the re-hash + the row-digest re-derivation) and the freshness (the live rows' windows against the verification moment; zero coverage = the loud refusal). Exit 0 = valid, 1 = the loud reason |
@@ -2887,11 +2888,11 @@ sets: the C1 attest-bundle format and the rule-mapping registry —
 
 <!-- BEGIN GENERATED BUILTIN INDEX (scripts/gen_reference.py — do not edit inside) -->
 
-## 6. Builtin Index — 591 registered builtins — the three maturity tiers: stable 529 / experimental 41 / parked 21 (№809: the C3(a) levels)
+## 6. Builtin Index — 592 registered builtins — the three maturity tiers: stable 530 / experimental 41 / parked 21 (№809: the C3(a) levels)
 
 > Generated from `BUILTIN_REGISTRY` (`src/builtins/registry.rs`) by `scripts/gen_reference.py` — the SSOT per `AGENTS.md` §5. Arity follows ADR-0095 (`variadic` = any count). Descriptions are imported from the curated sections above when present, otherwise from the handler's doc comment; `TODO(doc)` marks a description nobody has written yet — `tests/reference_consistency.rs` keeps the NAMES at 100%, humans keep the prose honest. The sections read by MATURITY TIER (№809): the `stable` tier is the primary reference; `experimental` and `parked` are explicitly separated so a reader never mistakes a gated builtin for an always-available one.
 
-### Tier `stable` — the primary reference (529)
+### Tier `stable` — the primary reference (530)
 
 #### `action` — 6 builtin(s)
 
@@ -3349,7 +3350,7 @@ sets: the C1 attest-bundle format and the rule-mapping registry —
 | `backend_list(...)` | variadic | — | `backend_list()` — the static backend registry as `List[Struct { name, class, weights_id, pin, license, license_note }]`. | stable |
 | `backend_select(...)` | 2..3 | — | `backend_select(class, ladder, input?)` — the backend try-chain (Наряд №336, ADR-0165; the capability axis №973, ADR-0182 §3.2). Walks the ladder in priority order over the №333 registry SSOT; every rung attempt is an audit event (stderr line + the program-visible `attempts` list, №326 posture). | stable |
 
-#### `security` — 20 builtin(s)
+#### `security` — 21 builtin(s)
 
 | Builtin | Arity | Signature (curated) | Description | Tier |
 |---|---|---|---|---|
@@ -3365,6 +3366,7 @@ sets: the C1 attest-bundle format and the rule-mapping registry —
 | `ledger_export(...)` | 1 | — | `ledger_export(path)` — dump the verifiable JSONL chain to a sandboxed path. FILE EGRESS — classified Sink, audited. Returns the written path. | stable |
 | `ledger_export_intoto(...)` | 1 | — | `ledger_export_intoto(path)` — dump the in-toto Statement profile (ADR-0157) to a sandboxed path. FILE EGRESS — classified Sink. | stable |
 | `ledger_head(...)` | variadic | — | `ledger_head()` — the current head hash ("" for an empty journal). | stable |
+| `ledger_incident_report(...)` | 1..2 | — | `ledger_incident_report(path, opts?)` — №1164 (issue #2470, волна W-G — G2, ADR-0246 §2.4): assemble the ONE-CONTOUR incident report (the verbatim chain + the trace rows + the anchor material + the SHA-256 digest pin) over the LIVE ledger contour and write it to a sandboxed path. FILE EGRESS — classified Sink, audited (the `ledger_export` posture). The opts argument is a CLOSED dictionary: `anchor_head` / `anchor_key` (the optional out-of-band pins — the runbook §3 form); an unknown field refuses loudly (the №1060/№284 form). The assembly shares the ONE library routine with the CLI — the surfaces cannot drift apart byte-wise (ADR-0246 §2.4); the fail-closed refusals ride the frozen №385 classes (ADR-0246 §2.3). | stable |
 | `ledger_rotate(...)` | variadic | — | `ledger_rotate()` — append a key-rotation record (signed by the still-active key); returns the NEW key id. Subsequent records are signed by the fresh key (signer continuity, ADR-0167 §3.2). | stable |
 | `ledger_snapshot(...)` | variadic | — | `ledger_snapshot()` — append a snapshot record pinning the head; returns the snapshot record hash (the `mlog ledger archive` anchor). | stable |
 | `ledger_verify(...)` | 1 | — | `ledger_verify(path)` — Naryad #415 (P2-2 residue): READ (ingress, NOT egress) — a sandboxed read of an exported JSONL chain that returns the STRUCTURAL verification verdict as a `LedgerVerdict` struct: `ok`, `records`, `head_hash`, `distinct_keys`, `anchored_start`, `error_record` (1-based Float, or Unit when the fault is chain-level or absent), `error_reason` ("" when ok). The chain checks are the library's `ledger_verify` — the crypto is not re-implemented here. A missing file is a soft verdict (`ok=false`, "cannot read") per the №254 read contract; a sandbox escape stays a loud `[SANDBOX_VIOLATION]`. | stable |
@@ -4386,6 +4388,7 @@ sets: the C1 attest-bundle format and the rule-mapping registry —
 | `pattern_promote` | source | internal | reversible | activates a retained candidate from the runtime's own quarantine store into the pattern table — the publication rides its own ratchet (the I1 digest binding, the I6 operator approve, the attest lineage), never the generic egress gate; the rollback is a promote of the parent content (№1118/№1125) |
 | `gate_report` | source | internal | reversible | reads the DECLARED gate contract (the improvement block, №1126) plus the caller's digest inputs and assembles the typed verdict Struct — a pure projection of process-own facts, no egress, no persistence, no mutation; the promote down-chain re-verifies everything independently (№1125), the honest NOT-Sink note — a Sink role would join the PreEvalGate family in the DEFAULT build and break the byte-identity directive (№1125 posture) |
 | `gate_charge` | source | internal | reversible | charges the improvement loop's consumption against the DECLARED gate budget (№1127, the governor): the caps are the contract's own facts, the enforcement refuses [RSI_BUDGET_ESCAPE] on the crossing, the spend rides the digest-only dt_cost contour — process-own accounting, no egress, no persistence of caller data; the honest NOT-Sink note — a Sink role would join the PreEvalGate family in the DEFAULT build and break the byte-identity directive (the №1126 gate_report posture) |
+| `ledger_incident_report` | sink | internal | reversible | assembles the ONE-contour incident report (the verbatim chain + the trace rows + the anchor material + the SHA-256 digest pin — ADR-0246 §2.1, №1164) over the live ledger contour and writes it to a sandboxed path — FILE EGRESS with an audit event, the ledger_export posture; the artifact bytes are fixed before the write |
 
 <!-- END GENERATED BUILTIN CLASSIFICATION -->
 

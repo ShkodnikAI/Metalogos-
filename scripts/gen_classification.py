@@ -891,6 +891,8 @@ OVERRIDES = {
     "ledger_export_intoto": ("Sink", "Internal", "Reversible", "dumps the in-toto Statement profile (ADR-0157) to a sandboxed path — FILE EGRESS, same class as ledger_export"),
     "ledger_rotate": ("Lift", "Public", "Irreversible", "appends a key-rotation record signed by the still-active key and switches to the fresh key (ADR-0167 §3.3) — the chain transition cannot be undone"),
     "ledger_snapshot": ("Lift", "Public", "Irreversible", "appends a snapshot record pinning the head (ADR-0167 §3.2) — the archive anchor is a permanent chain record"),
+    # ── Naryad #1164 (issue #2470, волна W-G — G2): the incident-report producer ──
+    "ledger_incident_report": ("Sink", "Internal", "Reversible", "assembles the ONE-contour incident report (the verbatim chain + the trace rows + the anchor material + the SHA-256 digest pin — ADR-0246 §2.1, №1164) over the live ledger contour and writes it to a sandboxed path — FILE EGRESS with an audit event, the ledger_export posture; the artifact bytes are fixed before the write"),
     # ── Naryad #415 (P1, security/ledger): the runtime verify hook ──
     "ledger_verify": ("Source", "Internal", "Pure", "reads an exported JSONL chain from a sandboxed path and returns the structural verification verdict (№415) — ingress of the signed trail for verification; the runtime ledger is never written and nothing egresses"),
     # №844 (ADR-0203 §2.1, wave 72 — W-B): the capability_state LIVE view —

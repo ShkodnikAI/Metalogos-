@@ -127,7 +127,7 @@ anchor material (`head_hash` / `key_id`) refuses; a digest mismatch
 on re-verification refuses. The refusals ride the EXISTING classes —
 the №385 vocabulary stays frozen.
 
-**The producer surfaces (ADR-0246 §2.4, №1164):** the builtin
+**The producer surfaces (ADR-0246 §2.4, live as №1164):** the builtin
 `ledger_incident_report` (the assembly over the live Ledger contour)
 and the CLI `mlog ledger incident-report` (the OFFLINE producer over
 an exported chain file — the №415 precedent: verification without the
@@ -151,8 +151,8 @@ slot (№1164) are checked to carry the slot — never a filled-in claim.
 | 6 | the typed decision trace + the canonical digest | `src/decision_trace.rs::canonical_trace_digest` | live |
 | 7 | the replay comparison | `src/decision_trace.rs::verify_replay` | live |
 | 8 | the replay gate (record-on-refusal-only) | `src/decision_trace.rs::replay_gate` | live |
-| 9 | the incident-report producer (the one-contour assembly + the digest pin) | `src/incident_report.rs::build_incident_report` | №1164 |
-| 10 | the CLI form `mlog ledger incident-report` | `metalogos-server/src/bin/mlog.rs::cmd_ledger_incident_report` | №1164 |
+| 9 | the incident-report producer (the one-contour assembly + the digest pin) | `src/incident_report.rs::build_incident_report` | live |
+| 10 | the CLI form `mlog ledger incident-report` | `metalogos-server/src/bin/mlog.rs::cmd_ledger_incident_report` | live |
 
 ## The refusal set (format → verdict)
 
@@ -165,10 +165,10 @@ slot (№1164) are checked to carry the slot — never a filled-in claim.
 | an altered record in the chain | the chain verification REFUSES loudly | ADR-0167 |
 | a truncated chain (обрыв) | the head-vs-anchor verification REFUSES | the runbook |
 | a substituted record (подмена) | the per-record digest + signature REFUSE | ADR-0167 |
-| a chain that fails verification at the report build | the producer REFUSES before the assembly | ADR-0246 §2.3 (the code lands as №1164) |
-| an incident selection with ZERO trace rows | the producer REFUSES | ADR-0246 §2.3 (the code lands as №1164) |
-| a missing anchor material in the report build | the producer REFUSES | ADR-0246 §2.3 (the code lands as №1164) |
-| a digest mismatch on the report re-verification | the re-verify REFUSES | ADR-0246 §2.3 (the code lands as №1164) |
+| a chain that fails verification at the report build | the producer REFUSES before the assembly | ADR-0246 §2.3; `src/incident_report.rs::build_incident_report` (live, №1164) |
+| an incident selection with ZERO trace rows | the producer REFUSES | ADR-0246 §2.3; `src/incident_report.rs::build_incident_report` (live, №1164) |
+| a missing anchor material in the report build | the producer REFUSES | ADR-0246 §2.3; `src/incident_report.rs::build_incident_report` (live, №1164) |
+| a digest mismatch on the report re-verification | the re-verify REFUSES | ADR-0246 §2.3; `src/incident_report.rs::build_incident_report` (live, №1164) |
 
 ## Vocabulary
 
@@ -210,11 +210,7 @@ slot (№1164) are checked to carry the slot — never a filled-in claim.
   this spec (the ADR-0210 §5 boundary; «якоризация во внешних
   логах/блокчейн — вне»); the report CARRIES the anchor material, it
   does not replace the protocol.
-- **The producer is specified, the code lands per-slot** — the
-  incident-report format is specified as of v0.2 (ADR-0246, №1163);
-  the producer and the CLI are №1164. Until it lands, its
-  surface-registry row carries the slot — the fact-checker refuses a
-  filled-in claim where the slot is named.
+- **The producer is live (№1164)** — the incident-report format was specified as of v0.2 (ADR-0246, №1163); the producer `src/incident_report.rs` (the builtin `ledger_incident_report` + the CLI `mlog ledger incident-report`) landed as №1164 — ONE assembly routine, the surfaces cannot drift apart byte-wise (ADR-0246 §2.4); the surface-registry rows flipped to live in the landing change (the fact-checker verifies the anchors resolve).
 - **The report is evidence material, not a verdict** — it packages
   the chain, the traces and the anchor for a forensic auditor; it
   cannot say «who is guilty» or «the incident is closed».

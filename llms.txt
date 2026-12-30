@@ -54,7 +54,7 @@
 - [README.md](README.md): the general overview — features, project structure, milestones, roadmap, quickstart, links.
 - [docs/PLAN-SUMMARY.md](docs/PLAN-SUMMARY.md): the public digest of the wave plan (a derived artifact, the access mode §16.0-7).
 
-- [CHANGELOG.md](CHANGELOG.md): the full change history (naryads №1-№1172), the SSOT for "what's new".
+- [CHANGELOG.md](CHANGELOG.md): the full change history (naryads №1-№1173), the SSOT for "what's new".
 
 - [docs/adr/0247-audit-evidence-package.md](docs/adr/0247-audit-evidence-package.md): the audit-evidence package — the deterministic, digest-pinned evidence artifact for the external audit (№1168, волна W-H, Proposed) — the five-part format (the snapshot anchor + the machine facts quoted VERBATIM from the metrics SSOT + the evidence index + the repro commands + the SHA-256 digest pin over the canonical order), the determinism contract (byte-identical double build, no wall-clock), the fail-closed refusals over the frozen №385 classes, the producer surfaces №1169 (ADR-0247 §2.1–2.4).
 

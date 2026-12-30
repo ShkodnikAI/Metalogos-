@@ -1,0 +1,7 @@
+EVIDENCE PACKAGE: 5 fact row(s), 8 index entries, anchor 4e209dd0 (v0.43.1, grammar 1) — digest b32c98fd27a4e9c42e755c5480f79a6489105ae8d03061cbc93d1a8b4a18a859 → /home/z/my-project/rt1170-work/out/p11a.mlog
+BUILD-EXIT:0
+DETERMINISM:IDENTICAL
+--- artifact last fact rows:
+| TAINT_PROGRAMS_PER_RUN (n=5) | 42 | quoted |$
+| TERMINAL_STOP by CLASS (n=3) | a,b,c | quoted |$
+EXIT:0

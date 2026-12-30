@@ -1,0 +1,7 @@
+--- date/time pattern grep over the canonical package ---
+11:**The set version:** v3-floor-2026-11
+18:docs/audits/taint-saturation-2026-11.md
+GREP-EXIT:0
+--- TZ env does not appear; file bytes total: ---
+1150 out/p04a.mlog
+EXIT:0

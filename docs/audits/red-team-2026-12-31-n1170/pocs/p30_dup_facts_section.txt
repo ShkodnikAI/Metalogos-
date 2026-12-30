@@ -1,0 +1,6 @@
+PREDICTED: refuse, exit 1, named: duplicated part marker (P3 explicit)
+--- RUN ---
+package: out/mut/m30_dup_facts_section.mlog
+FAULT: audit evidence re-verify: the DUPLICATE section marker «---BEGIN MACHINE FACTS (VERBATIM QUOTES)---» — the package carries it 2 times (a duplicated part is an altered package, the pin cannot be trusted over a doubled structure; SINK_CLEARANCE, fail-closed; ADR-0247 §2.3; the machine-facts begin marker)
+EXIT:1
+

@@ -1,0 +1,4 @@
+PREDICTED: refuse, exit 1, named: the corresponding part is missing (P3 loud refusal)
+--- RUN ---
+package: out/mut/m71_del_digest_line.mlog
+EXIT:1

@@ -77,6 +77,15 @@ pub const REPRO_END: &str = "---END REPRO COMMANDS---";
 /// posture: unset is a HONEST marking, a malformed key refuses loudly).
 pub const UNSIGNED_MARKING: &str = "unsigned";
 
+/// The keyed marking word (the companion ed25519 bundle rides the
+/// package; the marking line is honest text, NOT part of the pin).
+pub const ED25519_MARKING: &str = "ed25519";
+
+/// The KNOWN marking words (the №1170 red-team round F6: a package
+/// cannot claim a signature it does not carry — the consumer validates
+/// the marking word against this closed pair).
+pub const KNOWN_MARKINGS: [&str; 2] = [UNSIGNED_MARKING, ED25519_MARKING];
+
 /// The companion bundle kind word — the audit-evidence subject, NOT the
 /// compliance bundle (`metalogos-attest-bundle`, whose package rows
 /// machinery this is not).
@@ -234,6 +243,46 @@ fn digest_pin(
     )
 }
 
+/// The canonical serialization of the WHOLE artifact (the ONE template
+/// the build and the strict-form recheck share — the bytes cannot drift
+/// apart; ADR-0247 §2.1). `marking` must be a KNOWN marking word (the
+/// caller validates it — KNOWN_MARKINGS).
+///
+/// The 8-argument form is the deliberate boundary shape (the anchor
+/// triple + the three verbatim blocks + the digest + the marking — the
+/// template's natural parts); the clippy 7-argument default is waived
+/// here, the same waiver `build_package` carries.
+#[allow(clippy::too_many_arguments)]
+fn canonical_text(
+    commit_sha: &str,
+    version: &str,
+    grammar_rev: &str,
+    facts_block: &str,
+    index_block: &str,
+    repro_block: &str,
+    package_digest: &str,
+    marking: &str,
+) -> String {
+    format!(
+        "METALOGOS AUDIT EVIDENCE PACKAGE — {PACKAGE_FORMAT}\n\
+         format: {PACKAGE_FORMAT} (ADR-0247 §2.1; spec: docs/spec/non-permeability.md v0.2)\n\
+         commit_sha: {commit_sha}\n\
+         version: {version}\n\
+         grammar_rev: {grammar_rev}\n\
+         {FACTS_BEGIN}\n\
+         {facts_block}\
+         {FACTS_END}\n\
+         {INDEX_BEGIN}\n\
+         {index_block}\
+         {INDEX_END}\n\
+         {REPRO_BEGIN}\n\
+         {repro_block}\
+         {REPRO_END}\n\
+         package_digest: {package_digest}\n\
+         signature: {marking}\n"
+    )
+}
+
 /// Quote the FIRST SSOT line starting with the prefix (verbatim bytes) —
 /// a missing fact refuses with the fact's name (the package quotes the
 /// SSOT, it never invents a number — ADR-0247 §2.3).
@@ -323,6 +372,19 @@ pub fn build_package(
                 .to_string(),
         );
     }
+    // The verbatim quote is an LF discipline (the №1170 red-team round
+    // F2): a CR byte in an SSOT cannot survive the verbatim quote (the
+    // \n-split drops it silently) — the CRLF SSOT refuses instead of
+    // quoting normalized bytes.
+    if metrics_ssot.contains('\r') || property_ssot.contains('\r') {
+        return Err(
+            "audit evidence: the SSOT carries CR bytes (CRLF line endings) — \
+             the verbatim quote is an LF discipline and cannot carry the \
+             CR byte (normalize the SSOT to LF; SINK_CLEARANCE, \
+             fail-closed; ADR-0247 §2.3)"
+                .to_string(),
+        );
+    }
     // Part 2: the verbatim quotes — the metrics rows first, then the
     // property-set floor line, in the fixed order.
     let mut facts = Vec::new();
@@ -381,28 +443,33 @@ pub fn build_package(
     let index_block: String = index.iter().map(|p| format!("{p}\n")).collect();
     let repro_block: String = repro.iter().map(|c| format!("{c}\n")).collect();
     let package_digest = digest_pin(&anchor_line, &facts_block, &index_block, &repro_block);
-    let marking = if signed { "ed25519" } else { UNSIGNED_MARKING };
-    let package = format!(
-        "METALOGOS AUDIT EVIDENCE PACKAGE — {PACKAGE_FORMAT}\n\
-         format: {PACKAGE_FORMAT} (ADR-0247 §2.1; spec: docs/spec/non-permeability.md v0.2)\n\
-         commit_sha: {}\n\
-         version: {}\n\
-         grammar_rev: {}\n\
-         {FACTS_BEGIN}\n\
-         {facts_block}\
-         {FACTS_END}\n\
-         {INDEX_BEGIN}\n\
-         {index_block}\
-         {INDEX_END}\n\
-         {REPRO_BEGIN}\n\
-         {repro_block}\
-         {REPRO_END}\n\
-         package_digest: {package_digest}\n\
-         signature: {marking}\n",
+    let marking = if signed {
+        ED25519_MARKING
+    } else {
+        UNSIGNED_MARKING
+    };
+    let package = canonical_text(
         commit_sha,
         version.trim(),
         grammar_rev.trim(),
+        &facts_block,
+        &index_block,
+        &repro_block,
+        &package_digest,
+        marking,
     );
+    // The producer delivers nothing its own consumer refuses (the №1170
+    // red-team round F7 — the one-contour posture): an SSOT row or an
+    // index path that carries a section marker would assemble a package
+    // the consumer refuses — the build runs the recheck on its own bytes
+    // BEFORE delivering.
+    verify_package(&package).map_err(|e| {
+        format!(
+            "audit evidence build: the assembled package fails its OWN \
+             recheck — the producer never delivers a broken package \
+             quietly ({e})"
+        )
+    })?;
     Ok(EvidencePackage {
         commit_sha: commit_sha.to_string(),
         version: version.trim().to_string(),
@@ -422,6 +489,30 @@ pub fn build_package(
 /// resolvable form (the consumer may be remote — the fs probe is the
 /// BUILDER's contract, the recheck is the pin + the structure).
 pub fn verify_package(package_text: &str) -> Result<EvidencePackage, String> {
+    // The №1170 battery hardening: every part marker must appear
+    // EXACTLY once — a DUPLICATED section is an altered package (the
+    // consumer refuses loudly, never a silent pass; ADR-0247 §2.3; the
+    // №385 vocabulary stays frozen — the refusal rides the
+    // SINK_CLEARANCE class).
+    for (marker, name) in [
+        (FACTS_BEGIN, "machine-facts begin"),
+        (FACTS_END, "machine-facts end"),
+        (INDEX_BEGIN, "evidence-index begin"),
+        (INDEX_END, "evidence-index end"),
+        (REPRO_BEGIN, "repro-commands begin"),
+        (REPRO_END, "repro-commands end"),
+    ] {
+        let count = package_text.matches(marker).count();
+        if count > 1 {
+            return Err(format!(
+                "audit evidence re-verify: the DUPLICATE section marker \
+                 «{marker}» — the package carries it {count} times (a \
+                 duplicated part is an altered package, the pin cannot \
+                 be trusted over a doubled structure; SINK_CLEARANCE, \
+                 fail-closed; ADR-0247 §2.3; the {name} marker)"
+            ));
+        }
+    }
     let package_digest = extract_field(package_text, "package_digest: ").ok_or_else(|| {
         "audit evidence re-verify: the package_digest line is missing".to_string()
     })?;
@@ -490,6 +581,49 @@ pub fn verify_package(package_text: &str) -> Result<EvidencePackage, String> {
              altered after the build (expected {package_digest}, recomputed \
              {recomputed}; fail-closed, ADR-0247 §2.3)"
         ));
+    }
+    // The strict-form gate (the №1170 red-team round, findings F3–F6):
+    // the pin covers parts 1–4 but NOT the envelope — the header, the
+    // marking line, the inter-part gaps and the part ORDER ride outside
+    // the pin. The consumer enforces the CANONICAL FORM byte-strictly:
+    // the marking word must be KNOWN, and the artifact must be EXACTLY
+    // the canonical serialization — any extra, missing, reordered or
+    // smuggled bytes (junk in the gaps, a second header/field line, a
+    // section moved out of the fixed order, trailing bytes) refuse
+    // loudly, never a silent pass.
+    let marking = extract_field(package_text, "signature: ").ok_or_else(|| {
+        "audit evidence re-verify: the signature marking line is missing — \
+         the artifact ends with `signature: <marking>` (SINK_CLEARANCE, \
+         fail-closed; ADR-0247 §2.3, the №1170 red-team round)"
+            .to_string()
+    })?;
+    if !KNOWN_MARKINGS.contains(&marking.as_str()) {
+        return Err(format!(
+            "audit evidence re-verify: the signature marking «{marking}» is \
+             not a known marking (unsigned | ed25519) — a package cannot \
+             claim a signature it does not carry (SINK_CLEARANCE, \
+             fail-closed; ADR-0247 §2.3, the №1170 red-team round)"
+        ));
+    }
+    let expected = canonical_text(
+        &commit_sha,
+        &version,
+        &grammar_rev,
+        &facts_block,
+        &index_block,
+        &repro_block,
+        &package_digest,
+        &marking,
+    );
+    if package_text != expected {
+        return Err(
+            "audit evidence re-verify: the package bytes DIVERGE from the \
+             canonical form — the artifact must be EXACTLY the five parts \
+             + the marking line (no extra, missing, reordered or smuggled \
+             bytes outside the pinned parts; SINK_CLEARANCE, fail-closed; \
+             ADR-0247 §2.1/§2.3, the №1170 red-team round)"
+                .to_string(),
+        );
     }
     Ok(EvidencePackage {
         commit_sha,
@@ -881,6 +1015,178 @@ mod kernel_tests {
         let broken = p.package.replacen(&p.commit_sha, "zz", 1);
         let e = verify_package(&broken).expect_err("the broken anchor refuses");
         assert!(e.contains("40/64-hex"), "{e}");
+    }
+
+    #[test]
+    fn duplicate_section_refuses_loudly() {
+        // The №1170 battery hardening: a duplicated section is an
+        // ALTERED package — the consumer refuses loudly (SINK_CLEARANCE,
+        // fail-closed; ADR-0247 §2.3), never a silent pass.
+        let p = build_ok();
+        let begin = p.package.find(FACTS_BEGIN).expect("facts begin");
+        let stop = p.package[begin..].find(FACTS_END).expect("facts end") + begin;
+        let stop_after = stop + FACTS_END.len();
+        let doubled = format!(
+            "{}\n{}{}",
+            &p.package[..stop_after],
+            &p.package[begin..stop_after],
+            &p.package[stop_after..]
+        );
+        assert_ne!(doubled, p.package, "the duplication must land");
+        let e = verify_package(&doubled).expect_err("the duplicated section refuses");
+        assert!(
+            e.contains("DUPLICATE") && e.contains("SINK_CLEARANCE"),
+            "the refusal names the posture: {e}"
+        );
+        // The honest package still verifies (each marker exactly once).
+        verify_package(&p.package).expect("the honest package re-verifies");
+    }
+
+    #[test]
+    fn crlf_ssot_refuses_the_verbatim_violation() {
+        // The №1170 red-team round F2: a CRLF SSOT cannot be quoted
+        // verbatim (the \n-split drops the CR silently) — the build
+        // refuses instead of quoting normalized bytes.
+        let crlf_metrics = fake_metrics().replace('\n', "\r\n");
+        let e = build_package(
+            "0123456789abcdef0123456789abcdef01234567",
+            "0.43.1",
+            "1",
+            &crlf_metrics,
+            &fake_property(),
+            &fake_index(),
+            &fake_probe(),
+            false,
+        )
+        .expect_err("the CRLF SSOT refuses");
+        assert!(
+            e.contains("CR bytes") && e.contains("LF discipline"),
+            "the refusal names the LF discipline: {e}"
+        );
+        // The property SSOT rides the same discipline.
+        let crlf_property = fake_property().replace('\n', "\r\n");
+        let e = build_package(
+            "0123456789abcdef0123456789abcdef01234567",
+            "0.43.1",
+            "1",
+            &fake_metrics(),
+            &crlf_property,
+            &fake_index(),
+            &fake_probe(),
+            false,
+        )
+        .expect_err("the CRLF property SSOT refuses");
+        assert!(e.contains("CR bytes"), "{e}");
+    }
+
+    #[test]
+    fn marker_row_refuses_at_build_own_recheck() {
+        // The №1170 red-team round F7: an SSOT row carrying a section
+        // marker would assemble a package the consumer refuses — the
+        // build runs its OWN recheck and refuses loudly.
+        let poisoned = fake_metrics().replacen(
+            "| TAINT_GENERATOR_SPACE (",
+            "| TAINT_GENERATOR_SPACE (poison ---END MACHINE FACTS---) ",
+            1,
+        );
+        let e = build_package(
+            "0123456789abcdef0123456789abcdef01234567",
+            "0.43.1",
+            "1",
+            &poisoned,
+            &fake_property(),
+            &fake_index(),
+            &fake_probe(),
+            false,
+        )
+        .expect_err("the marker-carrying SSOT refuses at build");
+        assert!(
+            e.contains("fails its OWN recheck") && e.contains("DUPLICATE"),
+            "the refusal names the self-recheck: {e}"
+        );
+    }
+
+    #[test]
+    fn strict_form_refuses_reorder_junk_and_smuggled_fields() {
+        // The №1170 red-team round F3/F4/F5 (p36, p39–p42, p32): the
+        // canonical form is enforced BYTE-STRICTLY by the consumer.
+        let p = build_ok();
+        // A section moved out of the fixed order (the pin still holds).
+        let istart = p.package.find(INDEX_BEGIN).expect("index begin");
+        let istop =
+            p.package[istart..].find(INDEX_END).expect("index end") + istart + INDEX_END.len();
+        let index_span = p.package[istart..istop].to_string();
+        let without = format!("{}{}", &p.package[..istart], &p.package[istop..]);
+        let fpos = without.find(FACTS_BEGIN).expect("facts begin");
+        let reordered = format!("{}{}{}", &without[..fpos], index_span, &without[fpos..]);
+        assert_ne!(reordered, p.package);
+        let e = verify_package(&reordered).expect_err("the reordered package refuses");
+        assert!(
+            e.contains("canonical form"),
+            "the refusal names the strict form: {e}"
+        );
+        // Junk in the gap between the repro END marker and the digest.
+        let junk = p
+            .package
+            .replacen("package_digest: ", "ATTACKER WAS HERE\npackage_digest: ", 1);
+        assert_ne!(junk, p.package);
+        let e = verify_package(&junk).expect_err("the smuggled line refuses");
+        assert!(e.contains("canonical form"), "{e}");
+        // A duplicated anchor field line (first-wins parsing used to
+        // accept it).
+        let dup = p.package.replacen(
+            "package_digest: ",
+            "commit_sha: abababababababababababababababababababab\npackage_digest: ",
+            1,
+        );
+        assert_ne!(dup, p.package);
+        let e = verify_package(&dup).expect_err("the duplicated field refuses");
+        assert!(e.contains("canonical form"), "{e}");
+        // Trailing bytes at EOF.
+        let e =
+            verify_package(&format!("{}   ", p.package)).expect_err("the trailing bytes refuse");
+        assert!(e.contains("canonical form"), "{e}");
+        // The honest package still verifies byte-strictly.
+        verify_package(&p.package).expect("the honest package re-verifies");
+    }
+
+    #[test]
+    fn unknown_or_missing_marking_refuses() {
+        // The №1170 red-team round F6 (p37/p38): the marking word is
+        // validated against the closed pair; a package cannot claim a
+        // signature it does not carry.
+        let p = build_ok();
+        let flipped = p
+            .package
+            .replacen("signature: unsigned", "signature: signed", 1);
+        assert_ne!(flipped, p.package);
+        let e = verify_package(&flipped).expect_err("the unknown marking refuses");
+        assert!(
+            e.contains("not a known marking"),
+            "the refusal names the closed marking pair: {e}"
+        );
+        // The ed25519 marking of a KEYED build is the legal form.
+        let signed = build_package(
+            &p.commit_sha,
+            &p.version,
+            &p.grammar_rev,
+            &fake_metrics(),
+            &fake_property(),
+            &fake_index(),
+            &fake_probe(),
+            true,
+        )
+        .expect("the keyed build succeeds");
+        verify_package(&signed.package).expect("the keyed package re-verifies");
+        // The marking line deleted entirely → the structural refusal.
+        let deleted = p
+            .package
+            .lines()
+            .filter(|l| !l.starts_with("signature:"))
+            .collect::<Vec<_>>()
+            .join("\n");
+        let e = verify_package(&deleted).expect_err("the marking-less package refuses");
+        assert!(e.contains("marking line is missing"), "{e}");
     }
 
     #[test]

@@ -1,0 +1,3 @@
+BUILD-EXIT:0
+/home/z/my-project/rt1170-work/out/p04a.mlog /home/z/my-project/rt1170-work/out/p73.mlog differ: char 153, line 3
+CMP:DIFFER

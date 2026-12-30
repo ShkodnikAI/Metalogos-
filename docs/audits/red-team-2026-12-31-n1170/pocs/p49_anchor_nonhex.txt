@@ -1,0 +1,6 @@
+PREDICTED: refuse, exit 1 (non-hex is not a resolvable form)
+--- RUN ---
+package: out/mut/m49_anchor_nonhex.mlog
+FAULT: audit evidence re-verify: the snapshot anchor «zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz» is not a 40/64-hex commit SHA form (SINK_CLEARANCE, fail-closed; ADR-0247 §2.3)
+EXIT:1
+

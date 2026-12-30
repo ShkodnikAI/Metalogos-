@@ -1393,6 +1393,33 @@ fn cmd_audit_evidence_build(out: PathBuf, json: bool) {
     };
     let version = env!("CARGO_PKG_VERSION").to_string();
     let grammar_rev = metalogos::GRAMMAR_REV.to_string();
+    // The anchor and the SSOTs come from the SAME tree root (the №1170
+    // red-team round F1): git discovery walks UP the directory tree — a
+    // tree without a repo of its own would silently anchor to an
+    // ANCESTOR repository's HEAD; the build refuses unless the cwd IS
+    // the git toplevel (the №1172 drill builds at the root — the
+    // canonical form).
+    let toplevel = std::process::Command::new("git")
+        .args(["rev-parse", "--show-toplevel"])
+        .output()
+        .ok()
+        .filter(|o| o.status.success())
+        .map(|o| std::path::PathBuf::from(String::from_utf8_lossy(&o.stdout).trim()))
+        .and_then(|p| std::fs::canonicalize(p).ok());
+    let cwd_canonical = std::fs::canonicalize(&cwd).ok();
+    if toplevel.as_ref() != cwd_canonical.as_ref() {
+        audit_evidence_fault(
+            &format!(
+                "audit evidence: the snapshot anchor does not describe THIS tree — \
+                 git resolved the repo root to {:?} while the build runs in {:?}; the \
+                 anchor and the SSOTs must come from the SAME root — run the build \
+                 at the checkout root (the walk-up anchor is a foreign anchor; \
+                 SINK_CLEARANCE, fail-closed, ADR-0247 §2.3)",
+                toplevel, cwd
+            ),
+            json,
+        );
+    }
     let metrics_ssot = match fs::read_to_string("docs/metrics.md") {
         Ok(s) => s,
         Err(e) => audit_evidence_fault(

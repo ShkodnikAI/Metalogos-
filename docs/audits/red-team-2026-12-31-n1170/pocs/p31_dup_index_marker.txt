@@ -1,0 +1,6 @@
+PREDICTED: refuse, exit 1, named: duplicated part marker (P3 explicit)
+--- RUN ---
+package: out/mut/m31_dup_index_marker.mlog
+FAULT: audit evidence re-verify: the DUPLICATE section marker «---BEGIN EVIDENCE INDEX (PATHS)---» — the package carries it 2 times (a duplicated part is an altered package, the pin cannot be trusted over a doubled structure; SINK_CLEARANCE, fail-closed; ADR-0247 §2.3; the evidence-index begin marker)
+EXIT:1
+

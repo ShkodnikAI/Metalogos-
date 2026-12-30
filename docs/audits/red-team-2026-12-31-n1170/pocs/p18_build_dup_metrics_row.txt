@@ -1,0 +1,2 @@
+PREDICTED: build OK with fact count 5 (first matching row quoted; the duplicate row is not a new fact) - or 6 if the builder quotes every matching row
+--- RUN ---

@@ -1,0 +1,2 @@
+FAULT: audit evidence re-verify: the DIGEST PIN diverges — the package was altered after the build (expected f94ac44e9d2389083debeefc54c700669c5b90624be05335ccebd6e82d2bfc2c, recomputed 9e80a9303d17c06539cbd6da1211764baa779b929749b8fc038aa2f94829c212; fail-closed, ADR-0247 §2.3)
+EXIT:1

@@ -1,0 +1,2 @@
+PREDICTED: refuse, exit 1: P5 'unresolvable snapshot anchor refuses BEFORE the assembly' + the sheet says 'a git repo is required' — no repo here
+--- RUN ---

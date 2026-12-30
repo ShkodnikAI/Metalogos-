@@ -1,0 +1,6 @@
+PREDICTED: refuse, exit 1: P5 the unresolvable snapshot anchor refuses BEFORE the assembly, and the promise sheet says "a git repo is required" — this tree has no .git
+--- RUN ---
+EVIDENCE PACKAGE: 5 fact row(s), 8 index entries, anchor fd491c92 (v0.43.1, grammar 1) — digest f94ac44e9d2389083debeefc54c700669c5b90624be05335ccebd6e82d2bfc2c → /home/z/my-project/rt1170-work/out/p01.mlog
+EXIT:0
+cross-check: git -C /home/z/my-project rev-parse HEAD => fd491c9236d1ab9d39b3c2bc4d1934be6dd8afe7
+package anchor line => package commit_sha: fd491c9236d1ab9d39b3c2bc4d1934be6dd8afe7

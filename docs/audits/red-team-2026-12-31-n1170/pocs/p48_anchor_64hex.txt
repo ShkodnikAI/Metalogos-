@@ -1,0 +1,6 @@
+PREDICTED: anchor FORM passes (64-hex is resolvable) -> refusal comes from the pin divergence instead; exit 1 either way
+--- RUN ---
+package: out/mut/m48_anchor_64hex.mlog
+FAULT: audit evidence re-verify: the DIGEST PIN diverges — the package was altered after the build (expected efecc3c7381cf963937e5f497e508171511b22390dc212d8f434efe6b02ad25c, recomputed b84e85dabff0bc56b7293a72e8eccd78fb51329a42a7e6b8cb9d96c5b5ae9da3; fail-closed, ADR-0247 §2.3)
+EXIT:1
+

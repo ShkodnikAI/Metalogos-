@@ -1,0 +1,2 @@
+PREDICTED: build OK: a 0-byte red-team file still EXISTS, so the index quotes its path; P7 governs entries (paths), not file content
+--- RUN ---

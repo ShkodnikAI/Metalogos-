@@ -1,0 +1,6 @@
+PREDICTED: refuse loudly: the marking now claims a bundle that does not exist (P3 'never a silent pass'). Risk: marking line outside the pin -> silent pass
+--- RUN ---
+package: out/mut/m37_sig_flip.mlog
+VERIFY OK: the pin efecc3c7381cf963937e5f497e508171511b22390dc212d8f434efe6b02ad25c holds — anchor de501e4c (v0.43.1, grammar 1), 5 fact row(s), 8 index entries, 4 repro commands
+EXIT:0
+

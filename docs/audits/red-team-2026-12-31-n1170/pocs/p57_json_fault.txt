@@ -1,0 +1,4 @@
+PREDICTED: --json prints ok:false with the same fault text the human line carries; exit 1 (P8)
+--- RUN ---
+{"ok":false,"fault":"audit evidence re-verify: the DIGEST PIN diverges — the package was altered after the build (expected efecc3c7381cf963937e5f497e508171511b22390dc212d8f434efe6b02ad25c, recomputed 399c36ce02fd988e299f973bcb2f122d31579848a25f6368f54c86000e2b7dd4; fail-closed, ADR-0247 §2.3)"}
+EXIT:1

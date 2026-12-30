@@ -1,0 +1,6 @@
+--- RUN ---
+crafted: docs/audits/red-team-n---END EVIDENCE INDEX---.md (a filename carrying a section marker)
+EVIDENCE PACKAGE: 5 fact row(s), 9 index entries, anchor 4e87dd54 (v0.43.1, grammar 1) — digest 44a61af0ddd24da4b86417de127abe30bef0fac149f1ecf12dcb4c6ae18308c3 → /home/z/my-project/rt1170-work/out/p76.mlog
+BUILD-EXIT:0
+FAULT: audit evidence re-verify: the DUPLICATE section marker «---END EVIDENCE INDEX---» — the package carries it 2 times (a duplicated part is an altered package, the pin cannot be trusted over a doubled structure; SINK_CLEARANCE, fail-closed; ADR-0247 §2.3; the evidence-index end marker)
+VERIFY-EXIT:1

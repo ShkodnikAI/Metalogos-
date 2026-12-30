@@ -1,0 +1,6 @@
+PREDICTED: refuse, exit 1 (P3)
+--- RUN ---
+package: out/mut/m29_empty_index.mlog
+FAULT: audit evidence re-verify: the evidence-index section is EMPTY — an index pointing at nothing is a lie (SINK_CLEARANCE, fail-closed; ADR-0247 §2.3)
+EXIT:1
+

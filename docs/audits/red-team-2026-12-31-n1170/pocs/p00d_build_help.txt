@@ -1,0 +1,12 @@
+Build the deterministic, digest-pinned audit-evidence package over the live tree (ADR-0247 §2.1: the snapshot anchor + the machine facts quoted VERBATIM from their own SSOTs + the evidence index + the repro commands + the SHA-256 digest pin). The optional companion ed25519 bundle rides `METALOGOS_ATTEST_KEY` — unset key = the honest unsigned marking, malformed = the loud refusal. Exit 0 = built, 1 = fault (the loud reason), 2 = usage
+
+Usage: mlog-bin audit evidence build [OPTIONS] --out <OUT>
+
+Options:
+      --out <OUT>      Write the package artifact here (the companion bundle, when a key is set, rides `<out>.audit-evidence-bundle.json`)
+      --json           Print the machine-readable verdict instead of the human line; exit codes unchanged (0 = built, 1 = fault)
+      --reference      №800 (gh#1547, V3 — the C5 (b) owner decision, ADR-0197): execute on the REFERENCE backend (TW) instead of the VM. The oracle lane for comparison only — the loud banner fires; TRANSITIONAL (two release windows from the V3 landing, ADR-0197 §4.3)
+      --trace-distill  №990 (ADR-0200 W5): trace the distill lifecycle — every transition, violation, recovery evaluation and bounded auto-unfreeze emits the `[TRACE]` line (the same bytes to stderr and the audit journal). The env twin: METALOGOS_TRACE_DISTILL=1
+  -h, --help           Print help
+  -V, --version        Print version
+EXIT:0

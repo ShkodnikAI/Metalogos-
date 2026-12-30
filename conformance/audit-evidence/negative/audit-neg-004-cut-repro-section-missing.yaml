@@ -1,0 +1,15 @@
+id: audit-neg-004-cut-repro-section-missing
+spec_norm: "docs/spec/non-permeability.md v0.2 §The audit-evidence package — the fail-closed refusals (ADR-0247 §2.3; №385 frozen — the SINK_CLEARANCE class) (the whole-section cut)"
+op: verify_section_fault
+probes:
+  - commit_sha: "0123456789abcdef0123456789abcdef01234567"
+    version: "0.43.1"
+    grammar_rev: "1"
+    metrics_lines: ["# Machine facts — the noise header", "| SOMETHING_ELSE (noise) | 1 |", "| TAINT_GENERATOR_SPACE (the 8F-2/C9 machine fact, №906) | 442147839441466715799120 |", "| TAINT_PROGRAMS_PER_RUN (the №956 honest counter) | 154 |", "| TERMINAL_STOP (the W-T aggregate machine fact, №924) | 13/13 |", "| TERMINAL_STOP by CLASS (the №959 honesty split) | structural 13/13 · behavioural 1/13 · user-surface 9/13 |", "# tail noise"]
+    property_line: "**The set version:** v1 — **137 cases** (92 positive/boundary in `cases/`, 45 negative in `negative/`)."
+    index_paths: ["docs/spec/non-permeability.md", "docs/spec/forensic-ledger.md", "docs/spec/reproducible-build.md", "conformance/property/README.md", "docs/audits/taint-saturation-2026-11.md", "docs/audits/external-rfp.md", "docs/audits/break-attempt-form.md"]
+    signed: false
+    scenario: section_cut
+expect:
+  verdict: error
+  err_contains: ["repro-commands section is missing"]

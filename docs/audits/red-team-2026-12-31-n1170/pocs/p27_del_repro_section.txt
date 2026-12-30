@@ -1,0 +1,6 @@
+PREDICTED: refuse, exit 1, named: the repro-commands section is missing
+--- RUN ---
+package: out/mut/m27_del_repro_section.mlog
+FAULT: audit evidence re-verify: the repro-commands section is missing
+EXIT:1
+

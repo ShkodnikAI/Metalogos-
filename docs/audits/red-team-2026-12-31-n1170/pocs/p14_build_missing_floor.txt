@@ -1,0 +1,2 @@
+PREDICTED: refuse, exit 1, naming the missing property-set line (P4)
+--- RUN ---

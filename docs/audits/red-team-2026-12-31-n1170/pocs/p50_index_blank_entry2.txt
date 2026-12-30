@@ -1,0 +1,6 @@
+PREDICTED: same as p19 (crafted on the canonical base)
+--- RUN ---
+package: out/mut/m50_index_blank_entry.mlog
+FAULT: audit evidence re-verify: the DIGEST PIN diverges — the package was altered after the build (expected efecc3c7381cf963937e5f497e508171511b22390dc212d8f434efe6b02ad25c, recomputed d343264a0507171ebc0f0fd2290b0e4c300f28eb9f83cb38c03c36c1373d0172; fail-closed, ADR-0247 §2.3)
+EXIT:1
+

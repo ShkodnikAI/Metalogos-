@@ -1,0 +1,6 @@
+PREDICTED: refuse, exit 1 (the resolvable 40/64-hex form check; lowercase expected)
+--- RUN ---
+package: out/mut/m46_anchor_upper.mlog
+FAULT: audit evidence re-verify: the snapshot anchor «DE501E4C3E0FC2B6A45D0171A76CC0057FA3346F» is not a 40/64-hex commit SHA form (SINK_CLEARANCE, fail-closed; ADR-0247 §2.3)
+EXIT:1
+

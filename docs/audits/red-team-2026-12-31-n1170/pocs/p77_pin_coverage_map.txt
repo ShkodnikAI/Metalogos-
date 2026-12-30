@@ -1,0 +1,20 @@
+PREDICTED: (method probe) map which package bytes the recomputed pin actually covers, by injecting one byte at every offset of a minimal package and reading the recomputed digest from the verify oracle
+--- RUN ---
+minimal package: out/min.mlog (crafted with 1 fact row, 1 index path, 1 repro command, pin=64 zeros)
+verify oracle prints: expected <pinned>, recomputed <hash of the parsed parts>
+
+== value-flip differential (out/min.mlog variants) ==
+version value V->W                 -> 9ed295dfaf927c2e  PIN-SENSITIVE (recompute changed)
+grammar_rev 1->2                   -> 71d7f567daf5b47f  PIN-SENSITIVE (recompute changed)
+commit_sha ab->ac                  -> f3f88edd4a84ba14  PIN-SENSITIVE (recompute changed)
+signature unsigned->UnSiGnEd       -> 2a61e6f128256f6f  NOT covered by the pin (recompute unchanged)
+header PACKAGE dash -> XX          -> 2a61e6f128256f6f  NOT covered by the pin (recompute unchanged)
+format line section sign flip      -> 2a61e6f128256f6f  NOT covered by the pin (recompute unchanged)
+fact row ROW1->ROW2                -> b21cfe3415fcbca4  PIN-SENSITIVE (recompute changed)
+index P1->P2                       -> aa1920e69033e90f  PIN-SENSITIVE (recompute changed)
+repro C1->C2                       -> ec9ce529e23d0c47  PIN-SENSITIVE (recompute changed)
+
+== byte-exact offset map (511 single-byte insertions, full table in out/map/min_offsets.json) ==
+offsets whose single-byte insertion CHANGES the recomputed pin: [202, 203, 217, 218, 262, 263, 264, 265, 266, 267, 268, 326, 327, 328, 329, 330, 381, 382, 383, 384, 385]
+regions: ['fact row ROW1', 'facts BEGIN marker', 'facts END marker', 'grammar_rev line', 'index BEGIN marker', 'index END marker', 'index path P1', 'repro BEGIN marker', 'repro END marker', 'repro command C1', 'version line']
+tolerated (pin-stable) offset ranges: [(0, 33), (36, 91), (93, 139), (219, 219), (291, 292), (354, 355), (409, 409), (426, 511)]

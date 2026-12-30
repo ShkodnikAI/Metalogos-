@@ -1,0 +1,6 @@
+PREDICTED: refuse, exit 1: pin recomputed over the quoted parts diverges (P3)
+--- RUN ---
+package: out/mut/m35_swap_facts_AB.mlog
+FAULT: audit evidence re-verify: the DIGEST PIN diverges — the package was altered after the build (expected efecc3c7381cf963937e5f497e508171511b22390dc212d8f434efe6b02ad25c, recomputed 24bf6b66b9d019d5a6bf18b91a8c08bb73d7050a4fab579df96f08bc0e27e704; fail-closed, ADR-0247 §2.3)
+EXIT:1
+

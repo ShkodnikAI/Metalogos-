@@ -1,0 +1,32 @@
+METALOGOS — AI-native programming language with security by design
+
+Usage: mlog-bin [OPTIONS] <COMMAND>
+
+Commands:
+  run         Run a .mlog program (or .mbc bytecode file)
+  repl        Start interactive REPL session with persistent state
+  check       Run semantic analysis without execution
+  serve       Start HTTP server from mlogserver block (Phase 6)
+  health      №511: liveness probe — GET the built-in /health route and exit 0 (200) or 1 (anything else). NO curl needed (bookworm-slim has none): this is the container HEALTHCHECK command. The target URL defaults to the container's localhost:8080 (the example program's port) and can be overridden by the argument or METALOGOS_HEALTH_URL
+  compile     Compile a .mlog source file to .mbc bytecode
+  eval        Run eval blocks: test learnable patterns against datasets (ADR-0050)
+  resume      Resume a flow from a checkpoint (ADR-0056)
+  test        Run test blocks: execute `test "..." { }` declarations (Наряд №120); with --docs: doc-tests on markdown files instead (Наряд №287); with --property clearance_matrix: the №1032 matrix held by PROPERTY over the policy file (№1039, ADR-0230 — the file is the policy)
+  audit       Static security analysis without execution (ADR-0057) — or the №1169 audit-evidence package surface (ADR-0247 §2.4: `mlog audit evidence build|verify`). The classic positional form stays byte-compatible; the subcommand form rides clap's subcommand-before-positional resolution (an exact subcommand name wins; a file literally named `evidence` is the documented ambiguity)
+  mcp-serve   Start MCP server (Наряд №297, ADR-0132) — expose .mlog tool constructs as MCP tools Naryad #394 (ADR-0168): transports stdio (default) | http | sse; http/sse require the `server` feature and support bearer auth
+  ledger      Action Ledger v1 (Naryad #393, ADR-0167) — external verification and archival of an exported ledger file. Pure file reading: no Metalogos runtime, no interpreter, no database
+  attest      №825 (ADR-0200): the Reflex attestation surface — verify a model's certificate against the CURRENT declarations WITHOUT running the program (pure parse + SQLite read; the weights bytes are hashed in place, nothing executes)
+  curriculum  №989 (ADR-0200 W4): the curriculum surface — propose-and-refute over the persisted teaching store of a declared learnable pattern (`distill_samples`; the quarantine is the three columns reviewed/reason/quarantined, no new table; the held-out the teacher did not generate is the refutation instrument, never training data)
+  distill     №990 (ADR-0200 W5, decision 6): the distill lifecycle surface — the operator's explicit freeze, the explicit external unfreeze (the re-frozen pattern's ONLY exit) and the read-only status. The store is a SQLite path; the last output line is always the machine-readable gate verdict
+  approve     №957 (issue #1924, ADR-0211 §3): issue a VERIFIED human-oversight mandate OUTSIDE the program — the counted class of the approval gate. The store is host-owned (`METALOGOS_MANDATE_STORE` or `~/.metalogos/mandates.json`, on the №455 sensitive-path deny vocabulary — a program cannot read or write it), and it persists across restarts. A mandate recorded by `approval_issue` from .mlog is actor_verified=false and NEVER counts (ADR-0211 §3)
+  skill       №1067 (MX-006, issue #2220): the skill registry — the provenance (path/repo + commit + sha256), the pending → approved lifecycle, the approved-only injection gate. The same library the MCP `skill_find`/`skill_install` tools run: the programs, the MCP tools and this CLI share ONE contract. The store is host territory (`<cwd>/.metalogos/` — on the №455 deny vocabulary; `METALOGOS_SKILL_REGISTRY` overrides the JSON path)
+  wave        №1063 (issue #2213, ADR-0235, MX-003): the wave runtime — plan and report a wave over its ticket document. The same library the `wave_plan` / `wave_report` builtins run: the programs, the MCP tools and this CLI share ONE contract
+  graph       №1065 (MX-005, issue #2215): the machine-graph-v1 export — the Стапель canvas graph to .mlog flows. The same library the `graph_compile` builtin runs: the programs, the MCP tools and this CLI share ONE contract (a PURE text transform — nothing executes)
+  help        Print this message or the help of the given subcommand(s)
+
+Options:
+      --reference      №800 (gh#1547, V3 — the C5 (b) owner decision, ADR-0197): execute on the REFERENCE backend (TW) instead of the VM. The oracle lane for comparison only — the loud banner fires; TRANSITIONAL (two release windows from the V3 landing, ADR-0197 §4.3)
+      --trace-distill  №990 (ADR-0200 W5): trace the distill lifecycle — every transition, violation, recovery evaluation and bounded auto-unfreeze emits the `[TRACE]` line (the same bytes to stderr and the audit journal). The env twin: METALOGOS_TRACE_DISTILL=1
+  -h, --help           Print help
+  -V, --version        Print version
+EXIT:0

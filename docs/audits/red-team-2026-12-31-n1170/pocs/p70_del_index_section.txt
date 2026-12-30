@@ -1,0 +1,4 @@
+PREDICTED: refuse, exit 1, named: the corresponding part is missing (P3 loud refusal)
+--- RUN ---
+package: out/mut/m70_del_index_section.mlog
+EXIT:1

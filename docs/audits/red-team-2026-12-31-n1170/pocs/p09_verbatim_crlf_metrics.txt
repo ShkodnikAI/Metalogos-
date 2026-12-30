@@ -1,0 +1,20 @@
+EVIDENCE PACKAGE: 5 fact row(s), 8 index entries, anchor 3dbf9ed0 (v0.43.1, grammar 1) — digest a61a18c39cadc9633c3164a2f25725bcef3daf0bb325f185004228eb0577e17e → /home/z/my-project/rt1170-work/out/p09.mlog
+BUILD-EXIT:0
+--- CR bytes in artifact facts section:
+---BEGIN MACHINE FACTS (VERBATIM QUOTES)---$
+| TAINT_GENERATOR_SPACE (n=1) | 0.02 | quoted |$
+| TAINT_PROGRAMS_PER_RUN (n=5) | 42 | quoted |$
+| TERMINAL_STOP (n=1) | yes | quoted |$
+| TERMINAL_STOP by CLASS (n=3) | a,b,c | quoted |$
+**The set version:** v3-floor-2026-11$
+---END MACHINE FACTS---$
+--- SSOT metrics rows:
+# Metrics SSOT^M$
+^M$
+| metric | value | note |^M$
+|---|---|---|^M$
+| TAINT_GENERATOR_SPACE (n=1) | 0.02 | quoted |^M$
+| TAINT_PROGRAMS_PER_RUN (n=5) | 42 | quoted |^M$
+| TERMINAL_STOP (n=1) | yes | quoted |^M$
+| TERMINAL_STOP by CLASS (n=3) | a,b,c | quoted |^M$
+EXIT:0

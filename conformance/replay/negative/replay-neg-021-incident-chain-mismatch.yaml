@@ -1,0 +1,8 @@
+id: replay-neg-021-incident-chain-mismatch
+spec_norm: "docs/spec/forensic-ledger.md v0.2 §The incident-report format (part 1 — the chain VERBATIM: a byte drift between the chain and the report's copy REFUSES; ADR-0246 §2.3 — the pin is checked, not assumed; №1166)"
+op: incident_report_tamper
+probes:
+  - scenario: "chain_mismatch"
+    expect_err_contains: "DIGEST PIN diverges"
+expect:
+  verdict: error

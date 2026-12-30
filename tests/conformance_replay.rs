@@ -31,6 +31,7 @@ use metalogos::decision_trace::{
     canonical_trace, canonical_trace_digest, replay_gate, verify_replay, DecisionCarrier,
     DecisionTrace, DecisionTraceLog,
 };
+use metalogos::incident_report::{build_incident_report, verify_incident_report};
 use metalogos::ledger::{
     args_hash_of, key_id_of, ledger_verify, records_from_jsonl, records_to_jsonl, verify_records,
     LedgerRecord, LedgerVerifySource, GENESIS_PREV_HASH,
@@ -40,8 +41,9 @@ use serde_yaml::Value as Yaml;
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 
-/// The recorded only-up floor of the set (README v1: 40 cases).
-const CASE_FLOOR: usize = 40;
+/// The recorded only-up floor of the set (README v2: 44 cases —
+/// №1166 grows the battery with the incident-report producer ops).
+const CASE_FLOOR: usize = 44;
 
 // ── the case schema (the YAML contract) ────────────────────────────────
 
@@ -162,6 +164,65 @@ fn ledger_bootstrap() -> Vec<LedgerRecord> {
 
 fn ledger_jsonl() -> String {
     metalogos::ledger::export_jsonl().expect("the ledger export succeeds")
+}
+
+/// Seed N decision-trace rows into the live contour through the №892
+/// consumption API (`record_trace` — the journal of the decision is a
+/// Ledger row keyed by the trace digest, never a parallel store). The
+/// incident-report producer refuses a ZERO-trace contour (ADR-0246
+/// §2.3), so the incident ops seed their rows first (the №1164 test
+/// harness pattern).
+fn seed_trace_rows(n: usize) {
+    for i in 0..n {
+        let t = DecisionTrace::new(
+            "conformance.incident@replay",
+            DecisionCarrier::Local,
+            &[format!("{:064x}", 0xc8u64 + i as u64)],
+            "",
+            "",
+            "",
+            &[],
+            &[],
+            &[],
+            &[format!("{:064x}", 0xd8u64 + i as u64)],
+            1_700_000_500 + i as u64,
+        )
+        .expect("the seeded trace is constructible");
+        metalogos::decision_trace::record_trace("conformance-runner", "c8", &t);
+    }
+}
+
+/// Splice CHAIN B's bytes into the CHAIN (VERBATIM) section of a built
+/// report (the substitution attack — the pin must catch it).
+fn splice_chain(report: &str, chain_b: &str) -> Result<String, String> {
+    let begin = metalogos::incident_report::CHAIN_BEGIN;
+    let end = metalogos::incident_report::CHAIN_END;
+    let start = report
+        .find(begin)
+        .ok_or("the report carries no CHAIN BEGIN marker")?
+        + begin.len()
+        + 1;
+    let stop = report[start..]
+        .find(end)
+        .ok_or("the report carries no CHAIN END marker")?
+        + start;
+    Ok(report[..start].to_string() + chain_b + &report[stop..])
+}
+
+/// Delete the FIRST trace-row line from a built report (the §5-step-2
+/// stripping attack — the pin must catch it).
+fn strip_first_trace_row(report: &str) -> Result<String, String> {
+    let begin = metalogos::incident_report::TRACE_BEGIN;
+    let start = report
+        .find(begin)
+        .ok_or("the report carries no TRACE BEGIN marker")?
+        + begin.len()
+        + 1;
+    let row_end = report[start..]
+        .find('\n')
+        .ok_or("the trace section carries no row")?
+        + start;
+    Ok(report[..start].to_string() + &report[row_end..])
 }
 
 // ── the op dispatch: Ok(detail) = the format answered as the case
@@ -831,6 +892,117 @@ fn run_case(case: &Case) -> Result<String, String> {
                 }
             }
             Err("refused: the spec makes no such claim — the honest limit holds".to_string())
+        }
+        "incident_report_assemble" => {
+            let p = case
+                .probes
+                .first()
+                .ok_or_else(|| "case bug: the assemble case carries no probes".to_string())?;
+            let n = probe_usize(p, "trace_rows");
+            seed_trace_rows(n);
+            let chain = ledger_jsonl();
+            let a = build_incident_report(&chain, None, None)?;
+            let b = build_incident_report(&chain, None, None)?;
+            if a.report != b.report {
+                return Err("the double build DIVERGED — the determinism contract                             (ADR-0246 §2.2) is broken"
+                    .to_string());
+            }
+            if a.traces as usize != n {
+                return Err(format!(
+                    "the report carries {} trace rows, the case seeded {}",
+                    a.traces, n
+                ));
+            }
+            verify_incident_report(&a.report)?;
+            if a.report_digest.len() != 64
+                || !a
+                    .report_digest
+                    .chars()
+                    .all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase())
+            {
+                return Err(format!(
+                    "the report digest is not the 64-hex form: {}",
+                    a.report_digest
+                ));
+            }
+            Ok(format!(
+                "the double build is byte-identical, the pin re-verifies over {} trace                  rows, the digest rides the 64-hex form ({}…; ADR-0246 §2.2)",
+                a.traces,
+                &a.report_digest[..8]
+            ))
+        }
+        "incident_report_tamper" => {
+            let p = case
+                .probes
+                .first()
+                .ok_or_else(|| "case bug: the tamper case carries no probes".to_string())?;
+            let scenario = probe_str(p, "scenario");
+            let needle = probe_str(p, "expect_err_contains");
+            seed_trace_rows(1);
+            let chain = ledger_jsonl();
+            let (detail, accepted) = match scenario.as_str() {
+                "chain_mismatch" => {
+                    // the substitution: the report's CHAIN section is
+                    // spliced with a DIFFERENT valid chain — the pin
+                    // recomputation over the quoted parts must diverge
+                    let rep = build_incident_report(&chain, None, None)
+                        .map_err(|e| format!("setup bug: the honest build refused: {}", e))?;
+                    metalogos::ledger::record(
+                        "conformance_probe",
+                        "conformance-runner",
+                        "c8",
+                        "the substitution chain-b marker",
+                    );
+                    let chain_b = ledger_jsonl();
+                    let spliced = splice_chain(&rep.report, &chain_b)?;
+                    match verify_incident_report(&spliced) {
+                        Err(e) => (e, false),
+                        Ok(()) => (
+                            "the spliced report PASSED the pin recheck — the chain                              substitution is invisible"
+                                .to_string(),
+                            true,
+                        ),
+                    }
+                }
+                "traces_stripped" => {
+                    // the §5-step-2 stripping: a trace-row line deleted from
+                    // the built report — the pin must diverge
+                    let rep = build_incident_report(&chain, None, None)
+                        .map_err(|e| format!("setup bug: the honest build refused: {}", e))?;
+                    let cut = strip_first_trace_row(&rep.report)?;
+                    match verify_incident_report(&cut) {
+                        Err(e) => (e, false),
+                        Ok(()) => (
+                            "the row-stripped report PASSED the pin recheck".to_string(),
+                            true,
+                        ),
+                    }
+                }
+                "anchor_contradicts" => {
+                    // the wholesale-rewrite catch at the report level: the
+                    // head pin that does not match the chain refuses AT THE
+                    // PRODUCER (the runbook §3 posture)
+                    let wrong_head = "e".repeat(64);
+                    match build_incident_report(&chain, Some(&wrong_head), None) {
+                        Err(e) => (e, false),
+                        Ok(_) => (
+                            "the contradicting anchor pin was ACCEPTED".to_string(),
+                            true,
+                        ),
+                    }
+                }
+                other => return Err(format!("case bug: unknown incident scenario {}", other)),
+            };
+            if accepted {
+                return Ok(detail); // the SILENT PASS — the matrix fails the negative
+            }
+            if !detail.contains(&needle) {
+                return Ok(format!(
+                    "the refusal does not name the expected form «{}»: {}",
+                    needle, detail
+                )); // the wrong-form refusal — the case is RED
+            }
+            Err(format!("refused ({}): {}", scenario, detail))
         }
         other => Err(format!("case bug: unknown op {}", other)),
     }

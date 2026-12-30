@@ -1,0 +1,6 @@
+id: audit-evidence-017-neg-unknown-flag
+spec_norm: "docs/spec/non-permeability.md v0.2 §The audit-evidence package — the fail-closed refusals (ADR-0247 §2.3: the pin is checked, not assumed; the №1164 F2 lesson) (the usage boundary — unknown flags refuse, №1060/№284)"
+op: unknown_flag
+expect:
+  verdict: error
+  code: "unexpected argument"

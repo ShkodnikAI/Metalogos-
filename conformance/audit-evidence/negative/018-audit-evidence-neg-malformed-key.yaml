@@ -1,0 +1,6 @@
+id: audit-evidence-018-neg-malformed-key
+spec_norm: "docs/spec/non-permeability.md v0.2 §The audit-evidence package (ADR-0247 §2.1; the five parts in the fixed canonical order) (the optional companion bundle — METALOGOS_ATTEST_KEY unset = the honest unsigned marking, the №1134 posture)"
+op: malformed_key
+expect:
+  verdict: error
+  code: "not hex"

@@ -1,0 +1,6 @@
+id: audit-evidence-010-verify-counts-surface
+spec_norm: "docs/spec/non-permeability.md v0.2 §The audit-evidence package — the fail-closed refusals (ADR-0247 §2.3: the pin is checked, not assumed; the №1164 F2 lesson)"
+op: verify_counts
+expect:
+  verdict: ok
+  contains: ["VERIFY OK", "5 fact row(s)", "4 repro commands"]

@@ -415,6 +415,31 @@ pub fn build_package(
     })
 }
 
+/// The structural gate the pin cannot carry: each canonical section
+/// must appear EXACTLY ONCE — a duplicated section rides OUTSIDE the
+/// quoted blocks (the pin covers the extracted parts, not the whole
+/// file), so a blind pin recheck would silently pass a package with a
+/// smuggled copy. The delimiters are counted over the WHOLE artifact.
+fn refuse_duplicate_sections(package_text: &str) -> Result<(), String> {
+    for (begin, end, name) in [
+        (FACTS_BEGIN, FACTS_END, "machine-facts"),
+        (INDEX_BEGIN, INDEX_END, "evidence-index"),
+        (REPRO_BEGIN, REPRO_END, "repro-commands"),
+    ] {
+        let begins = package_text.matches(begin).count();
+        let ends = package_text.matches(end).count();
+        if begins != 1 || ends != 1 {
+            return Err(format!(
+                "audit evidence re-verify: the {name} section is DUPLICATED or \
+                 malformed ({begins} begin / {ends} end delimiters) — a package \
+                 with a smuggled section copy is not a canonical artifact \
+                 (SINK_CLEARANCE, fail-closed; ADR-0247 §2.3)"
+            ));
+        }
+    }
+    Ok(())
+}
+
 /// The consumer's re-verification (ADR-0247 §2.3: «the pin is checked,
 /// not assumed» — the №1164 F2 lesson rides from day one): parse the
 /// artifact back, recompute the pin over the QUOTED parts and compare
@@ -422,6 +447,7 @@ pub fn build_package(
 /// resolvable form (the consumer may be remote — the fs probe is the
 /// BUILDER's contract, the recheck is the pin + the structure).
 pub fn verify_package(package_text: &str) -> Result<EvidencePackage, String> {
+    refuse_duplicate_sections(package_text)?;
     let package_digest = extract_field(package_text, "package_digest: ").ok_or_else(|| {
         "audit evidence re-verify: the package_digest line is missing".to_string()
     })?;
@@ -860,7 +886,10 @@ mod kernel_tests {
             .collect::<Vec<_>>()
             .join("\n");
         let e = verify_package(&cut).expect_err("the cut section refuses");
-        assert!(e.contains("repro-commands section is missing"), "{e}");
+        assert!(
+            e.contains("repro-commands") && e.contains("DUPLICATED"),
+            "the exact-once structural gate catches the section cut: {e}"
+        );
         // An EMPTIED section (the delimiters stay, the content is gone) —
         // the loud refusal, never a silent pass.
         let emptied = {
@@ -881,6 +910,40 @@ mod kernel_tests {
         let broken = p.package.replacen(&p.commit_sha, "zz", 1);
         let e = verify_package(&broken).expect_err("the broken anchor refuses");
         assert!(e.contains("40/64-hex"), "{e}");
+    }
+
+    #[test]
+    fn duplicated_section_refuses_loudly() {
+        let p = build_ok();
+        // The pin covers the EXTRACTED parts — a smuggled SECOND copy of
+        // a section rides outside them; the structural gate refuses it
+        // before the pin is even consulted (the №1170 battery form).
+        let smuggled = p.package.replacen(
+            &format!("{REPRO_BEGIN}\n"),
+            &format!("{REPRO_BEGIN}\n---BEGIN EVIDENCE INDEX (PATHS)---\n"),
+            1,
+        );
+        let e = verify_package(&smuggled).expect_err("the smuggled section refuses");
+        assert!(
+            e.contains("DUPLICATED") && e.contains("SINK_CLEARANCE"),
+            "the refusal names the posture: {e}"
+        );
+        // A duplicated END delimiter refuses too.
+        let smuggled_end = p.package.replacen(
+            &format!("{REPRO_END}\n"),
+            &format!("{REPRO_END}\n{REPRO_END}\n"),
+            1,
+        );
+        let e = verify_package(&smuggled_end).expect_err("the doubled end refuses");
+        assert!(e.contains("DUPLICATED"), "{e}");
+        // The honest package still carries exactly one of each.
+        for (b, _) in [
+            (FACTS_BEGIN, FACTS_END),
+            (INDEX_BEGIN, INDEX_END),
+            (REPRO_BEGIN, REPRO_END),
+        ] {
+            assert_eq!(p.package.matches(b).count(), 1);
+        }
     }
 
     #[test]

@@ -1,0 +1,6 @@
+id: audit-evidence-005-facts-verbatim-quotes
+spec_norm: "docs/spec/non-permeability.md v0.2 §The audit-evidence package (ADR-0247 §2.1; the five parts in the fixed canonical order) (part 2 — the machine facts quoted VERBATIM from their own SSOTs, the №735 discipline)"
+op: facts_verbatim
+expect:
+  verdict: ok
+  sources: ["docs/metrics.md", "conformance/property/README.md"]

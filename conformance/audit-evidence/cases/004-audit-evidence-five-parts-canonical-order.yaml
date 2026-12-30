@@ -1,0 +1,6 @@
+id: audit-evidence-004-five-parts-canonical-order
+spec_norm: "docs/spec/non-permeability.md v0.2 §The audit-evidence package (ADR-0247 §2.1; the five parts in the fixed canonical order)"
+op: package_form
+expect:
+  verdict: ok
+  sections_in_order: ["---BEGIN MACHINE FACTS (VERBATIM QUOTES)---", "---END MACHINE FACTS---", "---BEGIN EVIDENCE INDEX (PATHS)---", "---END EVIDENCE INDEX---", "---BEGIN REPRO COMMANDS---", "---END REPRO COMMANDS---", "package_digest: ", "signature: "]

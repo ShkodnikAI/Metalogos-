@@ -1,0 +1,5 @@
+id: audit-evidence-006-anchor-equals-live-head
+spec_norm: "docs/spec/non-permeability.md v0.2 §The audit-evidence package (ADR-0247 §2.1; the five parts in the fixed canonical order) (part 1 — the snapshot anchor pins WHAT the package quotes)"
+op: anchor_live
+expect:
+  verdict: ok

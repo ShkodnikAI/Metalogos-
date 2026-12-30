@@ -1,0 +1,6 @@
+id: audit-evidence-014-neg-emptied-section
+spec_norm: "docs/spec/non-permeability.md v0.2 §The audit-evidence package — the fail-closed refusals (ADR-0247 §2.3: the pin is checked, not assumed; the №1164 F2 lesson)"
+op: verify_emptied_section
+expect:
+  verdict: error
+  code: "EMPTY"

@@ -122,25 +122,15 @@ fn spec_surface_registry_matches_the_live_tree() {
                 }
             }
             s if s.starts_with("№") => {
-                // the slot rows: the status must name a real slot number
-                let num: String = s.chars().skip(1).collect();
-                if !matches!(num.as_str(), "1170") {
-                    failures.push(format!(
-                        "row «{}» names an unknown slot {} (the only open wave slot is 1170 — the №1169 rows flipped live in the producer's landing PR)",
-                        row.claim, s
-                    ));
-                    continue;
-                }
-                // and the anchor must NOT resolve yet — a landed anchor
-                // under a slot status means the PR forgot to flip the row
-                if anchor_resolves(&row.anchor).is_ok() {
-                    failures.push(format!(
-                        "row «{}» still carries the slot {} while the anchor \
-                         {} already resolves — flip the row to live in the \
-                         landing PR (the №1168 contract)",
-                        row.claim, s, row.anchor
-                    ));
-                }
+                // a slot status with no open slots: every W-H slot closed
+                // live in its own landing PR — a slot status left in the
+                // registry after its landing is the drift the fact-checker
+                // refuses (the №1168 contract)
+                failures.push(format!(
+                    "row «{}» carries the slot status {} — the W-H slots are all \
+                     closed (the rows flipped live in their own landing PRs)",
+                    row.claim, s
+                ));
             }
             other => {
                 failures.push(format!(
@@ -267,15 +257,21 @@ fn spec_anchors_point_at_real_evidence() {
              (the №1169 contract)"
         );
     }
-    // the negative probe (the №1170 slot): the battery surface does NOT
-    // exist yet — a landed battery under a slot row is the №1170 PR's job
+    // the positive probe (the №1170 landing): the battery surface MUST
+    // exist — the set README + the runner (the row and the battery land
+    // in the SAME change, the №1168 contract)
     assert!(
-        !repo_root()
+        repo_root()
             .join("conformance")
             .join("audit-evidence")
-            .exists(),
-        "conformance/audit-evidence already exists while the registry still \
-         carries the №1170 slot — flip the row to live in the landing PR \
-         (the №1168 contract)"
+            .join("README.md")
+            .exists()
+            && repo_root()
+                .join("tests")
+                .join("conformance_audit-evidence.rs")
+                .exists(),
+        "the registry row 11 claims live but conformance/audit-evidence/README.md \
+         or tests/conformance_audit-evidence.rs is missing — the rows and the \
+         battery land in the SAME change (the №1170 contract)"
     );
 }

@@ -1,0 +1,6 @@
+id: audit-evidence-009-keyed-companion-bundle
+spec_norm: "docs/spec/non-permeability.md v0.2 §The audit-evidence package (ADR-0247 §2.1; the five parts in the fixed canonical order) (the companion ed25519 bundle — the attest kernel's own API consumed; the subject IS the package digest pin)"
+op: keyed_bundle
+expect:
+  verdict: ok
+  contains: ["metalogos-audit-evidence-bundle", "\"subject\"", "ed25519"]

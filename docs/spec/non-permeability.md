@@ -198,9 +198,10 @@ the code.
 Every LIVE row names the file it addresses;
 `tests/spec_non_permeability_check.rs` re-checks each row against the
 live tree and refuses the drift (exit 1). Rows whose status names a
-slot are checked to carry the slot — never a filled-in claim (the
-№1169 rows flipped live in the producer's own landing PR; the open
-slot is №1170).
+slot are checked to carry the slot — never a filled-in claim (all the
+W-H slots closed live in their own landing PRs: the №1169 producer and
+the №1170 battery flipped live in the same changes that landed the
+code).
 
 | # | Claim (the surface) | Anchor | Status |
 |---|---|---|---|
@@ -214,7 +215,7 @@ slot is №1170).
 | 8 | the property conformance set (137 cases, №1096) | `conformance/property/README.md` | live |
 | 9 | the package producer (the five-part assembly + the digest pin) | `metalogos-server/src/bin/mlog.rs::cmd_audit_evidence_build` | live |
 | 10 | the consumer recheck (the pin recomputed over the quoted parts) | `metalogos-server/src/bin/mlog.rs::cmd_audit_evidence_verify` | live |
-| 11 | the N2 battery of the package format (only-up) | `conformance/audit-evidence/README.md` | №1170 |
+| 11 | the N2 battery of the package format (only-up) | `conformance/audit-evidence/README.md` | live |
 
 ## Honest limits
 

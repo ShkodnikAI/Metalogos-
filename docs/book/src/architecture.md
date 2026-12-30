@@ -23,9 +23,9 @@
 |---|---|
 | `src/grammar.pest` — grammar lines | 847 |
 | `src/grammar.pest` — grammar rules | 418 |
-| main crate `src/**` — Rust lines | 191875 |
+| main crate `src/**` — Rust lines | 191938 |
 | `metalogos-server/src/**` — Rust lines | 12979 |
-| workspace src trees — Rust lines, total | 204854 |
+| workspace src trees — Rust lines, total | 204917 |
 
 <!-- END GENERATED: architecture facts (naryad №1135) -->
 

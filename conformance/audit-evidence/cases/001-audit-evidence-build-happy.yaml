@@ -1,0 +1,6 @@
+id: audit-evidence-001-build-happy
+spec_norm: "docs/spec/non-permeability.md v0.2 §The audit-evidence package (ADR-0247 §2.1; the five parts in the fixed canonical order)"
+op: build_happy
+expect:
+  verdict: ok
+  contains: ["METALOGOS AUDIT EVIDENCE PACKAGE — audit-evidence/v1", "commit_sha: ", "version: ", "grammar_rev: "]

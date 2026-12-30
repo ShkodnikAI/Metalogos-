@@ -1,0 +1,6 @@
+id: audit-evidence-007-digest-pin-form
+spec_norm: "docs/spec/non-permeability.md v0.2 §The audit-evidence package (ADR-0247 §2.1; the five parts in the fixed canonical order) (part 5 — the SHA-256 digest pin over parts 1–4 in the fixed order, the №868 form)"
+op: digest_form
+expect:
+  verdict: ok
+  digest_len: 64

@@ -1,0 +1,3 @@
+verify-ok,used=String,refused=Unit,snapshot=String,exported=String,head=64hex
+verify-fault,ok=false,record=Unit,reason-not-a-record=1
+freeze-ok=false,code=RUNTIME_ERROR

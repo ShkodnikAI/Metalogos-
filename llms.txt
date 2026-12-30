@@ -45,7 +45,7 @@
 
 ## Examples
 
-- [examples/](examples/): 277 working `.mlog` files covering all the language pillars — the basic syntax (m1-m5), fluid types, control flow, HTTP server + routes, crypto/secrets, cyrillic identifiers, context loading, knowledge graph, hooks lifecycle, schema, skill index, reflex (classification + generation), vision, pattern composition, full apps. Most carry a `.expected` pair (the output) or `.error` (the expected error) — executable documentation.
+- [examples/](examples/): 278 working `.mlog` files covering all the language pillars — the basic syntax (m1-m5), fluid types, control flow, HTTP server + routes, crypto/secrets, cyrillic identifiers, context loading, knowledge graph, hooks lifecycle, schema, skill index, reflex (classification + generation), vision, pattern composition, full apps. Most carry a `.expected` pair (the output) or `.error` (the expected error) — executable documentation.
 - [examples/rsi/](examples/rsi/README.md): the end-to-end RSI-1 night loop (№1129, plan RSI §4.4) — persisted memory + a reflex head + a learnable pattern with the distill lane + the gate contract (№1126) + the governor charge (№1127) + the cron-scheduled promote chain (№1122–№1125). The honest header: the code-layer promote requires the OPERATOR approve (I6, `[RSI_PROMOTE_NO_APPROVAL]`), a mock run is NOT evidence (ADR-0112), the folder sits OUTSIDE the non-recursive golden scan by design (the parse pin: tests/naryad_1129_rsi_docs_sync.rs).
 
 ## Architecture
@@ -53,9 +53,11 @@
 - [README.md](README.md): the general overview — features, project structure, milestones, roadmap, quickstart, links.
 - [docs/PLAN-SUMMARY.md](docs/PLAN-SUMMARY.md): the public digest of the wave plan (a derived artifact, the access mode §16.0-7).
 
-- [CHANGELOG.md](CHANGELOG.md): the full change history (naryads №1-№1164), the SSOT for "what's new".
+- [CHANGELOG.md](CHANGELOG.md): the full change history (naryads №1-№1165), the SSOT for "what's new".
 
 - [docs/adr/0246-incident-report-one-contour.md](docs/adr/0246-incident-report-one-contour.md): the incident report — the one-contour forensic artifact (№1163, волна W-G, Proposed) — the four-part format (the verbatim chain + the trace rows + the anchor material + the SHA-256 digest pin over the canonical order), the determinism contract (byte-identical double build, no wall-clock), the fail-closed refusals over the frozen №385 classes, the producer surfaces №1164 (ADR-0246 §2.1–2.4).
+
+- [examples/incident_report_demo.mlog](examples/incident_report_demo.mlog): the incident-report drill (№1165, волна W-G) — the runbook §5 reaction protocol as a runnable example (the w7 form): the action-path chain → snapshot → export → the №415 verify-ok branch (the types + the 64-hex head form) → the §5 step-2 fault branch over the wrong-artifact operator error (the STRUCT verdict, the Unit position, the reason probed by its class word) → the §5 step-3 freeze via `ledger_incident_report` landing on its fail-closed ZERO-trace refusal (the ADR-0246 §2.3 contract; the try-result STRUCT branch №374, the frozen ADR-0169 code); golden + crosscheck byte-stable on BOTH lanes.
 
 - [src/incident_report.rs](src/incident_report.rs): the incident-report producer (№1164, ADR-0246 §2.4, волна W-G) — the ONE assembly routine of the one-contour forensic artifact (the verbatim chain + the trace rows + the anchor material + the SHA-256 digest pin; deterministic, fail-closed over the frozen №385 classes); the builtin `ledger_incident_report(path, opts?)` (FILE EGRESS — classified Sink, audited; the opts dictionary is CLOSED: anchor_head/anchor_key) + the CLI `mlog ledger incident-report` (the offline producer over an exported chain, the №415 precedent) + the consumer recheck `mlog ledger incident-verify` (the digest pin recomputed over the quoted parts — the red-team-2026-12-30-n1164 F2 closure); the surface registry of docs/spec/forensic-ledger.md v0.2 rows 9–10 live.
 

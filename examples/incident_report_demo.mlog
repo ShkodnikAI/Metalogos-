@@ -1,0 +1,56 @@
+// ── Naryad №1165 (issue #2471) — the incident-report drill ───────────
+// The runbook §5 reaction protocol as a runnable example (the w7 form:
+// docs/ledger-runbook.md §5 «Reaction protocol on ok = false»). The
+// chain builds as ledger SIDE EFFECTS of the action path itself — a
+// metered N(1) grant meters ONE destructive DELETE, the second granted
+// call is refused (the on_deny(db) branch degrades it to Unit) — then
+// `ledger_snapshot()` pins the head, `ledger_export(path)` writes the
+// verifiable JSONL, and the №415 `ledger_verify(path)` verdict is
+// branched on STRUCTURALLY (v.ok — never message prose, ADR-0131).
+//
+// Three legs:
+//   1. the OK branch — the TYPES and the digest FORM (state-independent:
+//      the crosscheck runs TW and VM in ONE process, so the
+//      process-global ledger grows across runs and a records COUNT would
+//      diverge — the w2_ledger type-only report pattern);
+//   2. the FAULT branch — the runbook §5 step 2 over the WRONG-ARTIFACT
+//      operator error (the in-toto Statement stream handed to the chain
+//      verifier): the structured fields ride the STRUCT verdict — the
+//      chain-level fault carries the Unit position, the reason is probed
+//      by its CLASS word (contains), never by its prose (ADR-0131);
+//   3. the FREEZE step — §5 step 3 via the №1164 producer
+//      `ledger_incident_report`: FAIL-CLOSED over a program-constructible
+//      contour (ZERO decision_trace rows — the ADR-0246 §2.3 contract;
+//      the №1164 red-team F1 honest boundary made runnable). The branch
+//      rides the STRUCT try-result (№374: ok / error.code — the frozen
+//      ADR-0169 code, never the prose). The report step itself runs
+//      OFFLINE over the exported chain per the runbook §5 step 3:
+//      `mlog ledger incident-report <chain> --out <path>` and the
+//      consumer recheck `mlog ledger incident-verify <path>`.
+on_deny(db) {
+  print("deny:" + deny_reason())
+}
+
+db { url: "sqlite::memory:" }
+
+pattern IncidentDemo(_tick: String) -> String {
+  db_execute("CREATE TABLE IF NOT EXISTS incident_demo (id INTEGER PRIMARY KEY)")
+  let g = grant_issue("db:delete:incident_demo", 60, "n", 1)
+  let used = db_execute_with_grant(g, "DELETE FROM incident_demo")
+  let refused = db_execute_with_grant(g, "DELETE FROM incident_demo")
+  let snap = ledger_snapshot()
+  let path = ledger_export("target/incident_report_demo.jsonl")
+  // ── leg 1: the OK branch (the types + the digest form) ────────────
+  let v = ledger_verify("target/incident_report_demo.jsonl")
+  let ok_line = "verify-ok,used=" + type_of(used) + ",refused=" + type_of(refused) + ",snapshot=" + type_of(snap) + ",exported=" + type_of(path) + ",head=" + to_string(length(v.head_hash)) + "hex"
+  // ── leg 2: the FAULT branch (§5 step 2, the structured fields) ────
+  let wrong = ledger_export_intoto("target/incident_report_demo_intoto.jsonl")
+  let t = ledger_verify("target/incident_report_demo_intoto.jsonl")
+  let fault_line = "verify-fault,ok=" + to_string(t.ok) + ",record=" + type_of(t.error_record) + ",reason-not-a-record=" + to_string(to_float(contains(t.error_reason, "not a ledger record")))
+  // ── leg 3: the FREEZE step (§5 step 3 — the №1164 producer) ───────
+  let fr = try ledger_incident_report("target/incident_report_demo_report.txt")
+  let freeze_line = "freeze-ok=" + to_string(fr.ok) + ",code=" + fr.error.code
+  return ok_line + "\n" + fault_line + "\n" + freeze_line
+}
+
+flow Main { input: String = "tick" -> IncidentDemo -> output }

@@ -8,7 +8,7 @@
 
 [![Rust](https://img.shields.io/badge/rust-1.93.1-orange.svg)](https://www.rust-lang.org/)
 [![Version](https://img.shields.io/badge/v0.43.1-blue.svg)](https://github.com/ShkodnikAI/Metalogos-/releases)
-[![License](https://img.shields.io/badge/license-MIT%2FApache--2.0-green.svg)](#license)
+[![License](https://img.shields.io/badge/license-MIT%2FApache--2.0%20%2B%20restrictions-green.svg)](#license)
 [![CI](https://github.com/ShkodnikAI/Metalogos-/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ShkodnikAI/Metalogos-/actions/workflows/ci.yml) — the real workflow status (62 blocking jobs on every push and PR; light/dark adaptive)
 [![Open Collective](https://img.shields.io/opencollective/all/metalogos?label=Backers&logo=open-collective&color=7fadf2)](https://opencollective.com/metalogos)
 
@@ -201,6 +201,6 @@ Direct cryptocurrency support (from anywhere, regardless of banking restrictions
 
 ## License
 
-Licensed under either [MIT](LICENSE-MIT) or [Apache 2.0](LICENSE-APACHE) at your option.
+Licensed under either [MIT](LICENSE-MIT) or [Apache 2.0](LICENSE-APACHE) at your option, together with the [additional use restrictions](LICENSE-RESTRICTIONS.md) — the Metalogos language (the grammar, the standard library, the toolchain, the `.mlog` artifacts) may NOT be used by Anthropic (see [LICENSE-RESTRICTIONS.md](LICENSE-RESTRICTIONS.md)).
 
 *Built with Rust. Designed by AI. For AI.*

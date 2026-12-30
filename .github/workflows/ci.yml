@@ -1103,6 +1103,83 @@ jobs:
           fi
           echo "the two bundles are byte-identical (the determinism contract holds)"
 
+  audit-evidence-drill:
+    name: audit-evidence-drill (blocking)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build mlog
+        run: cargo build -p metalogos-server --bin mlog
+      - name: "Gate — the audit-evidence package builds TWICE byte-identical, verifies green, and its own repro commands run (№1172)"
+        run: |
+          # №1172 (issue #2484, волна W-H — H5): the determinism contract
+          # (ADR-0247 §2.2) + the consumer recheck (§2.3) + the reproduce
+          # self-sufficiency (§2.1(4)) of the audit-evidence package as a
+          # MACHINE FACT over the LIVE tree (the №1165 drill posture —
+          # the drill verifies the LIVE tree, not the conformance
+          # fixtures of №1170). The review test
+          # tests/naryad_1172_audit_evidence_drill.rs pins THIS
+          # structure — removing the second build, the verify or the
+          # repro leg turns that test red.
+          ./target/debug/mlog audit evidence build --out /tmp/evidence-a.mlog
+          ./target/debug/mlog audit evidence build --out /tmp/evidence-b.mlog
+          if ! diff -u /tmp/evidence-a.mlog /tmp/evidence-b.mlog; then
+            echo "##[error]the audit-evidence package is NOT deterministic — the diff above (ADR-0247 §2.2: identical inputs → byte-identical package)"
+            exit 1
+          fi
+          echo "the two packages are byte-identical (the determinism contract holds)"
+          ./target/debug/mlog audit evidence verify /tmp/evidence-a.mlog
+          echo "the consumer recheck is green on the honest package (the pin is checked, not assumed)"
+          # The negative probe (the №1137/№1166 mutation form): ONE
+          # flipped byte inside the QUOTED machine-facts part → the
+          # consumer refuses with the NAMED reason. The probe MUST
+          # fail — a green verify on a tampered package is the drill's
+          # red (the silent-pass posture).
+          python3 - <<'PY'
+          text = open('/tmp/evidence-a.mlog', 'rb').read()
+          i = text.find(b'TAINT_GENERATOR_SPACE')
+          assert i != -1, 'the TAINT_GENERATOR_SPACE fact row is missing from the live package'
+          needle = b'442147839441466715799120'
+          j = text.find(needle, i)
+          assert j != -1, 'the machine fact value is missing'
+          tampered = text[:j] + b'442147839441466715799121' + text[j + len(needle):]
+          open('/tmp/evidence-tampered.mlog', 'wb').write(tampered)
+          assert tampered != text, 'the flip must land'
+          print('the tampered copy written: one byte flipped inside the quoted fact')
+          PY
+          if ./target/debug/mlog audit evidence verify /tmp/evidence-tampered.mlog; then
+            echo "##[error]the tampered package VERIFIED — the consumer recheck is broken (ADR-0247 §2.3: the pin is checked, not assumed)"
+            exit 1
+          fi
+          if ! ./target/debug/mlog audit evidence verify /tmp/evidence-tampered.mlog 2>&1 | grep -q "DIGEST PIN diverges"; then
+            echo "##[error]the tampered verify refused WITHOUT naming the reason (the refusal must name the class)"
+            exit 1
+          fi
+          echo "the negative probe: the tampered package refused with the named reason (DIGEST PIN diverges)"
+          # The reproduce self-sufficiency: the package's OWN repro
+          # commands (part 4) run green in the SAME job (the №1101
+          # «download → verify → reproduce» posture, machined).
+          python3 - <<'PY'
+          import subprocess, sys
+          text = open('/tmp/evidence-a.mlog', encoding='utf-8').read()
+          begin = text.find('---BEGIN REPRO COMMANDS---')
+          end = text.find('---END REPRO COMMANDS---')
+          assert begin != -1 and end != -1, 'the repro section is missing'
+          inner = text[begin + len('---BEGIN REPRO COMMANDS---\n'):end]
+          cmds = [l for l in inner.splitlines() if l.strip()]
+          assert len(cmds) == 4, f'the repro part carries {len(cmds)} commands, want 4'
+          for c in cmds:
+              print(f'repro: {c}')
+              r = subprocess.run(c, shell=True, capture_output=True, text=True)
+              if r.returncode != 0:
+                  print(r.stdout[-2000:])
+                  print(r.stderr[-2000:])
+                  sys.exit(f'repro command FAILED: {c}')
+          print('all 4 repro commands green — the package is self-sufficient for reproduce')
+          PY
+
   type-signatures:
     name: type-signatures (blocking)
     runs-on: ubuntu-latest

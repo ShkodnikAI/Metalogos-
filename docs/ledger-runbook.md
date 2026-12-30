@@ -115,8 +115,26 @@ db-free by design.
 2. **Alert loudly** with the structured fields: `error_record` (1-based
    position) and `error_reason` — they name the first contradicting record
    and the why (signature, linkage, seq gap, key discontinuity).
-3. **Freeze the state**: copy the current chain AND the last out-of-band
-   anchor before anything else touches the file.
+3. **Freeze the state** (naryad №1164/№1165): build the ONE-contour
+   incident report over the exported chain — one callable surface
+   instead of the manual copy. The OFFLINE producer (no runtime, the
+   №415 precedent):
+   `mlog ledger incident-report target/<chain>.jsonl --out report.txt`
+   — the structural verification (the №415 verdict) runs FIRST, then
+   the assembly: the verbatim chain + the trace rows + the anchor
+   material, pinned by the report digest (ADR-0246 §2). Re-check the
+   pin as the consumer does:
+   `mlog ledger incident-verify report.txt` (exit 0 = the pin holds,
+   1 = tampered). Both flags are optional out-of-band pins:
+   `--anchor-head H` (the head hash) and `--anchor-key K` (the FULL
+   SIGNER PUBKEY — the №415 contract; the 16-hex `key_id` does not
+   pin). Fail-closed: an empty chain, a chain failing the structural
+   verification, a chain with ZERO decision-trace rows, a missing
+   anchor material, a contradicting pin — every refusal is loud (the
+   frozen refusal classes). The builtin twin
+   `ledger_incident_report(path, opts?)` rides the LIVE contour; the
+   runnable drill is `examples/incident_report_demo.mlog` (golden +
+   crosscheck).
 4. **Recover from the last good export/archive** (§2–§3), re-anchor, and
    record the incident itself — the recovery IS a new action trail.
 

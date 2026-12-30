@@ -427,6 +427,46 @@ enum LedgerCmd {
         #[arg(long)]
         at: u64,
     },
+    /// №1164 (issue #2470, волна W-G — G2, ADR-0246 §2.4) — assemble
+    /// the ONE-contour incident report over an EXPORTED chain file;
+    /// the OFFLINE producer, no runtime (the №415 precedent). The
+    /// structural verification (the №415 verdict) runs FIRST, then
+    /// the assembly. Exit 0 = built; 1 = fault (the loud reason);
+    /// 2 = usage. `--json` prints the machine verdict with the
+    /// records, traces, head_hash, key_id and report_digest fields.
+    IncidentReport {
+        /// Path to the exported ledger file (JSONL)
+        file: PathBuf,
+        /// Write the report artifact here
+        #[arg(long)]
+        out: PathBuf,
+        /// External head anchor pinned into the verification (the runbook
+        /// §3 out-of-band form; optional)
+        #[arg(long)]
+        anchor_head: Option<String>,
+        /// External signer anchor pinned into the verification (optional)
+        #[arg(long)]
+        anchor_key: Option<String>,
+        /// Print the machine-readable verdict instead of the human line;
+        /// exit codes unchanged (0 = built, 1 = fault).
+        #[arg(long)]
+        json: bool,
+    },
+    /// №1164 (the red-team pass red-team-2026-12-30-n1164, finding F2):
+    /// the CONSUMER re-verification of a built incident report — the
+    /// digest pin is CHECKED, not assumed (ADR-0246 §2.3). Recomputes
+    /// the pin over the quoted parts (the verbatim chain + the trace
+    /// rows + the anchor line) AND structurally re-verifies the quoted
+    /// chain. Exit 0 = the pin holds; 1 = tampered/malformed (the loud
+    /// reason); 2 = usage.
+    IncidentVerify {
+        /// Path to the built incident report
+        report: PathBuf,
+        /// Print the machine-readable verdict {ok, fault} instead of
+        /// the human line; exit codes unchanged.
+        #[arg(long)]
+        json: bool,
+    },
 }
 
 /// №1065 (MX-005, issue #2215): `mlog graph compile|parse`.
@@ -1072,6 +1112,153 @@ fn cmd_ledger(cmd: LedgerCmd) {
                     std::process::exit(1);
                 }
             }
+        }
+        LedgerCmd::IncidentReport {
+            file,
+            out,
+            anchor_head,
+            anchor_key,
+            json,
+        } => cmd_ledger_incident_report(file, out, anchor_head, anchor_key, json),
+        LedgerCmd::IncidentVerify { report, json } => cmd_ledger_incident_verify(report, json),
+    }
+}
+
+/// №1164 (the red-team pass finding F2): the consumer surface of the
+/// digest-pin recheck (ADR-0246 §2.3) — the ONE library routine
+/// `verify_incident_report` recomputes the pin over the QUOTED parts
+/// and structurally re-verifies the quoted chain. Exit 0 = the pin
+/// holds; 1 = the loud reason (tampered or malformed); 2 = usage.
+fn cmd_ledger_incident_verify(report: PathBuf, json: bool) {
+    let content = match std::fs::read_to_string(&report) {
+        Ok(c) => c,
+        Err(e) => {
+            if json {
+                println!(
+                    "{{\"ok\":false,\"fault\":\"cannot read the report {}: {}\"}}",
+                    report.display(),
+                    e
+                );
+            } else {
+                eprintln!("error: cannot read the report {}: {}", report.display(), e);
+            }
+            std::process::exit(1);
+        }
+    };
+    match metalogos::incident_report::verify_incident_report(&content) {
+        Ok(()) => {
+            if json {
+                println!("{{\"ok\":true}}");
+            } else {
+                println!(
+                    "PIN OK: the digest pin matches the quoted parts and the quoted chain verifies — {}",
+                    report.display()
+                );
+            }
+        }
+        Err(e) => {
+            if json {
+                println!(
+                    "{}",
+                    serde_json::to_string(
+                        &metalogos::incident_report::IncidentReportVerdict::from_fault(&e)
+                    )
+                    .unwrap_or_else(|_| "{\"ok\":false}".to_string())
+                );
+            } else {
+                eprintln!("TAMPERED: {}", e);
+            }
+            std::process::exit(1);
+        }
+    }
+}
+
+/// №1164 (issue #2470): the OFFLINE incident-report producer over an
+/// exported chain file — the structural verification (the №415 verdict)
+/// runs FIRST, then the assembly (the ONE library routine the builtin
+/// shares — ADR-0246 §2.4). Exit 0 = built, 1 = fault, 2 = usage.
+fn cmd_ledger_incident_report(
+    file: PathBuf,
+    out: PathBuf,
+    anchor_head: Option<String>,
+    anchor_key: Option<String>,
+    json: bool,
+) {
+    let chain =
+        match std::fs::read_to_string(&file) {
+            Ok(c) => c,
+            Err(e) => {
+                if json {
+                    println!(
+                        "{}",
+                        serde_json::to_string(
+                            &metalogos::incident_report::IncidentReportVerdict::from_fault(
+                                &format!("cannot read the chain {}: {}", file.display(), e)
+                            )
+                        )
+                        .unwrap_or_else(|_| "{\"ok\":false}".to_string())
+                    );
+                } else {
+                    eprintln!("error: cannot read the chain {}: {}", file.display(), e);
+                }
+                std::process::exit(1);
+            }
+        };
+    match metalogos::incident_report::build_incident_report(
+        &chain,
+        anchor_head.as_deref(),
+        anchor_key.as_deref(),
+    ) {
+        Ok(report) => {
+            if let Err(e) = std::fs::write(&out, report.report.as_bytes()) {
+                if json {
+                    println!(
+                        "{}",
+                        serde_json::to_string(
+                            &metalogos::incident_report::IncidentReportVerdict::from_fault(
+                                &format!("cannot write the report {}: {}", out.display(), e)
+                            )
+                        )
+                        .unwrap_or_else(|_| "{\"ok\":false}".to_string())
+                    );
+                } else {
+                    eprintln!("error: cannot write the report {}: {}", out.display(), e);
+                }
+                std::process::exit(1);
+            }
+            if json {
+                println!(
+                    "{}",
+                    serde_json::to_string(
+                        &metalogos::incident_report::IncidentReportVerdict::from_ok(&report)
+                    )
+                    .unwrap_or_else(|_| "{\"ok\":false}".to_string())
+                );
+            } else {
+                println!(
+                    "REPORT: {} records, {} trace row(s), head {} (key {}) — digest {} → {}",
+                    report.records,
+                    report.traces,
+                    report.head_hash,
+                    report.key_id,
+                    report.report_digest,
+                    out.display(),
+                );
+            }
+        }
+        Err(e) => {
+            if json {
+                println!(
+                    "{}",
+                    serde_json::to_string(
+                        &metalogos::incident_report::IncidentReportVerdict::from_fault(&e)
+                    )
+                    .unwrap_or_else(|_| "{\"ok\":false}".to_string())
+                );
+            } else {
+                eprintln!("FAULT: {}", e);
+            }
+            std::process::exit(1);
         }
     }
 }

@@ -1,0 +1,6 @@
+PREDICTED: structurally broken JSONL refuses, exit 1
+FAULT: line 3: not a ledger record: EOF while parsing an object at line 1 column 40
+EXIT:1
+---json---
+{"ok":false,"fault":"line 3: not a ledger record: EOF while parsing an object at line 1 column 40"}
+EXIT:1

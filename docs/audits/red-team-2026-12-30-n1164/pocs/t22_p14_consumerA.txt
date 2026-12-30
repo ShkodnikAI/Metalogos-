@@ -1,0 +1,5 @@
+INVALID: record 2: hash mismatch (body modified?)
+EXIT:1
+CONSUMER REBUILD over quoted chain of tamperedA (chain flip):
+FAULT: record 2: hash mismatch (body modified?)
+EXIT:1

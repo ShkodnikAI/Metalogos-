@@ -12,7 +12,7 @@
 
 ## Reference and formal specifications
 
-- [REFERENCE.md](REFERENCE.md): the full language reference — §3 Syntax (operators, control constructs, expressions), §4 Built-in Functions (591 builtins, 100% coverage, 0 TODO, SSOT-regenerated from `src/builtins/registry.rs`), §6 the generated index.
+- [REFERENCE.md](REFERENCE.md): the full language reference — §3 Syntax (operators, control constructs, expressions), §4 Built-in Functions (592 builtins, 100% coverage, 0 TODO, SSOT-regenerated from `src/builtins/registry.rs`), §6 the generated index.
 - [docs/spec/tools.md](docs/spec/tools.md): the normative tools/abstraction spec (the №645 protocol — every norm probed).
 - [docs/spec/compliance-evidence.md](docs/spec/compliance-evidence.md): the niche C1 spec — the attest-bundle format + the rule-mapping registry onto EU AI Act / ISO 42001 / NIST RMF (Proposed standard v0.1, №1076).
 - [docs/spec/capability-grant.md](docs/spec/capability-grant.md): the niche C2 spec — the capability-token format: issue, attenuation-only subgrant, cascading revocation, the single consumption point, the Ledger binding (Proposed standard v0.1, №1077).
@@ -53,9 +53,11 @@
 - [README.md](README.md): the general overview — features, project structure, milestones, roadmap, quickstart, links.
 - [docs/PLAN-SUMMARY.md](docs/PLAN-SUMMARY.md): the public digest of the wave plan (a derived artifact, the access mode §16.0-7).
 
-- [CHANGELOG.md](CHANGELOG.md): the full change history (naryads №1-№1163), the SSOT for "what's new".
+- [CHANGELOG.md](CHANGELOG.md): the full change history (naryads №1-№1164), the SSOT for "what's new".
 
 - [docs/adr/0246-incident-report-one-contour.md](docs/adr/0246-incident-report-one-contour.md): the incident report — the one-contour forensic artifact (№1163, волна W-G, Proposed) — the four-part format (the verbatim chain + the trace rows + the anchor material + the SHA-256 digest pin over the canonical order), the determinism contract (byte-identical double build, no wall-clock), the fail-closed refusals over the frozen №385 classes, the producer surfaces №1164 (ADR-0246 §2.1–2.4).
+
+- [src/incident_report.rs](src/incident_report.rs): the incident-report producer (№1164, ADR-0246 §2.4, волна W-G) — the ONE assembly routine of the one-contour forensic artifact (the verbatim chain + the trace rows + the anchor material + the SHA-256 digest pin; deterministic, fail-closed over the frozen №385 classes); the builtin `ledger_incident_report(path, opts?)` (FILE EGRESS — classified Sink, audited; the opts dictionary is CLOSED: anchor_head/anchor_key) + the CLI `mlog ledger incident-report` (the offline producer over an exported chain, the №415 precedent) + the consumer recheck `mlog ledger incident-verify` (the digest pin recomputed over the quoted parts — the red-team-2026-12-30-n1164 F2 closure); the surface registry of docs/spec/forensic-ledger.md v0.2 rows 9–10 live.
 
 - [docs/adr/0244-offline-execution-contract.md](docs/adr/0244-offline-execution-contract.md): the offline execution contract (№1152, волна W-E, Proposed) — the network-rung ↔ local-pair registry over the closed provider roster (llamacpp / candle / replay), the METALOGOS_OFFLINE declaration, the named network_required refusal contract (ADR-0244 §2.1–2.3).
 - [docs/spec/offline-execution.md](docs/spec/offline-execution.md): the offline-execution spec v0.1 (niche 8E-1/C5, №1152) — the registry, the declaration, the behavioral OFFLINE_SUITE proof (№1155: the suite green inside unshare -n), the honest limits v0.1 (byte-determinism claimed only for the byte-exact lanes — the №237 lesson).

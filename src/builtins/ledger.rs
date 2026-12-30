@@ -194,6 +194,106 @@ pub(crate) fn builtin_ledger_verify(args: &[Value]) -> Result<Value, String> {
     Ok(verdict_to_value(&verdict))
 }
 
+/// `ledger_incident_report(path, opts?)` — №1164 (issue #2470, волна
+/// W-G — G2, ADR-0246 §2.4): assemble the ONE-CONTOUR incident report
+/// (the verbatim chain + the trace rows + the anchor material + the
+/// SHA-256 digest pin) over the LIVE ledger contour and write it to a
+/// sandboxed path. FILE EGRESS — classified Sink, audited (the
+/// `ledger_export` posture). The opts argument is a CLOSED dictionary:
+/// `anchor_head` / `anchor_key` (the optional out-of-band pins — the
+/// runbook §3 form); an unknown field refuses loudly (the №1060/№284
+/// form). The assembly shares the ONE library routine with the CLI —
+/// the surfaces cannot drift apart byte-wise (ADR-0246 §2.4); the
+/// fail-closed refusals ride the frozen №385 classes (ADR-0246 §2.3).
+pub(crate) fn builtin_ledger_incident_report(args: &[Value]) -> Result<Value, String> {
+    const FN_NAME: &str = "ledger_incident_report";
+    if args.is_empty() || args.len() > 2 {
+        return Err(format!(
+            "{}: expects 1 argument (path) or 2 (path, opts), got {}",
+            FN_NAME,
+            args.len()
+        ));
+    }
+    let path = match &args[0] {
+        Value::String(s) => s.clone(),
+        other => {
+            return Err(format!(
+                "{}: path must be String, got {}",
+                FN_NAME,
+                other.type_name()
+            ))
+        }
+    };
+    // The closed opts dictionary (the №1060/№284 form): an unknown
+    // field refuses loudly — never silently ignored.
+    let (mut anchor_head, mut anchor_key) = (None, None);
+    if let Some(opts) = args.get(1) {
+        let fields = match opts {
+            Value::Struct { fields, .. } => fields,
+            other => {
+                return Err(format!(
+                    "{}: opts must be a Struct (the closed dictionary), got {}",
+                    FN_NAME,
+                    other.type_name()
+                ))
+            }
+        };
+        for (k, v) in fields {
+            match k.as_str() {
+                "anchor_head" => match v {
+                    Value::String(s) => anchor_head = Some(s.clone()),
+                    other => {
+                        return Err(format!(
+                            "{}: opts.anchor_head must be String, got {}",
+                            FN_NAME,
+                            other.type_name()
+                        ))
+                    }
+                },
+                "anchor_key" => match v {
+                    Value::String(s) => anchor_key = Some(s.clone()),
+                    other => {
+                        return Err(format!(
+                            "{}: opts.anchor_key must be String, got {}",
+                            FN_NAME,
+                            other.type_name()
+                        ))
+                    }
+                },
+                other => {
+                    return Err(format!(
+                        "{}: unknown opts field `{other}` — the vocabulary is \
+                         closed (anchor_head, anchor_key) (fail-closed, №1060/№284)",
+                        FN_NAME
+                    ))
+                }
+            }
+        }
+        // An EXPLICITLY EMPTY pin is a contradiction in the making —
+        // refuse rather than silently drop it (fail-closed).
+        if anchor_head.as_deref() == Some("") || anchor_key.as_deref() == Some("") {
+            return Err(format!(
+                "{}: an anchor pin is present but EMPTY — pass the real \
+                 out-of-band anchor or omit the field (fail-closed, ADR-0246 §2.3)",
+                FN_NAME
+            ));
+        }
+    }
+    // The live contour: the verbatim JSONL chain (the report quotes the
+    // evidence — the bytes export_jsonl produced, never re-serialized).
+    let chain = crate::ledger::export_jsonl()?;
+    let rep = crate::incident_report::build_incident_report(
+        &chain,
+        anchor_head.as_deref(),
+        anchor_key.as_deref(),
+    )
+    .map_err(|e| format!("{}: {}", FN_NAME, e))?;
+    // The artifact bytes are FIXED before the write — the audit event
+    // of the write itself never enters the quoted chain (the report
+    // quotes the contour it was built from, byte-identical rebuilds).
+    export_to(&path, rep.report, FN_NAME)
+}
+
 /// `LedgerVerdict` → the script-visible struct value (flat fields; the
 /// fault position is a Float when the fault points at a record).
 fn verdict_to_value(v: &crate::ledger::LedgerVerdict) -> Value {

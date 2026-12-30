@@ -1,0 +1,3 @@
+PREDICTED: no-trailing-newline chain still quoted byte-exact (verbatim includes the absence of final newline); exit 0
+REPORT: 3 records, 2 trace row(s), head 633b5a22da852196f49501605bc4c8776d98d206c03a653475c278e6fb3b3ae2 (key 08e6a7c8ff375947) — digest b0af405db4878fd6961b76eaab732474e90bc235d2500566e713a25045c9066c → p02_rep.txt
+EXIT:0

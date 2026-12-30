@@ -1,0 +1,9 @@
+PREDICTED: bad flag -> usage exit 2
+error: unexpected argument '--bogus-flag' found
+
+  tip: to pass '--bogus-flag' as a value, use '-- --bogus-flag'
+
+Usage: mlog ledger incident-report --out <OUT> <FILE>
+
+For more information, try '--help'.
+EXIT:2

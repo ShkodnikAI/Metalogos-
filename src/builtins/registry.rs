@@ -109,10 +109,11 @@ use super::pg::{
     builtin_pg_query_one, builtin_pg_txn,
 };
 // Naryad #393 (ADR-0167): Action Ledger v1 surface — count/head/export/
-// export_intoto/rotate/snapshot.
+// export_intoto/rotate/snapshot. №1164: the incident-report producer.
 use super::ledger::{
     builtin_ledger_count, builtin_ledger_export, builtin_ledger_export_intoto, builtin_ledger_head,
-    builtin_ledger_rotate, builtin_ledger_snapshot, builtin_ledger_verify,
+    builtin_ledger_incident_report, builtin_ledger_rotate, builtin_ledger_snapshot,
+    builtin_ledger_verify,
 };
 // Naryad #387 (ADR-0149 D1/D6): the likeness ritual — challenge/verify
 // over the opaque LikenessToken.
@@ -1453,6 +1454,13 @@ pub const BUILTIN_REGISTRY: &[BuiltinSpec] = &[
     spec!("gate_report", 5, 5, "reflex"; builtin_gate_report_stub, "Struct<GateReport>{gate:untrusted,target:untrusted,security:internal,approve:internal,shadow_source:internal,requests:internal,min_delta:internal,candidate_digest:internal,digest_bound:internal,parent_cert_sha256:internal,fitness_report_digest:internal,budget_spent:internal,quality_metric:internal,quality_op:internal,quality_threshold:internal,quality_heldout:internal,quality_baseline:internal,quality_margin:internal,regression_suite:internal,regression_max_drop:internal,cost_label:internal,cost_op:internal,cost_bound:internal,budget_llm_calls:internal,budget_epochs:internal,budget_wall:internal}", "experimental"),
     // №1127 (issue #2339, wave RSI-1 "Substrate", plan RSI §5): the improvement loop's budget charge surface — the loop reports its consumption against the DECLARED gate budget (№1126), the crossing cap refuses [RSI_BUDGET_ESCAPE] (the governor, src/governor.rs: the Degraded(t) trace row per refusal, the digest-only dt_cost charges); an undeclared gate refuses [GATE_NOT_FOUND]; the fail-closed shadow row (the №1122 shape): WITH the `rsi-intercepts` feature the TW and the VM intercept BEFORE this row; the DEFAULT build refuses loudly here
     spec!("gate_charge", 2, 2, "reflex"; builtin_gate_charge_stub, "Struct<GateCharged>{gate:untrusted,llm_calls_spent:internal,epochs_spent:internal,llm_calls_cap:internal,epochs_cap:internal,wall_cap:internal}", "experimental"),
+    // ── Naryad #1164 (issue #2470, волна W-G — G2): the incident-report
+    // producer — the ONE-contour forensic artifact over the live ledger
+    // contour (ADR-0246 §2.4; the opts dictionary is CLOSED:
+    // anchor_head/anchor_key — the №1060/№284 form). APPENDED at the end
+    // — inserting mid-array would shift existing CallBuiltin indices
+    // (.mbc contract). Registry 591→592 (append-only).
+    spec!("ledger_incident_report", 1, 2, "security"; builtin_ledger_incident_report, "String", "stable"),
 ];
 
 /// Total number of registered builtins.

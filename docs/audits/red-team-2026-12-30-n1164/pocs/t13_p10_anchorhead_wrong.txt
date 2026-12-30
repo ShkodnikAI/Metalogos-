@@ -1,0 +1,6 @@
+PREDICTED: --anchor-head with wrong hash refuses (contradicting pin), exit 1
+FAULT: head anchor mismatch: expected 0000000000000000000000000000000000000000000000000000000000000000, got 633b5a22da852196f49501605bc4c8776d98d206c03a653475c278e6fb3b3ae2
+EXIT:1
+---json---
+{"ok":false,"fault":"head anchor mismatch: expected deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef, got 633b5a22da852196f49501605bc4c8776d98d206c03a653475c278e6fb3b3ae2"}
+EXIT:1

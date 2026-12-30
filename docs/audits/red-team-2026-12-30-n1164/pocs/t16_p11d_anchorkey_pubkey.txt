@@ -1,0 +1,5 @@
+CONTROL-FOLLOWUP: --anchor-key = full signer pubkey should build, exit 0
+REPORT: 3 records, 2 trace row(s), head 633b5a22da852196f49501605bc4c8776d98d206c03a653475c278e6fb3b3ae2 (key 08e6a7c8ff375947) — digest e012bd0a035ee52f402e9b163ed041ecbd6dc241f9b193181a5f855637096029 → p11d_rep.txt
+EXIT:0
+anchor_expect_head: -
+anchor_expect_key: 2cec66c4fe47bb7ef8dc5a4c0ab0b7bd9eed53d9f2965fc225e65f8a80d9b68f

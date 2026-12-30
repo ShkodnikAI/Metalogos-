@@ -1,0 +1,6 @@
+PREDICTED: one-byte-flipped chain refuses to build, exit 1, loud fault
+FAULT: record 3: hash mismatch (body modified?)
+EXIT:1
+---json---
+{"ok":false,"fault":"record 3: hash mismatch (body modified?)"}
+EXIT:1

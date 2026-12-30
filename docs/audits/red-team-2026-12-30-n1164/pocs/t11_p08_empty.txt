@@ -1,0 +1,7 @@
+PREDICTED: empty chain file refuses loudly, exit 1, no ok-empty report
+FAULT: incident report: the chain is EMPTY — the runbook §3 posture: a pinned empty chain fails loudly, never an ok empty report (incident-report/v1; ADR-0246 §2.3)
+EXIT:1
+ls: cannot access 'p08_rep.txt': No such file or directory
+---json---
+{"ok":false,"fault":"incident report: the chain is EMPTY — the runbook §3 posture: a pinned empty chain fails loudly, never an ok empty report (incident-report/v1; ADR-0246 §2.3)"}
+EXIT:1

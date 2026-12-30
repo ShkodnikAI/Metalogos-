@@ -1,0 +1,5 @@
+Does any shipped surface recheck a REPORT directly? try ledger verify on the tampered report file itself:
+INVALID: line 1: not a ledger record: expected value at line 1 column 1
+EXIT:1
+FAULT: line 1: not a ledger record: expected value at line 1 column 1
+EXIT:1

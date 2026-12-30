@@ -1,0 +1,16 @@
+Action Ledger v1 (Naryad #393, ADR-0167) — external verification and archival of an exported ledger file. Pure file reading: no Metalogos runtime, no interpreter, no database
+
+Usage: mlog ledger [OPTIONS] <COMMAND>
+
+Commands:
+  verify           Verify an exported ledger JSONL file: seq continuity, prev-hash chain, record hashes, key ids, Ed25519 signatures, signer continuity across rotations, snapshot anchoring. Exit 0 = valid, 1 = INVALID (the loud reason is printed), 2 = usage error
+  archive          Archive: truncate the chain at a snapshot record (inclusive); the output starts at the anchor and is verified before it is written
+  incident-report  №1164 (issue #2470, волна W-G — G2, ADR-0246 §2.4) — assemble the ONE-contour incident report over an EXPORTED chain file; the OFFLINE producer, no runtime (the №415 precedent). The structural verification (the №415 verdict) runs FIRST, then the assembly. Exit 0 = built; 1 = fault (the loud reason); 2 = usage. `--json` prints the machine verdict with the records, traces, head_hash, key_id and report_digest fields
+  help             Print this message or the help of the given subcommand(s)
+
+Options:
+      --reference      №800 (gh#1547, V3 — the C5 (b) owner decision, ADR-0197): execute on the REFERENCE backend (TW) instead of the VM. The oracle lane for comparison only — the loud banner fires; TRANSITIONAL (two release windows from the V3 landing, ADR-0197 §4.3)
+      --trace-distill  №990 (ADR-0200 W5): trace the distill lifecycle — every transition, violation, recovery evaluation and bounded auto-unfreeze emits the `[TRACE]` line (the same bytes to stderr and the audit journal). The env twin: METALOGOS_TRACE_DISTILL=1
+  -h, --help           Print help
+  -V, --version        Print version
+EXIT:0

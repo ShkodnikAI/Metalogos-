@@ -1,0 +1,3 @@
+PREDICTED: chain with trailing blank line — if it builds, quoted section must equal input bytes; if drift without refusal -> P1 byte-drift clause broken
+REPORT: 3 records, 2 trace row(s), head 633b5a22da852196f49501605bc4c8776d98d206c03a653475c278e6fb3b3ae2 (key 08e6a7c8ff375947) — digest 67ce5f488b31beca3546e65ff4241378cde88057bddb0d6356d64e76ea7c8596 → p24_rep.txt
+EXIT:0

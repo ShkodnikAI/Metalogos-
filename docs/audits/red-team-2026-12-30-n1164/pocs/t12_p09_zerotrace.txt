@@ -1,0 +1,6 @@
+PREDICTED: zero-trace-row chain (real export) refuses; exit 1
+FAULT: incident report: the chain carries ZERO decision_trace rows — an incident report about nothing is a lie, not an empty document (SINK_CLEARANCE, fail-closed; ADR-0246 §2.3)
+EXIT:1
+---json---
+{"ok":false,"fault":"incident report: the chain carries ZERO decision_trace rows — an incident report about nothing is a lie, not an empty document (SINK_CLEARANCE, fail-closed; ADR-0246 §2.3)"}
+EXIT:1

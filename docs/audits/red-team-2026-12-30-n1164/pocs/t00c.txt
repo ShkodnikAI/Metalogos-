@@ -1,0 +1,7 @@
+error: parse error:  --> 1:1
+  |
+1 | let x = 1;
+  | ^---
+  |
+  = expected program
+EXIT:1

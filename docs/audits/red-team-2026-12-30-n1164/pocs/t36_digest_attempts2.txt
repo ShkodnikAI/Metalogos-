@@ -1,0 +1,5 @@
+double-digest(chain||trace) False
+double-digest(trace||chain) False
+hexconcat(head||chainsha) False
+CONCLUSION: formula not recovered black-box
+EXIT:0

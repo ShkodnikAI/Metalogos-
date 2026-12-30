@@ -1,0 +1,8 @@
+CONSUMER REBUILD over quoted chain of tamperedC (replaced digest line):
+REPORT: 3 records, 2 trace row(s), head 633b5a22da852196f49501605bc4c8776d98d206c03a653475c278e6fb3b3ae2 (key 08e6a7c8ff375947) — digest e012bd0a035ee52f402e9b163ed041ecbd6dc241f9b193181a5f855637096029 → p16_rebuild.txt
+EXIT:0
+19c19
+< report_digest: ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+---
+> report_digest: e012bd0a035ee52f402e9b163ed041ecbd6dc241f9b193181a5f855637096029
+DIFF_EXIT:1

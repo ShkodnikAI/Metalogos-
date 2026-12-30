@@ -1,0 +1,12 @@
+✅ a
+❌ b: ledger_incident_report: incident report: the chain carries ZERO decision_trace rows — an incident report about nothing is a lie, not an empty document (SINK_CLEARANCE, fail-closed; ADR-0246 §2.3)
+✅ c
+
+2/3 tests passed
+PROG_EXIT:1
+---cli over same contour export---
+FAULT: incident report: the chain carries ZERO decision_trace rows — an incident report about nothing is a lie, not an empty document (SINK_CLEARANCE, fail-closed; ADR-0246 §2.3)
+CLI_EXIT:1
+{"ok":false,"fault":"incident report: the chain carries ZERO decision_trace rows — an incident report about nothing is a lie, not an empty document (SINK_CLEARANCE, fail-closed; ADR-0246 §2.3)"}
+EXIT:1
+655 chain_cross.jsonl

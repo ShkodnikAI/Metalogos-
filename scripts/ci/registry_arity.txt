@@ -267,6 +267,7 @@ ledger_count|0|*
 ledger_export|1|1
 ledger_export_intoto|1|1
 ledger_head|0|*
+ledger_incident_report|1|2
 ledger_rotate|0|*
 ledger_snapshot|0|*
 ledger_verify|1|1

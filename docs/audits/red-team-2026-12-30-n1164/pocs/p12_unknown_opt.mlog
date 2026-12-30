@@ -1,0 +1,4 @@
+test "opts_unknown_field" {
+  ledger_rotate()
+  ledger_incident_report("p12_rep.txt", {bogus_field: 1.0})
+}

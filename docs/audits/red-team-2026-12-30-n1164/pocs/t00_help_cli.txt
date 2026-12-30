@@ -1,0 +1,17 @@
+№1164 (issue #2470, волна W-G — G2, ADR-0246 §2.4) — assemble the ONE-contour incident report over an EXPORTED chain file; the OFFLINE producer, no runtime (the №415 precedent). The structural verification (the №415 verdict) runs FIRST, then the assembly. Exit 0 = built; 1 = fault (the loud reason); 2 = usage. `--json` prints the machine verdict with the records, traces, head_hash, key_id and report_digest fields
+
+Usage: mlog ledger incident-report [OPTIONS] --out <OUT> <FILE>
+
+Arguments:
+  <FILE>  Path to the exported ledger file (JSONL)
+
+Options:
+      --out <OUT>                  Write the report artifact here
+      --anchor-head <ANCHOR_HEAD>  External head anchor pinned into the verification (the runbook §3 out-of-band form; optional)
+      --anchor-key <ANCHOR_KEY>    External signer anchor pinned into the verification (optional)
+      --json                       Print the machine-readable verdict instead of the human line; exit codes unchanged (0 = built, 1 = fault)
+      --reference                  №800 (gh#1547, V3 — the C5 (b) owner decision, ADR-0197): execute on the REFERENCE backend (TW) instead of the VM. The oracle lane for comparison only — the loud banner fires; TRANSITIONAL (two release windows from the V3 landing, ADR-0197 §4.3)
+      --trace-distill              №990 (ADR-0200 W5): trace the distill lifecycle — every transition, violation, recovery evaluation and bounded auto-unfreeze emits the `[TRACE]` line (the same bytes to stderr and the audit journal). The env twin: METALOGOS_TRACE_DISTILL=1
+  -h, --help                       Print help
+  -V, --version                    Print version
+EXIT:0

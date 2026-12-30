@@ -1,0 +1,7 @@
+error: parse error:  --> 1:1
+  |
+1 | ledger_rotate();
+  | ^---
+  |
+  = expected program
+EXIT:1

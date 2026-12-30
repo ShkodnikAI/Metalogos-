@@ -1,0 +1,4 @@
+fn main() {
+  ledger_rotate();
+  print(ledger_count());
+}

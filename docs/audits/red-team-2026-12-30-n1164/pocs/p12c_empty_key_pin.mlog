@@ -1,0 +1,4 @@
+test "opts_empty_key_pin" {
+  ledger_rotate()
+  ledger_incident_report("p12c_rep.txt", {anchor_key: ""})
+}

@@ -1,0 +1,4 @@
+PIN-ONLY RECHECK INSUFFICIENCY (tampered B): retained pin vs rebuild pin
+report_digest: e012bd0a035ee52f402e9b163ed041ecbd6dc241f9b193181a5f855637096029
+report_digest: e012bd0a035ee52f402e9b163ed041ecbd6dc241f9b193181a5f855637096029
+EXIT:0

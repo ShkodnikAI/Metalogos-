@@ -1,0 +1,3 @@
+test "c" {
+  ledger_incident_report("p21_builtin_rep.txt")
+}

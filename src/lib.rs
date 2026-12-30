@@ -67,6 +67,13 @@ pub mod refusal_algebra;
 // in-toto/PROV export profile is ADR-0157). The external verifier
 // (`mlog ledger verify`) reads only the exported file.
 pub mod ledger;
+// №1164 (issue #2470, волна W-G — G2): the incident-report producer —
+// the ONE assembly routine of the one-contour forensic artifact
+// (ADR-0246 §2: the verbatim chain + the trace rows + the anchor
+// material + the SHA-256 digest pin; deterministic, fail-closed, the
+// kernel consumed never rewritten — the №415 verify machinery is the
+// only parse/verify path).
+pub mod incident_report;
 // Наряд №316 (issue #403): SSOT-классификация builtins — роль × метка ×
 // обратимость. Статическая карта + тесты покрытия 100% (устав §11 Шаг 3).
 pub mod backends;

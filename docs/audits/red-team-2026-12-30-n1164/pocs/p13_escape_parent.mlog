@@ -1,0 +1,4 @@
+test "escape_parent" {
+  ledger_rotate()
+  ledger_incident_report("../escape.txt")
+}

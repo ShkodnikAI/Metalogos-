@@ -1,0 +1,6 @@
+PREDICTED: CLI empty-string --anchor-head refuses (explicit empty pin must refuse)
+FAULT: head anchor mismatch: expected , got 633b5a22da852196f49501605bc4c8776d98d206c03a653475c278e6fb3b3ae2
+EXIT:1
+PREDICTED: CLI empty-string --anchor-key refuses
+FAULT: record 1: anchored signer key mismatch: expected , got 2cec66c4fe47bb7ef8dc5a4c0ab0b7bd9eed53d9f2965fc225e65f8a80d9b68f
+EXIT:1

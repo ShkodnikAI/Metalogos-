@@ -1,4 +1,5 @@
-# External audit — the RFP brief (naryad №1101)
+# External audit — the RFP brief (naryad №1101; the v0.2 raise №1171 —
+the evidence package + the fresh fact snapshot)
 
 **Status: the prepared artifact of ADR-0221 §2.3a п.4 (Accepted, the owner's verbatim 2026-12-11, №1075) — the N4 protocol of the strategy plan.**
 This brief is WHAT the owner forwards when the audit window opens; opening the
@@ -26,7 +27,8 @@ and to try to break the property from outside the team's assumptions.
    (`secret` / `sql` / `html`), the sink classification SSOT and the clearance
    gates, the action-bridge both-axes rule (№391), the runtime backstop twins,
    the counter-example methodology (the saturation ratchet; ADR-0217). The
-   claimed vocabulary: `docs/spec/non-permeability.md` (v0.1) — the audit
+   claimed vocabulary: `docs/spec/non-permeability.md` (v0.2 — the evidence
+   package is part of the claimed form since the №1168 raise) — the audit
    verifies the implementation against the spec, not the prose against itself.
 2. **The C2/C8 contours — grants and the forensic ledger.** The capability-token
    algebra (the attenuation-only subgrant, the cascading revocation, the single
@@ -45,10 +47,28 @@ and to try to break the property from outside the team's assumptions.
    repository's machine numbers, recomputed independently by
    `tests/readme_consistency.rs`. The audit receives it as the CLAIMED-FACTS
    surface: every generator-vs-claim pairing is a testable assertion, and the
-   honest-maturity split is part of the claim set — as of main `c7aca25`
-   (2026-12-15): `TERMINAL_STOP` structural 13/13, **behavioural 1/13**,
-   user-surface 8/13 (№959). The audit sees this split; the aggregate alone is
-   not the maturity claim.
+   honest-maturity split is part of the claim set — as of main `2002c2d2`
+   (2026-12-31): `TERMINAL_STOP` structural 13/13, **behavioural 1/13**,
+   user-surface 9/13 (№959; the №1143 raise 8 → 9, волна W-C). The audit sees
+   this split; the aggregate alone is not the maturity
+   claim.
+5. **The evidence package** (№1168/№1169 — the v0.2 addition to the scope).
+   The auditee hands the auditor ONE deterministic, digest-pinned artifact —
+   the audit-evidence package built by `mlog audit evidence build` over the
+   live tree: the snapshot anchor + the machine facts quoted VERBATIM from
+   their own SSOTs + the evidence index (the paths: the specs, the conformance
+   sets with their floors, the red-team series, the wave-81 report, this brief
+   and the break-attempt form) + the repro commands + the SHA-256 digest pin
+   over parts 1–4 (ADR-0247 §2.1). The auditor rechecks the pin VERBATIM with
+   `mlog audit evidence verify` before relying on anything the package quotes
+   — the pin is checked, not assumed (the №1164 F2 posture); a tampered,
+   cut, duplicated or reordered package refuses loudly (the consumer enforces
+   the canonical form byte-strictly — the №1170 battery + the red-team round
+   pins the refusals: `conformance/audit-evidence/`, 27 cases). The package's
+   repro commands are the SAME commands the CI drill №1172 runs green on the
+   live tree (the double build over the same inputs is byte-identical — the
+   determinism contract ADR-0247 §2.2), so the auditor's rebuild is a diff
+   against a machine-pinned expectation, not against prose.
 
 **Explicit non-goals** (out of scope, declared): the ML layer's model quality,
 the LLM provider backends' behavior, performance benchmarks, the legacy profile
@@ -118,8 +138,9 @@ break-attempt form are the artifacts it will link.
 
 - This brief PREPARES; it does not open, select, or spend. The owner's trigger
   (the verbatim word, recorded per §13.14 п.6) is the only activation.
-- The maturity split quoted above is the machine fact of main `c7aca25`
-  (2026-12-15); the auditor brief expects it to move — the brief is
-  parameter-free on purpose, no dates are baked in.
+- The maturity split quoted above is the machine fact of main `2002c2d2`
+  (2026-12-31, the №1171 re-snapshot of the №1101 `c7aca25` frame — the
+  user-surface leg moved 8 → 9 with №1143); the auditor brief expects it to
+  move further — the brief is parameter-free on purpose, no dates are baked in.
 - The internal №907 report remains the machine-verifiable internal artifact;
   this brief does not replace or supersede it.

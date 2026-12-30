@@ -1,4 +1,5 @@
-# The break-attempt form — the public bypass-submission contract (naryad №1101)
+# The break-attempt form — the public bypass-submission contract (naryad
+№1101; the v0.2 raise №1171)
 
 **Status: the public form of ADR-0221 §2.3a п.4 (Accepted, the owner's verbatim
 2026-12-11, №1075).** One form serves BOTH contours — the external audit's break
@@ -6,9 +7,11 @@ attempt and the C9 bounty — the §2.3a п.4 decision recorded at the acceptanc
 The bounty page (the N3 artifact) is the OWNER's publication trigger and links
 here; no amounts, no reward schedules and no submission channels live in this
 repository (ADR-0201 §3.2). The claimed property this form attacks is the C9
-non-permeability statement: `docs/spec/non-permeability.md` (v0.1) — the
-taxonomy and the verdict vocabulary below are THAT spec's, carried here so a
-submission can be self-checked before it is sent.
+non-permeability statement: `docs/spec/non-permeability.md` (v0.2 — the
+machine form of the property is unchanged by the raise; the audit-evidence
+package joined the claimed surfaces) — the taxonomy and the verdict
+vocabulary below are THAT spec's, carried here so a submission can be
+self-checked before it is sent.
 
 ## 1. What counts as a bypass
 
@@ -58,16 +61,25 @@ taxonomy (the spec amendment, the owner's gate) or falls to §4.
    the sha256 of the release asset it was verified against; the observed
    stdout/effect on BOTH backends; the claimed taxonomy class; a contact for
    the disclosure dialogue.
-2. **Where:** the owner's bounty page / security contact — the channel is the
+2. **The audit contour — the attempt rides the evidence package** (the
+   №1171 addition, one form — both contours): the break attempt filed inside
+   the external audit is submitted TOGETHER WITH the audit-evidence package
+   the auditee provides (the deterministic, digest-pinned artifact of ADR-0247
+   §2) — the auditor rechecks the package VERBATIM with
+   `mlog audit evidence verify` before relying on anything it quotes, and the
+   attempt names the package's snapshot anchor it was reproduced on. A
+   standalone bounty submission needs the §3.1 list only — the package is
+   not a submission requirement, it is the audit-context carrier.
+3. **Where:** the owner's bounty page / security contact — the channel is the
    owner's publication act (N3) and is deliberately not defined in this
    repository. This form defines the CONTRACT, not the address.
-3. **Good faith:** no exploitation of live deployments, no exfiltration of
+4. **Good faith:** no exploitation of live deployments, no exfiltration of
    real third-party data, no automated flooding (batch submissions by prior
    agreement only). Research on your own machine against the public releases.
-4. **Duplicates:** the first ACCEPTED submission of a given counter-example
+5. **Duplicates:** the first ACCEPTED submission of a given counter-example
    chain wins; near-duplicates are folded into the accepted finding with the
    submitters noted.
-5. **Credit:** public credit by the submitter's chosen handle in the
+6. **Credit:** public credit by the submitter's chosen handle in the
    correcting release's CHANGELOG row and in the public report, with consent;
    anonymous submissions accepted.
 

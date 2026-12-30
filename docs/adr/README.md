@@ -284,3 +284,4 @@ real ADRs (№309/№320/№412) before the booking.
 | 0244 | the offline execution contract — the network-rung ↔ local-pair registry, the METALOGOS_OFFLINE declaration, the network_required refusal contract | Proposed (executed within naryad №1152, волна W-E «Provider-Agnostic Local-First: оффлайн-контракт», P1 |
 | 0245 | Policy Packs — the File Format, the CLI Flags and the Declaration Autogeneration (the 8D-2 / C10 Subphase, the Wave W-F Record) | Proposed** (executed within naryad №1158, волна W-F, P1 — |
 | 0246 | Incident Report — the One-Contour Forensic Artifact (the 8G / C8 Subphase, the Wave W-G Record) | Proposed** (executed within naryad №1163, волна W-G, P1 — |
+| 0247 | Audit Evidence — the Deterministic, Digest-Pinned Evidence Package for the External Audit (the 8F-2 / C9 Subphase, the Wave W-H Record) | Proposed** (executed within naryad №1168, волна W-H, P1 — |

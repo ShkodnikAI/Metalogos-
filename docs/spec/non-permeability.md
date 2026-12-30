@@ -1,6 +1,6 @@
 # Non-Permeability — the Formal Property and the Counter-Example Methodology (niche C9)
 
-**Status: Proposed standard — ниша C9, формат v0.1 (2026-12-12).**
+**Status: Proposed standard — ниша C9, формат v0.2 (2026-12-30).**
 This page is the N1 niche spec of the strategy plan (the
 «publish the definition before everyone else» step; ADR-0201): the
 formal statement of the language's non-permeability property — «dirt
@@ -19,7 +19,13 @@ both-backend differential agreement (№904) and the no-shelter rule
 machine fact is `TAINT_GENERATOR_SPACE` = 442147839441466715799120
 (≈4.42×10²³ — the exact reachable taint-program space of the
 generator, the integer product over the live anchors; №906, the
-gate_042 floor 10⁹, only-up).
+gate_042 floor 10⁹, only-up). The v0.2 revision adds the MACHINE FORM
+of the audit-evidence package — the deterministic, digest-pinned
+artifact the external audit consumes (ADR-0247, №1168; the producer
+№1169): the package collects the C9 evidence (the machine facts, the
+evidence index, the repro commands) under a SHA-256 pin so the
+auditor verifies WHAT was assembled, not WHAT WAS SAID about the
+assembly.
 
 ## The property — the statement
 
@@ -146,6 +152,68 @@ The classes an external break attempt (ADR-0221 §2.3a; the public form
 | the labels/lattice/join | the information-flow control literature (the taint-tracking vocabulary) | the standard IFC dictionary: the lattice orders, the join at merges |
 | the counter-example artifact | the SMT/fuzz methodology (the counter-example as the artifact) | the falsification discipline: a program, not an argument |
 | the bypass verdicts | the responsible-disclosure bounty practice (the verdict vocabulary) | the break-attempt form (№1101): accepted (a real counter-example) / out-of-scope (the legacy profile, the №476 shelter rule refuses the shelter anyway) / invalid |
+| the audit-evidence package | the responsible-disclosure / external-audit practice (the evidence-package form) | ADR-0247 §2: the five parts in the fixed canonical order, the SHA-256 digest pin (the №868 form), the byte-identical double build (the producer №1169) |
+
+## The audit-evidence package (v0.2 — the machine form, ADR-0247)
+
+The evidence the external audit consumes is a SINGLE artifact — a
+package with FIVE parts in a FIXED canonical order
+([ADR-0247](../adr/0247-audit-evidence-package.md) §2.1; the
+one-contour posture of the C8 incident-report record, ADR-0246):
+
+| # | The part | The content |
+|---|---|---|
+| 1 | **the snapshot anchor** | the commit SHA + the version/tag of the tree the evidence was taken on — the package pins WHAT it quotes |
+| 2 | **the machine facts** | the TERMINAL_STOP split (№959) + the key counters with their gate floors (`TAINT_GENERATOR_SPACE` №906, `TAINT_PROGRAMS_PER_RUN` №956, the property set 137 — №1096), quoted from `docs/metrics.md` VERBATIM — no recomputation |
+| 3 | **the evidence index** | the specs, the conformance sets with their floors, the red-team series, the wave-81 report (№907), the RFP brief and the break-attempt form (№1101) — the paths, never inlined files |
+| 4 | **the repro commands** | the exact commands rebuilding the machine facts (the №1081 release-verify posture; the drill №1172 pins them green) |
+| 5 | **the digest pin** | SHA-256 over the canonical serialization of parts 1–4 in the fixed order (the №868 form) |
+
+**The determinism contract** (ADR-0247 §2.2): identical inputs →
+byte-identical package; the producer is a PURE function over the tree
+snapshot + the selection parameters; NO wall-clock inside the artifact
+body. The double build over the same inputs is the machine evidence —
+the №1172 CI drill rides it blocking.
+
+**The fail-closed refusals** (ADR-0247 §2.3; №385 stays frozen — no
+new refusal words): an unresolvable snapshot anchor refuses BEFORE
+the assembly; a machine fact missing from the metrics SSOT refuses;
+an evidence-index entry whose file is missing refuses; a digest
+mismatch on re-verification refuses (the pin is checked, not
+assumed). A broken package is never delivered quietly — a cut section
+or a tampered part is the consumer's loud refusal, never a silent
+pass.
+
+**The producer surfaces** (ADR-0247 §2.4; the slot №1169): the CLI
+`mlog audit evidence build` (the OFFLINE builder over the live tree —
+the №415 posture: the package builds where the evidence lives) and
+the consumer recheck `mlog audit evidence verify` (the №1164
+incident-verify posture: the build and the verify are TWO surfaces in
+ONE landing PR) — ONE assembly routine, no byte-wise drift. The
+registry below flips the rows to `live` in the SAME change that lands
+the code.
+
+## The surface registry (v0.2 — the fact-checked claims, №735 form)
+
+Every LIVE row names the file it addresses;
+`tests/spec_non_permeability_check.rs` re-checks each row against the
+live tree and refuses the drift (exit 1). Rows whose status names a
+slot (№1169, №1170) are checked to carry the slot — never a filled-in
+claim.
+
+| # | Claim (the surface) | Anchor | Status |
+|---|---|---|---|
+| 1 | the machine-facts SSOT the package quotes verbatim | `docs/metrics.md` | live |
+| 2 | the metrics generator (the fact rides with its checker, №735) | `scripts/gen_metrics.py` | live |
+| 3 | the saturation machine-fact floor (№906, only-up) | `scripts/ci/gate_042_goals.txt` | live |
+| 4 | the attest kernel (JCS/ed25519 — the consumed signature layer) | `src/attest_bundle/mod.rs` | live |
+| 5 | the RFP brief (the audit scope, №1101) | `docs/audits/external-rfp.md` | live |
+| 6 | the break-attempt form (№1101) | `docs/audits/break-attempt-form.md` | live |
+| 7 | the wave-81 saturation report (№907) | `docs/audits/taint-saturation-2026-11.md` | live |
+| 8 | the property conformance set (137 cases, №1096) | `conformance/property/README.md` | live |
+| 9 | the package producer (the five-part assembly + the digest pin) | `metalogos-server/src/bin/mlog.rs::cmd_audit_evidence_build` | №1169 |
+| 10 | the consumer recheck (the pin recomputed over the quoted parts) | `metalogos-server/src/bin/mlog.rs::cmd_audit_evidence_verify` | №1169 |
+| 11 | the N2 battery of the package format (only-up) | `conformance/audit-evidence/README.md` | №1170 |
 
 ## Honest limits
 
@@ -159,10 +227,25 @@ The classes an external break attempt (ADR-0221 §2.3a; the public form
 - **The SMT solver is the N2 executor's choice** (№1096); this spec
   fixes the property and the methodology, and makes NO «proved»
   claim.
-- **The bounty page (N3) is the owner's publication trigger**, as is
-  the window/procurement of the external audit (№1101 — the R38(3)
-  budget line; the internal №907 report is the machine-verifiable
-  artifact).
+- **The audit-evidence package is evidence material, not a verdict**
+  (v0.2, ADR-0247 §5): the package carries the facts and the index
+  for the auditor; it cannot say «the language is secure» or «the
+  audit is passed» — the interpretation is the auditor's; the artifact
+  is the evidence set, not a certification.
+- **The window/procurement of the external audit is the R38(3) owner
+  act** (ADR-0201 §3.2 verbatim) — the wave prepares the package and
+  the brief, spends no budget; the contractors, the prices and the
+  dates live outside the repo. The bounty page (N3) is the owner's
+  publication trigger, as it was in v0.1.
+- **The refusal vocabulary stays frozen (№385)** — the package
+  refusals (ADR-0247 §2.3) ride the existing classes; the package
+  introduces no verdict words of its own.
+- **The package pin is tamper-EVIDENT, not tamper-proof** — the
+  SHA-256 digest proves the parts were not ALTERED; proving they were
+  not REPLACED still requires the anchor published OUTSIDE the machine
+  (the ADR-0246 §5 posture verbatim); the ed25519 signature of the
+  package is future work riding the attest contour's own contract
+  (№1144), recorded in ADR-0247 §5, not silenced.
 - **The legacy profile is a declared exclusion** — the advisory
   bridge with the audited burn-down; the property claim covers the
   default posture.

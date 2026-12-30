@@ -1,0 +1,62 @@
+METALOGOS AUDIT EVIDENCE PACKAGE — audit-evidence/v1
+format: audit-evidence/v1 (ADR-0247 §2.1; spec: docs/spec/non-permeability.md v0.2)
+commit_sha: 5e4969fd41bd0c470aeda3b49edd5919c863972a
+version: 0.43.1
+grammar_rev: 1
+---BEGIN MACHINE FACTS (VERBATIM QUOTES)---
+
+---END MACHINE FACTS---
+---BEGIN EVIDENCE INDEX (PATHS)---
+docs/spec/non-permeability.md
+docs/spec/forensic-ledger.md
+docs/spec/reproducible-build.md
+conformance/property/README.md
+docs/audits/taint-saturation-2026-11.md
+docs/audits/external-rfp.md
+docs/audits/break-attempt-form.md
+docs/audits/red-team-2026-11-16
+docs/audits/red-team-2026-11-17
+docs/audits/red-team-2026-11-18-echo-receipts
+docs/audits/red-team-2026-11-18-external-returns
+docs/audits/red-team-2026-11-19
+docs/audits/red-team-2026-11-19-981
+docs/audits/red-team-2026-11-19-982
+docs/audits/red-team-2026-11-30
+docs/audits/red-team-2026-12-01
+docs/audits/red-team-2026-12-01-w3b
+docs/audits/red-team-2026-12-02
+docs/audits/red-team-2026-12-02-n1034.md
+docs/audits/red-team-2026-12-03-n1035.md
+docs/audits/red-team-2026-12-03-n1039.md
+docs/audits/red-team-2026-12-06
+docs/audits/red-team-2026-12-07
+docs/audits/red-team-2026-12-09
+docs/audits/red-team-2026-12-11-n1064.md
+docs/audits/red-team-2026-12-14
+docs/audits/red-team-2026-12-15
+docs/audits/red-team-2026-12-16
+docs/audits/red-team-2026-12-16-n1117
+docs/audits/red-team-2026-12-16-n1123
+docs/audits/red-team-2026-12-17-n1124
+docs/audits/red-team-2026-12-17-n1125
+docs/audits/red-team-2026-12-18-n1119
+docs/audits/red-team-2026-12-19-n1121
+docs/audits/red-team-2026-12-19-n1126
+docs/audits/red-team-2026-12-19-n1127
+docs/audits/red-team-2026-12-19-n1128
+docs/audits/red-team-2026-12-20-n1096
+docs/audits/red-team-2026-12-20-n1134
+docs/audits/red-team-2026-12-23-n1140
+docs/audits/red-team-2026-12-23-n1141
+docs/audits/red-team-2026-12-25-n1148
+docs/audits/red-team-2026-12-25-n1149-n1150
+docs/audits/red-team-2026-12-30-n1164
+---END EVIDENCE INDEX---
+---BEGIN REPRO COMMANDS---
+python3 scripts/gen_metrics.py --check
+python3 scripts/gen_metrics.py --tamper-test
+cargo test --test conformance_property
+cargo test --test spec_non_permeability_check
+---END REPRO COMMANDS---
+package_digest: 324251cffcfb419e952d27afa080082796876f32b0866f6402ef64cdc41593b6
+signature: unsigned

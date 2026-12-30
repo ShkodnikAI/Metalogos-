@@ -1,0 +1,14 @@
+{
+  "bundle_digest": "2caa114e441738f6cdbc24c7395d649c084fbeeb9a96bda513121e8b70629df5",
+  "bundle_version": "v1",
+  "kind": "metalogos-audit-evidence-bundle",
+  "signature": {
+    "algorithm": "ed25519",
+    "public_key": "424e9516c4d1b3d008b2b3260db4e3f7e84c8d0cac0f18b153dd73ca174b96d5",
+    "signature": "c561f53f27524087cc8ef9d9639c0991a17ffa160e82e97e7c811423094cf62dd4641d790af7556d6a3e1328be262f5e7dee8b2b163fc685a780d5e63920e20d"
+  },
+  "subject": {
+    "format": "audit-evidence/v1",
+    "package_digest": "324251cffcfb419e952d27afa080082796876f32b0866f6402ef64cdc41593b6"
+  }
+}

@@ -1,0 +1,111 @@
+$ (cd TREE) mlog audit evidence build --out ...
+=== p01 build happy (P6) predicted: exit 0, artifact carries the header marker ===
+EVIDENCE PACKAGE: 5 fact row(s), 44 index entries, anchor 5e4969fd (v0.43.1, grammar 1) — digest 324251cffcfb419e952d27afa080082796876f32b0866f6402ef64cdc41593b6 → /tmp/rt1170/work/pocs/p01_pkg.txt
+EXIT:0
+METALOGOS AUDIT EVIDENCE PACKAGE — audit-evidence/v1
+format: audit-evidence/v1 (ADR-0247 §2.1; spec: docs/spec/non-permeability.md v0.2)
+=== p02 double build byte-identity (P1) predicted: cmp clean (incl. after sleep 2) ===
+EVIDENCE PACKAGE: 5 fact row(s), 44 index entries, anchor 5e4969fd (v0.43.1, grammar 1) — digest 324251cffcfb419e952d27afa080082796876f32b0866f6402ef64cdc41593b6 → /tmp/rt1170/work/pocs/p02a.txt
+EXIT:0
+EVIDENCE PACKAGE: 5 fact row(s), 44 index entries, anchor 5e4969fd (v0.43.1, grammar 1) — digest 324251cffcfb419e952d27afa080082796876f32b0866f6402ef64cdc41593b6 → /tmp/rt1170/work/pocs/p02b.txt
+EXIT:0
+CMP: byte-identical
+EXIT_CMP:0
+=== p03 wall-clock grep (P1) predicted: no wall-clock tokens in the body ===
+1
+EXIT_GREP:0 (1 = no match = clean)
+commit_sha: 5e4969fd41bd0c470aeda3b49edd5919c863972a
+=== p04 verify happy (P5/P8) predicted: exit 0 VERIFY OK ===
+VERIFY OK: the pin 324251cffcfb419e952d27afa080082796876f32b0866f6402ef64cdc41593b6 holds — anchor 5e4969fd (v0.43.1, grammar 1), 5 fact row(s), 44 index entries, 4 repro commands
+EXIT:0
+=== p05 tampered fact byte (P5) predicted: exit 1 DIGEST PIN diverges ===
+FAULT: audit evidence re-verify: the DIGEST PIN diverges — the package was altered after the build (expected 324251cffcfb419e952d27afa080082796876f32b0866f6402ef64cdc41593b6, recomputed 55b2abee9249871d979867bca66db4385b8b8dabe2148714cdcfdbcbea4b80f2; fail-closed, ADR-0247 §2.3)
+EXIT:1
+=== p06 flip the signature marking line (P5 boundary probe) predicted: the marking is OUT-OF-PIN by contract — observe honestly ===
+VERIFY OK: the pin 324251cffcfb419e952d27afa080082796876f32b0866f6402ef64cdc41593b6 holds — anchor 5e4969fd (v0.43.1, grammar 1), 5 fact row(s), 44 index entries, 4 repro commands
+EXIT:0
+=== p07 cut repro section (P5) predicted: exit 1 refusal ===
+FAULT: audit evidence re-verify: the repro-commands section is DUPLICATED or malformed (0 begin / 0 end delimiters) — a package with a smuggled section copy is not a canonical artifact (SINK_CLEARANCE, fail-closed; ADR-0247 §2.3)
+EXIT:1
+=== p08 duplicate section (P5) predicted: exit 1 DUPLICATED ===
+FAULT: audit evidence re-verify: the repro-commands section is DUPLICATED or malformed (2 begin / 1 end delimiters) — a package with a smuggled section copy is not a canonical artifact (SINK_CLEARANCE, fail-closed; ADR-0247 §2.3)
+EXIT:1
+=== p09 broken anchor form (P5) predicted: exit 1 anchor form ===
+FAULT: audit evidence re-verify: the snapshot anchor «zz5e4969fd41bd0c470aeda3b49edd5919c863972a» is not a 40/64-hex commit SHA form (SINK_CLEARANCE, fail-closed; ADR-0247 §2.3)
+EXIT:1
+=== p10 missing commit_sha line (P5) predicted: exit 1 missing ===
+FAULT: audit evidence re-verify: the commit_sha line is missing
+EXIT:1
+=== p11 emptied facts section (P5) predicted: exit 1 EMPTY ===
+FAULT: audit evidence re-verify: the machine-facts section is EMPTY — a package quoting no facts carries no evidence (SINK_CLEARANCE, fail-closed; ADR-0247 §2.3)
+EXIT:1
+=== p12 unknown flag (P8) predicted: usage exit 2 ===
+error: unexpected argument '--bogus-flag' found
+
+Usage: mlog audit evidence build --out <OUT>
+
+For more information, try '--help'.
+EXIT:2
+=== p13 malformed key (P7) predicted: exit 1 not hex, no package written ===
+EVIDENCE PACKAGE: 5 fact row(s), 44 index entries, anchor 5e4969fd (v0.43.1, grammar 1) — digest 324251cffcfb419e952d27afa080082796876f32b0866f6402ef64cdc41593b6 → /tmp/rt1170/work/pocs/p13_pkg.txt
+EXIT:0
+FAULT: audit evidence: the snapshot anchor does not resolve — git rev-parse HEAD failed in "/tmp/rt1170/work"; run the build from the Metalogos tree checkout (an unanchored package is not evidence — SINK_CLEARANCE, fail-closed, ADR-0247 §2.3)
+EXIT:1
+pocs/p13_pkg.txt
+=== p14 keyed build: companion bundle (P7) predicted: bundle beside, subject = the package pin; the pin line itself is marking-free ===
+EVIDENCE PACKAGE: 5 fact row(s), 44 index entries, anchor 5e4969fd (v0.43.1, grammar 1) — digest 324251cffcfb419e952d27afa080082796876f32b0866f6402ef64cdc41593b6 → /tmp/rt1170/work/pocs/p14_pkg.txt
+EXIT:0
+FAULT: audit evidence: the snapshot anchor does not resolve — git rev-parse HEAD failed in "/tmp/rt1170/work"; run the build from the Metalogos tree checkout (an unanchored package is not evidence — SINK_CLEARANCE, fail-closed, ADR-0247 §2.3)
+EXIT:1
+EVIDENCE PACKAGE: 5 fact row(s), 44 index entries, anchor 5e4969fd (v0.43.1, grammar 1) — digest 324251cffcfb419e952d27afa080082796876f32b0866f6402ef64cdc41593b6 → /tmp/rt1170/work/pocs/p14_pkg.txt — bundle: /tmp/rt1170/work/pocs/p14_pkg.txt.audit-evidence-bundle.json (digest 2caa114e441738f6cdbc24c7395d649c084fbeeb9a96bda513121e8b70629df5)
+EXIT:0
+pocs/p14_pkg.txt.audit-evidence-bundle.json
+package_digest: 324251cffcfb419e952d27afa080082796876f32b0866f6402ef64cdc41593b6
+"package_digest": "324251cffcfb419e952d27afa080082796876f32b0866f6402ef64cdc41593b6"
+--- pin equality unsigned vs keyed (P1: the marking is out of the pin) ---
+PIN-EQUAL: true — the marking does not move the pin
+=== p15 build outside a git tree (P5) predicted: exit 1 does not resolve ===
+FAULT: audit evidence: the snapshot anchor does not resolve — git rev-parse HEAD failed in "/tmp/rt1170/nogit"; run the build from the Metalogos tree checkout (an unanchored package is not evidence — SINK_CLEARANCE, fail-closed, ADR-0247 §2.3)
+EXIT:1
+=== p16 index entry cut (P5) predicted: exit 1 pin diverges ===
+FAULT: audit evidence re-verify: the DIGEST PIN diverges — the package was altered after the build (expected 324251cffcfb419e952d27afa080082796876f32b0866f6402ef64cdc41593b6, recomputed 540141c72db6f9911aad86c9ffe99c0282019c4fd7ab49ccb795d725e5e413e2; fail-closed, ADR-0247 §2.3)
+EXIT:1
+=== p17 truncated package (P5) predicted: exit 1 structure refusal ===
+FAULT: audit evidence re-verify: the machine-facts section is DUPLICATED or malformed (1 begin / 0 end delimiters) — a package with a smuggled section copy is not a canonical artifact (SINK_CLEARANCE, fail-closed; ADR-0247 §2.3)
+EXIT:1
+=== p18 verify a missing file (P8) predicted: exit 1 loud ===
+FAULT: audit evidence: cannot read the package pocs/does-not-exist.txt: No such file or directory (os error 2)
+EXIT:1
+=== p19 verify --json (P8) predicted: machine verdict {ok:true,...} ===
+{"ok":true,"commit_sha":"5e4969fd41bd0c470aeda3b49edd5919c863972a","version":"0.43.1","facts":5,"index":44,"repro":4,"package_digest":"324251cffcfb419e952d27afa080082796876f32b0866f6402ef64cdc41593b6"}
+EXIT:0
+=== p20 build --json (P8) predicted: machine verdict with the digest ===
+{"ok":true,"commit_sha":"5e4969fd41bd0c470aeda3b49edd5919c863972a","version":"0.43.1","facts":5,"index":44,"repro":4,"package_digest":"324251cffcfb419e952d27afa080082796876f32b0866f6402ef64cdc41593b6"}
+EXIT:0
+=== p03 wall-clock grep (P1) predicted: no wall-clock tokens in the body ===
+1
+EXIT_GREP:0 (1 = no match = clean)
+=== p13 malformed key (P7) predicted: exit 1 not hex, no package written [clean rerun: cwd=TREE] ===
+FAULT: audit evidence: METALOGOS_ATTEST_KEY is not hex: Invalid character 'z' at position 0 (the №1134 posture — malformed is a loud refusal, never a silent fallback)
+EXIT:1
+ls: cannot access 'pocs/p13_pkg.txt': No such file or directory
+=== p14 keyed build (P7) predicted: exit 0, bundle beside, subject = the package pin [clean rerun: cwd=TREE] ===
+EVIDENCE PACKAGE: 5 fact row(s), 44 index entries, anchor 5e4969fd (v0.43.1, grammar 1) — digest 324251cffcfb419e952d27afa080082796876f32b0866f6402ef64cdc41593b6 → /tmp/rt1170/work/pocs/p14_pkg.txt — bundle: /tmp/rt1170/work/pocs/p14_pkg.txt.audit-evidence-bundle.json (digest 2caa114e441738f6cdbc24c7395d649c084fbeeb9a96bda513121e8b70629df5)
+EXIT:0
+pocs/p14_pkg.txt.audit-evidence-bundle.json
+package_digest: 324251cffcfb419e952d27afa080082796876f32b0866f6402ef64cdc41593b6
+"kind": "metalogos-audit-evidence-bundle"
+"package_digest": "324251cffcfb419e952d27afa080082796876f32b0866f6402ef64cdc41593b6"
+--- keyed double build byte-identity (P1) ---
+EVIDENCE PACKAGE: 5 fact row(s), 44 index entries, anchor 5e4969fd (v0.43.1, grammar 1) — digest 324251cffcfb419e952d27afa080082796876f32b0866f6402ef64cdc41593b6 → /tmp/rt1170/work/pocs/p14b_pkg.txt — bundle: /tmp/rt1170/work/pocs/p14b_pkg.txt.audit-evidence-bundle.json (digest 2caa114e441738f6cdbc24c7395d649c084fbeeb9a96bda513121e8b70629df5)
+EXIT:0
+CMP-KEYED: byte-identical
+CMP-BUNDLE: byte-identical
+--- signature: ed25519 marking in the keyed body ---
+signature: ed25519
+=== p19 verify --json (P8) ===
+{"ok":true,"commit_sha":"5e4969fd41bd0c470aeda3b49edd5919c863972a","version":"0.43.1","facts":5,"index":44,"repro":4,"package_digest":"324251cffcfb419e952d27afa080082796876f32b0866f6402ef64cdc41593b6"}
+EXIT:0
+=== p20 build --json (P8) ===
+{"ok":true,"commit_sha":"5e4969fd41bd0c470aeda3b49edd5919c863972a","version":"0.43.1","facts":5,"index":44,"repro":4,"package_digest":"324251cffcfb419e952d27afa080082796876f32b0866f6402ef64cdc41593b6"}
+EXIT:0

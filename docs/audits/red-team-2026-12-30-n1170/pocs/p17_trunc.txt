@@ -1,0 +1,7 @@
+METALOGOS AUDIT EVIDENCE PACKAGE — audit-evidence/v1
+format: audit-evidence/v1 (ADR-0247 §2.1; spec: docs/spec/non-permeability.md v0.2)
+commit_sha: 5e4969fd41bd0c470aeda3b49edd5919c863972a
+version: 0.43.1
+grammar_rev: 1
+---BEGIN MACHINE FACTS (VERBATIM QUOTES)---
+| TAINT_GENERATOR_SPACE (the 8F-2/C9 machine fact, №906; named TAINT_GENERATOR_SPACE until №959) | 442147839441466715799120 — 

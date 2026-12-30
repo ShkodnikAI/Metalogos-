@@ -1,0 +1,8 @@
+PREDICTED: --anchor-key wrong refuses; matching key_id builds (control)
+FAULT: record 1: anchored signer key mismatch: expected 1111111111111111, got 2cec66c4fe47bb7ef8dc5a4c0ab0b7bd9eed53d9f2965fc225e65f8a80d9b68f
+EXIT:1
+FAULT: record 1: anchored signer key mismatch: expected 08e6a7c8ff375947, got 2cec66c4fe47bb7ef8dc5a4c0ab0b7bd9eed53d9f2965fc225e65f8a80d9b68f
+EXIT:1
+---json wrong---
+{"ok":false,"fault":"record 1: anchored signer key mismatch: expected 1111111111111111, got 2cec66c4fe47bb7ef8dc5a4c0ab0b7bd9eed53d9f2965fc225e65f8a80d9b68f"}
+EXIT:1

@@ -125,7 +125,17 @@ chain never becomes a report); a selection that yields ZERO trace
 rows refuses (an incident report about nothing is a lie); a missing
 anchor material (`head_hash` / `key_id`) refuses; a digest mismatch
 on re-verification refuses. The refusals ride the EXISTING classes —
-the №385 vocabulary stays frozen.
+the №385 vocabulary stays frozen. The consumer re-verification is a
+SHIPPED surface: `mlog ledger incident-verify <report> [--json]`
+(exit 0 = the pin holds; 1 = tampered/malformed, the loud reason) —
+it recomputes the pin over the quoted parts AND structurally
+re-verifies the quoted chain (the red-team-2026-12-30-n1164 finding
+F2 closure: the pin is checked by a command, not assumed). The
+out-of-band pin semantics are the №415 contract verbatim: the HEAD
+pin is the head hash; the KEY pin is the FULL SIGNER PUBKEY (the
+`chain_key_id` header field is the DERIVED 16-hex id — it does not
+pin; the red-team-2026-12-30-n1164 F4 observation recorded the
+asymmetry honestly).
 
 **The producer surfaces (ADR-0246 §2.4, live as №1164):** the builtin
 `ledger_incident_report` (the assembly over the live Ledger contour)

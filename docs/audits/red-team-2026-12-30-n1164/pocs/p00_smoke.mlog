@@ -1,0 +1,4 @@
+ledger_rotate();
+ledger_export("chain.jsonl");
+print(ledger_count());
+print(ledger_head());

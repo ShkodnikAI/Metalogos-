@@ -452,6 +452,21 @@ enum LedgerCmd {
         #[arg(long)]
         json: bool,
     },
+    /// №1164 (the red-team pass red-team-2026-12-30-n1164, finding F2):
+    /// the CONSUMER re-verification of a built incident report — the
+    /// digest pin is CHECKED, not assumed (ADR-0246 §2.3). Recomputes
+    /// the pin over the quoted parts (the verbatim chain + the trace
+    /// rows + the anchor line) AND structurally re-verifies the quoted
+    /// chain. Exit 0 = the pin holds; 1 = tampered/malformed (the loud
+    /// reason); 2 = usage.
+    IncidentVerify {
+        /// Path to the built incident report
+        report: PathBuf,
+        /// Print the machine-readable verdict {ok, fault} instead of
+        /// the human line; exit codes unchanged.
+        #[arg(long)]
+        json: bool,
+    },
 }
 
 /// №1065 (MX-005, issue #2215): `mlog graph compile|parse`.
@@ -1105,6 +1120,56 @@ fn cmd_ledger(cmd: LedgerCmd) {
             anchor_key,
             json,
         } => cmd_ledger_incident_report(file, out, anchor_head, anchor_key, json),
+        LedgerCmd::IncidentVerify { report, json } => cmd_ledger_incident_verify(report, json),
+    }
+}
+
+/// №1164 (the red-team pass finding F2): the consumer surface of the
+/// digest-pin recheck (ADR-0246 §2.3) — the ONE library routine
+/// `verify_incident_report` recomputes the pin over the QUOTED parts
+/// and structurally re-verifies the quoted chain. Exit 0 = the pin
+/// holds; 1 = the loud reason (tampered or malformed); 2 = usage.
+fn cmd_ledger_incident_verify(report: PathBuf, json: bool) {
+    let content = match std::fs::read_to_string(&report) {
+        Ok(c) => c,
+        Err(e) => {
+            if json {
+                println!(
+                    "{{\"ok\":false,\"fault\":\"cannot read the report {}: {}\"}}",
+                    report.display(),
+                    e
+                );
+            } else {
+                eprintln!("error: cannot read the report {}: {}", report.display(), e);
+            }
+            std::process::exit(1);
+        }
+    };
+    match metalogos::incident_report::verify_incident_report(&content) {
+        Ok(()) => {
+            if json {
+                println!("{{\"ok\":true}}");
+            } else {
+                println!(
+                    "PIN OK: the digest pin matches the quoted parts and the quoted chain verifies — {}",
+                    report.display()
+                );
+            }
+        }
+        Err(e) => {
+            if json {
+                println!(
+                    "{}",
+                    serde_json::to_string(
+                        &metalogos::incident_report::IncidentReportVerdict::from_fault(&e)
+                    )
+                    .unwrap_or_else(|_| "{\"ok\":false}".to_string())
+                );
+            } else {
+                eprintln!("TAMPERED: {}", e);
+            }
+            std::process::exit(1);
+        }
     }
 }
 

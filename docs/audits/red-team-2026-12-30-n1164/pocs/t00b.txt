@@ -1,0 +1,7 @@
+error: parse error:  --> 1:1
+  |
+1 | program {
+  | ^---
+  |
+  = expected program
+EXIT:1

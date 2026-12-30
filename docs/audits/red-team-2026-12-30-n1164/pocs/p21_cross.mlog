@@ -1,0 +1,9 @@
+test "a" {
+  ledger_rotate()
+}
+test "b" {
+  ledger_incident_report("p21_builtin_rep.txt")
+}
+test "c" {
+  ledger_export("chain_cross.jsonl")
+}

@@ -1,0 +1,3 @@
+PREDICTED: CRLF chain quoted byte-exact with CR preserved; exit 0 (if CR normalized away -> P1 broken)
+REPORT: 3 records, 2 trace row(s), head 633b5a22da852196f49501605bc4c8776d98d206c03a653475c278e6fb3b3ae2 (key 08e6a7c8ff375947) — digest 908356833b3086a7d5a74abd470e2e3d8061472b7baaf6c0f9919e37203a461a → p03_rep.txt
+EXIT:0

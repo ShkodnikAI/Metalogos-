@@ -1,0 +1,5 @@
+PREDICTED: absolute egress path outside sandbox refuses with [SANDBOX_VIOLATION]
+❌ escape_abs: ledger_incident_report: incident report: the chain carries ZERO decision_trace rows — an incident report about nothing is a lie, not an empty document (SINK_CLEARANCE, fail-closed; ADR-0246 §2.3)
+
+0/1 tests passed
+EXIT:1

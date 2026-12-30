@@ -1,0 +1,5 @@
+PREDICTED: empty anchor_key pin refuses loudly
+❌ opts_empty_key_pin: ledger_incident_report: an anchor pin is present but EMPTY — pass the real out-of-band anchor or omit the field (fail-closed, ADR-0246 §2.3)
+
+0/1 tests passed
+EXIT:1

@@ -1,0 +1,4 @@
+test "nonstring_pin" {
+  ledger_rotate()
+  ledger_incident_report("p23_rep.txt", {anchor_head: 12345.0})
+}

@@ -1,0 +1,8 @@
+PREDICTED: missing --out -> usage exit 2
+error: the following required arguments were not provided:
+  --out <OUT>
+
+Usage: mlog ledger incident-report --out <OUT> <FILE>
+
+For more information, try '--help'.
+EXIT:2

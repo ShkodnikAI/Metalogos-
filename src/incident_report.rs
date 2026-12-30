@@ -393,6 +393,19 @@ mod kernel_tests {
         assert_ne!(tampered, r.report, "the flip must land");
         let e = verify_incident_report(&tampered).expect_err("the tamper is caught");
         assert!(e.contains("DIGEST PIN diverges"), "the pin is checked: {e}");
+        // DELETE one trace-row line → the pin diverges too (the
+        // red-team F2 form: the consumer recheck catches the row cut,
+        // the incident-report-verify surface rides the same routine).
+        let begin = r.report.find(TRACE_BEGIN).expect("trace section");
+        let row_start = r.report[begin..].find('\n').expect("newline") + begin + 1;
+        let row_end = r.report[row_start..].find('\n').expect("row end") + row_start;
+        let row_cut = r.report[..row_start].to_string() + &r.report[row_end..];
+        assert_ne!(row_cut, r.report, "the row cut must land");
+        let e = verify_incident_report(&row_cut).expect_err("the row cut is caught");
+        assert!(
+            e.contains("DIGEST PIN diverges"),
+            "the cut row diverges: {e}"
+        );
         // Cut the digest line → the structure refusal.
         let cut = r
             .report

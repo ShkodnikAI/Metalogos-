@@ -1,0 +1,4 @@
+test "wrong_opts_type" {
+  ledger_rotate()
+  ledger_incident_report("p23b_rep.txt", "not-a-struct")
+}

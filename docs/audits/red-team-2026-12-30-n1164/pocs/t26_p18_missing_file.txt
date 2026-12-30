@@ -1,0 +1,6 @@
+PREDICTED: missing chain file -> fault exit 1 (or usage 2? observe)
+error: cannot read the chain missing.jsonl: No such file or directory (os error 2)
+EXIT:1
+---json---
+{"ok":false,"fault":"cannot read the chain missing.jsonl: No such file or directory (os error 2)"}
+EXIT:1

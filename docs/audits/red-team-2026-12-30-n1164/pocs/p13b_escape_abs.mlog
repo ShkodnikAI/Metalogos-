@@ -1,0 +1,4 @@
+test "escape_abs" {
+  ledger_rotate()
+  ledger_incident_report("/tmp/escape.txt")
+}

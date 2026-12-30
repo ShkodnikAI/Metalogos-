@@ -1,0 +1,5 @@
+PREDICTED: unknown opts field refuses loudly
+❌ opts_unknown_field: ledger_incident_report: unknown opts field `bogus_field` — the vocabulary is closed (anchor_head, anchor_key) (fail-closed, №1060/№284)
+
+0/1 tests passed
+EXIT:1

@@ -1,0 +1,6 @@
+CONSUMER REBUILD over quoted chain of tamperedB (deleted trace row) — report body diff:
+REPORT: 3 records, 2 trace row(s), head 633b5a22da852196f49501605bc4c8776d98d206c03a653475c278e6fb3b3ae2 (key 08e6a7c8ff375947) — digest e012bd0a035ee52f402e9b163ed041ecbd6dc241f9b193181a5f855637096029 → p15_rebuild.txt
+EXIT:0
+10a11
+> 11700000100actionagent-7run/1164bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+DIFF_EXIT:0

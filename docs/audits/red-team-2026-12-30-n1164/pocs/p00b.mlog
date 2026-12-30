@@ -1,0 +1,4 @@
+program {
+  ledger_rotate();
+  print(ledger_count());
+}

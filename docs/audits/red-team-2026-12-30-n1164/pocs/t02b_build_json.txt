@@ -1,0 +1,2 @@
+{"ok":true,"records":3,"traces":2,"head_hash":"633b5a22da852196f49501605bc4c8776d98d206c03a653475c278e6fb3b3ae2","key_id":"08e6a7c8ff375947","report_digest":"e012bd0a035ee52f402e9b163ed041ecbd6dc241f9b193181a5f855637096029"}
+EXIT:0

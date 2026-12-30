@@ -1,0 +1,12 @@
+DIGEST FORMULA RECOVERY ATTEMPTS (black-box): candidates sha256 over: whole-minus-digest-line, thru-END-CHAIN, trace+chain sections, chain file bytes, trace only, canonical JSON verdict+parts, head+digest-prefix variants, double-digest combos — ALL NEGATIVE (formula not reproducible from the artifact alone)
+all-but-digest-line False
+all-but-digest+nl False
+trace+chain False
+chain+trace False
+chain-file False
+trace-only False
+chain-quoted False
+Traceback (most recent call last):
+  File "<stdin>", line 23, in <module>
+TypeError: Strings must be encoded before hashing
+EXIT:1

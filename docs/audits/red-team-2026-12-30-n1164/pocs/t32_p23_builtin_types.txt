@@ -1,0 +1,10 @@
+PREDICTED: builtin non-string pin value refuses loudly
+❌ nonstring_pin: ledger_incident_report: opts.anchor_head must be String, got Float
+
+0/1 tests passed
+EXIT:1
+PREDICTED: builtin wrong opts type refuses loudly
+❌ wrong_opts_type: ledger_incident_report: opts must be a Struct (the closed dictionary), got String
+
+0/1 tests passed
+EXIT:1

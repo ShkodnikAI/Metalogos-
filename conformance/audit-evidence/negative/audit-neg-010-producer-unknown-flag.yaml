@@ -1,0 +1,9 @@
+id: audit-neg-010-producer-unknown-flag
+spec_norm: "docs/spec/non-permeability.md v0.2 §The audit-evidence package — the producer surfaces: the CLI mlog audit evidence build|verify (ADR-0247 §2.4, №1169) (the REAL CLI refuses the unknown flag at parse time)"
+op: producer_unknown_flag
+probes:
+  - args: ["audit", "evidence", "build", "--bogus-flag"]
+expect:
+  verdict: error
+  exit_code: 2
+  err_contains: ["unexpected argument"]

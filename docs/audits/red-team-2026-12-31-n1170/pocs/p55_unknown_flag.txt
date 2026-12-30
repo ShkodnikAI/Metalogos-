@@ -1,0 +1,8 @@
+PREDICTED: usage error, exit 2
+--- RUN ---
+error: unexpected argument '--bogus-flag' found
+
+Usage: mlog-bin audit evidence build --out <OUT>
+
+For more information, try '--help'.
+EXIT:2

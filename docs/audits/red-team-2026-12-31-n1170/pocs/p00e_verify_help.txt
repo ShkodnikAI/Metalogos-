@@ -1,0 +1,14 @@
+Verify a built audit-evidence package — the CONSUMER recheck (the №1164 F2 lesson; ADR-0247 §2.3: the pin is checked, not assumed): the digest pin is recomputed over the quoted parts, the snapshot anchor is checked for the resolvable form. Exit 0 = the pin holds, 1 = tampered/malformed (the loud reason), 2 = usage
+
+Usage: mlog-bin audit evidence verify [OPTIONS] <PACKAGE>
+
+Arguments:
+  <PACKAGE>  Path to the built package
+
+Options:
+      --json           Print the machine-readable verdict instead of the human line; exit codes unchanged (0 = ok, 1 = fault)
+      --reference      №800 (gh#1547, V3 — the C5 (b) owner decision, ADR-0197): execute on the REFERENCE backend (TW) instead of the VM. The oracle lane for comparison only — the loud banner fires; TRANSITIONAL (two release windows from the V3 landing, ADR-0197 §4.3)
+      --trace-distill  №990 (ADR-0200 W5): trace the distill lifecycle — every transition, violation, recovery evaluation and bounded auto-unfreeze emits the `[TRACE]` line (the same bytes to stderr and the audit journal). The env twin: METALOGOS_TRACE_DISTILL=1
+  -h, --help           Print help
+  -V, --version        Print version
+EXIT:0

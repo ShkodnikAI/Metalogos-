@@ -1,0 +1,2 @@
+PREDICTED: refuse, exit 1 (no SSOT -> no machine facts)
+--- RUN ---

@@ -1,0 +1,4 @@
+PREDICTED: refuse, exit 1, named: the corresponding part is missing (P3 loud refusal)
+--- RUN ---
+package: out/mut/m68_del_anchor.mlog
+EXIT:1

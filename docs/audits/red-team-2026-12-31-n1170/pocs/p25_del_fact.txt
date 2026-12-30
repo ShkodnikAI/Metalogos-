@@ -1,0 +1,6 @@
+PREDICTED: refuse, exit 1 (deleted fact row = altered package, P3)
+--- RUN ---
+package: out/mut/m25_del_fact.mlog
+FAULT: audit evidence re-verify: the DIGEST PIN diverges — the package was altered after the build (expected efecc3c7381cf963937e5f497e508171511b22390dc212d8f434efe6b02ad25c, recomputed c98d5e01a3471399c1718f45d34c7640c071084cdd74205e95b879e9056692ef; fail-closed, ADR-0247 §2.3)
+EXIT:1
+

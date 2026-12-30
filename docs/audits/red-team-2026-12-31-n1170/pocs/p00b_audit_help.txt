@@ -1,0 +1,18 @@
+Static security analysis without execution (ADR-0057) — or the №1169 audit-evidence package surface (ADR-0247 §2.4: `mlog audit evidence build|verify`). The classic positional form stays byte-compatible; the subcommand form rides clap's subcommand-before-positional resolution (an exact subcommand name wins; a file literally named `evidence` is the documented ambiguity)
+
+Usage: mlog-bin audit [OPTIONS] [FILE] [COMMAND]
+
+Commands:
+  evidence  №1169 (issue #2481, волна W-H, ADR-0247 §2.4): the audit-evidence package surface — the OFFLINE build over the live tree + the CONSUMER recheck (the №1164 F2 lesson rides from day one: the build and the verify are TWO surfaces in ONE landing PR)
+  help      Print this message or the help of the given subcommand(s)
+
+Arguments:
+  [FILE]  Path to .mlog source file (the classic audit form)
+
+Options:
+      --format <FORMAT>  №1142 (issue #2406, волна W-C): the report format — text (the classic report) | sarif (the SARIF 2.1.0 document; the rules ride the №1141 registry, the export fails closed on an unknown rule id / a broken span). Unknown values refuse loudly [default: text]
+      --reference        №800 (gh#1547, V3 — the C5 (b) owner decision, ADR-0197): execute on the REFERENCE backend (TW) instead of the VM. The oracle lane for comparison only — the loud banner fires; TRANSITIONAL (two release windows from the V3 landing, ADR-0197 §4.3)
+      --trace-distill    №990 (ADR-0200 W5): trace the distill lifecycle — every transition, violation, recovery evaluation and bounded auto-unfreeze emits the `[TRACE]` line (the same bytes to stderr and the audit journal). The env twin: METALOGOS_TRACE_DISTILL=1
+  -h, --help             Print help
+  -V, --version          Print version
+EXIT:0

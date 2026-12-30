@@ -1,0 +1,14 @@
+id: audit-010-honest-boundary-static
+spec_norm: "docs/spec/non-permeability.md v0.2 §Honest limits — the package is evidence material, not a verdict (ADR-0247 §5)"
+op: static_fact
+probes:
+  - file: "conformance/audit-evidence/README.md"
+    contains: "recorded, not silenced"
+  - file: "conformance/audit-evidence/README.md"
+    contains: "№735-discipline"
+  - file: "docs/spec/non-permeability.md"
+    contains: "the N2 battery of the package format (only-up)"
+  - file: "docs/spec/non-permeability.md"
+    contains: "evidence material, not a verdict"
+expect:
+  verdict: ok

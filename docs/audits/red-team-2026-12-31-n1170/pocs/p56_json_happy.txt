@@ -1,0 +1,10 @@
+PREDICTED: --json prints ok:true with the SAME facts (commit_sha, digest, counts) as the human line; exit 0 (P8)
+--- RUN ---
+{"ok":false,"fault":"audit evidence: cannot read the metrics SSOT docs/metrics.md from \"/home/z/my-project/rt1170-work\": No such file or directory (os error 2) (the machine facts are quoted VERBATIM — no SSOT, no package; SINK_CLEARANCE, fail-closed, ADR-0247 §2.3)"}
+BUILD-EXIT:1
+{"ok":false,"fault":"audit evidence: cannot read the package out/p56.mlog: No such file or directory (os error 2)"}
+VERIFY-EXIT:1
+{"ok":true,"commit_sha":"de501e4c3e0fc2b6a45d0171a76cc0057fa3346f","version":"0.43.1","facts":5,"index":8,"repro":4,"package_digest":"efecc3c7381cf963937e5f497e508171511b22390dc212d8f434efe6b02ad25c"}
+BUILD-EXIT:0
+{"ok":true,"commit_sha":"de501e4c3e0fc2b6a45d0171a76cc0057fa3346f","version":"0.43.1","facts":5,"index":8,"repro":4,"package_digest":"efecc3c7381cf963937e5f497e508171511b22390dc212d8f434efe6b02ad25c"}
+VERIFY-EXIT:0

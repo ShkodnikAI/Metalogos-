@@ -1,0 +1,6 @@
+PREDICTED: refuse, exit 1: DIGEST PIN diverges (P3)
+--- RUN ---
+package: out/mut/m22_flip_index.mlog
+FAULT: audit evidence re-verify: the DIGEST PIN diverges — the package was altered after the build (expected efecc3c7381cf963937e5f497e508171511b22390dc212d8f434efe6b02ad25c, recomputed 9e4109ad39fec548a726caccbff22bf6a9c8c7e476ba25d776aa409e963bbe40; fail-closed, ADR-0247 §2.3)
+EXIT:1
+

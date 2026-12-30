@@ -1,0 +1,6 @@
+PREDICTED: refuse, exit 1 (emptied part is a broken package, P3)
+--- RUN ---
+package: out/mut/m28_empty_facts.mlog
+FAULT: audit evidence re-verify: the machine-facts section is EMPTY — a package quoting no facts carries no evidence (SINK_CLEARANCE, fail-closed; ADR-0247 §2.3)
+EXIT:1
+

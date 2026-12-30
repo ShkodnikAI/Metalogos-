@@ -1,0 +1,5 @@
+PREDICTED: verify OK from an empty cwd: the consumer recheck is fully offline (index paths are NOT re-resolved against the live tree)
+--- RUN ---
+cwd: out/empty (no docs/, no git)
+VERIFY OK: the pin efecc3c7381cf963937e5f497e508171511b22390dc212d8f434efe6b02ad25c holds — anchor de501e4c (v0.43.1, grammar 1), 5 fact row(s), 8 index entries, 4 repro commands
+EXIT:0

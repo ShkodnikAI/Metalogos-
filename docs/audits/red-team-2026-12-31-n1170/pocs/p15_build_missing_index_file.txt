@@ -1,0 +1,2 @@
+PREDICTED: refuse, exit 1, naming the missing index path (P7: index pointing at nothing is a lie)
+--- RUN ---

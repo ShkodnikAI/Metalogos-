@@ -1,0 +1,6 @@
+PREDICTED: fault, exit 1 (cannot write the artifact)
+--- RUN ---
+FAULT: audit evidence: cannot read the metrics SSOT docs/metrics.md from "/home/z/my-project/rt1170-work": No such file or directory (os error 2) (the machine facts are quoted VERBATIM — no SSOT, no package; SINK_CLEARANCE, fail-closed, ADR-0247 §2.3)
+EXIT:1
+FAULT: audit evidence: cannot write the package /nonexistent_dir_zz/p59.mlog: No such file or directory (os error 2)
+EXIT:1

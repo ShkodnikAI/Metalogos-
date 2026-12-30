@@ -1,0 +1,6 @@
+PREDICTED: refuse, exit 1 (CRLF mutates pinned bytes / breaks parsing)
+--- RUN ---
+package: out/mut/m43_crlf.mlog
+FAULT: audit evidence re-verify: the DIGEST PIN diverges — the package was altered after the build (expected efecc3c7381cf963937e5f497e508171511b22390dc212d8f434efe6b02ad25c, recomputed c8554312e3fb55beeb7b737d0764a3d64ddf181b7b50c646a0c9760b9166d8bf; fail-closed, ADR-0247 §2.3)
+EXIT:1
+

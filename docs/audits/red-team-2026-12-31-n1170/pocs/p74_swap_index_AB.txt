@@ -1,0 +1,4 @@
+PREDICTED: (redo with a GENUINELY different index — 9 entries from p17) refuse, exit 1: pin diverges (P3)
+--- RUN ---
+package: out/mut/m74b_swap_index_real.mlog
+EXIT:1

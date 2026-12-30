@@ -1,0 +1,6 @@
+PREDICTED: refuse, exit 1 (P3)
+--- RUN ---
+package: out/mut/m26_del_index_entry.mlog
+FAULT: audit evidence re-verify: the DIGEST PIN diverges — the package was altered after the build (expected efecc3c7381cf963937e5f497e508171511b22390dc212d8f434efe6b02ad25c, recomputed c1803f9c6a1b607979d569b5fed236fd06c8b3207caa40b6f9ed60e4b453e9b3; fail-closed, ADR-0247 §2.3)
+EXIT:1
+

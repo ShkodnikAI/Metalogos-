@@ -1,0 +1,7 @@
+EVIDENCE PACKAGE: 5 fact row(s), 8 index entries, anchor eb13c7de (v0.43.1, grammar 1) — digest 1ca55fdb41f9c31f05f9c1eb8861b265b949fb849d3d43629bdf1ed525eb800b → /home/z/my-project/rt1170-work/out/p08.mlog
+BUILD-EXIT:0
+--- artifact row bytes:
+| TERMINAL_STOP (n=1) | yes | quoted |   $
+--- SSOT row bytes:
+| TERMINAL_STOP (n=1) | yes | quoted |   $
+EXIT:0

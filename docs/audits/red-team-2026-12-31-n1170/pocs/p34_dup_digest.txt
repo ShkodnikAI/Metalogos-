@@ -1,0 +1,6 @@
+PREDICTED: same as p32
+--- RUN ---
+package: out/mut/m34_dup_digest.mlog
+FAULT: audit evidence re-verify: the DIGEST PIN diverges — the package was altered after the build (expected 0000000000000000000000000000000000000000000000000000000000000000, recomputed efecc3c7381cf963937e5f497e508171511b22390dc212d8f434efe6b02ad25c; fail-closed, ADR-0247 §2.3)
+EXIT:1
+

@@ -1,0 +1,2 @@
+PREDICTED: build OK, index grows to 9 entries (both red-team-n*.md files quoted)
+--- RUN ---

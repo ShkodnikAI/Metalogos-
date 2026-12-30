@@ -1,0 +1,14 @@
+id: audit-002-build-facts-verbatim
+spec_norm: "docs/spec/non-permeability.md v0.2 §The machine facts — quoted VERBATIM from their own SSOT, never recomputed (ADR-0247 §2.1(2))"
+op: build_fixture
+probes:
+  - commit_sha: "0123456789abcdef0123456789abcdef01234567"
+    version: "0.43.1"
+    grammar_rev: "1"
+    metrics_lines: ["# Machine facts — the noise header", "| SOMETHING_ELSE (noise) | 1 |", "| TAINT_GENERATOR_SPACE (the 8F-2/C9 machine fact, №906) | 442147839441466715799120 |", "| TAINT_PROGRAMS_PER_RUN (the №956 honest counter) | 154 |", "| TERMINAL_STOP (the W-T aggregate machine fact, №924) | 13/13 |", "| TERMINAL_STOP by CLASS (the №959 honesty split) | structural 13/13 · behavioural 1/13 · user-surface 9/13 |", "# tail noise"]
+    property_line: "**The set version:** v1 — **137 cases** (92 positive/boundary in `cases/`, 45 negative in `negative/`)."
+    index_paths: ["docs/spec/non-permeability.md", "docs/spec/forensic-ledger.md", "docs/spec/reproducible-build.md", "conformance/property/README.md", "docs/audits/taint-saturation-2026-11.md", "docs/audits/external-rfp.md", "docs/audits/break-attempt-form.md"]
+    signed: false
+expect:
+  verdict: ok
+  contains: ["| TAINT_GENERATOR_SPACE (the 8F-2/C9 machine fact, №906) | 442147839441466715799120 |", "**The set version:** v1 — **137 cases** (92 positive/boundary in `cases/`, 45 negative in `negative/`).", "docs/audits/external-rfp.md", "python3 scripts/gen_metrics.py --check"]

@@ -1,0 +1,6 @@
+PREDICTED: refuse, exit 1 (not a 40/64-hex form)
+--- RUN ---
+package: out/mut/m47_anchor_39hex.mlog
+FAULT: audit evidence re-verify: the snapshot anchor «e501e4c3e0fc2b6a45d0171a76cc0057fa3346f» is not a 40/64-hex commit SHA form (SINK_CLEARANCE, fail-closed; ADR-0247 §2.3)
+EXIT:1
+

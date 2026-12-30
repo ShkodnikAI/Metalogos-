@@ -1,0 +1,4 @@
+PREDICTED: refuse, exit 1, named reason (not a package), never exit 0
+--- RUN ---
+FAULT: audit evidence re-verify: the package_digest line is missing
+EXIT:1

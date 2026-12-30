@@ -1,0 +1,4 @@
+PREDICTED: usage error, exit 2 (clap: the PACKAGE argument exists but the file does not -> could also be a runtime fault exit 1)
+--- RUN ---
+FAULT: audit evidence: cannot read the package out/does_not_exist.mlog: No such file or directory (os error 2)
+EXIT:1

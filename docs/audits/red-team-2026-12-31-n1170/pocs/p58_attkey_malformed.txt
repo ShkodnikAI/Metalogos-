@@ -1,0 +1,6 @@
+PREDICTED: loud refusal, exit 1 (the help text promises: malformed key = the loud refusal)
+--- RUN ---
+FAULT: audit evidence: cannot read the metrics SSOT docs/metrics.md from "/home/z/my-project/rt1170-work": No such file or directory (os error 2) (the machine facts are quoted VERBATIM — no SSOT, no package; SINK_CLEARANCE, fail-closed, ADR-0247 §2.3)
+EXIT:1
+FAULT: audit evidence: METALOGOS_ATTEST_KEY is not hex: Odd number of digits (the №1134 posture — malformed is a loud refusal, never a silent fallback)
+EXIT:1

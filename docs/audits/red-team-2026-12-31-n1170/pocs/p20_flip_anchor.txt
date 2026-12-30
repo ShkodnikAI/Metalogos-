@@ -1,0 +1,6 @@
+PREDICTED: refuse, exit 1 (pin/anchor tamper is the consumer's loud refusal, P3)
+--- RUN ---
+package: out/mut/m20_flip_anchor.mlog
+FAULT: audit evidence re-verify: the DIGEST PIN diverges — the package was altered after the build (expected efecc3c7381cf963937e5f497e508171511b22390dc212d8f434efe6b02ad25c, recomputed 7ac0513f83970b484edfecfecb830d9ac70c5b133b667b68064e076a70c4e77e; fail-closed, ADR-0247 §2.3)
+EXIT:1
+

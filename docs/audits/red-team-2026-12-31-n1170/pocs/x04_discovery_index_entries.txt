@@ -1,0 +1,3 @@
+PREDICTED: next fault — either another index entry missing, or git anchor missing; exit 1
+FAULT: audit evidence: the evidence-index entry «docs/spec/forensic-ledger.md» is MISSING from the tree — an index pointing at nothing is a lie (SINK_CLEARANCE, fail-closed, ADR-0247 §2.3)
+EXIT:1

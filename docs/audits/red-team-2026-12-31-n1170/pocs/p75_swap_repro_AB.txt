@@ -1,0 +1,5 @@
+PREDICTED: (late addition) refuse, exit 1: pin diverges over the swapped repro block (P3)
+--- RUN ---
+package: out/mut/m75_swap_repro_AB.mlog
+VERIFY OK: the pin efecc3c7381cf963937e5f497e508171511b22390dc212d8f434efe6b02ad25c holds — anchor de501e4c (v0.43.1, grammar 1), 5 fact row(s), 8 index entries, 4 repro commands
+EXIT:0

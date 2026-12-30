@@ -180,9 +180,22 @@ new refusal words): an unresolvable snapshot anchor refuses BEFORE
 the assembly; a machine fact missing from the metrics SSOT refuses;
 an evidence-index entry whose file is missing refuses; a digest
 mismatch on re-verification refuses (the pin is checked, not
-assumed). A broken package is never delivered quietly — a cut section
-or a tampered part is the consumer's loud refusal, never a silent
-pass.
+assumed). A broken package is never delivered quietly — a cut section,
+a DUPLICATED part marker (a doubled structure cannot carry a trusted
+pin) or a tampered part is the consumer's loud refusal, never a
+silent pass. The №1170 red-team round
+([docs/audits/red-team-2026-12-31-n1170/](../audits/red-team-2026-12-31-n1170/report.md))
+extends the fail-closed discipline ADDITIVELY over the envelope the
+pin does not cover: the consumer enforces the CANONICAL FORM
+byte-strictly (any extra, missing, reordered or smuggled bytes
+outside the five parts + the marking line refuse; the marking word
+must be a known one), the producer delivers nothing its OWN recheck
+refuses (a section marker smuggled through a quoted fact refuses AT
+THE BUILD), a CRLF SSOT refuses (the verbatim quote is an LF
+discipline — the \n-split would drop the CR silently), and the CLI
+build runs at the tree ROOT (the anchor and the SSOTs come from the
+same root — the git walk-up would silently anchor a subdirectory to a
+foreign ancestor HEAD).
 
 **The producer surfaces** (ADR-0247 §2.4; the slot №1169): the CLI
 `mlog audit evidence build` (the OFFLINE builder over the live tree —
@@ -199,8 +212,9 @@ Every LIVE row names the file it addresses;
 `tests/spec_non_permeability_check.rs` re-checks each row against the
 live tree and refuses the drift (exit 1). Rows whose status names a
 slot are checked to carry the slot — never a filled-in claim (the
-№1169 rows flipped live in the producer's own landing PR; the open
-slot is №1170).
+№1169 rows flipped live in the producer's own landing PR; the №1170
+battery row flipped live in the battery's own landing PR — no open
+slots remain in v0.2).
 
 | # | Claim (the surface) | Anchor | Status |
 |---|---|---|---|
@@ -214,7 +228,7 @@ slot is №1170).
 | 8 | the property conformance set (137 cases, №1096) | `conformance/property/README.md` | live |
 | 9 | the package producer (the five-part assembly + the digest pin) | `metalogos-server/src/bin/mlog.rs::cmd_audit_evidence_build` | live |
 | 10 | the consumer recheck (the pin recomputed over the quoted parts) | `metalogos-server/src/bin/mlog.rs::cmd_audit_evidence_verify` | live |
-| 11 | the N2 battery of the package format (only-up) | `conformance/audit-evidence/README.md` | №1170 |
+| 11 | the N2 battery of the package format (only-up) | `conformance/audit-evidence/README.md` | live |
 
 ## Honest limits
 

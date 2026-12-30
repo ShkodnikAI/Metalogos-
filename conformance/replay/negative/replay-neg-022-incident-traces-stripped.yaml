@@ -1,0 +1,8 @@
+id: replay-neg-022-incident-traces-stripped
+spec_norm: "docs/spec/forensic-ledger.md v0.2 §The incident-report format (part 2 — the trace rows ride the report; a stripped row diverges the pin — ADR-0246 §2.3, the red-team-2026-12-30-n1164 F2 closure: the consumer recheck catches the row cut; №1166)"
+op: incident_report_tamper
+probes:
+  - scenario: "traces_stripped"
+    expect_err_contains: "DIGEST PIN diverges"
+expect:
+  verdict: error

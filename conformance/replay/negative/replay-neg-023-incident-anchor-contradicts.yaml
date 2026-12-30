@@ -1,0 +1,8 @@
+id: replay-neg-023-incident-anchor-contradicts
+spec_norm: "docs/spec/forensic-ledger.md v0.2 §The incident-report format (part 3 — the anchor material; a contradicting head pin refuses AT THE PRODUCER — the runbook §3 wholesale-rewrite catch, ADR-0246 §2.3; №1166)"
+op: incident_report_tamper
+probes:
+  - scenario: "anchor_contradicts"
+    expect_err_contains: "head anchor mismatch"
+expect:
+  verdict: error

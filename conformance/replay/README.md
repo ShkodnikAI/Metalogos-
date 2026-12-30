@@ -109,7 +109,13 @@ expect:
   `replay_claim_altered`, `replay_output_swap`, `replay_unknown_decision`,
   `replay_no_outputs`, `replay_gate_none`, `ledger_altered_record`,
   `ledger_truncated_chain`, `ledger_substituted_record`,
-  `ledger_foreign_anchor`, `absence_claim`.
+  `ledger_foreign_anchor`, `absence_claim` — and the №1166 incident
+  forms `incident_report_assemble` (the determinism + the pin form)
+  and `incident_report_tamper` (the scenarios `chain_mismatch` — the
+  spliced CHAIN section diverges the pin; `traces_stripped` — the
+  deleted trace-row line diverges the pin, the red-team F2 form;
+  `anchor_contradicts` — the wrong head pin refuses AT THE PRODUCER,
+  the runbook §3 posture).
 - `probes` — the per-case data (trace fields, scenarios, fault
   positions, claim tokens). The trace payloads are ALWAYS 64-hex
   digests — the shape the constructor accepts.

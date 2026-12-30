@@ -1,0 +1,7 @@
+id: replay-041-incident-report-assembly
+spec_norm: "docs/spec/forensic-ledger.md v0.2 §The incident-report format (ADR-0246 §2.1–2.2; the four parts in the fixed canonical order, the SHA-256 digest pin, the determinism contract — the code lands as №1164: src/incident_report.rs::build_incident_report + verify_incident_report)"
+op: incident_report_assemble
+probes:
+  - trace_rows: 2
+expect:
+  verdict: ok

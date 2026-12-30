@@ -168,16 +168,26 @@ enum Commands {
         #[arg(long, default_value = "tw")]
         backend: String,
     },
-    /// Static security analysis without execution (ADR-0057)
+    /// Static security analysis without execution (ADR-0057) — or the
+    /// №1169 audit-evidence package surface (ADR-0247 §2.4:
+    /// `mlog audit evidence build|verify`). The classic positional form
+    /// stays byte-compatible; the subcommand form rides clap's
+    /// subcommand-before-positional resolution (an exact subcommand name
+    /// wins; a file literally named `evidence` is the documented
+    /// ambiguity).
     Audit {
-        /// Path to .mlog source file
-        file: PathBuf,
+        /// Path to .mlog source file (the classic audit form)
+        file: Option<PathBuf>,
         /// №1142 (issue #2406, волна W-C): the report format — text (the
         /// classic report) | sarif (the SARIF 2.1.0 document; the rules ride
         /// the №1141 registry, the export fails closed on an unknown rule
         /// id / a broken span). Unknown values refuse loudly.
         #[arg(long, default_value = "text")]
         format: String,
+        /// №1169 (issue #2481, волна W-H, ADR-0247 §2.4): the
+        /// audit-evidence package subcommands
+        #[command(subcommand)]
+        cmd: Option<AuditCmd>,
     },
     /// Start MCP server (Наряд №297, ADR-0132) — expose .mlog tool constructs as MCP tools
     /// Naryad #394 (ADR-0168): transports stdio (default) | http | sse;
@@ -390,6 +400,55 @@ enum BundleCmd {
         /// The verification moment (Unix epoch seconds; default: now)
         #[arg(long)]
         at: Option<u64>,
+    },
+}
+
+/// №1169 (issue #2481, волна W-H, ADR-0247 §2.4): the audit-evidence
+/// package subcommand group — `mlog audit evidence build|verify`.
+#[derive(clap::Subcommand, Debug)]
+enum AuditCmd {
+    /// №1169 (issue #2481, волна W-H, ADR-0247 §2.4): the audit-evidence
+    /// package surface — the OFFLINE build over the live tree + the
+    /// CONSUMER recheck (the №1164 F2 lesson rides from day one: the
+    /// build and the verify are TWO surfaces in ONE landing PR)
+    Evidence {
+        #[command(subcommand)]
+        cmd: EvidenceCmd,
+    },
+}
+
+/// №1169: the audit-evidence verbs (ADR-0247 §2.4).
+#[derive(clap::Subcommand, Debug)]
+enum EvidenceCmd {
+    /// Build the deterministic, digest-pinned audit-evidence package over
+    /// the live tree (ADR-0247 §2.1: the snapshot anchor + the machine
+    /// facts quoted VERBATIM from their own SSOTs + the evidence index +
+    /// the repro commands + the SHA-256 digest pin). The optional
+    /// companion ed25519 bundle rides `METALOGOS_ATTEST_KEY` — unset key
+    /// = the honest unsigned marking, malformed = the loud refusal.
+    /// Exit 0 = built, 1 = fault (the loud reason), 2 = usage.
+    Build {
+        /// Write the package artifact here (the companion bundle, when a
+        /// key is set, rides `<out>.audit-evidence-bundle.json`)
+        #[arg(long)]
+        out: PathBuf,
+        /// Print the machine-readable verdict instead of the human line;
+        /// exit codes unchanged (0 = built, 1 = fault)
+        #[arg(long)]
+        json: bool,
+    },
+    /// Verify a built audit-evidence package — the CONSUMER recheck (the
+    /// №1164 F2 lesson; ADR-0247 §2.3: the pin is checked, not
+    /// assumed): the digest pin is recomputed over the quoted parts, the
+    /// snapshot anchor is checked for the resolvable form. Exit 0 = the
+    /// pin holds, 1 = tampered/malformed (the loud reason), 2 = usage.
+    Verify {
+        /// Path to the built package
+        package: PathBuf,
+        /// Print the machine-readable verdict instead of the human line;
+        /// exit codes unchanged (0 = ok, 1 = fault)
+        #[arg(long)]
+        json: bool,
     },
 }
 
@@ -648,7 +707,20 @@ fn main() {
             }
         }
         Commands::Resume { file, flow, from } => cmd_resume(file, &flow, &from),
-        Commands::Audit { file, format } => cmd_audit(file, &format),
+        Commands::Audit { file, format, cmd } => match cmd {
+            Some(AuditCmd::Evidence { cmd }) => cmd_audit_evidence(cmd),
+            None => match file {
+                Some(f) => cmd_audit(f, &format),
+                None => {
+                    eprintln!(
+                        "error: mlog audit requires a .mlog file — or the \
+                         audit-evidence subcommand (mlog audit evidence build|verify, \
+                         №1169, ADR-0247 §2.4)"
+                    );
+                    std::process::exit(2);
+                }
+            },
+        },
         Commands::McpServe {
             file,
             allowlist,
@@ -1260,6 +1332,268 @@ fn cmd_ledger_incident_report(
             }
             std::process::exit(1);
         }
+    }
+}
+
+/// №1169 (issue #2481, волна W-H, ADR-0247 §2.4): the audit-evidence
+/// dispatch — the OFFLINE producer and the CONSUMER recheck share the
+/// ONE library routine (`metalogos::audit_evidence` — the surfaces
+/// cannot drift apart byte-wise).
+fn cmd_audit_evidence(cmd: EvidenceCmd) {
+    match cmd {
+        EvidenceCmd::Build { out, json } => cmd_audit_evidence_build(out, json),
+        EvidenceCmd::Verify { package, json } => cmd_audit_evidence_verify(package, json),
+    }
+}
+
+/// The audit-evidence fault path (the №415 posture: the machine verdict
+/// carries the SAME facts the human line prints).
+fn audit_evidence_fault(msg: &str, json: bool) -> ! {
+    if json {
+        println!(
+            "{}",
+            serde_json::to_string(
+                &metalogos::audit_evidence::AuditEvidenceVerdict::from_fault(msg)
+            )
+            .unwrap_or_else(|_| "{\"ok\":false}".to_string())
+        );
+    } else {
+        eprintln!("FAULT: {msg}");
+    }
+    std::process::exit(1);
+}
+
+/// №1169: `mlog audit evidence build --out <path> [--json]` — the
+/// OFFLINE builder over the live tree (ADR-0247 §2.4; the №415/№1164
+/// precedent). The snapshot anchor resolves from `git rev-parse HEAD`
+/// FIRST (an unanchored package refuses BEFORE the assembly), the
+/// machine facts are quoted VERBATIM from their own SSOTs, the evidence
+/// index is the fixed selection + the red-team series (sorted), the
+/// digest pin closes the assembly. The optional companion ed25519
+/// bundle rides `METALOGOS_ATTEST_KEY`: unset = the honest unsigned
+/// marking, malformed = the loud refusal (the №1134 posture).
+fn cmd_audit_evidence_build(out: PathBuf, json: bool) {
+    use metalogos::audit_evidence::{self, INDEX_FIXED};
+    let cwd = std::env::current_dir().unwrap_or_default();
+    let sha = match std::process::Command::new("git")
+        .args(["rev-parse", "HEAD"])
+        .output()
+    {
+        Ok(o) if o.status.success() => String::from_utf8_lossy(&o.stdout).trim().to_string(),
+        _ => audit_evidence_fault(
+            &format!(
+                "audit evidence: the snapshot anchor does not resolve — git rev-parse \
+                 HEAD failed in {:?}; run the build from the Metalogos tree checkout \
+                 (an unanchored package is not evidence — SINK_CLEARANCE, fail-closed, \
+                 ADR-0247 §2.3)",
+                cwd
+            ),
+            json,
+        ),
+    };
+    let version = env!("CARGO_PKG_VERSION").to_string();
+    let grammar_rev = metalogos::GRAMMAR_REV.to_string();
+    let metrics_ssot = match fs::read_to_string("docs/metrics.md") {
+        Ok(s) => s,
+        Err(e) => audit_evidence_fault(
+            &format!(
+                "audit evidence: cannot read the metrics SSOT docs/metrics.md from \
+                 {:?}: {} (the machine facts are quoted VERBATIM — no SSOT, no \
+                 package; SINK_CLEARANCE, fail-closed, ADR-0247 §2.3)",
+                cwd, e
+            ),
+            json,
+        ),
+    };
+    let property_ssot = match fs::read_to_string("conformance/property/README.md") {
+        Ok(s) => s,
+        Err(e) => audit_evidence_fault(
+            &format!(
+                "audit evidence: cannot read the property-set floor SSOT \
+                 conformance/property/README.md from {:?}: {} (SINK_CLEARANCE, \
+                 fail-closed, ADR-0247 §2.3)",
+                cwd, e
+            ),
+            json,
+        ),
+    };
+    // The evidence index (part 3): the fixed selection + the red-team
+    // series (the docs/audits entries named red-team-*, sorted — the
+    // read_dir order never rides the artifact). Every entry must exist
+    // (an index pointing at nothing is a lie — ADR-0247 §2.3).
+    let mut index: Vec<String> = Vec::new();
+    for fixed in INDEX_FIXED {
+        if !fs::exists(fixed).unwrap_or(false) {
+            audit_evidence_fault(
+                &format!(
+                    "audit evidence: the evidence-index entry «{}» is MISSING from \
+                     the tree — an index pointing at nothing is a lie (SINK_CLEARANCE, \
+                     fail-closed, ADR-0247 §2.3)",
+                    fixed
+                ),
+                json,
+            );
+        }
+        index.push(fixed.to_string());
+    }
+    let mut series: Vec<String> = match fs::read_dir("docs/audits") {
+        Ok(rd) => rd
+            .filter_map(|e| e.ok())
+            .filter_map(|e| e.file_name().into_string().ok())
+            .filter(|n| n.starts_with("red-team-"))
+            .map(|n| format!("docs/audits/{n}"))
+            .collect(),
+        Err(e) => audit_evidence_fault(
+            &format!(
+                "audit evidence: cannot enumerate the red-team series under \
+                 docs/audits in {:?}: {} (SINK_CLEARANCE, fail-closed, ADR-0247 §2.3)",
+                cwd, e
+            ),
+            json,
+        ),
+    };
+    series.sort();
+    if series.is_empty() {
+        audit_evidence_fault(
+            "audit evidence: the red-team series is EMPTY under docs/audits — the \
+             RFP scope carries it, an index without it is a lie (SINK_CLEARANCE, \
+             fail-closed, ADR-0247 §2.3)",
+            json,
+        );
+    }
+    index.extend(series);
+    // The optional signature: the №1134 posture — unset is the HONEST
+    // unsigned marking, a malformed key refuses loudly.
+    let seed_hex = std::env::var("METALOGOS_ATTEST_KEY").unwrap_or_default();
+    let trimmed = seed_hex.trim();
+    let seed: Option<[u8; 32]> = if trimmed.is_empty() {
+        None
+    } else {
+        match hex::decode(trimmed) {
+            Ok(raw) if raw.len() == 32 => Some(raw.try_into().expect("32 bytes")),
+            Ok(raw) => audit_evidence_fault(
+                &format!(
+                    "audit evidence: METALOGOS_ATTEST_KEY must carry exactly 32 bytes \
+                     (64 hex chars), got {} bytes (the №1134 posture — malformed is a \
+                     loud refusal, never a silent fallback)",
+                    raw.len()
+                ),
+                json,
+            ),
+            Err(e) => audit_evidence_fault(
+                &format!(
+                    "audit evidence: METALOGOS_ATTEST_KEY is not hex: {} (the №1134 \
+                     posture — malformed is a loud refusal, never a silent fallback)",
+                    e
+                ),
+                json,
+            ),
+        }
+    };
+    let signed = seed.is_some();
+    let probe = |p: &str| fs::exists(p).unwrap_or(false);
+    let package = match audit_evidence::build_package(
+        &sha,
+        &version,
+        &grammar_rev,
+        &metrics_ssot,
+        &property_ssot,
+        &index,
+        &probe,
+        signed,
+    ) {
+        Ok(p) => p,
+        Err(e) => audit_evidence_fault(&e, json),
+    };
+    if let Err(e) = fs::write(&out, package.package.as_bytes()) {
+        audit_evidence_fault(
+            &format!(
+                "audit evidence: cannot write the package {}: {}",
+                out.display(),
+                e
+            ),
+            json,
+        );
+    }
+    let mut bundle_note = String::new();
+    if let Some(seed) = seed {
+        let bundle_path = format!("{}.audit-evidence-bundle.json", out.display());
+        match audit_evidence::evidence_bundle(&package.package_digest, &seed) {
+            Ok((bundle_text, bundle_digest)) => {
+                if let Err(e) = fs::write(&bundle_path, bundle_text.as_bytes()) {
+                    audit_evidence_fault(
+                        &format!(
+                            "audit evidence: cannot write the companion bundle {}: {}",
+                            bundle_path, e
+                        ),
+                        json,
+                    );
+                }
+                bundle_note = format!(" — bundle: {bundle_path} (digest {bundle_digest})");
+            }
+            Err(e) => audit_evidence_fault(&e, json),
+        }
+    }
+    if json {
+        println!(
+            "{}",
+            serde_json::to_string(&audit_evidence::AuditEvidenceVerdict::from_ok(&package))
+                .unwrap_or_else(|_| "{\"ok\":false}".to_string())
+        );
+    } else {
+        println!(
+            "EVIDENCE PACKAGE: {} fact row(s), {} index entries, anchor {} (v{}, grammar {}) — digest {} → {}{}",
+            package.facts.len(),
+            package.index.len(),
+            &package.commit_sha[..8.min(package.commit_sha.len())],
+            package.version,
+            package.grammar_rev,
+            package.package_digest,
+            out.display(),
+            bundle_note,
+        );
+    }
+}
+
+/// №1169: `mlog audit evidence verify <package> [--json]` — the CONSUMER
+/// recheck (the №1164 F2 lesson; ADR-0247 §2.3: the pin is checked, not
+/// assumed). Exit 0 = the pin holds, 1 = the loud reason, 2 = usage.
+fn cmd_audit_evidence_verify(package: PathBuf, json: bool) {
+    let text = match fs::read_to_string(&package) {
+        Ok(t) => t,
+        Err(e) => audit_evidence_fault(
+            &format!(
+                "audit evidence: cannot read the package {}: {}",
+                package.display(),
+                e
+            ),
+            json,
+        ),
+    };
+    match metalogos::audit_evidence::verify_package(&text) {
+        Ok(p) => {
+            if json {
+                println!(
+                    "{}",
+                    serde_json::to_string(
+                        &metalogos::audit_evidence::AuditEvidenceVerdict::from_ok(&p)
+                    )
+                    .unwrap_or_else(|_| "{\"ok\":false}".to_string())
+                );
+            } else {
+                println!(
+                    "VERIFY OK: the pin {} holds — anchor {} (v{}, grammar {}), {} fact row(s), {} index entries, {} repro commands",
+                    p.package_digest,
+                    &p.commit_sha[..8.min(p.commit_sha.len())],
+                    p.version,
+                    p.grammar_rev,
+                    p.facts.len(),
+                    p.index.len(),
+                    p.repro.len(),
+                );
+            }
+        }
+        Err(e) => audit_evidence_fault(&e, json),
     }
 }
 

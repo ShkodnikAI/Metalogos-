@@ -74,6 +74,15 @@ pub mod ledger;
 // kernel consumed never rewritten — the №415 verify machinery is the
 // only parse/verify path).
 pub mod incident_report;
+// №1169 (issue #2481, волна W-H — H2): the audit-evidence producer — the
+// ONE assembly routine of the deterministic, digest-pinned evidence
+// package for the external audit (ADR-0247 §2; the five parts in the
+// fixed canonical order — the snapshot anchor, the machine facts quoted
+// VERBATIM from their own SSOTs, the evidence index, the repro commands,
+// the SHA-256 digest pin; the fail-closed refusals over the frozen №385
+// classes; the CLI `mlog audit evidence build|verify` delegates here —
+// the surfaces cannot drift apart byte-wise).
+pub mod audit_evidence;
 // Наряд №316 (issue #403): SSOT-классификация builtins — роль × метка ×
 // обратимость. Статическая карта + тесты покрытия 100% (устав §11 Шаг 3).
 pub mod backends;

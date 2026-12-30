@@ -198,8 +198,9 @@ the code.
 Every LIVE row names the file it addresses;
 `tests/spec_non_permeability_check.rs` re-checks each row against the
 live tree and refuses the drift (exit 1). Rows whose status names a
-slot (№1169, №1170) are checked to carry the slot — never a filled-in
-claim.
+slot are checked to carry the slot — never a filled-in claim (the
+№1169 rows flipped live in the producer's own landing PR; the open
+slot is №1170).
 
 | # | Claim (the surface) | Anchor | Status |
 |---|---|---|---|
@@ -211,8 +212,8 @@ claim.
 | 6 | the break-attempt form (№1101) | `docs/audits/break-attempt-form.md` | live |
 | 7 | the wave-81 saturation report (№907) | `docs/audits/taint-saturation-2026-11.md` | live |
 | 8 | the property conformance set (137 cases, №1096) | `conformance/property/README.md` | live |
-| 9 | the package producer (the five-part assembly + the digest pin) | `metalogos-server/src/bin/mlog.rs::cmd_audit_evidence_build` | №1169 |
-| 10 | the consumer recheck (the pin recomputed over the quoted parts) | `metalogos-server/src/bin/mlog.rs::cmd_audit_evidence_verify` | №1169 |
+| 9 | the package producer (the five-part assembly + the digest pin) | `metalogos-server/src/bin/mlog.rs::cmd_audit_evidence_build` | live |
+| 10 | the consumer recheck (the pin recomputed over the quoted parts) | `metalogos-server/src/bin/mlog.rs::cmd_audit_evidence_verify` | live |
 | 11 | the N2 battery of the package format (only-up) | `conformance/audit-evidence/README.md` | №1170 |
 
 ## Honest limits

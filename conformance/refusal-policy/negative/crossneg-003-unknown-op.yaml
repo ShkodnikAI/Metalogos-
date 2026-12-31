@@ -1,10 +1,10 @@
 id: crossneg-003-unknown-op
 spec_norm: 'docs/spec/refusal-policy.md v0.1 §The fail-closed table — the op outside the closed join|meet|verdict set: BOTH consumers refuse'
-kind: cross-refusal
+kind: cross-refusal  # the wasm side refuses PRE-evaluation with the SAME spec-section needle as the CLI (№1177 — validatePolicyV1)
 policy: '{"requests":[{"op":"explode","reasons":[]}]}'
 expect:
   exit: 1
   cli_contains:
     - 'join|meet|verdict'
   wasm_contains:
-    - 'unknown op'
+    - 'join|meet|verdict'

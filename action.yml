@@ -10,7 +10,11 @@ description: >-
   Evaluate a refusal policy through the METALOGOS Portable Refusal
   Algebra (join/meet over the frozen deny-reason vocabulary). The
   aggregate verdict + the most severe code are exposed as outputs; a
-  request whose result mismatches its expectation fails the step.
+  request whose result mismatches its expectation fails the step. The
+  policy file MUST conform to docs/spec/refusal-policy.md v0.1 (format
+  v1) — the consumer validates it BEFORE the evaluation and refuses a
+  malformed document loudly, naming the violated norm's spec section
+  (№1177).
 inputs:
   policy:
     description: >-
@@ -19,6 +23,8 @@ inputs:
       "reasons":["WORD",...], "expect"?:"deny"|"allow"|"error",
       "expect_code"?:"WORD"}]}. A request with an `expect` field is
       checked (a mismatch fails the step); one without is reported.
+      Format v1 of docs/spec/refusal-policy.md — validated before the
+      evaluation (№1177).
     required: true
   wasm:
     description: >-

@@ -28,6 +28,22 @@ and the JSON contract (`{"op":"join"|"meet"|"verdict","reasons":[...]}` →
 [`src/lib.rs`](src/lib.rs) — the crate doc is the normative seam text;
 the full spec page lands with №858 (`docs/spec/refusal-algebra.md`).
 
+## The policy FORMAT (v1 — №1174/№1177)
+
+The refusal-policy FILE the consumer validates and evaluates is a
+VERSIONED contract: [`docs/spec/refusal-policy.md`](../docs/spec/refusal-policy.md)
+v0.1 — the closed document/request objects, the closed
+`join|meet|verdict` and `deny|allow|error` vocabularies, the frozen
+14-word reasons (№392), the fail-closed table (a malformed input
+refuses LOUDLY BEFORE the evaluation, naming the violated norm's spec
+section), the expect contract, the canonical JCS-form report. The ONE
+validation point is `validatePolicyV1` in [`consume.mjs`](consume.mjs)
+(№1177 — the vocabulary mirror is pinned against the Rust SSOT
+`src/refusal_algebra.rs::DENY_REASONS` by
+`tests/spec_refusal_policy_check.rs`); the conformance battery
+[`../conformance/refusal-policy/`](../conformance/refusal-policy/README.md)
+(v2, №1176+№1177) pins the cross-consumer agreement.
+
 The reusable GitHub Action (`policy-check`, №856) consumes this facade
 through the same boundary — a repository runs refusal policies through
 the algebra in its own CI:
@@ -35,7 +51,7 @@ the algebra in its own CI:
 ```yaml
 - uses: ShkodnikAI/Metalogos-@main
   with:
-    policy: path/to/policy.json        # required
+    policy: path/to/policy.json        # required — format v1
     wasm: path/to/refusal_wasm.wasm    # optional — a prebuilt artifact
     source-checkout: 'true'            # optional — self-contained mode
 ```
@@ -46,7 +62,8 @@ computed by the algebra itself). The consumer implementation is one
 file shared by the smoke and the Action: `consume.mjs`. The dogfood
 (`policy-check-dogfood (blocking)` in this repo's CI) is the living
 external consumer — the Action runs against this repository's own
-sample policy (`scripts/ci/policy_sample.json`) on every push.
+sample policy (`scripts/ci/policy_sample.json`, the CANONICAL v1 form,
+№1177) on every push.
 
 ## Honest limits (ADR-0204 §6)
 

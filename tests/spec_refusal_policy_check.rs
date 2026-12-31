@@ -1,22 +1,23 @@
 // ── tests/spec_refusal_policy_check.rs ─────────────────────────────
 // №1174 (issue #2495, волна W-I): the fact-checker of
-// docs/spec/refusal-policy.md v0.1 — each LIVE row of the spec's
-// surface registry is addressed in the tree, the remaining SLOT row
-// (№1177) names its slot and does NOT claim a live anchor (a filled-in
-// slot is a lie — the drift refuses loudly, the №735 form: the fact
-// comes with its checker; the spec_non_permeability_check.rs precedent
-// the №1175 CLI slot and the №1176 battery slot flipped LIVE in
-// the same changes that landed them (the №1169 precedent).
+// docs/spec/refusal-policy.md v0.1 — every row of the spec's surface
+// registry is LIVE (the №1177 flip closed the v0.1 registry — every
+// promised surface landed: the №1175 CLI, the №1176 battery, the №1177
+// Action validation; the №1169 flip precedent) and must resolve
+// against the live tree (the №735 form: the fact comes with its
+// checker; the spec_non_permeability_check.rs precedent).
 //
 // Contract (ADR-0248 §2/§5, the №1174 DoD):
-// - a `live` row's anchor must resolve against the live tree: the file
+// - every row's anchor must resolve against the live tree: the file
 //   exists AND the file speaks the claim's kernel (a needle probe);
-// - a slot row's anchor must NOT resolve yet — when №1177 lands
-//   its code, the PR flips the row to `live` IN THE SAME CHANGE
-//   (a landed anchor under a slot status is a spec drift);
-// - an unknown status word is a loud failure (no third state).
+// - a slot status in any row is a loud failure (no open slots remain
+//   in v0.1 — a slot that outlived its landing is a drift);
+// - the №1177 vocabulary mirror (consume.mjs DENY_REASONS) is pinned
+//   verbatim against the Rust SSOT (src/refusal_algebra.rs) — a JS
+//   mirror drift refuses (no new codes, ADR-0204 §6).
 #![allow(clippy::disallowed_methods)]
 
+use metalogos::refusal_algebra::DENY_REASONS;
 use std::fs;
 use std::path::PathBuf;
 
@@ -98,10 +99,13 @@ fn anchor_resolves(anchor: &str) -> Result<(), String> {
         .map_err(|e| format!("the anchor file {anchor} is not readable: {e}"))?;
     if let Some(sym) = symbol {
         // the anchor's LAST segment is the function the claim addresses
+        // (Rust `fn sym(`/`fn sym<` or JS `function sym(` — the №1177
+        // validatePolicyV1 anchor lives in a .mjs file)
         let sym = sym.rsplit("::").next().unwrap_or(&sym);
-        let plain = content.contains(&format!("fn {sym}("));
-        let generic = content.contains(&format!("fn {sym}<"));
-        if !plain && !generic {
+        let rust_plain = content.contains(&format!("fn {sym}("));
+        let rust_generic = content.contains(&format!("fn {sym}<"));
+        let js_function = content.contains(&format!("function {sym}("));
+        if !rust_plain && !rust_generic && !js_function {
             return Err(format!(
                 "the anchor {anchor} names a function the file does not define"
             ));
@@ -121,31 +125,11 @@ fn spec_surface_registry_matches_the_live_tree() {
                     failures.push(format!("row «{}» claims live but {}", row.claim, e));
                 }
             }
-            s if s.starts_with("№") => {
-                // the slot rows: the status must name a real slot number
-                let num: String = s.chars().skip(1).collect();
-                if !matches!(num.as_str(), "1177") {
-                    failures.push(format!(
-                        "row «{}» names an unknown slot {} (the wave slot is 1177)",
-                        row.claim, s
-                    ));
-                    continue;
-                }
-                // and the anchor must NOT resolve yet — a landed anchor
-                // under a slot status means the PR forgot to flip the row
-                if anchor_resolves(&row.anchor).is_ok() {
-                    failures.push(format!(
-                        "row «{}» still carries the slot {} while the anchor \
-                         {} already resolves — flip the row to live in the \
-                         landing PR (the №1174 contract)",
-                        row.claim, s, row.anchor
-                    ));
-                }
-            }
             other => {
                 failures.push(format!(
-                    "row «{}» carries an unknown status word «{}» — the \
-                     registry knows `live` and the №1177 slot only",
+                    "row «{}» carries the status «{}» — the v0.1 registry \
+                     is CLOSED (all rows live since the №1177 flip); a slot \
+                     or unknown status is a drift",
                     row.claim, other
                 ));
             }
@@ -275,8 +259,8 @@ fn spec_anchors_point_at_real_evidence() {
     )
     .expect("conformance/refusal-policy/README.md readable");
     assert!(
-        battery.contains("v1 — **22 cases**") && battery.contains("12 positive/boundary"),
-        "conformance/refusal-policy/README.md does not carry the only-up floor fact string"
+        battery.contains("v2 — **24 cases**") && battery.contains("12 positive/boundary"),
+        "conformance/refusal-policy/README.md does not carry the only-up floor fact string (v2 — 24 cases)"
     );
     assert!(
         repo_root()
@@ -308,10 +292,47 @@ fn spec_anchors_point_at_real_evidence() {
         "the CLI report does not carry the canonical format marker — the \
          cross-consumer byte-identity oracle of №1176/№1178 needs it"
     );
+    // the №1177 Action-validation slot flipped live — the POSITIVE
+    // probe: the ONE validation point exists in the consumer module
+    // (the №1169 flip precedent).
     assert!(
-        !consumer.contains("validatePolicyV1"),
-        "refusal-wasm/consume.mjs already defines the v1 pre-check while the \
-         registry still carries the №1177 slot — flip the row to live in the \
-         landing PR (the №1174 contract)"
+        consumer.contains("validatePolicyV1") && consumer.contains("DENY_REASONS"),
+        "the spec claims the Action's v1 pre-evaluation validation live, but \
+         refusal-wasm/consume.mjs does not speak the validatePolicyV1/DENY_REASONS \
+         surfaces — the №1177 landing must carry them"
+    );
+}
+
+#[test]
+fn js_vocabulary_mirror_matches_the_rust_ssot() {
+    // №1177: the JS mirror of the frozen 14-word vocabulary (№392) in
+    // refusal-wasm/consume.mjs must equal the Rust SSOT
+    // (src/refusal_algebra.rs::DENY_REASONS) VERBATIM — same words, same
+    // order (= the severity rank). A mirror drift refuses (the fail-closed
+    // table validates against the frozen set; no new codes, ADR-0204 §6).
+    let consumer = fs::read_to_string(repo_root().join("refusal-wasm").join("consume.mjs"))
+        .expect("refusal-wasm/consume.mjs readable");
+    let block = consumer
+        .split("export const DENY_REASONS = [")
+        .nth(1)
+        .expect("consume.mjs carries the DENY_REASONS export")
+        .split("];")
+        .next()
+        .expect("the DENY_REASONS array is closed")
+        .to_string();
+    let js_words: Vec<String> = block
+        .split(',')
+        .map(|w| {
+            w.trim()
+                .trim_matches(char::is_whitespace)
+                .trim_matches(|c| c == '\'' || c == '"')
+                .to_string()
+        })
+        .filter(|w| !w.is_empty())
+        .collect();
+    assert_eq!(
+        js_words,
+        DENY_REASONS,
+        "the JS DENY_REASONS mirror drifted from the Rust SSOT (№392 — the frozen 14, the order IS the severity rank)"
     );
 }

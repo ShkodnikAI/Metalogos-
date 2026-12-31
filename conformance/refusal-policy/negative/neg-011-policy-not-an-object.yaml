@@ -1,0 +1,10 @@
+id: neg-011-policy-not-an-object
+spec_norm: 'docs/spec/refusal-policy.md v0.1 §The fail-closed table — the document is not an object (an array is not a policy): BOTH consumers refuse (№1177 — the v1 form)'
+kind: cross-refusal
+policy: '[1,2,3]'
+expect:
+  exit: 1
+  cli_contains:
+    - 'must be a JSON object'
+  wasm_contains:
+    - 'must be a JSON object'

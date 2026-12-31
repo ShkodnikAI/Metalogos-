@@ -1,17 +1,18 @@
 // ── tests/spec_refusal_policy_check.rs ─────────────────────────────
 // №1174 (issue #2495, волна W-I): the fact-checker of
 // docs/spec/refusal-policy.md v0.1 — each LIVE row of the spec's
-// surface registry is addressed in the tree, each SLOT row (№1175,
-// №1176, №1177) names its slot and does NOT claim a live anchor (a
-// filled-in slot is a lie — the drift refuses loudly, the №735 form:
-// the fact comes with its checker; the spec_non_permeability_check.rs
-// precedent of №1168).
+// surface registry is addressed in the tree, each SLOT row (№1176,
+// №1177) names its slot and does NOT claim a live anchor (a filled-in
+// slot is a lie — the drift refuses loudly, the №735 form: the fact
+// comes with its checker; the spec_non_permeability_check.rs precedent
+// of №1168). The №1175 slot flipped LIVE in the same change that landed
+// the CLI (the №1169 precedent).
 //
 // Contract (ADR-0248 §2/§5, the №1174 DoD):
 // - a `live` row's anchor must resolve against the live tree: the file
 //   exists AND the file speaks the claim's kernel (a needle probe);
-// - a slot row's anchor must NOT resolve yet — when №1175/№1176/№1177
-//   land their code, the PR flips the row to `live` IN THE SAME CHANGE
+// - a slot row's anchor must NOT resolve yet — when №1176/№1177 land
+//   their code, the PR flips the row to `live` IN THE SAME CHANGE
 //   (a landed anchor under a slot status is a spec drift);
 // - an unknown status word is a loud failure (no third state).
 #![allow(clippy::disallowed_methods)]
@@ -123,9 +124,9 @@ fn spec_surface_registry_matches_the_live_tree() {
             s if s.starts_with("№") => {
                 // the slot rows: the status must name a real slot number
                 let num: String = s.chars().skip(1).collect();
-                if !matches!(num.as_str(), "1175" | "1176" | "1177") {
+                if !matches!(num.as_str(), "1176" | "1177") {
                     failures.push(format!(
-                        "row «{}» names an unknown slot {} (the wave slots are 1175/1176/1177)",
+                        "row «{}» names an unknown slot {} (the wave slots are 1176/1177)",
                         row.claim, s
                     ));
                     continue;
@@ -144,7 +145,7 @@ fn spec_surface_registry_matches_the_live_tree() {
             other => {
                 failures.push(format!(
                     "row «{}» carries an unknown status word «{}» — the \
-                     registry knows `live` and the №1175/№1176/№1177 slots only",
+                     registry knows `live` and the №1176/№1177 slots only",
                     row.claim, other
                 ));
             }
@@ -263,8 +264,9 @@ fn spec_anchors_point_at_real_evidence() {
         laws.contains("the_chain_lattice_laws_hold_over_the_full_table"),
         "tests/naryad_854_refusal_algebra.rs does not pin the 14×14 lattice laws"
     );
-    // the negative probes: the slot surfaces do NOT exist yet — a
-    // landed surface under a slot row is the landing PR's job
+    // the №1175 CLI surface flipped live — the POSITIVE probe: the
+    // canonical-report evaluator must exist in the binary (the №1169
+    // flip precedent).
     let mlog = fs::read_to_string(
         repo_root()
             .join("metalogos-server")
@@ -274,10 +276,15 @@ fn spec_anchors_point_at_real_evidence() {
     )
     .expect("metalogos-server/src/bin/mlog.rs readable");
     assert!(
-        !mlog.contains("cmd_sema_policy"),
-        "metalogos-server/src/bin/mlog.rs already defines the sema-policy CLI \
-         while the registry still carries the №1175 slot — flip the row to \
-         live in the landing PR (the №1174 contract)"
+        mlog.contains("fn cmd_sema_policy(") && mlog.contains("sema_policy_eval"),
+        "the spec claims the CLI evaluator live, but metalogos-server/src/bin/\
+         mlog.rs does not speak the cmd_sema_policy/sema_policy_eval surfaces \
+         — the №1175 landing must carry them"
+    );
+    assert!(
+        mlog.contains("refusal-policy-v1"),
+        "the CLI report does not carry the canonical format marker — the \
+         cross-consumer byte-identity oracle of №1176/№1178 needs it"
     );
     assert!(
         !repo_root()

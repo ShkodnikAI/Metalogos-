@@ -282,6 +282,9 @@ FACADE_TOML = REPO / "refusal-wasm" / "Cargo.toml"
 SPEC_ALGEBRA_PAGE = REPO / "docs" / "spec" / "refusal-algebra.md"
 SPEC_README = REPO / "docs" / "spec" / "README.md"
 CONFORMANCE_DIR = REPO / "tests" / "conformance"
+# №1175 (волна W-I): the native sema-policy CLI surface of the Portable
+# Refusal Algebra (ADR-0248 §2.4) — the fourth SEMA_EXTERNAL candidate.
+MLOG_BIN = REPO / "metalogos-server" / "src" / "bin" / "mlog.rs"
 
 # №841 (gh#1643, wave 71 — W-A): the 8D-1 machine facts — the wave's
 # freshness window, the PYTHON TWIN of the №842 Rust constant
@@ -719,19 +722,24 @@ def sema_external(
     spec_page: str | None = None,
     spec_readme: str | None = None,
     sra_pairs: list[str] | None = None,
+    mlog_bin: str | None = None,
 ) -> dict:
     """SEMA_EXTERNAL — the number of externally consumable artifacts of
     the Portable Refusal Algebra that EXIST AND ARE LIVE on main
     (ADR-0204 §5).
 
-    Candidates (the three legs of the external artifact, R38):
+    Candidates (the four legs of the external artifact, R38 + №1175):
       (а) the WASM facade: the crate exists AND the ci.yml build job is
           active AND the host smoke-consumer step is wired;
       (б) the reusable Action: action.yml exists AND the ci.yml
           dogfood job is wired (the living external consumer);
       (в) the spec page: docs/spec/refusal-algebra.md exists AND the
           Topics table references it AND the S-RA conformance pairs are
-          checked in (№858).
+          checked in (№858);
+      (г) the native CLI (№1175, волна W-I): the sema-policy evaluator
+          exists in the mlog binary (ADR-0248 §2.4,
+          docs/spec/refusal-policy.md v0.1) AND its live blocking-CI
+          wiring (the sema-policy-cli job) drives it.
 
     Every candidate counts ONLY when BOTH sides hold — the artifact AND
     the live blocking-CI wiring. All inputs are parameterized so the
@@ -750,6 +758,8 @@ def sema_external(
         spec_readme = SPEC_README.read_text(encoding="utf-8") if SPEC_README.exists() else None
     if sra_pairs is None:
         sra_pairs = _sra_conformance_pairs()
+    if mlog_bin is None:
+        mlog_bin = MLOG_BIN.read_text(encoding="utf-8") if MLOG_BIN.exists() else None
     counted: list[str] = []
     skipped: list[str] = []
     # (а) the WASM facade — the crate + the live build job + the smoke.
@@ -787,6 +797,21 @@ def sema_external(
         skipped.append(
             "spec page (needs docs/spec/refusal-algebra.md + the Topics row "
             "+ the S-RA pairs + the live conformance (blocking) runner)"
+        )
+    # (г) the native CLI (№1175) — the cmd_sema_policy surface + the live
+    # blocking-CI wiring (the sema-policy-cli job drives the golden
+    # policy through the evaluator; ADR-0248 §2.4/§2.5).
+    if (
+        mlog_bin is not None
+        and "fn cmd_sema_policy(" in mlog_bin
+        and "sema-policy-cli" in ci_content
+        and "mlog sema policy" in ci_content
+    ):
+        counted.append("sema-policy CLI")
+    else:
+        skipped.append(
+            "sema-policy CLI (needs the cmd_sema_policy surface + the live "
+            "ci.yml sema-policy-cli job)"
         )
     return {"count": len(counted), "counted": counted, "skipped": skipped}
 

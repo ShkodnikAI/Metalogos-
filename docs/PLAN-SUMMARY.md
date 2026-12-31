@@ -1143,7 +1143,7 @@ owner's ADR gate.
 | LICENSED_FLOOR — the 8D-1 machine fact (№841) | 10000 bp (21/21) |
 | PASSPORT_FRESH — the 8D-1 machine fact (№841) | 10000 bp (21/21) |
 | GRANT_COVERAGE — the 8B-1 machine fact (№846) | 10000 bp (57/57) |
-| SEMA_EXTERNAL — the 8F-1 machine fact (№857) | 3 |
+| SEMA_EXTERNAL — the 8F-1 machine fact (№857) | 4 |
 | APPROVAL_COVERAGE — the 8B-2 machine fact (№862) | 10000 bp (1/1) |
 | ATTEST_MAP — the 8A-1 machine fact (№869) | 46 live attestation rows |
 | PROVENANCE_SHARE — the 8C/C3 machine fact (№875) | 10000 bp (7/7) |

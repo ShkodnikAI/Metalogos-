@@ -290,6 +290,16 @@ enum Commands {
         #[command(subcommand)]
         cmd: GraphCmd,
     },
+    /// №1175 (issue #2496, волна W-I, ADR-0248 §2.4): the Portable
+    /// Refusal Algebra consumption surface — the native evaluator of the
+    /// refusal-policy format v1 (docs/spec/refusal-policy.md, №1174).
+    /// The kernel is called, never re-implemented (№854); the wasm
+    /// facade (№855) stays the other live consumer — the parity rides
+    /// the №1176 battery and the №1178 drill.
+    Sema {
+        #[command(subcommand)]
+        cmd: SemaCmd,
+    },
 }
 
 #[derive(clap::Subcommand, Debug)]
@@ -731,6 +741,7 @@ fn main() {
         #[cfg(feature = "server")]
         Commands::Health { url } => cmd_health(url.as_deref()),
         Commands::Ledger { cmd } => cmd_ledger(cmd),
+        Commands::Sema { cmd } => cmd_sema(cmd),
         Commands::Attest { cmd } => cmd_attest(cmd),
         Commands::Curriculum { cmd } => cmd_curriculum(cmd),
         Commands::Distill { cmd } => {
@@ -1112,6 +1123,303 @@ fn cmd_health(url: Option<&str>) {
         }
         Err(e) => {
             eprintln!("[health] {}: unreachable: {}", target, e);
+            std::process::exit(1);
+        }
+    }
+}
+
+// ── №1175 (issue #2496, волна W-I, ADR-0248 §2.4): `mlog sema policy` ─
+// the NATIVE evaluator of the refusal-policy FORMAT v1
+// (docs/spec/refusal-policy.md, №1174) — the second live consumption
+// surface of the Portable Refusal Algebra next to the wasm facade
+// (№855). The kernel is CALLED, never re-implemented: the same
+// `metalogos::refusal_algebra` SSOT (№854) the facade compiles verbatim
+// through the `#[path]` seam. The document is validated BEFORE the
+// evaluation (the fail-closed table, ADR-0248 §2.5): a malformed input
+// refuses LOUDLY with the verdict class `error` and the violated norm's
+// SPEC SECTION — the silent pass the v1 contract closes. The report is
+// the CANONICAL form (ADR-0248 §2.2 — the JCS discipline, RFC 8785:
+// sorted object keys, no insignificant whitespace; serde_json's default
+// object map sorts, `to_string` is compact) — the cross-consumer
+// byte-identity oracle of №1176/№1178.
+
+#[derive(clap::Subcommand, Debug)]
+enum SemaCmd {
+    /// Evaluate a refusal-policy FILE through the SAME Portable Refusal
+    /// Algebra kernel (src/refusal_algebra.rs, №854 — called, never
+    /// re-implemented) — the native evaluator of
+    /// docs/spec/refusal-policy.md v0.1 (ADR-0248 §2.4). Exit 0 = every
+    /// row ok, 1 = refusal (a malformed input or an expect mismatch —
+    /// the fail-closed table names the violated norm's SPEC SECTION),
+    /// 2 = usage.
+    Policy {
+        /// Path to the refusal-policy JSON file (format v1)
+        file: PathBuf,
+        /// Print ONLY the canonical report JSON on stdout (the
+        /// cross-consumer byte-identity artifact of №1176/№1178)
+        #[arg(long)]
+        json: bool,
+    },
+}
+
+fn cmd_sema(cmd: SemaCmd) {
+    match cmd {
+        SemaCmd::Policy { file, json } => cmd_sema_policy(&file, json),
+    }
+}
+
+/// The PURE seam (also the unit-test surface): policy bytes in →
+/// `Ok((canonical report JSON, all_rows_ok))` or the loud refusal naming
+/// the violated norm's spec section. The closed vocabularies and the
+/// kernel semantics are the ones of docs/spec/refusal-policy.md v0.1 —
+/// `join` folds the MORE severe cause, `meet` the LESS severe,
+/// `verdict` is the plain fold, an EMPTY reasons list is `allow` (the
+/// №855 facade contract verbatim, `refusal-wasm/src/lib.rs`).
+fn sema_policy_eval(bytes: &[u8]) -> Result<(String, bool), String> {
+    use metalogos::refusal_algebra::{join, meet, Reason};
+
+    const SPEC_DOC: &str = "§The policy document (format v1)";
+    const SPEC_VOCAB: &str = "§The policy document (format v1) — the frozen vocabulary";
+
+    let value: serde_json::Value = serde_json::from_slice(bytes)
+        .map_err(|e| format!("{SPEC_DOC}: the policy document is not parseable JSON ({e})"))?;
+    let obj = value
+        .as_object()
+        .ok_or_else(|| format!("{SPEC_DOC}: the policy document must be a JSON object"))?;
+    let mut keys = obj.keys();
+    match keys.next() {
+        Some(k) if k == "requests" && keys.next().is_none() => {}
+        _ => {
+            return Err(format!(
+                "{SPEC_DOC}: the document carries no `requests` array or a \
+                 top-level field beyond it"
+            ))
+        }
+    }
+    let requests = obj["requests"]
+        .as_array()
+        .ok_or_else(|| format!("{SPEC_DOC}: `requests` is missing or is not an array"))?;
+    if requests.is_empty() {
+        return Err(format!(
+            "{SPEC_DOC}: the policy carries no requests (the №856 consumer \
+             refuses the empty document)"
+        ));
+    }
+    let mut rows: Vec<serde_json::Value> = Vec::with_capacity(requests.len());
+    let mut deny_codes: Vec<Reason> = Vec::new();
+    for req in requests {
+        let robj = req
+            .as_object()
+            .ok_or_else(|| format!("{SPEC_DOC}: a request is not a JSON object"))?;
+        for key in robj.keys() {
+            if !matches!(
+                key.as_str(),
+                "name" | "op" | "reasons" | "expect" | "expect_code"
+            ) {
+                return Err(format!(
+                    "{SPEC_DOC}: a request carries a key beyond the closed five ({key})"
+                ));
+            }
+        }
+        let op = robj
+            .get("op")
+            .and_then(|v| v.as_str())
+            .ok_or_else(|| format!("{SPEC_DOC}: a request is missing the `op` string"))?;
+        if !matches!(op, "join" | "meet" | "verdict") {
+            return Err(format!(
+                "{SPEC_DOC}: the op `{op}` is outside the closed join|meet|verdict set"
+            ));
+        }
+        let name = match robj.get("name") {
+            None | Some(serde_json::Value::Null) => None,
+            Some(v) => match v.as_str() {
+                Some(s) => Some(s.to_string()),
+                None => return Err(format!("{SPEC_DOC}: the `name` must be a string")),
+            },
+        };
+        let reasons_json = robj
+            .get("reasons")
+            .and_then(|v| v.as_array())
+            .ok_or_else(|| format!("{SPEC_DOC}: a request is missing the `reasons` array"))?;
+        let mut reasons: Vec<Reason> = Vec::with_capacity(reasons_json.len());
+        for word in reasons_json {
+            let s = word
+                .as_str()
+                .ok_or_else(|| format!("{SPEC_VOCAB}: a reasons entry is not a string"))?;
+            let parsed = Reason::parse(s).ok_or_else(|| {
+                format!(
+                    "{SPEC_VOCAB}: `{s}` is outside the frozen 14-word vocabulary \
+                     (№392 — no new codes, ADR-0204 §6)"
+                )
+            })?;
+            reasons.push(parsed);
+        }
+        let expect = match robj.get("expect") {
+            None | Some(serde_json::Value::Null) => None,
+            Some(v) => {
+                let s = v
+                    .as_str()
+                    .ok_or_else(|| format!("{SPEC_DOC}: the `expect` must be a string"))?;
+                if !matches!(s, "deny" | "allow" | "error") {
+                    return Err(format!(
+                        "{SPEC_DOC}: the expect `{s}` is outside the closed \
+                         deny|allow|error set"
+                    ));
+                }
+                Some(s.to_string())
+            }
+        };
+        let expect_code = match robj.get("expect_code") {
+            None | Some(serde_json::Value::Null) => None,
+            Some(v) => {
+                let s = v
+                    .as_str()
+                    .ok_or_else(|| format!("{SPEC_DOC}: the `expect_code` must be a string"))?;
+                Reason::parse(s).ok_or_else(|| {
+                    format!(
+                        "{SPEC_VOCAB}: the expect_code `{s}` is outside the \
+                         frozen 14-word vocabulary"
+                    )
+                })?;
+                Some(s.to_string())
+            }
+        };
+        // The kernel semantics (the №855 facade contract verbatim): the
+        // fold over the asserted causes; an empty list is `allow`.
+        let verdict: &str;
+        let code: Option<String>;
+        match reasons.first() {
+            None => {
+                verdict = "allow";
+                code = None;
+            }
+            Some(first) => {
+                let folded = reasons[1..].iter().fold(*first, |acc, r| {
+                    if op == "meet" {
+                        meet(acc, *r)
+                    } else {
+                        join(acc, *r)
+                    }
+                });
+                verdict = "deny";
+                code = Some(folded.word().to_string());
+            }
+        }
+        let mut ok = true;
+        if let Some(exp) = &expect {
+            if exp != verdict {
+                ok = false;
+            }
+        }
+        if let Some(exp_code) = &expect_code {
+            if Some(exp_code.as_str()) != code.as_deref() {
+                ok = false;
+            }
+        }
+        if verdict == "deny" {
+            if let Some(c) = &code {
+                deny_codes.push(Reason::parse(c).expect("the folded code is a frozen word"));
+            }
+        }
+        let name = name.unwrap_or_else(|| {
+            format!(
+                "{}({})",
+                op,
+                reasons
+                    .iter()
+                    .copied()
+                    .map(Reason::word)
+                    .collect::<Vec<_>>()
+                    .join(",")
+            )
+        });
+        rows.push(serde_json::json!({
+            "code": code,
+            "expect": expect,
+            "expect_code": expect_code,
+            "name": name,
+            "ok": ok,
+            "op": op,
+            "reasons": reasons.iter().copied().map(Reason::word).collect::<Vec<_>>(),
+            "verdict": verdict,
+        }));
+    }
+    let (aggregate_verdict, aggregate_code): (&str, Option<String>) = if deny_codes.is_empty() {
+        ("allow", None)
+    } else {
+        // The aggregate code is the ALGEBRA's join over the deny causes —
+        // never a local ranking in the consumer (the №856 discipline).
+        let joined = deny_codes
+            .into_iter()
+            .reduce(join)
+            .expect("the deny list is non-empty");
+        ("deny", Some(joined.word().to_string()))
+    };
+    let report = serde_json::json!({
+        "aggregate": {"code": aggregate_code, "verdict": aggregate_verdict},
+        "format": "refusal-policy-v1",
+        "rows": rows,
+    });
+    let all_ok = rows
+        .iter()
+        .all(|r| r["ok"] == serde_json::Value::Bool(true));
+    Ok((report.to_string(), all_ok))
+}
+
+fn cmd_sema_policy(file: &PathBuf, json: bool) {
+    let bytes = match fs::read(file) {
+        Ok(b) => b,
+        Err(e) => {
+            eprintln!("error: the policy file {file:?} is not readable: {e}");
+            std::process::exit(1);
+        }
+    };
+    match sema_policy_eval(&bytes) {
+        Err(refusal) => {
+            eprintln!("error: {refusal}");
+            std::process::exit(1);
+        }
+        Ok((report, all_ok)) => {
+            if json {
+                // The machine mode: ONLY the canonical report on stdout —
+                // the byte-identity oracle of №1176/№1178.
+                println!("{report}");
+            } else {
+                // The human mode: the per-row lines (the consume.mjs
+                // form) + the aggregate, then the canonical report.
+                let value: serde_json::Value =
+                    serde_json::from_str(&report).expect("the canonical report re-parses");
+                for row in value["rows"].as_array().expect("rows is an array") {
+                    let name = row["name"].as_str().unwrap_or_default();
+                    let verdict = row["verdict"].as_str().unwrap_or_default();
+                    let code = row["code"].as_str().unwrap_or_default();
+                    let mark = if row["ok"] == serde_json::Value::Bool(true) {
+                        "ok"
+                    } else {
+                        "MISMATCH"
+                    };
+                    if code.is_empty() {
+                        println!("policy {mark}: {name} -> {verdict}");
+                    } else {
+                        println!("policy {mark}: {name} -> {verdict} ({code})");
+                    }
+                }
+                let agg_verdict = value["aggregate"]["verdict"].as_str().unwrap_or_default();
+                let agg_code = value["aggregate"]["code"].as_str().unwrap_or_default();
+                if agg_code.is_empty() {
+                    println!("policy aggregate: {agg_verdict}");
+                } else {
+                    println!("policy aggregate: {agg_verdict} ({agg_code})");
+                }
+                println!("{report}");
+            }
+            if all_ok {
+                std::process::exit(0);
+            }
+            eprintln!(
+                "error: the expect contract failed on at least one row \
+                 (ADR-0248 §2.3 — the loud refusal of the step)"
+            );
             std::process::exit(1);
         }
     }

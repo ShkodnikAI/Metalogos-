@@ -1,30 +1,31 @@
 {
   "requests": [
     {
+      "expect": "deny",
+      "expect_code": "IRREVERSIBLE_NO_GRANT",
       "name": "the core grant class dominates the legacy leak (join)",
       "op": "join",
-      "reasons": ["IRREVERSIBLE_NO_GRANT", "SECRET_LEAK"],
-      "expect": "deny",
-      "expect_code": "IRREVERSIBLE_NO_GRANT"
+      "reasons": ["IRREVERSIBLE_NO_GRANT", "SECRET_LEAK"]
     },
     {
+      "expect": "deny",
+      "expect_code": "SECRET_LEAK",
       "name": "the less severe cause survives the meet",
       "op": "meet",
-      "reasons": ["SECRET_LEAK", "SINK_CLEARANCE"],
-      "expect": "deny",
-      "expect_code": "SECRET_LEAK"
+      "reasons": ["SECRET_LEAK", "SINK_CLEARANCE"]
     },
     {
+      "expect": "allow",
       "name": "an empty request is allowed",
       "op": "verdict",
-      "reasons": [],
-      "expect": "allow"
+      "reasons": []
     },
     {
-      "name": "an unknown word is a loud error (the closed-set rule)",
+      "expect": "deny",
+      "expect_code": "VOICE_EGRESS_UNCONSENTED",
+      "name": "a single asserted cause carries its frozen code",
       "op": "verdict",
-      "reasons": ["NOT_A_REASON"],
-      "expect": "error"
+      "reasons": ["VOICE_EGRESS_UNCONSENTED"]
     }
   ]
 }

@@ -1,0 +1,7 @@
+id: cross-001-join-folds-the-more-severe-cause
+spec_norm: 'docs/spec/refusal-policy.md v0.1 §The evaluation semantics — join folds the MORE severe cause (the lower №392 rank wins)'
+kind: cross
+policy: '{"requests":[{"op":"join","reasons":["SECRET_EGRESS_NETWORK","PII_EGRESS_NETWORK"]}]}'
+expect:
+  exit: 0
+  report: '{"aggregate":{"code":"SECRET_EGRESS_NETWORK","verdict":"deny"},"format":"refusal-policy-v1","rows":[{"code":"SECRET_EGRESS_NETWORK","expect":null,"expect_code":null,"name":"join(SECRET_EGRESS_NETWORK,PII_EGRESS_NETWORK)","ok":true,"op":"join","reasons":["SECRET_EGRESS_NETWORK","PII_EGRESS_NETWORK"],"verdict":"deny"}]}'

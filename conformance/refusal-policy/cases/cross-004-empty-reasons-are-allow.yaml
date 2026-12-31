@@ -1,0 +1,7 @@
+id: cross-004-empty-reasons-are-allow
+spec_norm: 'docs/spec/refusal-policy.md v0.1 §The policy document — an EMPTY reasons array is legal and evaluates to allow (the kernel semantic, №855)'
+kind: cross
+policy: '{"requests":[{"op":"verdict","reasons":[]}]}'
+expect:
+  exit: 0
+  report: '{"aggregate":{"code":null,"verdict":"allow"},"format":"refusal-policy-v1","rows":[{"code":null,"expect":null,"expect_code":null,"name":"verdict()","ok":true,"op":"verdict","reasons":[],"verdict":"allow"}]}'

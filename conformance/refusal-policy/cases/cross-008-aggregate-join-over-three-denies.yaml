@@ -1,0 +1,7 @@
+id: cross-008-aggregate-join-over-three-denies
+spec_norm: 'docs/spec/refusal-policy.md v0.1 §The aggregate — the code is the ALGEBRA''s join across the denying codes (rank 5 dominates 10 and 11)'
+kind: cross
+policy: '{"requests":[{"name":"r1","op":"verdict","reasons":["SINK_CLEARANCE"]},{"name":"r2","op":"verdict","reasons":["HTML_INJECTION"]},{"name":"r3","op":"join","reasons":["SECRET_EGRESS_NETWORK","PII_EGRESS_NETWORK"]}]}'
+expect:
+  exit: 0
+  report: '{"aggregate":{"code":"SECRET_EGRESS_NETWORK","verdict":"deny"},"format":"refusal-policy-v1","rows":[{"code":"SINK_CLEARANCE","expect":null,"expect_code":null,"name":"r1","ok":true,"op":"verdict","reasons":["SINK_CLEARANCE"],"verdict":"deny"},{"code":"HTML_INJECTION","expect":null,"expect_code":null,"name":"r2","ok":true,"op":"verdict","reasons":["HTML_INJECTION"],"verdict":"deny"},{"code":"SECRET_EGRESS_NETWORK","expect":null,"expect_code":null,"name":"r3","ok":true,"op":"join","reasons":["SECRET_EGRESS_NETWORK","PII_EGRESS_NETWORK"],"verdict":"deny"}]}'

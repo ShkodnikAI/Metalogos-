@@ -1,0 +1,7 @@
+id: cross-003-verdict-is-the-plain-fold
+spec_norm: 'docs/spec/refusal-policy.md v0.1 §The evaluation semantics — verdict is the plain fold (the dominant cause of the asserted denial)'
+kind: cross
+policy: '{"requests":[{"op":"verdict","reasons":["VOICE_EGRESS_UNCONSENTED"]}]}'
+expect:
+  exit: 0
+  report: '{"aggregate":{"code":"VOICE_EGRESS_UNCONSENTED","verdict":"deny"},"format":"refusal-policy-v1","rows":[{"code":"VOICE_EGRESS_UNCONSENTED","expect":null,"expect_code":null,"name":"verdict(VOICE_EGRESS_UNCONSENTED)","ok":true,"op":"verdict","reasons":["VOICE_EGRESS_UNCONSENTED"],"verdict":"deny"}]}'

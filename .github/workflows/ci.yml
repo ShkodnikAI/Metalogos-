@@ -620,7 +620,13 @@ jobs:
           sudo rm -rf /snap /var/lib/snapd || true
           sudo docker image prune -af > /dev/null 2>&1 || true
           df -h /
+      # №1176 (issue #2497, волна W-I): the wasm32 target rides HERE —
+      # the refusal-policy battery's cross-consumer oracle builds the REAL
+      # `refusal_wasm.wasm` artifact on demand and drives it through the
+      # REAL consume.mjs consumer (node stays — see the №955 note below).
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
       # №955 ride (the №799 structural fix, mirrored from the coverage
       # job): NO rust-cache in THIS job. The restored target cache
       # carries months of the stale test binaries of every

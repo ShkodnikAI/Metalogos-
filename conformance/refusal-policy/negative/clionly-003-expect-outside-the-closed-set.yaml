@@ -1,0 +1,8 @@
+id: clionly-003-expect-outside-the-closed-set
+spec_norm: 'docs/spec/refusal-policy.md v0.1 §The fail-closed table — the expect outside deny|allow|error: the CLI refuses; №1177 promotes this class to cross'
+kind: cli-only
+policy: '{"requests":[{"expect":"maybe","op":"verdict","reasons":["SINK_CLEARANCE"]}]}'
+expect:
+  exit: 1
+  cli_contains:
+    - 'deny|allow|error'

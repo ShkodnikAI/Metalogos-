@@ -1,0 +1,10 @@
+id: crossneg-001-malformed-json
+spec_norm: 'docs/spec/refusal-policy.md v0.1 §The fail-closed table — the document is not parseable JSON: BOTH consumers refuse, no report'
+kind: cross-refusal
+policy: 'not json at all'
+expect:
+  exit: 1
+  cli_contains:
+    - '§The policy document (format v1)'
+  wasm_contains:
+    - 'not parseable JSON'

@@ -1,0 +1,7 @@
+id: cross-012-mixed-aggregate-deny
+spec_norm: 'docs/spec/refusal-policy.md v0.1 §The aggregate — verdict is deny if ANY request denies (meet(UNTRUSTED_FILE_PATH,PII_EGRESS_OUTPUT) folds the less severe rank 9)'
+kind: cross
+policy: '{"requests":[{"name":"ok-empty","op":"verdict","reasons":[]},{"name":"gate","op":"meet","reasons":["UNTRUSTED_FILE_PATH","PII_EGRESS_OUTPUT"]}]}'
+expect:
+  exit: 0
+  report: '{"aggregate":{"code":"UNTRUSTED_FILE_PATH","verdict":"deny"},"format":"refusal-policy-v1","rows":[{"code":null,"expect":null,"expect_code":null,"name":"ok-empty","ok":true,"op":"verdict","reasons":[],"verdict":"allow"},{"code":"UNTRUSTED_FILE_PATH","expect":null,"expect_code":null,"name":"gate","ok":true,"op":"meet","reasons":["UNTRUSTED_FILE_PATH","PII_EGRESS_OUTPUT"],"verdict":"deny"}]}'

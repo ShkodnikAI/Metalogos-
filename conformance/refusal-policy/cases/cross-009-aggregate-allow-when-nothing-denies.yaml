@@ -1,0 +1,7 @@
+id: cross-009-aggregate-allow-when-nothing-denies
+spec_norm: 'docs/spec/refusal-policy.md v0.1 §The aggregate — the code is empty (null) when the aggregate verdict is allow'
+kind: cross
+policy: '{"requests":[{"name":"a","op":"verdict","reasons":[]},{"name":"b","op":"join","reasons":[]}]}'
+expect:
+  exit: 0
+  report: '{"aggregate":{"code":null,"verdict":"allow"},"format":"refusal-policy-v1","rows":[{"code":null,"expect":null,"expect_code":null,"name":"a","ok":true,"op":"verdict","reasons":[],"verdict":"allow"},{"code":null,"expect":null,"expect_code":null,"name":"b","ok":true,"op":"join","reasons":[],"verdict":"allow"}]}'

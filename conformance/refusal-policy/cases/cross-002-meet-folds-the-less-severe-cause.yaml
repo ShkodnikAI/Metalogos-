@@ -1,0 +1,7 @@
+id: cross-002-meet-folds-the-less-severe-cause
+spec_norm: 'docs/spec/refusal-policy.md v0.1 §The evaluation semantics — meet folds the LESS severe cause (the higher №392 rank wins)'
+kind: cross
+policy: '{"requests":[{"op":"meet","reasons":["SINK_CLEARANCE","HTML_INJECTION"]}]}'
+expect:
+  exit: 0
+  report: '{"aggregate":{"code":"HTML_INJECTION","verdict":"deny"},"format":"refusal-policy-v1","rows":[{"code":"HTML_INJECTION","expect":null,"expect_code":null,"name":"meet(SINK_CLEARANCE,HTML_INJECTION)","ok":true,"op":"meet","reasons":["SINK_CLEARANCE","HTML_INJECTION"],"verdict":"deny"}]}'

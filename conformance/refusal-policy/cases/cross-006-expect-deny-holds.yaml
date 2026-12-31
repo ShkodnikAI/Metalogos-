@@ -1,0 +1,7 @@
+id: cross-006-expect-deny-holds
+spec_norm: 'docs/spec/refusal-policy.md v0.1 §The expect contract — a checked row with a matching expectation is ok:true, the run exits 0'
+kind: cross
+policy: '{"requests":[{"expect":"deny","name":"egress-join","op":"join","reasons":["SECRET_EGRESS_NETWORK","PII_EGRESS_NETWORK"]}]}'
+expect:
+  exit: 0
+  report: '{"aggregate":{"code":"SECRET_EGRESS_NETWORK","verdict":"deny"},"format":"refusal-policy-v1","rows":[{"code":"SECRET_EGRESS_NETWORK","expect":"deny","expect_code":null,"name":"egress-join","ok":true,"op":"join","reasons":["SECRET_EGRESS_NETWORK","PII_EGRESS_NETWORK"],"verdict":"deny"}]}'

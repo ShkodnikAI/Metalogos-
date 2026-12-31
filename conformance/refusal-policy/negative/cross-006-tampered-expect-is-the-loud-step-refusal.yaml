@@ -1,0 +1,7 @@
+id: cross-006-tampered-expect-is-the-loud-step-refusal
+spec_norm: 'docs/spec/refusal-policy.md v0.1 §The expect contract — the tampered expect (allow over a deny row) FAILS the step with exit 1 while the canonical report (ok:false) rides stdout on BOTH consumers — the SILENT PASS is excluded'
+kind: cross
+policy: '{"requests":[{"expect":"allow","name":"mismatched","op":"verdict","reasons":["SINK_CLEARANCE"]}]}'
+expect:
+  exit: 1
+  report: '{"aggregate":{"code":"SINK_CLEARANCE","verdict":"deny"},"format":"refusal-policy-v1","rows":[{"code":"SINK_CLEARANCE","expect":"allow","expect_code":null,"name":"mismatched","ok":false,"op":"verdict","reasons":["SINK_CLEARANCE"],"verdict":"deny"}]}'

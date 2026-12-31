@@ -1,0 +1,7 @@
+id: cross-007-expect-code-holds
+spec_norm: 'docs/spec/refusal-policy.md v0.1 §The expect contract — the expect_code check rides the frozen code of the row'
+kind: cross
+policy: '{"requests":[{"expect":"deny","expect_code":"IRREVERSIBLE_NO_GRANT","name":"grant-gate","op":"verdict","reasons":["IRREVERSIBLE_NO_GRANT"]}]}'
+expect:
+  exit: 0
+  report: '{"aggregate":{"code":"IRREVERSIBLE_NO_GRANT","verdict":"deny"},"format":"refusal-policy-v1","rows":[{"code":"IRREVERSIBLE_NO_GRANT","expect":"deny","expect_code":"IRREVERSIBLE_NO_GRANT","name":"grant-gate","ok":true,"op":"verdict","reasons":["IRREVERSIBLE_NO_GRANT"],"verdict":"deny"}]}'

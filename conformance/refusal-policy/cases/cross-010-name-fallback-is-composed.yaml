@@ -1,0 +1,7 @@
+id: cross-010-name-fallback-is-composed
+spec_norm: 'docs/spec/refusal-policy.md v0.1 §The policy document — the composed name fallback is op(reason1,reason2,...) (the №856 form verbatim)'
+kind: cross
+policy: '{"requests":[{"op":"meet","reasons":["TAINT_PERSISTENCE","SECRET_LEAK"]}]}'
+expect:
+  exit: 0
+  report: '{"aggregate":{"code":"SECRET_LEAK","verdict":"deny"},"format":"refusal-policy-v1","rows":[{"code":"SECRET_LEAK","expect":null,"expect_code":null,"name":"meet(TAINT_PERSISTENCE,SECRET_LEAK)","ok":true,"op":"meet","reasons":["TAINT_PERSISTENCE","SECRET_LEAK"],"verdict":"deny"}]}'

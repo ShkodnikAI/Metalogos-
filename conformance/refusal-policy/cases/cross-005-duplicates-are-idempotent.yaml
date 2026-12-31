@@ -1,0 +1,7 @@
+id: cross-005-duplicates-are-idempotent
+spec_norm: 'docs/spec/refusal-policy.md v0.1 §The policy document — duplicates are legal, the lattice is idempotent'
+kind: cross
+policy: '{"requests":[{"op":"join","reasons":["SECRET_LEAK","SECRET_LEAK"]}]}'
+expect:
+  exit: 0
+  report: '{"aggregate":{"code":"SECRET_LEAK","verdict":"deny"},"format":"refusal-policy-v1","rows":[{"code":"SECRET_LEAK","expect":null,"expect_code":null,"name":"join(SECRET_LEAK,SECRET_LEAK)","ok":true,"op":"join","reasons":["SECRET_LEAK","SECRET_LEAK"],"verdict":"deny"}]}'

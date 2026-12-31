@@ -1,0 +1,8 @@
+id: clionly-004-expect-code-outside-the-frozen-vocabulary
+spec_norm: 'docs/spec/refusal-policy.md v0.1 §The fail-closed table — the expect_code outside the frozen 14: the CLI refuses; №1177 promotes this class to cross'
+kind: cli-only
+policy: '{"requests":[{"expect_code":"NOT_A_WORD","op":"verdict","reasons":["SINK_CLEARANCE"]}]}'
+expect:
+  exit: 1
+  cli_contains:
+    - 'the frozen vocabulary'

@@ -1,0 +1,7 @@
+id: cross-011-expect-error-can-only-mismatch
+spec_norm: 'docs/spec/refusal-policy.md v0.1 §The expect contract — expect:"error" stays in the closed vocabulary and can only ever mismatch under v1 (recorded honestly, not silenced): the run FAILS with exit 1 while the canonical report rides stdout'
+kind: cross
+policy: '{"requests":[{"expect":"error","name":"error-probe","op":"verdict","reasons":["SINK_CLEARANCE"]}]}'
+expect:
+  exit: 1
+  report: '{"aggregate":{"code":"SINK_CLEARANCE","verdict":"deny"},"format":"refusal-policy-v1","rows":[{"code":"SINK_CLEARANCE","expect":"error","expect_code":null,"name":"error-probe","ok":false,"op":"verdict","reasons":["SINK_CLEARANCE"],"verdict":"deny"}]}'

@@ -1,0 +1,10 @@
+id: crossneg-005-empty-requests-array
+spec_norm: 'docs/spec/refusal-policy.md v0.1 §The fail-closed table — the empty document refuses (the №856 consumer refuses: the policy carries no requests)'
+kind: cross-refusal
+policy: '{"requests":[]}'
+expect:
+  exit: 1
+  cli_contains:
+    - 'carries no requests'
+  wasm_contains:
+    - 'carries no requests'

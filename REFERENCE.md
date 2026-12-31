@@ -1,7 +1,7 @@
 # METALOGOS — Language Reference
 
 > **Version:** 0.43.1
-> **Synced with code:** 2026-12-30 (naryad №1169) · 592 builtins · 235 ADR files
+> **Synced with code:** 2026-12-31 (naryad №1174) · 592 builtins · 236 ADR files
 > **Single source of truth** for developers writing in Metalogos.
 > Contains the full list of built-in functions with signatures, types, descriptions, and examples,
 > as well as a reference for syntax, data types, and the CLI.

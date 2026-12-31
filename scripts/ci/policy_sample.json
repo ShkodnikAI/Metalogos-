@@ -5,14 +5,20 @@
       "expect_code": "IRREVERSIBLE_NO_GRANT",
       "name": "the core grant class dominates the legacy leak (join)",
       "op": "join",
-      "reasons": ["IRREVERSIBLE_NO_GRANT", "SECRET_LEAK"]
+      "reasons": [
+        "IRREVERSIBLE_NO_GRANT",
+        "SECRET_LEAK"
+      ]
     },
     {
       "expect": "deny",
       "expect_code": "SECRET_LEAK",
       "name": "the less severe cause survives the meet",
       "op": "meet",
-      "reasons": ["SECRET_LEAK", "SINK_CLEARANCE"]
+      "reasons": [
+        "SECRET_LEAK",
+        "SINK_CLEARANCE"
+      ]
     },
     {
       "expect": "allow",
@@ -22,10 +28,12 @@
     },
     {
       "expect": "deny",
-      "expect_code": "VOICE_EGRESS_UNCONSENTED",
+      "expect_code": "SECRET_TO_EXEC",
       "name": "a single asserted cause carries its frozen code",
       "op": "verdict",
-      "reasons": ["VOICE_EGRESS_UNCONSENTED"]
+      "reasons": [
+        "SECRET_TO_EXEC"
+      ]
     }
   ]
 }

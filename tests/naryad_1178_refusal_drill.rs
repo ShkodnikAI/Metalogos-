@@ -25,10 +25,7 @@ fn repo_root() -> PathBuf {
 }
 
 fn ci_text() -> String {
-    let path = repo_root()
-        .join(".github")
-        .join("workflows")
-        .join("ci.yml");
+    let path = repo_root().join(".github").join("workflows").join("ci.yml");
     fs::read_to_string(&path).unwrap_or_else(|e| panic!("cannot read {path:?}: {e}"))
 }
 
@@ -69,7 +66,8 @@ fn the_refusal_surface_drill_job_is_wired_blocking() {
         "SILENT PASS excluded",
         "the CLI accepted a TAMPERED policy",
         "the wasm consumer accepted a TAMPERED policy",
-        "the frozen vocabulary",
+        "the frozen vocabulary|unknown reason word",
+        "PII_EGRESS_NETWORK",
     ] {
         assert!(
             ci.contains(needle),
@@ -127,8 +125,13 @@ fn the_drill_golden_policy_is_the_spec_canonical_example() {
          bytes the spec pins)"
     );
     // the spec page still carries the same example (the two-way pin)
-    let spec = fs::read_to_string(repo_root().join("docs").join("spec").join("refusal-policy.md"))
-        .expect("docs/spec/refusal-policy.md readable");
+    let spec = fs::read_to_string(
+        repo_root()
+            .join("docs")
+            .join("spec")
+            .join("refusal-policy.md"),
+    )
+    .expect("docs/spec/refusal-policy.md readable");
     assert!(
         spec.contains(golden_needle),
         "the spec's canonical example drifted from the drill's golden policy \

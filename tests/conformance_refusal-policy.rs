@@ -27,17 +27,13 @@
 // №1178 drill pins the same parity as the blocking CI contract on the
 // live tree).
 //
-// The battery: v1 — 22 cases (12 positive/boundary in `cases/`, 10
-// negative in `negative/`). The count is ONLY-UP (the set README
-// records the fact string; a shrink refuses here).
-//
-// Honest boundary (the README contract, recorded not silenced): the
-// document-shape negatives (a top-level field beyond `requests`, a
-// request key beyond the closed five, the expect outside the closed
-// set, the expect_code outside the frozen vocabulary) are CLI-pinned
-// today — the wasm consumer gains its v1 pre-evaluation validation in
-// №1177 (`validatePolicyV1`), and the cli-only cases promote to cross
-// in the same change (only-up, v2).
+// The battery: v2 — 24 cases (12 positive/boundary in `cases/`, 12
+// negative in `negative/`). v1 was the first battery (22 cases,
+// №1176); v2 promotes the four cli-only document-shape classes to
+// cross (№1177 — validatePolicyV1 lands, the SAME spec-section needles
+// on both consumers) and adds two v1-form negatives. The count is
+// ONLY-UP (the set README records the fact string; a shrink refuses
+// here).
 #![allow(clippy::disallowed_methods)]
 
 use serde_yaml::Value as Yaml;
@@ -316,12 +312,12 @@ fn the_refusal_policy_battery_agrees_across_consumers() {
     assert_eq!(
         positives.len(),
         12,
-        "the v1 battery records 12 positive/boundary cases — the set shrunk"
+        "the v2 battery records 12 positive/boundary cases — the set shrunk"
     );
     assert_eq!(
         negatives.len(),
-        10,
-        "the v1 battery records 10 negative cases — the set shrunk"
+        12,
+        "the v2 battery records 12 negative cases — the set shrunk"
     );
 
     let wasm = wasm_artifact();

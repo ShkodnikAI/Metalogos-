@@ -1,0 +1,10 @@
+id: neg-012-request-reasons-not-an-array
+spec_norm: 'docs/spec/refusal-policy.md v0.1 §The fail-closed table — the reasons field is not an array: BOTH consumers refuse (№1177 — the v1 form)'
+kind: cross-refusal
+policy: '{"requests":[{"op":"verdict","reasons":"nope"}]}'
+expect:
+  exit: 1
+  cli_contains:
+    - 'missing the `reasons` array'
+  wasm_contains:
+    - 'missing the `reasons` array'

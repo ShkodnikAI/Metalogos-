@@ -6,8 +6,14 @@ Algebra (niche C6, [ADR-0248](../../docs/adr/0248-refusal-policy-format.md):
 the policy document v1, the kernel semantics verbatim from the №855
 facade contract, the canonical JCS serialization, the expect contract,
 the fail-closed table).
-**The set version:** v1 — **22 cases** (12 positive/boundary in
-`cases/`, 10 negative in `negative/`). The counter is ONLY-UP: a case
+**The set version:** v2 — **24 cases** (12 positive/boundary in
+`cases/`, 12 negative in `negative/`). v1 was the first battery (22
+cases, №1176); v2 promotes the four cli-only document-shape classes to
+cross (№1177 — `validatePolicyV1`, the ONE validation point in
+`consume.mjs` lands; the CLI and the wasm side now refuse the same
+classes with the SAME spec-section needles) and adds two v1-form
+negatives (the document not an object, the reasons field not an
+array). The counter is ONLY-UP: a case
 is added, never removed or merged away; a shrink is a red (the runner
 asserts the recorded floor). The plan's ≥50-per-set metric is the
 year-scale N2 line, not this first battery.
@@ -53,22 +59,22 @@ negative is the RUNNER'S failure, reported as `SILENT PASS`.
   dominates 10 and 11; empty at allow).
 - **Negatives** (`negative/`):
   - `kind: cross-refusal` — BOTH consumers refuse (exit 1, no report,
-    the class named): the malformed JSON, the unknown vocabulary word
-    (the kernel is CLOSED — ADR-0204 §6), the unknown op, the
-    non-string reasons entry, the empty document (the №856 consumer
-    refuses: «the policy carries no requests»);
+    the SAME spec-section needle on both sides since v2/№1177): the
+    malformed JSON, the unknown vocabulary word (the kernel is CLOSED —
+    ADR-0204 §6), the unknown op, the non-string reasons entry, the
+    empty document (the №856 consumer refuses: «the policy carries no
+    requests»), the document not an object, the reasons field not an
+    array;
   - `kind: cross` with `exit: 1` — the tampered expect (allow over a
     deny row): the step fails on BOTH consumers while the canonical
     report (ok:false) rides stdout;
-  - `kind: cli-only` — the fail-closed classes the wasm consumer does
-    NOT validate today (a top-level field beyond `requests`, a request
-    key beyond the closed five, the expect outside deny|allow|error,
-    the expect_code outside the frozen 14): the CLI refuses with the
-    violated norm's SPEC SECTION; **the wasm side gains its v1
-    pre-evaluation validation in №1177** (`validatePolicyV1`, the ONE
-    point) and the cli-only cases promote to cross IN THE SAME CHANGE
-    (only-up, v2). Recorded honestly, not silenced — the v1 contract's
-    own boundary.
+  - the document-shape classes (a top-level field beyond `requests`, a
+    request key beyond the closed five, the expect outside
+    deny|allow|error, the expect_code outside the frozen 14) are
+    CROSS since v2 (№1177): `validatePolicyV1` — the ONE validation
+    point in `consume.mjs` — refuses them with the SAME spec-section
+    needles as the CLI (the v1 cli-only boundary is closed; the
+    cross-refusal pins both consumers naming the same section).
 
 ## The mutation probe (the №1170 posture — SILENT PASS excluded)
 
@@ -109,8 +115,8 @@ documented `--no-expect` mutation.
   ok:true) and the runner's dedicated probe test; an all-ok battery
   cannot distinguish a consumer that checks expects from one that
   does not.
-- **The refusal LEVEL** (the P9/P10 posture): on the cli-only classes
-  the CLI refuses PRE-evaluation (the spec-section name) while the
-  wasm side evaluates and mismatches at the check level — BOTH fail
-  the step loudly; №1177 aligns the wasm side to the spec-section form
-  and the pins tighten in the same change (only-up).
+- **The refusal LEVEL is aligned since v2** (the P9/P10 posture
+  closed): the wasm side refuses PRE-evaluation through
+  `validatePolicyV1` with the SAME spec-section needles as the CLI —
+  the cross-refusal cases pin the identical needles on both sides
+  (only-up).

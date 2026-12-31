@@ -1,8 +1,10 @@
 id: clionly-002-request-key-beyond-the-closed-five
-spec_norm: 'docs/spec/refusal-policy.md v0.1 §The fail-closed table — a request key beyond the closed five: the CLI refuses; №1177 promotes this class to cross'
-kind: cli-only
+spec_norm: 'docs/spec/refusal-policy.md v0.1 §The fail-closed table — a request key beyond the closed five: BOTH consumers refuse — promoted to cross by №1177'
+kind: cross-refusal
 policy: '{"requests":[{"op":"verdict","reasons":["SINK_CLEARANCE"],"bogus":1}]}'
 expect:
   exit: 1
   cli_contains:
+    - 'beyond the closed five'
+  wasm_contains:
     - 'beyond the closed five'

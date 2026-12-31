@@ -171,7 +171,7 @@ filled-in claim.
 | 4 | the topic-7 record of the refusal SURFACE the format consumes | `docs/spec/refusal-algebra.md` | live |
 | 5 | the machine fact of the niche (`SEMA_EXTERNAL`, the floor only-up) | `scripts/ci/gate_035_goals.txt` | live |
 | 6 | the lattice laws pinned over the FULL 14×14 table | `tests/naryad_854_refusal_algebra.rs` | live |
-| 7 | the native CLI evaluator of the policy format (the canonical report, the fail-closed table) | `metalogos-server/src/bin/mlog.rs::cmd_sema_policy` | №1175 |
+| 7 | the native CLI evaluator of the policy format (the canonical report, the fail-closed table) | `metalogos-server/src/bin/mlog.rs::cmd_sema_policy` | live |
 | 8 | the N2 battery of the policy format (the cross-consumer byte-identity oracle) | `conformance/refusal-policy/README.md` | №1176 |
 | 9 | the Action's v1 pre-evaluation validation (the ONE point) | `refusal-wasm/consume.mjs::validatePolicyV1` | №1177 |
 

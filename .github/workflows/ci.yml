@@ -177,6 +177,96 @@ jobs:
           test "${{ steps.policy.outputs.verdict }}" = "deny"
           test "${{ steps.policy.outputs.code }}" = "IRREVERSIBLE_NO_GRANT"
 
+  # ── №1175 (issue #2496, волна W-I — I2): the native sema-policy CLI —
+  # the second live consumption surface of the Portable Refusal Algebra
+  # (ADR-0248 §2.4, docs/spec/refusal-policy.md v0.1). Blocking: the leg
+  # is the fourth SEMA_EXTERNAL artifact (№857 counts it only while this
+  # job is live and green — the fact rides its checker, №735). The job
+  # pins the golden policy against the spec's CANONICAL report bytes and
+  # the fail-closed table (§2.5): every malformed input refuses LOUDLY
+  # naming the violated norm's spec section — the silent pass is red.
+  # The review test metalogos-server/tests/naryad_1175_sema_policy.rs
+  # pins THIS structure. The parity (byte-identical CLI ↔ wasm facade)
+  # is №1176's oracle and №1178's drill — this job does not duplicate
+  # policy-check-dogfood (the Action/wasm contour) or wasm-facade.
+  sema-policy-cli:
+    name: sema-policy-cli (blocking)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        continue-on-error: true
+        with:
+          prefix-key: v2
+          key: sema-cli-${{ runner.os }}-${{ hashFiles('**/Cargo.lock') }}
+      - name: Build mlog
+        run: cargo build -p metalogos-server --bin mlog
+      - name: "Gate — the golden policy evaluates to the canonical spec report and the fail-closed table refuses loud (№1175)"
+        run: |
+          set -e
+          cat > /tmp/golden-policy.json <<'JSON'
+          {"requests":[{"expect":"deny","expect_code":"SECRET_EGRESS_NETWORK","name":"egress-join","op":"join","reasons":["SECRET_EGRESS_NETWORK","PII_EGRESS_NETWORK"]},{"name":"empty-is-allow","op":"verdict","reasons":[]},{"expect":"deny","expect_code":"HTML_INJECTION","name":"sink-meet","op":"meet","reasons":["SINK_CLEARANCE","HTML_INJECTION"]}]}
+          JSON
+          cat > /tmp/report-expected.json <<'JSON'
+          {"aggregate":{"code":"SECRET_EGRESS_NETWORK","verdict":"deny"},"format":"refusal-policy-v1","rows":[{"code":"SECRET_EGRESS_NETWORK","expect":"deny","expect_code":"SECRET_EGRESS_NETWORK","name":"egress-join","ok":true,"op":"join","reasons":["SECRET_EGRESS_NETWORK","PII_EGRESS_NETWORK"],"verdict":"deny"},{"code":null,"expect":null,"expect_code":null,"name":"empty-is-allow","ok":true,"op":"verdict","reasons":[],"verdict":"allow"},{"code":"HTML_INJECTION","expect":"deny","expect_code":"HTML_INJECTION","name":"sink-meet","ok":true,"op":"meet","reasons":["SINK_CLEARANCE","HTML_INJECTION"],"verdict":"deny"}]}
+          JSON
+          ./target/debug/mlog sema policy /tmp/golden-policy.json --json > /tmp/report-cli.json
+          if ! diff -u /tmp/report-expected.json /tmp/report-cli.json; then
+            echo "##[error]the CLI report is NOT the canonical spec form (ADR-0248 §2.2 — the byte-identity oracle of №1176/№1178)"
+            exit 1
+          fi
+          echo "the golden policy evaluated to the canonical spec report byte-for-byte"
+          # The negative probes (the fail-closed table §2.5): each refuses
+          # with exit 1 and names the violated norm's spec section.
+          probe_refuses() {
+            local name="$1" policy="$2" needle="$3" errfile="/tmp/n1175-err.txt"
+            printf '%s' "$policy" > "/tmp/n1175-$name.json"
+            if ./target/debug/mlog sema policy "/tmp/n1175-$name.json" --json > /dev/null 2>"$errfile"; then
+              echo "##[error]the probe '$name' passed SILENTLY — the fail-closed table (ADR-0248 §2.5) refuses it"
+              exit 1
+            fi
+            if ! grep -q "$needle" "$errfile"; then
+              echo "##[error]the probe '$name' refusal does not name the violated norm's spec section (wanted: $needle):"
+              cat "$errfile"
+              exit 1
+            fi
+            echo "the probe '$name' refuses loud with the section named ($needle)"
+          }
+          probe_refuses unknown-word \
+            '{"requests":[{"op":"join","reasons":["NOT_A_WORD"]}]}' \
+            "the frozen vocabulary"
+          probe_refuses malformed-json \
+            'not json at all' \
+            "§The policy document (format v1)"
+          probe_refuses extra-field \
+            '{"requests":[{"op":"verdict","reasons":["SINK_CLEARANCE"]}],"extra":1}' \
+            "§The policy document (format v1)"
+          probe_refuses unknown-op \
+            '{"requests":[{"op":"explode","reasons":[]}]}' \
+            "join|meet|verdict"
+          probe_refuses empty-requests \
+            '{"requests":[]}' \
+            "carries no requests"
+          # The expect mismatch: the step refuses (exit 1) while the
+          # canonical report still rides stdout (ADR-0248 §2.3).
+          printf '%s' '{"requests":[{"expect":"allow","name":"mismatched","op":"verdict","reasons":["SINK_CLEARANCE"]}]}' > /tmp/n1175-mismatch.json
+          if ./target/debug/mlog sema policy /tmp/n1175-mismatch.json --json > /tmp/n1175-mismatch-out.json 2>/dev/null; then
+            echo "##[error]the expect mismatch passed SILENTLY — the expect contract (ADR-0248 §2.3) refuses the step"
+            exit 1
+          fi
+          grep -q '"ok":false' /tmp/n1175-mismatch-out.json || {
+            echo "##[error]the mismatch report does not carry the failing row"
+            exit 1
+          }
+          echo "the expect mismatch refuses the step with the report on stdout"
+          # The repro self-sufficiency (the №1172 form): the SAME commands
+          # run green inside this job — the drill №1178 makes the parity
+          # permanent; this leg re-runs the golden path verbatim.
+          ./target/debug/mlog sema policy /tmp/golden-policy.json --json > /tmp/report-cli-2.json
+          diff -u /tmp/report-cli.json /tmp/report-cli-2.json
+          echo "the repro leg is green (the report is deterministic byte-for-byte)"
+
   # ── №1160 (issue #2458, волна W-F): the policy-pack CI matrix — the
   # three live pack files (policy/eu.pack, policy/ru.pack,
   # policy/us-ca.pack; DATA 1:1 with the seed matrix, ADR-0245 §2.1)

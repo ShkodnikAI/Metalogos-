@@ -56,7 +56,7 @@
 - [README.md](README.md): the general overview — features, project structure, milestones, roadmap, quickstart, links.
 - [docs/PLAN-SUMMARY.md](docs/PLAN-SUMMARY.md): the public digest of the wave plan (a derived artifact, the access mode §16.0-7).
 
-- [CHANGELOG.md](CHANGELOG.md): the full change history (naryads №1-№1177), the SSOT for "what's new".
+- [CHANGELOG.md](CHANGELOG.md): the full change history (naryads №1-№1178), the SSOT for "what's new".
 
 - [docs/adr/0248-refusal-policy-format.md](docs/adr/0248-refusal-policy-format.md): the refusal-policy format — the versioned consumption contract of the Portable Refusal Algebra (№1174, волна W-I, Proposed) — the policy document v1 (the closed five-key request objects, the №856 form as the base), the kernel semantics verbatim (join = the more severe cause, meet = the less severe, verdict = the plain fold, empty reasons = Allow), the canonical JCS-form serialization (the diff-comparable input of the №1178 drill), the expect contract (the mismatch = the loud refusal of the step), the aggregate verdict+code computed BY the algebra itself (never a local ranking), the fail-closed table over malformed inputs (the closed response vocabulary + the spec-section names — no new №385 words), the consumer surfaces №1175–№1177 (ADR-0248 §2.1–2.5).
 

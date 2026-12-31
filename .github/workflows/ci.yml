@@ -177,6 +177,101 @@ jobs:
           test "${{ steps.policy.outputs.verdict }}" = "deny"
           test "${{ steps.policy.outputs.code }}" = "IRREVERSIBLE_NO_GRANT"
 
+  # ── №1178 (issue #2499, волна W-I — I5): the blocking refusal-surface
+  # drill — the parity native↔wasm as a PERMANENTLY green contract on
+  # the live tree (the №1144/№1165/№1172 drill posture). ONE golden
+  # policy (the spec's canonical example, №1174 §The canonical
+  # serialization) through BOTH live consumers — the native CLI
+  # (`mlog sema policy --json`, №1175) and the wasm facade through the
+  # REAL consumer module (`consume.mjs` via the №1176 battery driver) —
+  # the verdict JSONs must be BYTE-IDENTICAL (diff empty); a tampered
+  # byte refuses BOTH consumers fail-closed with the spec-section class
+  # (SILENT PASS excluded); the repro commands re-run green IN THE SAME
+  # job (self-sufficiency, the №1172 form). The job CONSUMES the two
+  # surfaces — it does not duplicate policy-check-dogfood (the
+  # Action/dogfood contour) or wasm-facade (the build+smoke contour).
+  # The review test tests/naryad_1178_refusal_drill.rs pins THIS
+  # structure.
+  refusal-surface-drill:
+    name: refusal-surface-drill (blocking)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        continue-on-error: true
+        with:
+          prefix-key: v2
+          key: refusal-drill-${{ runner.os }}-${{ hashFiles('**/Cargo.lock') }}
+      - name: Build the CLI (mlog sema policy, №1175)
+        run: cargo build -p metalogos-server --bin mlog
+      - name: Build the wasm facade (№855)
+        run: cargo build -p refusal-wasm --target wasm32-unknown-unknown --release
+      - name: "Gate — the golden policy is BYTE-IDENTICAL across the CLI and the wasm facade; the tampered byte refuses BOTH fail-closed; the repro leg re-runs green (№1178)"
+        run: |
+          set -e
+          # (а) the golden policy — the spec's own canonical example
+          # (docs/spec/refusal-policy.md §The canonical serialization).
+          cat > /tmp/golden.json <<'JSON'
+          {"requests":[{"expect":"deny","expect_code":"SECRET_EGRESS_NETWORK","name":"egress-join","op":"join","reasons":["SECRET_EGRESS_NETWORK","PII_EGRESS_NETWORK"]},{"name":"empty-is-allow","op":"verdict","reasons":[]},{"expect":"deny","expect_code":"HTML_INJECTION","name":"sink-meet","op":"meet","reasons":["SINK_CLEARANCE","HTML_INJECTION"]}]}
+          JSON
+          # (б) the SAME policy through BOTH consumers.
+          ./target/debug/mlog sema policy /tmp/golden.json --json > /tmp/report-cli.json
+          node conformance/refusal-policy/wasm_driver.mjs target/wasm32-unknown-unknown/release/refusal_wasm.wasm /tmp/golden.json > /tmp/report-wasm.json
+          if ! diff -u /tmp/report-cli.json /tmp/report-wasm.json; then
+            echo "##[error]the native CLI and the wasm facade DIVERGE on the golden policy (№1178 — the parity contract, ADR-0248 §2.2)"
+            exit 1
+          fi
+          echo "the golden policy reports are BYTE-IDENTICAL (native ≡ wasm — the parity holds on the live tree)"
+          # (в) the negative probe: ONE tampered byte (the case drift —
+          # the frozen vocabulary is case-sensitive, №392) → BOTH
+          # consumers refuse fail-closed with the closed-set class. The
+          # tampered word is PII_EGRESS_NETWORK — it appears ONLY inside
+          # a reasons array (the expect_code fields carry
+          # SECRET_EGRESS_NETWORK/HTML_INJECTION — tampering a
+          # reasons-ONLY word pins the KERNEL closed-set class, the one
+          # contract both consumers share on every landing order).
+          python3 - <<'PY'
+          text = open('/tmp/golden.json', 'rb').read()
+          needle = b'PII_EGRESS_NETWORK'
+          i = text.find(needle)
+          assert i != -1, 'the golden policy lost the frozen word'
+          # tamper exactly ONE byte: the last letter → lowercase (the
+          # frozen set is case-sensitive — the unknown-word class)
+          j = i + len(needle) - 1
+          assert text[j:j+1] == b'K', 'the tamper needle drifted'
+          open('/tmp/tampered.json', 'wb').write(text[:j] + b'k' + text[j+1:])
+          PY
+          if ./target/debug/mlog sema policy /tmp/tampered.json --json > /dev/null 2>/tmp/cli-err.txt; then
+            echo "##[error]the CLI accepted a TAMPERED policy (the unknown-word class passed silently) — the fail-closed table refuses (№1174 §The fail-closed table)"
+            exit 1
+          fi
+          grep -qE "the frozen vocabulary|unknown reason word" /tmp/cli-err.txt || {
+            echo "##[error]the CLI refusal does not name the closed-set class:"
+            cat /tmp/cli-err.txt
+            exit 1
+          }
+          if node conformance/refusal-policy/wasm_driver.mjs target/wasm32-unknown-unknown/release/refusal_wasm.wasm /tmp/tampered.json > /dev/null 2>/tmp/wasm-err.txt; then
+            echo "##[error]the wasm consumer accepted a TAMPERED policy (the unknown-word class passed silently) — the closed-set rule refuses (№1174/№1177)"
+            exit 1
+          fi
+          grep -qE "the frozen vocabulary|unknown reason word" /tmp/wasm-err.txt || {
+            echo "##[error]the wasm refusal does not name the closed-set class:"
+            cat /tmp/wasm-err.txt
+            exit 1
+          }
+          echo "the tampered byte refuses BOTH consumers with the closed-set class named (SILENT PASS excluded)"
+          # (г) the repro self-sufficiency (the №1172 form): the SAME
+          # commands re-run green inside this job.
+          ./target/debug/mlog sema policy /tmp/golden.json --json > /tmp/report-cli-2.json
+          node conformance/refusal-policy/wasm_driver.mjs target/wasm32-unknown-unknown/release/refusal_wasm.wasm /tmp/golden.json > /tmp/report-wasm-2.json
+          diff -u /tmp/report-cli.json /tmp/report-cli-2.json
+          diff -u /tmp/report-wasm.json /tmp/report-wasm-2.json
+          diff -u /tmp/report-cli-2.json /tmp/report-wasm-2.json
+          echo "the repro leg is green (both consumers deterministic byte-for-byte, the parity re-confirmed)"
+
   # ── №1175 (issue #2496, волна W-I — I2): the native sema-policy CLI —
   # the second live consumption surface of the Portable Refusal Algebra
   # (ADR-0248 §2.4, docs/spec/refusal-policy.md v0.1). Blocking: the leg

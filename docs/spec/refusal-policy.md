@@ -157,11 +157,11 @@ A v1 consumer (the CLI №1175, the battery runner №1176, the Action
 
 ## The surface registry (v0.1 — the fact-checked claims, №735 form)
 
-Every LIVE row names the file it addresses;
+Every row is LIVE — the №1177 flip closed the v0.1 registry (every
+promised surface exists in the tree);
 `tests/spec_refusal_policy_check.rs` re-checks each row against the
-live tree and refuses the drift (exit 1). Rows whose status names a
-slot (№1175, №1176, №1177) are checked to carry the slot — never a
-filled-in claim.
+live tree and refuses the drift (exit 1); a slot status in any row is
+a loud failure (no open slots remain in v0.1).
 
 | # | Claim (the surface) | Anchor | Status |
 |---|---|---|---|
@@ -173,7 +173,7 @@ filled-in claim.
 | 6 | the lattice laws pinned over the FULL 14×14 table | `tests/naryad_854_refusal_algebra.rs` | live |
 | 7 | the native CLI evaluator of the policy format (the canonical report, the fail-closed table) | `metalogos-server/src/bin/mlog.rs::cmd_sema_policy` | live |
 | 8 | the N2 battery of the policy format (the cross-consumer byte-identity oracle) | `conformance/refusal-policy/README.md` | live |
-| 9 | the Action's v1 pre-evaluation validation (the ONE point) | `refusal-wasm/consume.mjs::validatePolicyV1` | №1177 |
+| 9 | the Action's v1 pre-evaluation validation (the ONE point) | `refusal-wasm/consume.mjs::validatePolicyV1` | live |
 
 ## Honest limits
 

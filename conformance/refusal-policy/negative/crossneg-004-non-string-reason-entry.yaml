@@ -1,10 +1,10 @@
 id: crossneg-004-non-string-reason-entry
 spec_norm: 'docs/spec/refusal-policy.md v0.1 §The fail-closed table — a reasons entry that is not a string: BOTH consumers refuse (the kernel request shape refuses)'
-kind: cross-refusal
+kind: cross-refusal  # the wasm side refuses PRE-evaluation with the SAME spec-section needle as the CLI (№1177 — validatePolicyV1)
 policy: '{"requests":[{"op":"join","reasons":[42]}]}'
 expect:
   exit: 1
   cli_contains:
     - 'reasons entry is not a string'
   wasm_contains:
-    - 'malformed request JSON'
+    - 'reasons entry is not a string'

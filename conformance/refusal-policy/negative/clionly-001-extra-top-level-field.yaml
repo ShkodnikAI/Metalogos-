@@ -1,8 +1,10 @@
 id: clionly-001-extra-top-level-field
-spec_norm: 'docs/spec/refusal-policy.md v0.1 §The fail-closed table — a top-level field beyond requests: the CLI refuses (the closed document object); the wasm side gains this class in №1177 (validatePolicyV1) — the case is cli-only today, honestly marked'
-kind: cli-only
+spec_norm: 'docs/spec/refusal-policy.md v0.1 §The fail-closed table — a top-level field beyond requests: BOTH consumers refuse (the closed document object) — promoted to cross by №1177 (validatePolicyV1, the ONE point)'
+kind: cross-refusal
 policy: '{"requests":[{"op":"verdict","reasons":["SINK_CLEARANCE"]}],"extra":1}'
 expect:
   exit: 1
   cli_contains:
+    - '§The policy document (format v1)'
+  wasm_contains:
     - '§The policy document (format v1)'

@@ -1,10 +1,10 @@
 id: crossneg-002-unknown-word
 spec_norm: 'docs/spec/refusal-policy.md v0.1 §The fail-closed table — a reasons entry outside the frozen 14: BOTH consumers refuse (the kernel is CLOSED over the vocabulary, ADR-0204 §6)'
-kind: cross-refusal
+kind: cross-refusal  # the wasm side refuses PRE-evaluation with the SAME spec-section needle as the CLI (№1177 — validatePolicyV1)
 policy: '{"requests":[{"op":"join","reasons":["NOT_A_WORD"]}]}'
 expect:
   exit: 1
   cli_contains:
     - 'the frozen vocabulary'
   wasm_contains:
-    - 'unknown reason word'
+    - 'the frozen vocabulary'

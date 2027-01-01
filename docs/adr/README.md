@@ -287,3 +287,4 @@ real ADRs (№309/№320/№412) before the booking.
 | 0247 | Audit Evidence — the Deterministic, Digest-Pinned Evidence Package for the External Audit (the 8F-2 / C9 Subphase, the Wave W-H Record) | Proposed** (executed within naryad №1168, волна W-H, P1 — |
 | 0248 | Refusal Policy Format — the Versioned Consumption Contract of the Portable Refusal Algebra (the 8F-1 / C6 Subphase, the Wave W-I Record) | Proposed** (executed within naryad №1174, волна W-I, P1 — |
 | 0249 | Verifiable Mandate Revocation — the Host-Side Lifecycle Ritual (the 8B-2 / C11 Subphase, the Wave W-J Record) | Proposed** (executed within naryad №1181, волна W-J, P1 — |
+| 0250 | The 1.0 Gate Behavioural Closure — the Line Contract (the Wave W-AK Record) | Proposed** (executed within naryad №1186, волна W-AK, P1 — |

@@ -1,6 +1,13 @@
 # Typed Approval — the Human Mandate as the Typed Carrier of Consent (niche C11)
 
-**Status: Proposed standard — ниша C11, формат v0.1 (2026-12-12).**
+**Status: Proposed standard — ниша C11, формат v0.2 (2027-01-01).**
+The v0.2 raise (№1181, ADR-0249) adds the HOST REVOCATION RITUAL —
+the lifecycle half of the verified mandate (`mlog revoke`, the
+companion of `mlog approve`): the permanence/idempotence contract,
+the loud refusal branches, the remedy pair, and the fact-checked
+surface registry (§The surface registry — the battery and the drill
+rows ABSENT until their slots №1183/№1184). The v0.1 content below
+is carried, never redefined.
 This page is the N1 niche spec of the strategy plan (the
 «publish the definition before everyone else» step; ADR-0201): the
 format of the approval mandate — the typed carrier of the human
@@ -14,12 +21,15 @@ verified class), the consent ledger (`src/consent.rs`, 229 lines — the
 №335 grant/revoke store; №1022 the signed-chain record), the gate
 composed at the tail of `capability::authorize_call` (both backends —
 the ADR-0197 parity), the host CLI `mlog approve`
-(`metalogos-server/src/bin/mlog.rs` — №957), and the machine fact
+(`metalogos-server/src/bin/mlog.rs` — №957), the host revocation
+ritual `mlog revoke` (№1181/ADR-0249 — the lifecycle contract; the
+implementation is slot №1182), and the machine fact
 APPROVAL_COVERAGE 10000 bp (the floor `goal_approval_coverage_bp` in
 `scripts/ci/gate_036_goals.txt`, only-up, the tamper traps live —
 №862/ADR-0205 §4). The ADR records are
 [ADR-0205](../adr/0205-typed-approval.md) over the actor-seam record
-[ADR-0211](../adr/0211-verifiable-mandate-actor.md).
+[ADR-0211](../adr/0211-verifiable-mandate-actor.md) and the
+revocation record [ADR-0249](../adr/0249-verifiable-mandate-revocation.md).
 
 This page REFERENCES the frozen contracts, it never redefines them:
 the refusal vocabulary stays the frozen 14 (№385/ADR-0169 — the gate's
@@ -80,6 +90,18 @@ widening.
   store `~/.metalogos/mandates.json`, `METALOGOS_MANDATE_STORE`
   override — atomic tmp+rename, `0600`), so the approval survives the
   restart.
+- **`mlog revoke <target>`** — the HOST CLI revocation ritual (v0.2,
+  №1181/ADR-0249; the implementation is slot №1182): the companion of
+  the issuance on the same host boundary — the machine never approves
+  and never un-approves (ADR-0211 §2.2/§3 posture). Marks every
+  verified mandate over the target's digest `revoked` in the
+  persisted store — atomically (tmp+rename, `0600`), PERMANENTLY
+  (a revoked mandate never revives, even inside its original window),
+  IDEMPOTENTLY (a repeat over an already-revoked target is the quiet
+  ok, not an error, not a second write); a revoke over an UNKNOWN
+  target and over a CORRUPT/UNREADABLE store refuses LOUDLY — never a
+  silent pass. The in-language `approval_revoke` keeps its in-memory
+  scope; the classes do not cross. See §The revocation ritual.
 - **`ask_approval(x)`** — the request surface (№543; the category
   `bot`): sends an approval request to the human — the mandate is the
   record of the ANSWER, not the channel (ADR-0205 §5: no interaction
@@ -88,6 +110,56 @@ widening.
   (`src/builtins/office/goals.rs:229`): the workflow face of the same
   consent contour; it keeps its semantics, the wave builds OVER it
   (ADR-0205 §6).
+
+## The revocation ritual — the host-side lifecycle (v0.2, ADR-0249)
+
+The verified mandate's lifecycle is a PAIR of host rituals on the
+same trust boundary: the issuance (`mlog approve`, №957) and the
+revocation (`mlog revoke`, v0.2 — the ADR-0211 §6 п.6 named tail,
+closed by №1181/№1182). The contract of the revocation ritual:
+
+- **The trust boundary does not move.** The revocation lives OUTSIDE
+  the program (ADR-0211 §2.2/§3 — the machine never approves and
+  never un-approves); no `.mlog` surface reaches the verified store
+  (the №455 deny vocabulary is structural — `.metalogos/**`,
+  `mandates.json`, `mandates.json.tmp`).
+- **A revocation MARKS, it never deletes.** Every verified mandate
+  over the target's digest is stamped `revoked: true` in the
+  append-only store — the history stays auditable (the №957 §6 п.2
+  discipline).
+- **Permanence.** A revoked verified mandate refuses through the
+  EXISTING `verify()` branch — even inside its original window
+  (ADR-0205 §2.1, the ADR-0155 posture); the gate semantics do not
+  change (the store is read AT CALL TIME — a revoked row refuses the
+  next call on a fresh process).
+- **Idempotence.** A repeated `mlog revoke` over an already-revoked
+  target is the quiet idempotent ok — not an error, not a second
+  write (nothing to mark; the store bytes stay untouched).
+- **The loud refusals.** A revoke over an UNKNOWN target (the store
+  has no mandate over that digest) refuses loudly — a silent success
+  would paper over a misspelled target and leave a live mandate
+  behind; a revoke over a CORRUPT or UNREADABLE store refuses loudly
+  (the same fail-closed posture as the gate — the host's authority
+  never degrades into a silent pass).
+- **The atomic write.** The same tmp+rename, `0600` discipline as the
+  issuance write — a torn write would be a corrupt store, the
+  fail-closed refusal of every later carrier call.
+- **The honest coverage red.** Revoking a carrier's mandate reds the
+  LIVE coverage of that carrier until the owner re-issues (`mlog
+  approve` again — the host act): named behavior, not a defect — the
+  floor follows the fact (№862 form); the machine floor is not edited
+  by the ritual (gate_036, only-up).
+
+The ritual's refusal branches (no new vocabulary word — №385 stays
+the frozen 14; the ritual's own refusals are the loud `Err` of the
+host seam, outside the gate's carrier vocabulary):
+
+| Ritual input | Behavior | Anchor (the slot) |
+|---|---|---|
+| a target the store has never heard of | the loud Err — the host must see it revoked nothing | `mandate_revoke_verified()` (№1182) |
+| a corrupt or unreadable store | the loud Err — never a silent pass | `mandate_revoke_verified()` (№1182) |
+| an already-revoked target (the repeat call) | the quiet idempotent ok — no error, no second write | `mandate_revoke_verified()` (№1182) |
+| a live verified mandate over the target | marked `revoked` atomically; the gate refuses the NEXT call | `mandate_revoke_verified()` (№1182) |
 
 ## The gate — one decision, fail-closed
 
@@ -112,10 +184,12 @@ decision, in order:
    && `verify(now, digest) == Allow`) allows; a program-issued mandate
    (`actor_verified: false`) NEVER counts (ADR-0211 §2.3).
 4. Otherwise the refusal BEFORE the action runs, with the human remedy
-   verbatim: `approval_refusal()` names the exact host command
-   (`mlog approve carrier:<name> --actor <who> [--ttl S]`) and the
-   migration-window key `profile legacy { approval: warn }` — the
-   №845-form honest refusal text.
+   verbatim: `approval_refusal()` names the lifecycle PAIR — the exact
+   host commands (`mlog approve carrier:<name> --actor <who> [--ttl S]`
+   to issue; `mlog revoke carrier:<name>` to withdraw — the v0.2
+   remedy pair, ADR-0249 §2.4) and the migration-window key
+   `profile legacy { approval: warn }` — the №845-form honest refusal
+   text.
 
 The coverage machine counts ONLY the verified class (ADR-0211 §2.3):
 APPROVAL_COVERAGE 10000 bp (the pair 1/1 — the roster `["cron_run"]`
@@ -176,24 +250,56 @@ binding is the target digest (the class-level `carrier:<name>`) + the
 window + the persisted store row identity. The foreign-digest and
 expired/revoked negative controls are part of the CONTRACT, not
 tests-only (ADR-0205 §3 — the «2 negative controls» standard); the
-N2 case battery (№1098, `conformance/approval/` — 20 cases) versions
-against THIS spec.
+N2 case battery (№1098, `conformance/approval/` — 20 cases against
+v0.1) versions against THIS spec; the v0.2 revocation class extends
+it only-up (№1183 — the registry row 8, ABSENT until its slot).
 
 **The pins.** The regression pair rides the live tests, not this
 page's prose: `tests/naryad_957_verified_mandate.rs` (the c05 flip on
 both lanes — a program cannot approve itself; the migration window;
 the verified path; the marking visibility; the store isolation) and
 `metalogos-server/tests/naryad_957_cli_approve.rs` (the REAL binary
-e2e: refuse → `mlog approve` → pass on a fresh process); the mutation
-harness `scripts/mutation_verify_957.sh` (M1: counting a
-program-issued mandate reds the c05 pin; M2: the same mutation drops
-the gate_036 machine fact and reds `gen_metrics --check`).
+e2e: refuse → `mlog approve` → pass on a fresh process; the v0.2
+lifecycle extends it refuse → approve → pass → revoke → refuse —
+slot №1182); the mutation harness `scripts/mutation_verify_957.sh`
+(M1: counting a program-issued mandate reds the c05 pin; M2: the
+same mutation drops the gate_036 machine fact and reds
+`gen_metrics --check`; the v0.2 extension adds the
+revoked-counting form — slot №1182).
+
+## The surface registry (v0.2 — the fact-checked claims, №735 form)
+
+Every LIVE row must resolve against the tree, every ABSENT slot row
+must NOT resolve yet — `tests/spec_typed_approval_check.rs`
+re-checks both directions and refuses the drift (exit 1); a landing
+PR flips its row and trims the checker's slot whitelist in the same
+change (the №1174/№1169 form).
+
+| # | Claim (the surface) | Anchor | Status |
+|---|---|---|---|
+| 1 | the mandate type, the fail-closed gate and the persisted verified store (the typed carrier of ADR-0205) | `src/approval.rs` | live |
+| 2 | the host issuance ritual `mlog approve` — the verified class's only birth | `metalogos-server/src/bin/mlog.rs::cmd_approve` | live |
+| 3 | the machine fact of the niche (APPROVAL_COVERAGE, the floor only-up) | `scripts/ci/gate_036_goals.txt` | live |
+| 4 | the mutation pair of the verified class (M1 the c05 pin / M2 the machine floor) | `scripts/mutation_verify_957.sh` | live |
+| 5 | the REAL binary e2e of the issuance (refuse → approve → pass on fresh processes) | `metalogos-server/tests/naryad_957_cli_approve.rs` | live |
+| 6 | the spec fact-checker of v0.2 (this registry, both directions) | `tests/spec_typed_approval_check.rs` | live |
+| 7 | the host revocation ritual `mlog revoke` + the library seam (the remedy pair in the refusal text) | `src/approval.rs::mandate_revoke_verified` | ABSENT — slot №1182 |
+| 8 | the battery v0.2 revocation class (only-up over the 20 v0.1 cases) | `conformance/approval/README.md` | ABSENT — slot №1183 |
+| 9 | the blocking CI drill of the lifecycle (refuse → approve → pass → revoke → refuse) | `.github/workflows/ci.yml` | ABSENT — slot №1184 |
 
 ## Vocabulary
 
 - **mandate (the typed approval)** — the pure typed carrier of the
   human consent/oversight decision: actor + target digest + window +
   revocation + the verified mark (`TypedApproval`).
+- **the revocation ritual** — the host-side lifecycle half of the
+  verified mandate (v0.2): `mlog revoke <target>` — the companion of
+  the issuance, permanent, idempotent, loud on the unknown and the
+  broken store (ADR-0249 §2.2–2.3); no `.mlog` surface reaches it.
+- **the remedy pair** — the refusal text's lifecycle PAIR (v0.2):
+  the issuance command (`mlog approve …`) AND the withdrawal command
+  (`mlog revoke …`) named verbatim, so the human sees both directions
+  of the consent lifecycle.
 - **target digest** — the canonical SHA-256 binding of what was
   approved; verify refuses any other digest (never transferable).
 - **verified class** — mandates issued OUTSIDE the program's reach

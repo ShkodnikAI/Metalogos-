@@ -23,6 +23,24 @@
 #        only-up floor -> `gen_metrics.py --check` MUST FAIL
 #        (the floor follows the fact).
 #
+#   ── №1182 (issue #2518, волна W-J, ADR-0249 §2.3) — the extension,
+#   NOT a rewrite (the M1/M2 blocks above are untouched): ──
+#
+#   M3 — the counted class loses its PERMANENCE: the verified-store
+#        gate line stops calling verify() (a digest-equality match —
+#        a REVOKED mandate verifies again inside its window, the
+#        revoked-counting form)
+#        -> n1182_the_revoked_verified_mandate_refuses_inside_its_window
+#           MUST FAIL
+#        (the withdrawal ritual becomes a no-op for the gate — the
+#        exact hole the ADR-0249 §2.3 permanence contract closes).
+#
+#   M4 — the same mutation at the MACHINE level: the gate_036 site
+#        marker (the verify()-calling line) disappears ->
+#        APPROVAL_COVERAGE reads 0 against the 10000 bp only-up floor
+#        -> `gen_metrics.py --check` MUST FAIL (the floor follows the
+#        fact — the M2 form over the revocation mutation).
+#
 # Run from the repo root:  bash scripts/mutation_verify_957.sh
 set -u
 export PATH="$HOME/.cargo/bin:$PATH"
@@ -101,3 +119,45 @@ echo "── restoring and re-checking the tree is byte-identical ──"
 restore
 cmp -s src/approval.rs "$BACKUP" && echo "RESTORE OK" || fail "the restore is not byte-identical"
 echo "MUTATION VERIFY №957: PASS"
+
+# ── №1182 (issue #2518, волна W-J, ADR-0249 §2.3): the M3/M4 pair —
+# the revoked-counting form. The mutation edits ONLY the verified-store
+# gate line (the verify() call is dropped for a digest equality); the
+# M1/M2 blocks above are untouched. ──
+BACKUP=/tmp/n1182_revoke_backup.rs
+cp src/approval.rs "$BACKUP" || exit 1
+
+echo "── M3: a REVOKED mandate counts (the gate loses its permanence) ──"
+python3 - <<'EOF'
+p = 'src/approval.rs'
+s = open(p).read()
+needle = """                .any(|m| m.actor_verified && m.verify(now, &digest) == Verdict::Allow)"""
+replacement = """                // MUTATION (M3, №1182): the REVOKED mandate is counted —
+                // the gate stops calling verify() (the permanence half
+                // of ADR-0249 §2.3 is gone: a withdrawal cannot close
+                // the carrier inside its original window).
+                .any(|m| m.actor_verified && m.target_digest == digest)"""
+assert needle in s, "the verified-class gate line not found — the tree drifted"
+open(p, 'w').write(s.replace(needle, replacement, 1))
+EOF
+CARGO_INCREMENTAL=0 cargo test --test naryad_1182_revoke_verified 2>&1 | grep -q "test result: FAILED" \
+  && echo "M3 RED — the revoked-mandate pin works" \
+  || fail "M3: the n1182 permanence pin stayed GREEN under the revoked-counting mutation"
+restore
+
+echo "── M4: the same mutation at the machine level (the gate_036 floor) ──"
+python3 - <<'EOF'
+p = 'src/approval.rs'
+s = open(p).read()
+needle = """                .any(|m| m.actor_verified && m.verify(now, &digest) == Verdict::Allow)"""
+replacement = """                .any(|m| m.actor_verified && m.target_digest == digest)"""
+assert needle in s, "the verified-class gate line not found — the tree drifted"
+open(p, 'w').write(s.replace(needle, replacement, 1))
+EOF
+python3 scripts/gen_metrics.py --check >/dev/null 2>&1 \
+  && fail "M4: the gate_036 floor stayed GREEN while the verify()-calling site was removed" \
+  || echo "M4 RED — the machine floor follows the fact"
+restore
+
+cmp -s src/approval.rs "$BACKUP" && echo "RESTORE OK" || fail "the restore is not byte-identical"
+echo "MUTATION VERIFY №1182 (M3/M4): PASS"

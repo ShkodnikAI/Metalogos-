@@ -91,7 +91,7 @@ widening.
   override — atomic tmp+rename, `0600`), so the approval survives the
   restart.
 - **`mlog revoke <target>`** — the HOST CLI revocation ritual (v0.2,
-  №1181/ADR-0249; the implementation is slot №1182): the companion of
+  №1181/ADR-0249, the implementation №1182): the companion of
   the issuance on the same host boundary — the machine never approves
   and never un-approves (ADR-0211 §2.2/§3 posture). Marks every
   verified mandate over the target's digest `revoked` in the
@@ -259,13 +259,14 @@ page's prose: `tests/naryad_957_verified_mandate.rs` (the c05 flip on
 both lanes — a program cannot approve itself; the migration window;
 the verified path; the marking visibility; the store isolation) and
 `metalogos-server/tests/naryad_957_cli_approve.rs` (the REAL binary
-e2e: refuse → `mlog approve` → pass on a fresh process; the v0.2
-lifecycle extends it refuse → approve → pass → revoke → refuse —
-slot №1182); the mutation harness `scripts/mutation_verify_957.sh`
+e2e: refuse → `mlog approve` → pass on a fresh process, with the v0.2
+lifecycle riding beside it — refuse → approve → pass → revoke →
+refuse on fresh processes, №1182); the mutation harness
+`scripts/mutation_verify_957.sh`
 (M1: counting a program-issued mandate reds the c05 pin; M2: the
 same mutation drops the gate_036 machine fact and reds
-`gen_metrics --check`; the v0.2 extension adds the
-revoked-counting form — slot №1182).
+`gen_metrics --check`; the v0.2 extension M3/M4 adds the
+revoked-counting form — №1182).
 
 ## The surface registry (v0.2 — the fact-checked claims, №735 form)
 
@@ -283,7 +284,7 @@ change (the №1174/№1169 form).
 | 4 | the mutation pair of the verified class (M1 the c05 pin / M2 the machine floor) | `scripts/mutation_verify_957.sh` | live |
 | 5 | the REAL binary e2e of the issuance (refuse → approve → pass on fresh processes) | `metalogos-server/tests/naryad_957_cli_approve.rs` | live |
 | 6 | the spec fact-checker of v0.2 (this registry, both directions) | `tests/spec_typed_approval_check.rs` | live |
-| 7 | the host revocation ritual `mlog revoke` + the library seam (the remedy pair in the refusal text) | `src/approval.rs::mandate_revoke_verified` | ABSENT — slot №1182 |
+| 7 | the host revocation ritual `mlog revoke` + the library seam (the remedy pair in the refusal text) | `src/approval.rs::mandate_revoke_verified` | live |
 | 8 | the battery v0.2 revocation class (only-up over the 20 v0.1 cases) | `conformance/approval/README.md` | ABSENT — slot №1183 |
 | 9 | the blocking CI drill of the lifecycle (refuse → approve → pass → revoke → refuse) | `.github/workflows/ci.yml` | ABSENT — slot №1184 |
 

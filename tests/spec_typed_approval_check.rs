@@ -111,9 +111,9 @@ fn anchor_resolves(anchor: &str) -> Result<(), String> {
 /// The slot whitelist: the naryads whose registry rows are still
 /// ABSENT. A landing PR flips its spec row to live AND removes its
 /// entry here in the same change (the №1169 trim form) — the checker
-/// then starts requiring the anchor to resolve.
+/// then starts requiring the anchor to resolve. №1182 (the revoke
+/// ritual) flipped live in its landing PR and left the whitelist.
 const SLOT_WHITELIST: &[(&str, &str)] = &[
-    ("№1182", "the host revocation ritual `mlog revoke`"),
     ("№1183", "the battery v0.2 revocation class"),
     ("№1184", "the blocking CI drill of the lifecycle"),
 ];
@@ -181,13 +181,6 @@ fn claim_prefix(_slot: &str) -> String {
 /// tree while the row still claims ABSENT — the drift the checker
 /// refuses.
 fn slot_surface_probe_fails(anchor: &str) -> Option<String> {
-    if anchor.contains("mandate_revoke_verified") {
-        let approval = fs::read_to_string(repo_root().join("src").join("approval.rs")).ok()?;
-        if approval.contains("pub fn mandate_revoke_verified(") {
-            return Some("src/approval.rs already defines mandate_revoke_verified".into());
-        }
-        return None;
-    }
     if anchor.contains("conformance/approval/README.md") {
         let readme = fs::read_to_string(
             repo_root()
@@ -213,32 +206,12 @@ fn slot_surface_probe_fails(anchor: &str) -> Option<String> {
 
 #[test]
 fn slot_surfaces_stay_unlanded() {
-    // The №1181 boundary: the slot surfaces must NOT exist while their
-    // registry rows stand ABSENT (the negative probe direction — the
-    // landing PRs flip the rows and trim SLOT_WHITELIST in the same
-    // change; until then the tree must not carry the surfaces).
-    let approval = fs::read_to_string(repo_root().join("src").join("approval.rs"))
-        .expect("src/approval.rs readable");
-    assert!(
-        !approval.contains("pub fn mandate_revoke_verified("),
-        "the №1182 slot surface (mandate_revoke_verified) exists while the \
-         spec row 7 still claims ABSENT — flip the row and trim the whitelist \
-         in the landing PR (the №1169 form)"
-    );
-    let mlog = fs::read_to_string(
-        repo_root()
-            .join("metalogos-server")
-            .join("src")
-            .join("bin")
-            .join("mlog.rs"),
-    )
-    .expect("metalogos-server/src/bin/mlog.rs readable");
-    assert!(
-        !mlog.contains("fn cmd_revoke("),
-        "the №1182 slot surface (cmd_revoke) exists while the spec row 7 \
-         still claims ABSENT — flip the row and trim the whitelist in the \
-         landing PR"
-    );
+    // The №1181 boundary: the REMAINING slot surfaces must NOT exist
+    // while their registry rows stand ABSENT (the negative probe
+    // direction — the landing PRs flip the rows and trim
+    // SLOT_WHITELIST in the same change; until then the tree must not
+    // carry the surfaces). The №1182 row flipped live in its landing
+    // PR — its surfaces are the POSITIVE probes below.
     let ci = fs::read_to_string(repo_root().join(".github").join("workflows").join("ci.yml"))
         .expect("ci.yml readable");
     assert!(
@@ -273,9 +246,9 @@ fn spec_carries_the_v02_revision_markers() {
         "tests/spec_typed_approval_check.rs",
         "mlog revoke <target>",
         "the remedy pair",
-        "ABSENT — slot №1182",
         "ABSENT — slot №1183",
         "ABSENT — slot №1184",
+        "mlog revoke carrier:",
     ] {
         assert!(
             text.contains(needle),
@@ -344,6 +317,21 @@ fn spec_anchors_point_at_real_evidence() {
         mlog.contains("fn cmd_approve(") && mlog.contains("mandate_issue_verified"),
         "the spec claims the host issuance ritual live, but mlog.rs does not \
          speak the cmd_approve surface — the №957 landing must carry it"
+    );
+    // the №1182 revoke ritual flipped live — the POSITIVE probe: the
+    // CLI companion + the library seam exist (the №1169 flip form).
+    assert!(
+        mlog.contains("fn cmd_revoke(") && mlog.contains("mandate_revoke_verified"),
+        "the spec claims the host revocation ritual live, but mlog.rs does not \
+         speak the cmd_revoke/mandate_revoke_verified surfaces — the №1182 \
+         landing must carry them"
+    );
+    assert!(
+        approval.contains("pub fn mandate_revoke_verified(")
+            && approval.contains("pub struct MandateRevokeReport")
+            && approval.contains("mlog revoke carrier:"),
+        "the spec claims the revoke seam + the remedy pair live, but \
+         src/approval.rs does not speak them — the №1182 landing must carry them"
     );
     let gate = fs::read_to_string(
         repo_root()

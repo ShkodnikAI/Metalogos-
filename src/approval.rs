@@ -358,17 +358,16 @@ fn verified_store_load() -> Result<Vec<TypedApproval>, String> {
     Ok(parsed.mandates)
 }
 
-/// Append one verified mandate to the persisted store. The write is
-/// atomic (temp file + rename — a torn write would be a corrupt store,
-/// the fail-closed refusal of every later carrier call) and the file is
-/// host-private (0700 dir / 0600 file, unix). Append-only like the
-/// in-memory store: a revocation MARKS, it never deletes.
+/// The canonical PERSISTED-STORE write (the №957 atomic form): the
+/// whole store serialized pretty, the tmp file + fsync + rename, the
+/// unix perms 0700 dir / 0600 file. A torn write would be a corrupt
+/// store — the fail-closed refusal of every later carrier call — so
+/// the rename is the ONLY commit point. Shared by the append (№957)
+/// and the revocation mark (№1182) — ONE write discipline, no copies.
 #[allow(clippy::disallowed_methods)] // №957: the host-owned approval store — see the section note
-fn verified_store_append(mandate: &TypedApproval) -> Result<std::path::PathBuf, String> {
+fn verified_store_write(store: &[TypedApproval]) -> Result<std::path::PathBuf, String> {
     use std::io::Write;
     let path = mandate_store_path()?;
-    let mut existing = verified_store_load()?;
-    existing.push(mandate.clone());
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir)
             .map_err(|e| format!("the mandate store dir {}: {e}", dir.display()))?;
@@ -382,10 +381,8 @@ fn verified_store_append(mandate: &TypedApproval) -> Result<std::path::PathBuf, 
     struct StoreFile<'a> {
         mandates: &'a [TypedApproval],
     }
-    let body = serde_json::to_vec_pretty(&StoreFile {
-        mandates: &existing,
-    })
-    .map_err(|e| format!("the mandate store serialize: {e}"))?;
+    let body = serde_json::to_vec_pretty(&StoreFile { mandates: store })
+        .map_err(|e| format!("the mandate store serialize: {e}"))?;
     let tmp = path.with_extension("json.tmp");
     {
         let mut f = std::fs::File::create(&tmp)
@@ -405,6 +402,18 @@ fn verified_store_append(mandate: &TypedApproval) -> Result<std::path::PathBuf, 
         format!("the mandate store rename {}: {e}", path.display())
     })?;
     Ok(path)
+}
+
+/// Append one verified mandate to the persisted store. The write is
+/// atomic (temp file + rename — a torn write would be a corrupt store,
+/// the fail-closed refusal of every later carrier call) and the file is
+/// host-private (0700 dir / 0600 file, unix). Append-only like the
+/// in-memory store: a revocation MARKS, it never deletes.
+#[allow(clippy::disallowed_methods)] // №957: the host-owned approval store — see the section note
+fn verified_store_append(mandate: &TypedApproval) -> Result<std::path::PathBuf, String> {
+    let mut existing = verified_store_load()?;
+    existing.push(mandate.clone());
+    verified_store_write(&existing)
 }
 
 /// №957 (ADR-0211 §3): the HOST seam — record the human's approval as a
@@ -433,20 +442,100 @@ pub fn mandate_issue_verified(
     Ok(mandate)
 }
 
+/// The honest revocation REPORT (the host ritual's answer, №1182):
+/// `target` — what was revoked; `revoked_now` — the mandates MARKED by
+/// THIS call; `already_revoked` — the mandates over the same digest
+/// that were already revoked before this call (the idempotence half —
+/// the quiet ok, no second write). The struct is data, not authority:
+/// it never re-opens a revoked mandate (permanence, ADR-0249 §2.3).
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct MandateRevokeReport {
+    pub target: String,
+    pub revoked_now: usize,
+    pub already_revoked: usize,
+}
+
+/// №1182 (issue #2518, ADR-0249 §2.2–2.3): the HOST seam — the
+/// revocation ritual of the VERIFIED class, the companion of
+/// `mandate_issue_verified` (№957). The ONLY path that marks a
+/// persisted verified mandate `revoked`; its call sites are the host
+/// CLI (`mlog revoke`) and the seam-pinning tests — no `.mlog` builtin
+/// reaches it (the №455 deny vocabulary is structural, ADR-0211 §2.2:
+/// the machine never approves — and never un-approves).
+///
+/// The contract (ADR-0249 §2.2–2.3, the spec v0.2 §The revocation
+/// ritual):
+/// - PERMANENT — the mandate is stamped `revoked` through the typed
+///   `revoke()`; the gate refuses it through the EXISTING `verify()`
+///   branch, even inside the original window; the gate semantics do
+///   not change;
+/// - IDEMPOTENT — a repeated revoke over an already-revoked target is
+///   the quiet ok (nothing to mark, NO second write — the store bytes
+///   stay untouched);
+/// - LOUD on the unknown target (the store has no mandate over that
+///   digest — a silent success would paper over a misspelled target
+///   and leave a live mandate behind) and on a CORRUPT/UNREADABLE
+///   store (the host's authority never degrades into a silent pass);
+/// - a revocation MARKS, it never deletes (the append-only №957 §6
+///   п.2 discipline — the history stays auditable);
+/// - the write is the ONE atomic discipline of the issuance write
+///   (`verified_store_write` — tmp+rename, 0600);
+/// - the in-memory class is NEVER touched (the classes do not cross —
+///   the in-language `approval_revoke` keeps its scope).
+pub fn mandate_revoke_verified(target: &str) -> Result<MandateRevokeReport, String> {
+    if target.trim().is_empty() {
+        return Err("revoke: the target must name what is withdrawn (non-empty String, e.g. \"carrier:cron_run\")".to_string());
+    }
+    let digest = target_digest(&[target]);
+    let mut store = verified_store_load()?;
+    let mut report = MandateRevokeReport {
+        target: target.to_string(),
+        revoked_now: 0,
+        already_revoked: 0,
+    };
+    for m in store.iter_mut() {
+        if m.target_digest == digest {
+            if m.revoked {
+                report.already_revoked += 1;
+            } else {
+                m.revoke();
+                report.revoked_now += 1;
+            }
+        }
+    }
+    if report.revoked_now + report.already_revoked == 0 {
+        let path = mandate_store_path()
+            .map(|p| p.display().to_string())
+            .unwrap_or_else(|e| format!("<unresolvable: {e}>"));
+        return Err(format!(
+            "revoke: no verified mandate over target '{target}' in the store {path} — \
+             nothing to revoke (the host must see it revoked nothing; issue one first: \
+             `mlog approve {target} --actor <who> [--ttl S]`)"
+        ));
+    }
+    if report.revoked_now > 0 {
+        verified_store_write(&store)?;
+    }
+    Ok(report)
+}
+
 /// The refusal text (the typed deny surface): the SAME reason class as
 /// the capability gate — the vocabulary does not grow (№385) — with the
 /// human remedy verbatim (the honest refusal form of №845). №957: the
 /// remedy is the HOST CLI — a program-issued mandate is never counted
-/// (ADR-0211 §3), so the text names `mlog approve` and, for the
-/// migration window, the §12.5-form key.
+/// (ADR-0211 §3), so the text names `mlog approve`; №1182: the remedy
+/// carries BOTH lifecycle directions — the issuance AND the withdrawal
+/// (`mlog revoke` — the remedy pair, the spec v0.2 form, ADR-0249
+/// §2.4) — and, for the migration window, the §12.5-form key.
 fn approval_refusal(name: &str) -> String {
     format!(
         "IRREVERSIBLE_NO_GRANT: approval gate: '{name}' is a human-oversight carrier — no live \
          VERIFIED approval mandate (issue one OUTSIDE the program — the host CLI `mlog approve \
-         carrier:{name} --actor <who> [--ttl S]`; a mandate recorded by approval_issue from \
-         .mlog is actor_verified=false and never counts — ADR-0205 §2.6, №861, №957/ADR-0211 \
-         §3: fail-closed, a silent pass is forbidden; the migration window key is `profile \
-         legacy {{ approval: warn }}` in the entry program)"
+         carrier:{name} --actor <who> [--ttl S]`; withdraw one the same way — the host CLI \
+         `mlog revoke carrier:{name}` — №1182, ADR-0249 §2.4; a mandate recorded by \
+         approval_issue from .mlog is actor_verified=false and never counts — ADR-0205 §2.6, \
+         №861, №957/ADR-0211 §3: fail-closed, a silent pass is forbidden; the migration window \
+         key is `profile legacy {{ approval: warn }}` in the entry program)"
     )
 }
 

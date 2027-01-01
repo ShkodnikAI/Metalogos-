@@ -732,19 +732,27 @@ def retrospective(token: str | None, label_lookup=None) -> int:
     print(f"retrospective: {'IN SYNC' if code == 0 else 'VIOLATIONS — exit 1'}")
 
     # ── the №643 CHANGELOG retro: every dictionary-matching entry in
-    #    [Unreleased] must lie in a `### Security` section (the M-3
-    #    scope: the released sections pass by the release; the full
-    #    outside-Security inventory is printed for transparency) ──
+    #    [Unreleased] must lie in a `### Security` section OR carry the
+    #    №788 explicit verdict (C4 п.3 — №1180; the forward mode already
+    #    honored it: check_security_rows accepts and PRINTS the verdict,
+    #    so the retro mode contradicted its own gate until this fix). The
+    #    M-3 scope: the released sections pass by the release; the full
+    #    outside-Security inventory is printed for transparency. NOT a
+    #    weakening: the dictionary is untouched; a bare dictionary match
+    #    without the verdict still fails (exit 1); the bare form
+    #    `security: no` without the dash-reason stays caught by VERDICT_RE. ──
     cl_entries = changelog_retro_entries()
     cl_matches = sum(1 for t, _s, _u in cl_entries if dictionary_match(t, patterns))
     cl_under = sum(
         1 for t, s, _u in cl_entries if s and dictionary_match(t, patterns)
     )
-    cl_pending = [
+    cl_candidates = [
         t
         for t, s, u in cl_entries
         if u and not s and dictionary_match(t, patterns)
     ]
+    cl_verdict = [t for t in cl_candidates if VERDICT_RE.search(t)]
+    cl_pending = [t for t in cl_candidates if not VERDICT_RE.search(t)]
     cl_outside = [
         t for t, s, u in cl_entries if not s and dictionary_match(t, patterns)
     ]
@@ -752,8 +760,14 @@ def retrospective(token: str | None, label_lookup=None) -> int:
         f"changelog retrospective: {len(cl_entries)} entries scanned, "
         f"{cl_matches} security-dictionary matches ({cl_under} under "
         f"`### Security`, {len(cl_outside)} outside — all in released "
-        f"sections except {len(cl_pending)} in [Unreleased])"
+        f"sections except {len(cl_candidates)} in [Unreleased])"
     )
+    for t in cl_verdict:
+        print(
+            "  changelog dictionary match OUTSIDE ### Security in [Unreleased]"
+            " — security row OK (the explicit security: no verdict — C4 п.3, №788): "
+            f"{t[:160]}"
+        )
     for t in cl_pending:
         print(f"  changelog dictionary match OUTSIDE ### Security in [Unreleased]: {t[:160]}")
     print(

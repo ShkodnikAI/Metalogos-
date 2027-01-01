@@ -281,6 +281,52 @@ enum Commands {
         /// same target binding `mlog approve` speaks).
         target: String,
     },
+    /// №1187 (issue #2529, волна W-AK, ADR-0250 §2.2): the READ-ONLY
+    /// address of the C12 compliance kernel's verdict — `mlog
+    /// compliance verify <package>` structurally parses an attestation
+    /// package (the №868 v1 line format) and answers the per-row
+    /// verification verdict through the SAME kernel entries
+    /// (`compliance_pack::parse_row_line`, `compliance::Attestation::
+    /// verify`, `compliance::canonical_row_digest` — called, never
+    /// re-implemented). The surface reads and answers; it NEVER issues,
+    /// revokes or rewrites a row — the map stays append-only and this
+    /// command has no write path at all.
+    Compliance {
+        #[command(subcommand)]
+        cmd: ComplianceCmd,
+    },
+    /// №1187 (issue #2529, волна W-AK, ADR-0250 §2.2): the READ-ONLY
+    /// address of the C13 provider-contract machinery's verdict —
+    /// answers the deterministic contract report for a NAME from the
+    /// closed roster (`provider_contract::contract_for_name` + the
+    /// module's own `report()`). An unknown name refuses loudly with
+    /// the module's own `LLM_PROVIDER_UNAVAILABLE` class — the frozen
+    /// №385 vocabulary, never a new code.
+    Contract {
+        /// The provider name (the closed roster: local, anthropic,
+        /// openai, ollama, colibri, llamacpp, candle)
+        name: String,
+    },
+    /// №1187 (issue #2529, волна W-AK, ADR-0250 §2.2): the READ-ONLY
+    /// address of the C13 vertical-profiles machinery's verdict —
+    /// answers the profile verdict over the LIVE registry through the
+    /// module's own verdict function (`vertical::vertical_verdict`,
+    /// `vertical::VerticalId::parse`, `vertical::vertical_registry`):
+    /// the unknown id refuses with the module's `UNKNOWN_ID` class, a
+    /// declared digest mismatch refuses with the module's
+    /// `DIGEST_MISMATCH` class, a profile that lost part of the six
+    /// mandatory contours refuses with `CONTOUR_UNVERIFIED` — the
+    /// module's own refusals, called never re-implemented.
+    Vertical {
+        /// The profile id (the registry: payments, public-sector)
+        id: String,
+        /// The declared carrier digest to verify against (hex);
+        /// omitted = the profile's SELF-PIN form (the live registry's
+        /// own carrier digest — the self-describing pin the module's
+        /// tests assert)
+        #[arg(long)]
+        digest: Option<String>,
+    },
     /// №1067 (MX-006, issue #2220): the skill registry — the provenance
     /// (path/repo + commit + sha256), the pending → approved lifecycle,
     /// the approved-only injection gate. The same library the MCP
@@ -442,6 +488,27 @@ enum AuditCmd {
     Evidence {
         #[command(subcommand)]
         cmd: EvidenceCmd,
+    },
+    /// №1187 (issue #2529, волна W-AK, ADR-0250 §2.2): the READ-ONLY
+    /// address of the C9 taint machinery's verdict — prints the live
+    /// №956 delivery-roster structure (the BEGIN/END bounds, the cell
+    /// count, the rotation passes) and the programs-per-run counter the
+    /// run really executes (cells × (1 + rotation) — the SAME counting
+    /// rule `gen_metrics.py::_delivery_cells` runs, so the counter, the
+    /// executed test and this surface cannot silently diverge: a moved
+    /// roster without a moved counter is red here, the same way it is
+    /// red in the test and in the gate). The surface READS the roster
+    /// file and answers the number — it NEVER mutates state, never
+    /// re-runs the analyzer, never widens the roster (the roster rule:
+    /// a form lands in the SAME PR as its fix). Exit 0 = the roster is
+    /// machine-readable and the counter is answered; 1 = the loud
+    /// refusal (a lost marker, a lost ROTATION_PASSES, an unreadable
+    /// file) — never a silent pass.
+    TaintRoster {
+        /// Path to the №956 roster file (the SSOT lives in the test
+        /// tree; the default is the repo-relative canonical path)
+        #[arg(long, default_value = "tests/naryad_956_delivery_forms.rs")]
+        roster: PathBuf,
     },
 }
 
@@ -737,6 +804,7 @@ fn main() {
         Commands::Resume { file, flow, from } => cmd_resume(file, &flow, &from),
         Commands::Audit { file, format, cmd } => match cmd {
             Some(AuditCmd::Evidence { cmd }) => cmd_audit_evidence(cmd),
+            Some(AuditCmd::TaintRoster { roster }) => cmd_audit_taint_roster(&roster),
             None => match file {
                 Some(f) => cmd_audit(f, &format),
                 None => {
@@ -772,6 +840,9 @@ fn main() {
         }
         Commands::Approve { target, actor, ttl } => cmd_approve(&target, &actor, ttl),
         Commands::Revoke { target } => cmd_revoke(&target),
+        Commands::Compliance { cmd } => cmd_compliance(cmd),
+        Commands::Contract { name } => cmd_contract(&name),
+        Commands::Vertical { id, digest } => cmd_vertical(&id, digest.as_deref()),
         Commands::Skill { cmd } => cmd_skill(cmd),
         Commands::Wave { cmd } => cmd_wave(cmd),
         Commands::Graph { cmd } => cmd_graph(cmd),
@@ -857,6 +928,345 @@ fn cmd_revoke(target: &str) {
             std::process::exit(1);
         }
     }
+}
+
+/// №1187 (issue #2529, волна W-AK, ADR-0250 §2.2): the C12/C13 user
+/// surfaces — `mlog compliance verify`, `mlog contract <name>`, `mlog
+/// vertical <id>`. Every one READS the module's verdict and answers
+/// it; none has a write path, none widens a roster, none mints a
+/// refusal class (the frozen №385 vocabulary — the refusals are the
+/// modules' own).
+/// №1187 verbs of `mlog compliance` (ADR-0250 §2.2).
+#[derive(clap::Subcommand, Debug)]
+enum ComplianceCmd {
+    /// Verify an attestation package (the №868 v1 line format) — the
+    /// CONSUMER's verification date is the consumer's own clock (the
+    /// package carries no wall clock, ADR-0206 §3). Exit 0 = every row
+    /// structurally parses and every row digest re-verifies against
+    /// the canonical serialization; 1 = the loud refusal (an
+    /// unreadable file, a malformed row, a digest that does not
+    /// re-verify — never a silent pass). The per-row LIVE/EXPIRED/
+    /// REVOKED tally is the ANSWER to the consumer's question, not a
+    /// verdict on the package's honesty — a row that aged out of its
+    /// window at the consumer's clock is reported, not refused.
+    Verify {
+        /// Path to the package file (the v1 attestation-map export)
+        package: PathBuf,
+        /// The verification date (unix epoch seconds); omitted = the
+        /// process's own clock (the consumer's verification date)
+        #[arg(long)]
+        now: Option<u64>,
+        /// Print ONLY the machine-readable tally line
+        #[arg(long)]
+        json: bool,
+    },
+}
+
+fn cmd_compliance(cmd: ComplianceCmd) {
+    match cmd {
+        ComplianceCmd::Verify { package, now, json } => cmd_compliance_verify(&package, now, json),
+    }
+}
+
+/// №1187 (issue #2529, волна W-AK, ADR-0250 §2.2): `mlog compliance
+/// verify <package>` — the C12 user surface. Reads the package
+/// through the №868 parser (`compliance_pack::parse_row_line`),
+/// re-verifies every row digest through the kernel's canonical
+/// serialization (`compliance::canonical_row_digest`) and answers the
+/// per-row verification verdict through the kernel's own `verify`
+/// (`compliance::Attestation::verify` — the W-C algebra verdict, the
+/// frozen `IRREVERSIBLE_NO_GRANT` cause). READ-ONLY: no write path
+/// exists in this command.
+fn cmd_compliance_verify(package: &PathBuf, now: Option<u64>, json: bool) {
+    let text = match std::fs::read_to_string(package) {
+        Ok(t) => t,
+        Err(e) => {
+            eprintln!("error: cannot read {:?}: {}", package, e);
+            std::process::exit(1);
+        }
+    };
+    let now: u64 = match now {
+        Some(n) => n,
+        None => match std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH) {
+            Ok(d) => d.as_secs(),
+            Err(e) => {
+                eprintln!("error: the consumer clock is before the epoch: {e}");
+                std::process::exit(1);
+            }
+        },
+    };
+    let mut rows = 0usize;
+    let mut digest_ok = 0usize;
+    let mut live = 0usize;
+    let mut expired = 0usize;
+    let mut revoked = 0usize;
+    for (idx, line) in text.lines().enumerate() {
+        if !line.starts_with("row ") {
+            continue;
+        }
+        let att: metalogos::compliance::Attestation =
+            match metalogos::compliance_pack::parse_row_line(line) {
+                Ok(a) => a,
+                Err(e) => {
+                    eprintln!(
+                        "error: malformed package row at line {}: {e} — never a silent pass",
+                        idx + 1
+                    );
+                    std::process::exit(1);
+                }
+            };
+        rows += 1;
+        // The digest integrity: the pinned row digest must re-verify
+        // over the canonical serialization (the №868 §2.4 contract).
+        if metalogos::compliance::canonical_row_digest(&att) == att.row_digest {
+            digest_ok += 1;
+        } else {
+            eprintln!(
+                "error: row digest does NOT re-verify at line {} ({}…) — the claim bytes \
+                 moved under a pinned digest",
+                idx + 1,
+                &att.row_digest[..12.min(att.row_digest.len())]
+            );
+            std::process::exit(1);
+        }
+        // The kernel's own verdict at the consumer's clock.
+        let verdict = att.verify(now);
+        if att.revoked {
+            revoked += 1;
+        } else if verdict.is_deny() {
+            expired += 1;
+        } else {
+            live += 1;
+        }
+        if !json {
+            println!(
+                "row {}… status={} verdict={} (code={:?}) window=[{}, {})",
+                &att.row_digest[..12.min(att.row_digest.len())],
+                if att.revoked {
+                    "revoked"
+                } else if verdict.is_deny() {
+                    "expired"
+                } else {
+                    "live"
+                },
+                match &verdict {
+                    metalogos::refusal_algebra::Verdict::Allow => "allow".to_string(),
+                    metalogos::refusal_algebra::Verdict::Deny { code, .. } => {
+                        format!("deny({code})")
+                    }
+                },
+                verdict.code(),
+                att.issued_at,
+                att.expires_at
+            );
+        }
+    }
+    if rows == 0 {
+        eprintln!(
+            "error: the package carries ZERO structural rows — a corrupted or \
+             placeholder package is never a silent pass"
+        );
+        std::process::exit(1);
+    }
+    if json {
+        println!(
+            "{{\"rows\":{rows},\"digest_ok\":{digest_ok},\"live_at_now\":{live},\
+             \"expired\":{expired},\"revoked\":{revoked},\"now\":{now}}}"
+        );
+    } else {
+        println!(
+            "compliance verify: rows={rows} digest_ok={digest_ok} live_at_now={live} \
+             expired={expired} revoked={revoked} (the consumer's verification date now={now}; \
+             a row that aged out is REPORTED, the map is untouched — read-only)"
+        );
+    }
+}
+
+/// №1187 (issue #2529, волна W-AK, ADR-0250 §2.2): `mlog contract
+/// <name>` — the C13 INSTITUTIONAL_READY machinery's user surface.
+/// Calls `provider_contract::contract_for_name` (the closed roster —
+/// an unknown name refuses with the module's own
+/// `LLM_PROVIDER_UNAVAILABLE` class) and answers the module's own
+/// deterministic `report()`. READ-ONLY: no state, no network, no
+/// mutation — the contract report is a pure value.
+fn cmd_contract(name: &str) {
+    match metalogos::provider_contract::contract_for_name(name) {
+        Ok(contract) => {
+            println!("{}", contract.report());
+        }
+        Err(e) => {
+            eprintln!("error: {e}");
+            std::process::exit(1);
+        }
+    }
+}
+
+/// №1187 (issue #2529, волна W-AK, ADR-0250 §2.2): `mlog vertical <id>
+/// [--digest <hex>]` — the C13 VERTICAL_PROFILES machinery's user
+/// surface. Calls the module's OWN verdict function
+/// (`vertical::vertical_verdict`) over the LIVE registry: the unknown
+/// id and the digest mismatch refuse with the module's own classes
+/// (`vertical: unknown vertical id`, `vertical: vertical digest pin
+/// mismatch`), the full-six contour check rides the same function.
+/// The omitted digest = the SELF-PIN form: the live registry's own
+/// carrier digest is declared back to the module (the
+/// self-describing pin the module's tests assert). READ-ONLY: no
+/// write path, no default attach.
+fn cmd_vertical(id: &str, digest: Option<&str>) {
+    let vid = match metalogos::vertical::VerticalId::parse(id) {
+        Ok(v) => v,
+        Err(e) => {
+            eprintln!("error: {e}");
+            std::process::exit(1);
+        }
+    };
+    let profile = metalogos::vertical::vertical_registry()
+        .iter()
+        .find(|p| p.id == vid)
+        .cloned()
+        .ok_or_else(|| {
+            format!("vertical: unknown vertical id '{id}' — not in the live registry (ADR-0220 §2)")
+        });
+    let profile = match profile {
+        Ok(p) => p,
+        Err(e) => {
+            eprintln!("error: {e}");
+            std::process::exit(1);
+        }
+    };
+    // The declared digest: the caller's hex, or the self-pin form.
+    let declared = digest
+        .map(|s| s.to_string())
+        .unwrap_or_else(|| profile.carrier_digest.clone());
+    let declaration = metalogos::vertical::VerticalDeclaration {
+        id: profile.id.as_str().to_string(),
+        digest: declared.clone(),
+    };
+    match metalogos::vertical::vertical_verdict(Some(&declaration)) {
+        Ok(Some(p)) => {
+            let contours: Vec<&str> = p.mandatory_contours.iter().map(|c| c.name()).collect();
+            println!("vertical verdict: ok — profile '{}'", p.id.as_str());
+            println!("  carrier_digest: {}", p.carrier_digest);
+            println!(
+                "  mandatory_contours: {} (the full six: {})",
+                contours.len(),
+                contours.join(", ")
+            );
+            if digest.is_none() {
+                println!("  pin form: self (the live registry's own carrier digest)");
+            } else {
+                println!("  pin form: declared digest re-verified by the module's verdict");
+            }
+        }
+        Ok(None) => {
+            // Unreachable over a named id (the None leg is the no-
+            // declaration negative control) — but the match must be
+            // total: the loud naming stays honest.
+            eprintln!("error: the module answered no verdict for '{id}'");
+            std::process::exit(1);
+        }
+        Err(e) => {
+            eprintln!("error: {e}");
+            std::process::exit(1);
+        }
+    }
+}
+
+/// №1187 (issue #2529, волна W-AK, ADR-0250 §2.2): `mlog audit
+/// taint-roster` — the C9 user surface. Prints the live №956
+/// delivery-roster structure and the programs-per-run counter the run
+/// really executes. The counting rule is the SAME one
+/// `gen_metrics.py::_delivery_cells` runs (the `(`-tuple openings at
+/// depth 1 between the BEGIN/END markers × (1 + ROTATION_PASSES)), so
+/// the counter, the executed test and this surface cannot silently
+/// diverge — a moved roster without a moved counter is red HERE, the
+/// same way it is red in the test and in the gate. READ-ONLY: the
+/// roster is read, never widened (a form lands in the SAME PR as its
+/// fix — the №956 roster rule).
+fn cmd_audit_taint_roster(roster: &PathBuf) {
+    let text = match std::fs::read_to_string(roster) {
+        Ok(t) => t,
+        Err(e) => {
+            eprintln!(
+                "error: cannot read the №956 roster file {:?}: {} — the roster SSOT \
+                 lives in the repo test tree (run from the repo root or pass --roster)",
+                roster, e
+            );
+            std::process::exit(1);
+        }
+    };
+    let begin = match text.find("№956 delivery roster BEGIN") {
+        Some(b) => b,
+        None => {
+            eprintln!(
+                "error: the №956 delivery roster marker BEGIN is lost from {:?} — \
+                 the roster is the machine source of the executed-programs fact",
+                roster
+            );
+            std::process::exit(1);
+        }
+    };
+    let rel_end = match text[begin..].find("№956 delivery roster END") {
+        Some(e) => e,
+        None => {
+            eprintln!(
+                "error: the №956 delivery roster marker END is lost from {:?} — \
+                 the roster is the machine source of the executed-programs fact",
+                roster
+            );
+            std::process::exit(1);
+        }
+    };
+    let section = &text[begin..begin + rel_end];
+    // The SAME counting rule as gen_metrics.py::_delivery_cells: the
+    // `(` tuple openings at depth 1 (rustfmt may wrap the fields, the
+    // opening line form is stable).
+    let cells = section.matches("\n    (\n").count();
+    if cells == 0 {
+        eprintln!(
+            "error: the №956 roster section carries ZERO cells — a lost roster \
+             cannot silently read as an empty run"
+        );
+        std::process::exit(1);
+    }
+    let rotation = match text.find("pub const ROTATION_PASSES: usize = ") {
+        Some(i) => {
+            let rest = &text[i + "pub const ROTATION_PASSES: usize = ".len()..];
+            match rest
+                .split(';')
+                .next()
+                .and_then(|v| v.trim().parse::<usize>().ok())
+            {
+                Some(r) => r,
+                None => {
+                    eprintln!(
+                        "error: ROTATION_PASSES does not parse in {:?} — the counter \
+                         cannot answer without the declared rotation",
+                        roster
+                    );
+                    std::process::exit(1);
+                }
+            }
+        }
+        None => {
+            eprintln!(
+                "error: ROTATION_PASSES is lost from {:?} — the counter cannot \
+                 answer without the declared rotation",
+                roster
+            );
+            std::process::exit(1);
+        }
+    };
+    let programs = cells * (1 + rotation);
+    println!(
+        "taint-roster: roster={:?} begin_marker=yes end_marker=yes cells={cells} \
+         rotation_passes={rotation} programs_per_run={programs}",
+        roster.display()
+    );
+    println!(
+        "the counter and the run must not diverge — the SAME number the №956 \
+         executed test asserts and gen_metrics counts"
+    );
 }
 
 /// №1067 (issue #2220): the `mlog skill` subcommands — the CLI face of
@@ -1227,11 +1637,65 @@ enum SemaCmd {
         #[arg(long)]
         json: bool,
     },
+    /// №1187 (issue #2529, волна W-AK, ADR-0250 §2.2): the READ-ONLY
+    /// address of the C6 semantic-types machinery's verdict — parses
+    /// the file's declarations and answers the stage-1 type-warnings
+    /// list (the SEMA_EXTERNAL machinery's own analyzer, called — never
+    /// re-implemented, never re-judged: the surface reads the verdict,
+    /// it does not change what the analyzer refuses). Exit 0 = the
+    /// verdict is answered (clean or warned — the warnings are the
+    /// verdict, not an error of this surface); 1 = the loud refusal (an
+    /// unreadable file, a parse error named) — never a silent pass.
+    Types {
+        /// Path to the .mlog source file
+        file: PathBuf,
+    },
 }
 
 fn cmd_sema(cmd: SemaCmd) {
     match cmd {
         SemaCmd::Policy { file, json } => cmd_sema_policy(&file, json),
+        SemaCmd::Types { file } => cmd_sema_types(&file),
+    }
+}
+
+/// №1187 (issue #2529, волна W-AK, ADR-0250 §2.2): `mlog sema types
+/// <file>` — the C6 user surface. Parses the file through the SAME
+/// parser the check path uses (`metalogos::parser::parse`) and answers
+/// the stage-1 semantic-type warnings through the SAME analyzer entry
+/// (`metalogos::semantic_types::stage1_warnings`). READ-ONLY: no
+/// state, no policy, no floor is touched — the surface reads the
+/// verdict and answers it. A parse error refuses loudly (the parse
+/// error is the analyzer's own verdict, named).
+fn cmd_sema_types(file: &PathBuf) {
+    let source = match std::fs::read_to_string(file) {
+        Ok(s) => s,
+        Err(e) => {
+            eprintln!("error: cannot read {:?}: {}", file, e);
+            std::process::exit(1);
+        }
+    };
+    let declarations = match metalogos::parser::parse(&source) {
+        Ok(d) => d,
+        Err(e) => {
+            eprintln!("error: parse error: {}", e);
+            std::process::exit(1);
+        }
+    };
+    let warnings: Vec<String> = metalogos::semantic_types::stage1_warnings(&declarations)
+        .into_iter()
+        .map(|w| w.message)
+        .collect();
+    println!(
+        "sema-types: {} stage-1 warnings over {} declarations",
+        warnings.len(),
+        declarations.len()
+    );
+    for w in &warnings {
+        println!("  warning: {}", w);
+    }
+    if warnings.is_empty() {
+        println!("sema-types: clean — the stage-1 inference answers no warnings");
     }
 }
 

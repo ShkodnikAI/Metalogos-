@@ -420,6 +420,131 @@ jobs:
           echo "   PASS — the corrupt store refused loud (never a silent pass)"
           echo "the approval-surface drill is GREEN: refuse → window(loud) → approve → pass → revoke → refuse → corrupt-store(loud) — every stage on a fresh process, the store isolated (№1184)"
 
+  # ── №1187 (issue #2529, волна W-AK — AK2): the READ-ONLY verdict
+  # surfaces — the REAL binary e2e drill (the №957/№1178 form, the
+  # ADR-0250 §2.2 contract). The four slots that had no user surface
+  # (C6/C9 analyzer-only, C12/C13 kernel-only) are addressed directly by
+  # the host CLI; every surface runs here on a FRESH process against the
+  # live tree, the verdict asserted, and the negatives refuse LOUDLY
+  # with the modules' own frozen №385 classes (the SILENT PASS
+  # exclusion). The surfaces read and answer — none has a write path.
+  # The review test tests/naryad_1187_surfaces.rs pins THIS structure;
+  # the roster's surface=cli rows ride the same PR (the both-directions
+  # gate of №959).
+  surface-drill:
+    name: surface-drill (blocking)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        continue-on-error: true
+        with:
+          prefix-key: v2
+          key: surface-drill-${{ runner.os }}-${{ hashFiles('**/Cargo.lock') }}
+      - name: Build the mlog binary (the REAL binary drill)
+        run: cargo build -p metalogos-server --bin mlog
+      - name: "Gate — the five read-only verdict surfaces on fresh processes; the loud negatives; the counter the №956 test asserts (№1187)"
+        run: |
+          set -e
+          MLOG=./target/debug/mlog
+          step() { echo "── $1"; echo "   \$ $2"; }
+
+          # (а) C6 — `mlog sema types`: the stage-1 semantic-type verdict
+          #     over a real program (the conflict program of the №474 form
+          #     warns; the surface reads and prints the analyzer's answer).
+          cat > /tmp/n1187-conflict.mlog <<'MLOG'
+          pattern Demo(x: String) -> String {
+              let mut s = upper(x)
+              s = 5.0
+              return str(s)
+          }
+          MLOG
+          step "C6 sema types (the stage-1 verdict over the conflict program)" \
+            "./target/debug/mlog sema types /tmp/n1187-conflict.mlog"
+          $MLOG sema types /tmp/n1187-conflict.mlog > /tmp/n1187-c6.out 2> /tmp/n1187-c6.err \
+            || { echo "##[error]the C6 surface refused a parseable program:"; cat /tmp/n1187-c6.out /tmp/n1187-c6.err; exit 1; }
+          grep -q "sema-types:" /tmp/n1187-c6.out || { echo "##[error]the C6 surface answered no verdict:"; cat /tmp/n1187-c6.out; exit 1; }
+          grep -q "stage-1 warnings over" /tmp/n1187-c6.out || { echo "##[error]the C6 verdict lost the stage-1 tally:"; cat /tmp/n1187-c6.out; exit 1; }
+          grep -q "\[stage1 types\]" /tmp/n1187-c6.out || { echo "##[error]the stage-1 warning lost its frozen prefix:"; cat /tmp/n1187-c6.out; exit 1; }
+          echo "   PASS — the C6 surface answered the analyzer's verdict (warn-only, named)"
+
+          # (б) C9 — `mlog audit taint-roster`: the counter the №956 test
+          #     asserts (77 cells × (1 + 1 rotation) = 154 — the counter,
+          #     the executed test and this surface must not diverge).
+          step "C9 audit taint-roster (the counter the №956 test asserts)" \
+            "./target/debug/mlog audit taint-roster --roster tests/naryad_956_delivery_forms.rs"
+          $MLOG audit taint-roster --roster tests/naryad_956_delivery_forms.rs > /tmp/n1187-c9.out 2> /tmp/n1187-c9.err \
+            || { echo "##[error]the C9 surface refused the live roster:"; cat /tmp/n1187-c9.out /tmp/n1187-c9.err; exit 1; }
+          grep -q "cells=77" /tmp/n1187-c9.out || { echo "##[error]the C9 counter lost the cell count:"; cat /tmp/n1187-c9.out; exit 1; }
+          grep -q "programs_per_run=154" /tmp/n1187-c9.out || { echo "##[error]the C9 counter diverged from the №956 run (154 = 77 × (1 + 1)):"; cat /tmp/n1187-c9.out; exit 1; }
+          grep -q "the counter and the run must not diverge" /tmp/n1187-c9.out || { echo "##[error]the C9 answer lost the №956 form line:"; cat /tmp/n1187-c9.out; exit 1; }
+          echo "   PASS — the C9 surface answered the SAME number the executed test asserts"
+
+          # (в) C12 — `mlog compliance verify`: the LIVE package, every row
+          #     digest re-verifies over the canonical serialization; the
+          #     tally answers at the consumer's clock.
+          step "C12 compliance verify (the live package, the digest integrity)" \
+            "./target/debug/mlog compliance verify docs/compliance/attestation-map-v1.txt"
+          $MLOG compliance verify docs/compliance/attestation-map-v1.txt --json > /tmp/n1187-c12.out 2> /tmp/n1187-c12.err \
+            || { echo "##[error]the C12 surface refused the LIVE package:"; cat /tmp/n1187-c12.out /tmp/n1187-c12.err; exit 1; }
+          grep -q '"digest_ok":46' /tmp/n1187-c12.out || { echo "##[error]the C12 tally lost the digest integrity (46 rows, gate_037):"; cat /tmp/n1187-c12.out; exit 1; }
+          echo "   PASS — every row digest re-verified; the kernel's verdict answered"
+
+          # (г) C13а — `mlog contract`: the closed roster answers the
+          #     deterministic report; the unknown name refuses LOUDLY with
+          #     the module's own frozen class.
+          step "C13 contract (the closed-roster report)" \
+            "./target/debug/mlog contract local"
+          $MLOG contract local > /tmp/n1187-c13.out 2> /tmp/n1187-c13.err \
+            || { echo "##[error]the contract surface refused a roster member:"; cat /tmp/n1187-c13.out /tmp/n1187-c13.err; exit 1; }
+          grep -q "provider-contract: name=local" /tmp/n1187-c13.out || { echo "##[error]the deterministic report form drifted:"; cat /tmp/n1187-c13.out; exit 1; }
+          echo "   PASS — the contract report answered"
+
+          # (д) C13б — `mlog vertical`: the LIVE registry answers the
+          #     module's own verdict (the self-pin form).
+          step "C13 vertical (the module's verdict over the live registry)" \
+            "./target/debug/mlog vertical payments"
+          $MLOG vertical payments > /tmp/n1187-v.out 2> /tmp/n1187-v.err \
+            || { echo "##[error]the vertical surface refused a registry profile:"; cat /tmp/n1187-v.out /tmp/n1187-v.err; exit 1; }
+          grep -q "vertical verdict: ok — profile 'payments'" /tmp/n1187-v.out || { echo "##[error]the vertical verdict form drifted:"; cat /tmp/n1187-v.out; exit 1; }
+          grep -q "mandatory_contours: 6" /tmp/n1187-v.out || { echo "##[error]the full-six contour fact is lost:"; cat /tmp/n1187-v.out; exit 1; }
+          echo "   PASS — the vertical verdict answered (the self-pin form, the full six)"
+
+          # (е) the negatives — the loud refusals ARE the contract (the
+          #     modules' own frozen classes; the SILENT PASS exclusion).
+          step "negative: contract not-a-provider (the frozen class)" \
+            "./target/debug/mlog contract not-a-provider"
+          if $MLOG contract not-a-provider > /tmp/n1187-n1.out 2> /tmp/n1187-n1.err; then
+            echo "##[error]an UNKNOWN provider name answered a contract — the closed roster broke (№1187)"
+            exit 1
+          fi
+          cat /tmp/n1187-n1.out /tmp/n1187-n1.err > /tmp/n1187-n1.all
+          grep -q "LLM_PROVIDER_UNAVAILABLE" /tmp/n1187-n1.all || { echo "##[error]the refusal lost the frozen class:"; cat /tmp/n1187-n1.all; exit 1; }
+          echo "   PASS — the unknown name refused with the module's own class"
+
+          step "negative: vertical medicine (the module's UNKNOWN_ID)" \
+            "./target/debug/mlog vertical medicine"
+          if $MLOG vertical medicine > /tmp/n1187-n2.out 2> /tmp/n1187-n2.err; then
+            echo "##[error]an UNKNOWN vertical id answered a verdict — the fail-closed consumption broke (ADR-0220 §2, №1187)"
+            exit 1
+          fi
+          cat /tmp/n1187-n2.out /tmp/n1187-n2.err > /tmp/n1187-n2.all
+          grep -q "vertical: unknown vertical id" /tmp/n1187-n2.all || { echo "##[error]the refusal lost the module's class:"; cat /tmp/n1187-n2.all; exit 1; }
+          echo "   PASS — the unknown id refused with the module's own class"
+
+          step "negative: compliance verify over a corrupted package (the loud structural refusal)" \
+            "./target/debug/mlog compliance verify /tmp/n1187-corrupt.txt"
+          printf 'row deadbeef live claim=x\n' > /tmp/n1187-corrupt.txt
+          if $MLOG compliance verify /tmp/n1187-corrupt.txt > /tmp/n1187-n3.out 2> /tmp/n1187-n3.err; then
+            echo "##[error]a CORRUPT package verified silently — the SILENT PASS exclusion (№1187)"
+            exit 1
+          fi
+          cat /tmp/n1187-n3.out /tmp/n1187-n3.err > /tmp/n1187-n3.all
+          grep -q "malformed package row\|ZERO structural rows\|does NOT re-verify" /tmp/n1187-n3.all || { echo "##[error]the corrupt-package refusal is not loud:"; cat /tmp/n1187-n3.all; exit 1; }
+          echo "   PASS — the corrupt package refused loud (never a silent pass)"
+          echo "the surface drill is GREEN: sema-types / taint-roster / compliance-verify / contract / vertical answered; the negatives refused with the frozen classes — every probe on a fresh process (№1187, ADR-0250 §2.2)"
+
   # ── №1175 (issue #2496, волна W-I — I2): the native sema-policy CLI —
   # the second live consumption surface of the Portable Refusal Algebra
   # (ADR-0248 §2.4, docs/spec/refusal-policy.md v0.1). Blocking: the leg

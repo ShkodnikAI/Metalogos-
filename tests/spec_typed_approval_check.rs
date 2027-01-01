@@ -108,54 +108,24 @@ fn anchor_resolves(anchor: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// The slot whitelist: the naryads whose registry rows are still
-/// ABSENT. A landing PR flips its spec row to live AND removes its
-/// entry here in the same change (the №1169 trim form) — the checker
-/// then starts requiring the anchor to resolve. №1182 (the revoke
-/// ritual) flipped live in its landing PR and left the whitelist.
-const SLOT_WHITELIST: &[(&str, &str)] = &[("№1184", "the blocking CI drill of the lifecycle")];
+// The №1182/№1183/№1184 landing PRs flipped their rows live — the v0.2
+// registry is CLOSED (the №1174 closed-form): every row must resolve
+// live, a slot status in any row is a loud failure.
 
 #[test]
 fn spec_surface_registry_matches_the_live_tree() {
     let rows = parse_registry(&spec_text());
     let mut failures = Vec::new();
     for row in &rows {
-        if let Some(slot) = row.status.strip_prefix("ABSENT — slot ") {
-            let named = SLOT_WHITELIST
-                .iter()
-                .any(|(n, _)| row.status.contains(n) && row.claim.starts_with(&claim_prefix(slot)));
-            if !named {
-                failures.push(format!(
-                    "row «{}» carries an unregistered slot status «{}» — a slot must be \
-                     whitelisted here and flipped by its landing PR (the №1169 form)",
-                    row.claim, row.status
-                ));
-                continue;
-            }
-            // the slot must NOT resolve yet
-            if anchor_resolves(&row.anchor).is_ok() {
-                // the anchor resolves — is the surface actually landed?
-                // (the per-slot negative probe below is authoritative;
-                // for the file-level anchors a mere file existence is
-                // not a landing — only the exact slot probes refuse.)
-                if slot_surface_probe_fails(&row.anchor).is_none() {
-                    continue;
-                }
-                failures.push(format!(
-                    "row «{}» claims slot {} but its anchor ALREADY resolves — \
-                     flip the spec row to live and trim the whitelist in the \
-                     landing PR (the №1169 form)",
-                    row.claim, slot
-                ));
-            }
-        } else if row.status == "live" {
+        if row.status == "live" {
             if let Err(e) = anchor_resolves(&row.anchor) {
                 failures.push(format!("row «{}» claims live but {}", row.claim, e));
             }
         } else {
             failures.push(format!(
-                "row «{}» carries the unknown status «{}» — the v0.2 registry \
-                 speaks live / ABSENT — slot №N only (the №1181 contract)",
+                "row «{}» carries the status «{}» — the v0.2 registry is CLOSED \
+                 (all rows live since the №1184 flip); a slot or unknown status \
+                 is a drift",
                 row.claim, row.status
             ));
         }
@@ -167,42 +137,17 @@ fn spec_surface_registry_matches_the_live_tree() {
     );
 }
 
-/// The claim prefix for the slot naming sanity (kept simple — the
-/// status string already carries the naryad number).
-fn claim_prefix(_slot: &str) -> String {
-    String::new()
-}
-
-/// The per-slot negative probes: None = the surface is NOT landed
-/// (the honest slot state); Some(reason) = the slot surface IS in the
-/// tree while the row still claims ABSENT — the drift the checker
-/// refuses.
-fn slot_surface_probe_fails(anchor: &str) -> Option<String> {
-    if anchor.contains(".github/workflows/ci.yml") {
-        let ci = fs::read_to_string(repo_root().join(".github/workflows/ci.yml")).ok()?;
-        if ci.contains("approval-surface-drill") {
-            return Some("ci.yml already wires the approval-surface-drill job".into());
-        }
-        return None;
-    }
-    None
-}
-
 #[test]
-fn slot_surfaces_stay_unlanded() {
-    // The №1181 boundary: the REMAINING slot surfaces must NOT exist
-    // while their registry rows stand ABSENT (the negative probe
-    // direction — the landing PRs flip the rows and trim
-    // SLOT_WHITELIST in the same change; until then the tree must not
-    // carry the surfaces). The №1182 row flipped live in its landing
-    // PR — its surfaces are the POSITIVE probes below.
+fn the_closed_registry_surfaces_resolve() {
+    // the №1184 flip closed the registry — the POSITIVE probes stand:
+    // the drill job is wired blocking in ci.yml (the row 9 anchor).
     let ci = fs::read_to_string(repo_root().join(".github").join("workflows").join("ci.yml"))
         .expect("ci.yml readable");
     assert!(
-        !ci.contains("approval-surface-drill"),
-        "the №1184 slot surface (the approval-surface-drill job) exists while \
-         the spec row 9 still claims ABSENT — flip the row and trim the \
-         whitelist in the landing PR"
+        ci.contains("  approval-surface-drill:")
+            && ci.contains("name: approval-surface-drill (blocking)"),
+        "the spec claims the blocking drill live, but ci.yml does not wire the \
+         approval-surface-drill job — the №1184 landing must carry it"
     );
 }
 
@@ -217,8 +162,8 @@ fn spec_carries_the_v02_revision_markers() {
         "tests/spec_typed_approval_check.rs",
         "mlog revoke <target>",
         "the remedy pair",
-        "ABSENT — slot №1184",
         "mlog revoke carrier:",
+        "the №1184 flip closed the v0.2 registry",
     ] {
         assert!(
             text.contains(needle),

@@ -263,6 +263,24 @@ enum Commands {
         #[arg(long, default_value_t = 3600)]
         ttl: u64,
     },
+    /// №1182 (issue #2518, волна W-J, ADR-0249 §2.2): revoke VERIFIED
+    /// human-oversight mandates over a target — the HOST revocation
+    /// ritual, the companion of `mlog approve` (the machine never
+    /// approves and never un-approves — the same host boundary). Marks
+    /// every verified mandate over the target's digest `revoked` in the
+    /// persisted store — atomically (tmp+rename, 0600), PERMANENTLY (a
+    /// revoked mandate never revives, even inside its original window —
+    /// the gate refuses through the existing verify() branch) and
+    /// IDEMPOTENTLY (a repeat over an already-revoked target is the
+    /// quiet ok, no second write). A revoke over an UNKNOWN target or a
+    /// CORRUPT/UNREADABLE store refuses loudly (fail-closed, exit 1) —
+    /// never a silent pass. The in-language `approval_revoke` (an .mlog
+    /// builtin) keeps its in-memory scope — the classes do not cross.
+    Revoke {
+        /// What to withdraw — the carrier form `carrier:cron_run` (the
+        /// same target binding `mlog approve` speaks).
+        target: String,
+    },
     /// №1067 (MX-006, issue #2220): the skill registry — the provenance
     /// (path/repo + commit + sha256), the pending → approved lifecycle,
     /// the approved-only injection gate. The same library the MCP
@@ -753,6 +771,7 @@ fn main() {
             cmd_distill(cmd);
         }
         Commands::Approve { target, actor, ttl } => cmd_approve(&target, &actor, ttl),
+        Commands::Revoke { target } => cmd_revoke(&target),
         Commands::Skill { cmd } => cmd_skill(cmd),
         Commands::Wave { cmd } => cmd_wave(cmd),
         Commands::Graph { cmd } => cmd_graph(cmd),
@@ -781,9 +800,57 @@ fn cmd_approve(target: &str, actor: &str, ttl: u64) {
             println!("store: {store}");
             println!(
                 "the counted class of the human-oversight coverage (ADR-0211 §3); \
-                 revoke with approval_revoke (a program) or by deleting the store row — \
-                 a revoked mandate never revives"
+                 revoke with the host ritual `mlog revoke {}` (№1182, ADR-0249 §2.2) — \
+                 a revoked mandate never revives",
+                target
             );
+        }
+        Err(e) => {
+            eprintln!("error: {e}");
+            std::process::exit(1);
+        }
+    }
+}
+
+/// `mlog revoke <target>` — №1182 (issue #2518, волна W-J, ADR-0249
+/// §2.2): the HOST revocation ritual of the VERIFIED mandate class —
+/// the lifecycle companion of `mlog approve` (№957). The trust anchor
+/// is the same host boundary: the human withdraws OUTSIDE the program,
+/// the mandate rows land `revoked` in the host-owned persisted store
+/// (`METALOGOS_MANDATE_STORE` or `~/.metalogos/mandates.json` — on the
+/// №455 sensitive-path deny vocabulary, so no `.mlog` program can read
+/// or write it), and the gate refuses the withdrawn mandate AT CALL
+/// TIME on every later carrier call (the store semantics do not
+/// change — the existing `verify()` branch).
+fn cmd_revoke(target: &str) {
+    match metalogos::approval::mandate_revoke_verified(target) {
+        Ok(report) => {
+            let store = metalogos::approval::mandate_store_path()
+                .map(|p| p.display().to_string())
+                .unwrap_or_else(|e| format!("<unresolvable: {e}>"));
+            if report.revoked_now > 0 {
+                println!(
+                    "revoked: target='{}' revoked_now={} already_revoked={}",
+                    report.target, report.revoked_now, report.already_revoked
+                );
+                println!("store: {store}");
+                println!(
+                    "a revoked mandate NEVER revives — not even inside its original window \
+                     (ADR-0249 §2.3; the gate refuses at call time); the history stays in the \
+                     store (a revocation marks, never deletes); re-issue with \
+                     `mlog approve {} --actor <who> [--ttl S]` when the human consents again",
+                    report.target
+                );
+            } else {
+                // The idempotent half (ADR-0249 §2.3): the quiet ok —
+                // nothing to mark, no second write, exit 0.
+                println!(
+                    "revoked (idempotent): target='{}' — no live mandates to mark \
+                     (already_revoked={}); the store is unchanged",
+                    report.target, report.already_revoked
+                );
+                println!("store: {store}");
+            }
         }
         Err(e) => {
             eprintln!("error: {e}");

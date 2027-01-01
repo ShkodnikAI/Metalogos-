@@ -1,0 +1,9 @@
+id: approval-023-revoke-verified-persist
+spec_norm: "docs/spec/typed-approval.md v0.2 §The revocation ritual (the persisted revoked row — the gate reads the store AT CALL TIME on a fresh read, №957 §6 п.2)"
+op: revoke_verified_persist
+actor: owner
+carrier: cron_run
+ttl: 600
+expect:
+  verdict: ok
+  contains: ["persisted-revoked=true", "gate-refuses-at-call-time=true"]

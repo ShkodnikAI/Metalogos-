@@ -1,0 +1,10 @@
+id: approval-021-neg-revoke-unknown-target
+spec_norm: "docs/spec/typed-approval.md v0.2 §The revocation ritual (the loud refusals — an UNKNOWN target refuses loudly, never a silent pass, ADR-0249 §2.3)"
+op: revoke_verified_unknown
+actor: owner
+carrier: cron_run
+parts: ["carrier:never_heard_of"]
+ttl: 600
+expect:
+  verdict: error
+  code: "nothing to revoke"

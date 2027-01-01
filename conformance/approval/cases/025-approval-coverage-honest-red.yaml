@@ -1,0 +1,9 @@
+id: approval-025-coverage-honest-red
+spec_norm: "docs/spec/typed-approval.md v0.2 §The revocation ritual (the honest coverage red — the live coverage falls until the owner re-issues; the floor follows the fact, №862 form)"
+op: coverage_honest_red
+actor: owner
+carrier: cron_run
+ttl: 600
+expect:
+  verdict: ok
+  contains: ["live-before=1", "live-after-revoke=0", "gate-refuses=true", "floor-follows-the-fact=true"]

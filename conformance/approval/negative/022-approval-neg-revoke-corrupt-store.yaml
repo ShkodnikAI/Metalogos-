@@ -1,0 +1,8 @@
+id: approval-022-neg-revoke-corrupt-store
+spec_norm: "docs/spec/typed-approval.md v0.2 §The revocation ritual (the loud refusals — a CORRUPT store refuses loudly — it NEVER degrades into a silent pass, ADR-0249 §2.3)"
+op: revoke_verified_corrupt
+actor: owner
+carrier: cron_run
+expect:
+  verdict: error
+  code: "corrupt"

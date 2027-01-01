@@ -113,10 +113,7 @@ fn anchor_resolves(anchor: &str) -> Result<(), String> {
 /// entry here in the same change (the №1169 trim form) — the checker
 /// then starts requiring the anchor to resolve. №1182 (the revoke
 /// ritual) flipped live in its landing PR and left the whitelist.
-const SLOT_WHITELIST: &[(&str, &str)] = &[
-    ("№1183", "the battery v0.2 revocation class"),
-    ("№1184", "the blocking CI drill of the lifecycle"),
-];
+const SLOT_WHITELIST: &[(&str, &str)] = &[("№1184", "the blocking CI drill of the lifecycle")];
 
 #[test]
 fn spec_surface_registry_matches_the_live_tree() {
@@ -181,19 +178,6 @@ fn claim_prefix(_slot: &str) -> String {
 /// tree while the row still claims ABSENT — the drift the checker
 /// refuses.
 fn slot_surface_probe_fails(anchor: &str) -> Option<String> {
-    if anchor.contains("conformance/approval/README.md") {
-        let readme = fs::read_to_string(
-            repo_root()
-                .join("conformance")
-                .join("approval")
-                .join("README.md"),
-        )
-        .ok()?;
-        if readme.contains("v2 — **") {
-            return Some("the approval battery README already carries a v2 fact string".into());
-        }
-        return None;
-    }
     if anchor.contains(".github/workflows/ci.yml") {
         let ci = fs::read_to_string(repo_root().join(".github/workflows/ci.yml")).ok()?;
         if ci.contains("approval-surface-drill") {
@@ -220,19 +204,6 @@ fn slot_surfaces_stay_unlanded() {
          the spec row 9 still claims ABSENT — flip the row and trim the \
          whitelist in the landing PR"
     );
-    let battery = fs::read_to_string(
-        repo_root()
-            .join("conformance")
-            .join("approval")
-            .join("README.md"),
-    )
-    .expect("conformance/approval/README.md readable");
-    assert!(
-        !battery.contains("v2 — **"),
-        "the №1183 slot surface (the battery v2 fact string) exists while the \
-         spec row 8 still claims ABSENT — flip the row and trim the whitelist \
-         in the landing PR"
-    );
 }
 
 #[test]
@@ -246,7 +217,6 @@ fn spec_carries_the_v02_revision_markers() {
         "tests/spec_typed_approval_check.rs",
         "mlog revoke <target>",
         "the remedy pair",
-        "ABSENT — slot №1183",
         "ABSENT — slot №1184",
         "mlog revoke carrier:",
     ] {
@@ -343,6 +313,20 @@ fn spec_anchors_point_at_real_evidence() {
     assert!(
         gate.contains("goal_approval_coverage_bp 10000"),
         "gate_036_goals.txt does not pin the №862 APPROVAL_COVERAGE floor"
+    );
+    // the №1183 battery slot flipped live — the POSITIVE probe: the
+    // set carries the only-up floor fact string v2 (28 cases) (the
+    // №1169 flip precedent).
+    let battery = fs::read_to_string(
+        repo_root()
+            .join("conformance")
+            .join("approval")
+            .join("README.md"),
+    )
+    .expect("conformance/approval/README.md readable");
+    assert!(
+        battery.contains("v2 — **28 cases**") && battery.contains("19 positive/boundary"),
+        "conformance/approval/README.md does not carry the only-up floor fact string (v2 — 28 cases)"
     );
     let mutation = fs::read_to_string(repo_root().join("scripts").join("mutation_verify_957.sh"))
         .expect("scripts/mutation_verify_957.sh readable");

@@ -6,8 +6,8 @@ the lifecycle half of the verified mandate (`mlog revoke`, the
 companion of `mlog approve`): the permanence/idempotence contract,
 the loud refusal branches, the remedy pair, and the fact-checked
 surface registry (§The surface registry — the battery and the drill
-rows ABSENT until their slots №1183/№1184). The v0.1 content below
-is carried, never redefined.
+rows flipped live in their landing PRs №1183/№1184; the v0.2 registry
+is CLOSED). The v0.1 content below is carried, never redefined.
 This page is the N1 niche spec of the strategy plan (the
 «publish the definition before everyone else» step; ADR-0201): the
 format of the approval mandate — the typed carrier of the human
@@ -252,7 +252,7 @@ expired/revoked negative controls are part of the CONTRACT, not
 tests-only (ADR-0205 §3 — the «2 negative controls» standard); the
 N2 case battery (№1098, `conformance/approval/` — 20 cases against
 v0.1) versions against THIS spec; the v0.2 revocation class extends
-it only-up (№1183 — the registry row 8, ABSENT until its slot).
+it only-up (№1183 — the registry row 8, live since its landing).
 
 **The pins.** The regression pair rides the live tests, not this
 page's prose: `tests/naryad_957_verified_mandate.rs` (the c05 flip on
@@ -270,11 +270,11 @@ revoked-counting form — №1182).
 
 ## The surface registry (v0.2 — the fact-checked claims, №735 form)
 
-Every LIVE row must resolve against the tree, every ABSENT slot row
-must NOT resolve yet — `tests/spec_typed_approval_check.rs`
-re-checks both directions and refuses the drift (exit 1); a landing
-PR flips its row and trims the checker's slot whitelist in the same
-change (the №1174/№1169 form).
+Every row is LIVE — the №1184 flip closed the v0.2 registry (every
+promised surface exists in the tree);
+`tests/spec_typed_approval_check.rs` re-checks each row against the
+live tree and refuses the drift (exit 1); a slot status in any row is
+a loud failure (no open slots remain in v0.2 — the №1174 closed-form).
 
 | # | Claim (the surface) | Anchor | Status |
 |---|---|---|---|
@@ -286,7 +286,7 @@ change (the №1174/№1169 form).
 | 6 | the spec fact-checker of v0.2 (this registry, both directions) | `tests/spec_typed_approval_check.rs` | live |
 | 7 | the host revocation ritual `mlog revoke` + the library seam (the remedy pair in the refusal text) | `src/approval.rs::mandate_revoke_verified` | live |
 | 8 | the battery v0.2 revocation class (only-up over the 20 v0.1 cases) | `conformance/approval/README.md` | live |
-| 9 | the blocking CI drill of the lifecycle (refuse → approve → pass → revoke → refuse) | `.github/workflows/ci.yml` | ABSENT — slot №1184 |
+| 9 | the blocking CI drill of the lifecycle (refuse → approve → pass → revoke → refuse) | `.github/workflows/ci.yml` | live |
 
 ## Vocabulary
 

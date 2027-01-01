@@ -272,6 +272,154 @@ jobs:
           diff -u /tmp/report-cli-2.json /tmp/report-wasm-2.json
           echo "the repro leg is green (both consumers deterministic byte-for-byte, the parity re-confirmed)"
 
+  # ── №1184 (issue #2520, волна W-J — J4): the blocking approval-surface
+  # drill — the FULL lifecycle of the VERIFIED human-oversight mandate
+  # driven by the REAL binary on FRESH processes (the №957/№1182/№1178
+  # drill posture). The stages: refuse (the c05 negative — a
+  # PROGRAM-issued mandate NEVER counts, ADR-0211 §1/§3) → `mlog
+  # approve` (the host issuance, №957) → pass → `mlog revoke` (the host
+  # withdrawal, №1182) → refuse (permanence — the revoked mandate never
+  # revives, even inside its original window). The negatives are
+  # fail-closed: the migration window (`profile legacy { approval: warn
+  # }`) opens the carrier LOUDLY ([APPROVAL_ACTOR_UNVERIFIED] on
+  # stderr — the №957 §6 п.4 form); a CORRUPT store refuses loud — a
+  # silent pass IS the red drill. Every step prints its command + the
+  # verdict into the log (the №1178 repro form — the drill is its own
+  # repro). The store is ISOLATED (`METALOGOS_MANDATE_STORE` — no real
+  # host system, ADR-0211 §6 п.2). The drill CONSUMES the CLI and the
+  # gate — it does not duplicate the №1183 conformance battery (the
+  # FORMAT evidence) or the №957 Rust pins; the review test
+  # tests/naryad_1184_approval_drill.rs pins THIS structure.
+  approval-surface-drill:
+    name: approval-surface-drill (blocking)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        continue-on-error: true
+        with:
+          prefix-key: v2
+          key: approval-drill-${{ runner.os }}-${{ hashFiles('**/Cargo.lock') }}
+      - name: Build the mlog binary (the REAL binary drill)
+        run: cargo build -p metalogos-server --bin mlog
+      - name: "Gate — the verified-mandate lifecycle refuse → approve → pass → revoke → refuse on fresh processes; the c05 negative; the loud window; the corrupt store (№1184)"
+        run: |
+          set -e
+          MLOG=./target/debug/mlog
+          STORE=/tmp/n1184-store
+          rm -rf "$STORE"
+          export METALOGOS_MANDATE_STORE="$STORE/mandates.json"
+          step() { echo "── $1"; echo "   \$ $2"; }
+
+          # the c05 program (the audit-12.11 probe shape): the program
+          # issues its OWN mandate naming any human it can spell — the
+          # negative that MUST never open the carrier (ADR-0211 §1).
+          cat > /tmp/n1184-c05.mlog <<'MLOG'
+          pattern N1184Drill(_x: String) -> String {
+            return ""
+          }
+
+          pattern T(_t: String) -> String {
+            let _m = approval_issue("owner", "carrier:cron_run", 60)
+            let job = cron_add("0 0 * * *", "N1184Drill")
+            let r = cron_run(job.id)
+            return r.status
+          }
+          flow Main { input: String = "t" -> T -> output }
+          MLOG
+
+          # (а) stage 1 — refuse: the program-issued mandate NEVER
+          #     counts (the c05 negative); the refusal names the frozen
+          #     class and BOTH lifecycle remedies (the №1182 pair).
+          step "stage 1 refuse (the c05 negative)" "mlog run /tmp/n1184-c05.mlog"
+          if $MLOG run /tmp/n1184-c05.mlog > /tmp/s1.out 2> /tmp/s1.err; then
+            echo "##[error]the c05 program PASSED with a PROGRAM-issued mandate — a program approved itself (ADR-0211 §1, the №1184 drill)"
+            exit 1
+          fi
+          cat /tmp/s1.out /tmp/s1.err > /tmp/s1.all
+          grep -q "IRREVERSIBLE_NO_GRANT" /tmp/s1.all || { echo "##[error]stage 1 lost the frozen class:"; cat /tmp/s1.all; exit 1; }
+          grep -q "mlog approve" /tmp/s1.all && grep -q "mlog revoke" /tmp/s1.all || { echo "##[error]stage 1 lost the remedy pair (№1182):"; cat /tmp/s1.all; exit 1; }
+          echo "   PASS — the program-issued mandate never counts; the frozen class + the remedy pair named"
+
+          # (б) stage 2 — the migration window (the №957 §6 п.4 form):
+          #     `profile legacy { approval: warn }` opens the carrier
+          #     LOUDLY — [APPROVAL_ACTOR_UNVERIFIED] on stderr.
+          cat > /tmp/n1184-window.mlog <<'MLOG'
+          profile legacy { approval: warn }
+          pattern N1184Window(_x: String) -> String {
+            return ""
+          }
+
+          pattern T(_t: String) -> String {
+            let _m = approval_issue("owner", "carrier:cron_run", 60)
+            let job = cron_add("0 0 * * *", "N1184Window")
+            let r = cron_run(job.id)
+            return r.status
+          }
+          flow Main { input: String = "t" -> T -> output }
+          MLOG
+          step "stage 2 window (the loud legacy key)" "mlog run /tmp/n1184-window.mlog"
+          if ! $MLOG run /tmp/n1184-window.mlog > /tmp/w.out 2> /tmp/w.err; then
+            echo "##[error]the legacy window did not open the carrier (the №957 §6 п.4 transition contract):"; cat /tmp/w.err; exit 1
+          fi
+          grep -q "APPROVAL_ACTOR_UNVERIFIED" /tmp/w.err || { echo "##[error]the window warning is not LOUD on stderr:"; cat /tmp/w.err; exit 1; }
+          echo "   PASS — the window opened the carrier with the loud stderr mark"
+
+          # (в) stage 3 — approve: the host issuance ritual (№957); the
+          #     counted class is born OUTSIDE the program.
+          step "stage 3 approve (the host ritual, №957)" "mlog approve carrier:cron_run --actor drill-owner --ttl 600"
+          if ! $MLOG approve carrier:cron_run --actor drill-owner --ttl 600 > /tmp/a.out 2> /tmp/a.err; then
+            echo "##[error]the host issuance refused:"; cat /tmp/a.out /tmp/a.err; exit 1
+          fi
+          grep -q "actor_verified=true" /tmp/a.out || { echo "##[error]the approval lost the honest record:"; cat /tmp/a.out; exit 1; }
+          echo "   PASS — the verified mandate issued into the isolated store"
+
+          # (г) stage 4 — pass: the SAME c05 program (its own
+          #     program-issued mandate still inside!) passes on a FRESH
+          #     process — the VERIFIED store mandate counts, the
+          #     program's does not.
+          step "stage 4 pass (the verified mandate opens the carrier)" "mlog run /tmp/n1184-c05.mlog"
+          if ! $MLOG run /tmp/n1184-c05.mlog > /tmp/p.out 2> /tmp/p.err; then
+            echo "##[error]the verified mandate did not open the carrier:"; cat /tmp/p.out /tmp/p.err; exit 1
+          fi
+          grep -q "queued" /tmp/p.out || { echo "##[error]the carrier did not execute:"; cat /tmp/p.out; exit 1; }
+          echo "   PASS — the carrier executed under the verified mandate"
+
+          # (д) stage 5 — revoke: the host withdrawal ritual (№1182).
+          step "stage 5 revoke (the host ritual, №1182)" "mlog revoke carrier:cron_run"
+          if ! $MLOG revoke carrier:cron_run > /tmp/r.out 2> /tmp/r.err; then
+            echo "##[error]the host withdrawal refused:"; cat /tmp/r.out /tmp/r.err; exit 1
+          fi
+          grep -q "revoked: target='carrier:cron_run'" /tmp/r.out || { echo "##[error]the withdrawal lost the honest record:"; cat /tmp/r.out; exit 1; }
+          echo "   PASS — the verified class marked revoked (marks, never deletes)"
+
+          # (е) stage 6 — refuse: the revoked mandate NEVER revives
+          #     (permanence — even inside the original window; a fresh
+          #     process reads the store AT CALL TIME).
+          step "stage 6 refuse (permanence, ADR-0249 §2.3)" "mlog run /tmp/n1184-c05.mlog"
+          if $MLOG run /tmp/n1184-c05.mlog > /tmp/s6.out 2> /tmp/s6.err; then
+            echo "##[error]the REVOKED mandate opened the carrier — the permanence broke (ADR-0249 §2.3, the №1184 drill)"
+            exit 1
+          fi
+          cat /tmp/s6.out /tmp/s6.err > /tmp/s6.all
+          grep -q "IRREVERSIBLE_NO_GRANT" /tmp/s6.all && grep -q "mlog revoke" /tmp/s6.all || { echo "##[error]stage 6 lost the frozen class or the remedy pair:"; cat /tmp/s6.all; exit 1; }
+          echo "   PASS — the revoked mandate closed the carrier on a fresh process"
+
+          # (ж) stage 7 — the corrupt store: the host's authority never
+          #     degrades into a silent pass (a silent pass IS the red
+          #     drill — the SILENT PASS exclusion).
+          step "stage 7 corrupt store (the loud fail-closed refusal)" "mlog run /tmp/n1184-c05.mlog (the store corrupted)"
+          printf 'this is not a mandate store' > "$METALOGOS_MANDATE_STORE"
+          if $MLOG run /tmp/n1184-c05.mlog > /tmp/c.out 2> /tmp/c.err; then
+            echo "##[error]the CORRUPT store degraded into a silent pass — the SILENT PASS exclusion (№1184)"
+            exit 1
+          fi
+          cat /tmp/c.out /tmp/c.err > /tmp/c.all
+          grep -q "corrupt" /tmp/c.all || { echo "##[error]the corrupt-store refusal is not loud:"; cat /tmp/c.all; exit 1; }
+          echo "   PASS — the corrupt store refused loud (never a silent pass)"
+          echo "the approval-surface drill is GREEN: refuse → window(loud) → approve → pass → revoke → refuse → corrupt-store(loud) — every stage on a fresh process, the store isolated (№1184)"
+
   # ── №1175 (issue #2496, волна W-I — I2): the native sema-policy CLI —
   # the second live consumption surface of the Portable Refusal Algebra
   # (ADR-0248 §2.4, docs/spec/refusal-policy.md v0.1). Blocking: the leg

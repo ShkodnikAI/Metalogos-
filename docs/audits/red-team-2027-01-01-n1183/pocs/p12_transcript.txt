@@ -1,0 +1,9 @@
+== approve twice
+approves exit=0
+== revoke once (expect both marked: revoked_now=2)
+revoked: target='carrier:cron_run' revoked_now=2 already_revoked=0
+store: /tmp/rt14/mandates.json
+a revoked mandate NEVER revives — not even inside its original window (ADR-0249 §2.3; the gate refuses at call time); the history stays in the store (a revocation marks, never deletes); re-issue with `mlog approve carrier:cron_run --actor <who> [--ttl S]` when the human consents again
+revoke exit=0
+== run (expect refuse — no mandate survived)
+run exit=1

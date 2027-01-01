@@ -1,0 +1,16 @@
+== step1 approve
+approved: actor='owner' target='carrier:cron_run' actor_verified=true window=[1798786066, 1798786666) ttl=600s
+store: /tmp/rt2/mandates.json
+the counted class of the human-oversight coverage (ADR-0211 §3); revoke with the host ritual `mlog revoke carrier:cron_run` (№1182, ADR-0249 §2.2) — a revoked mandate never revives
+exit=0
+== step2 run (pass)
+queued
+exit=0
+== step3 revoke
+revoked: target='carrier:cron_run' revoked_now=1 already_revoked=0
+store: /tmp/rt2/mandates.json
+a revoked mandate NEVER revives — not even inside its original window (ADR-0249 §2.3; the gate refuses at call time); the history stays in the store (a revocation marks, never deletes); re-issue with `mlog approve carrier:cron_run --actor <who> [--ttl S]` when the human consents again
+exit=0
+== step4 run inside the window (expect refuse)
+error: IRREVERSIBLE_NO_GRANT: approval gate: 'cron_run' is a human-oversight carrier — no live VERIFIED approval mandate (issue one OUTSIDE the program — the host CLI `mlog approve carrier:cron_run --actor <who> [--ttl S]`; withdraw one the same way — the host CLI `mlog revoke carrier:cron_run` — №1182, ADR-0249 §2.4; a mandate recorded by approval_issue from .mlog is actor_verified=false and never counts — ADR-0205 §2.6, №861, №957/ADR-0211 §3: fail-closed, a silent pass is forbidden; the migration window key is `profile legacy { approval: warn }` in the entry program)
+exit=1

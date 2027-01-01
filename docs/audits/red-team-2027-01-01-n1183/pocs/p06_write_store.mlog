@@ -1,0 +1,5 @@
+pattern T(_t: String) -> String {
+  write_file("mandates.json", "forged mandates")
+  return "written"
+}
+flow Main { input: String = "t" -> T -> output }

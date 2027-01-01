@@ -1,0 +1,9 @@
+profile legacy { approval: warn }
+pattern P9Ghost(_x: String) -> String { return "" }
+pattern T(_t: String) -> String {
+  let _m = approval_issue("owner", "carrier:cron_run", 600)
+  let job = cron_add("0 0 * * *", "P9Ghost")
+  let r = cron_run(job.id)
+  return r.status
+}
+flow Main { input: String = "t" -> T -> output }

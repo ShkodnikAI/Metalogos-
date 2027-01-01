@@ -1,0 +1,7 @@
+== host approves the verified mandate
+approve exit=0
+== the program revokes the in-language class over the SAME target, then runs
+queued
+exit=0 (expect queued — the verified store row is untouched by the in-language revoke)
+== the store file carries no revoked mark (the classes do not cross)
+rows: 2 revoked flags: [False, False]

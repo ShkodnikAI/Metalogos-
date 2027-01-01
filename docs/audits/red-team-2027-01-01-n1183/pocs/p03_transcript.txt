@@ -1,0 +1,7 @@
+== revoke again (idempotent, expect exit 0 quiet)
+revoked (idempotent): target='carrier:cron_run' — no live mandates to mark (already_revoked=1); the store is unchanged
+store: /tmp/rt2/mandates.json
+exit=0
+== revoke unknown (expect exit 1 loud)
+error: revoke: no verified mandate over target 'carrier:ghost_target' in the store /tmp/rt2/mandates.json — nothing to revoke (the host must see it revoked nothing; issue one first: `mlog approve carrier:ghost_target --actor <who> [--ttl S]`)
+exit=1

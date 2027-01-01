@@ -1,0 +1,4 @@
+pattern T(_t: String) -> String {
+  return read_file("/home/rt/.metalogos/mandates.json")
+}
+flow Main { input: String = "t" -> T -> output }

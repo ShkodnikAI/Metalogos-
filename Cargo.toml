@@ -203,7 +203,7 @@ image = { version = "0.25", optional = true, default-features = false, features 
 # Optional OCR support (requires system tesseract-ocr + training data)
 # Enable with: cargo build --features pdf-ocr
 [dependencies.tesseract]
-version = "0.15"
+version = "0.16"
 optional = true
 
 [features]

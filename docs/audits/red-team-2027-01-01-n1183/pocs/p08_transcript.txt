@@ -1,0 +1,4 @@
+== the legacy window (expect queued + LOUD stderr)
+⚠  [APPROVAL_ACTOR_UNVERIFIED] (the transition window): the live mandate over carrier:cron_run was issued by the PROGRAM (approval_issue — actor_verified=false) and stops counting after the window; the human-oversight carrier is opened THIS ONCE with the loud mark. Issue the verified mandate OUTSIDE the program: `mlog approve carrier:cron_run --actor <who> [--ttl S]` (№957, ADR-0211 §3; the key `profile legacy { approval: warn }` is removed after the window).
+queued
+exit=0

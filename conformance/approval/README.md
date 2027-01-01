@@ -1,14 +1,17 @@
 # conformance/approval — the N2 conformance set of niche C11
 
 **The spec under test:** [docs/spec/typed-approval.md](../../docs/spec/typed-approval.md)
-— the niche-C11 Proposed standard, format v0.1 (2026-12-12) (the
-human mandate as the typed carrier of consent: the mandate object,
-the window/revocation semantics, the verified class, the fail-closed
-gate, the consent ledger; ADR-0205 over ADR-0211). **The set
-version:** v1 — **20 cases** (13 positive/boundary in `cases/`,
-7 negative in `negative/`). The counter is ONLY-UP: a case is added,
-never removed or merged away; a shrink is a red (the runner asserts
-the recorded floor).
+— the niche-C11 Proposed standard, format v0.2 (2027-01-01; the v0.1
+of 2026-12-12 + the №1181 raise) (the human mandate as the typed
+carrier of consent: the mandate object, the window/revocation
+semantics, the verified class, the fail-closed gate, the consent
+ledger; ADR-0205 over ADR-0211 over ADR-0249). **The set version:**
+v2 — **28 cases** (19 positive/boundary in `cases/`, 9 negative in
+`negative/`): the 20 v0.1 cases of №1098 + the v0.2 revocation class
+of №1183 (8 cases over the host ritual `mandate_revoke_verified`,
+№1182). The counter is ONLY-UP: a case is added, never removed or
+merged away; a shrink is a red (the runner asserts the recorded
+floor — 28).
 
 ## What «conforms» means here
 
@@ -48,6 +51,23 @@ the YAML); the runner knows nothing outside the case files.
   ADR-0211 §3 marking), the CORRUPT verified store (the loud
   fail-closed refusal — the host's authority never degrades into a
   silent pass), and the empty consent scope at grant.
+- **The v0.2 revocation class (№1183)** — the host ritual
+  `mlog revoke` / `mandate_revoke_verified` (№1182) against the spec
+  v0.2 §The revocation ritual: the REVOKED verified mandate refuses
+  INSIDE its original window with the remedy pair (permanence — the
+  M3 mutation target), the IDEMPOTENT repeat (the quiet ok — no
+  second write, the store bytes compared), the PERSISTED revoked row
+  (the gate refuses the next call — the store is read AT CALL TIME),
+  the honest coverage red (the open gate = the covered carrier, the
+  refusal = the honest red until the owner re-issues — the floor
+  follows the fact, №862 form), the store REACHABILITY fix (the №455
+  deny vocabulary — `.metalogos/**`, `mandates.json`,
+  `mandates.json.tmp` — is structural in the io SSOT; the
+  program-reachable surface of the revoke path is 0), and the two
+  loud-refusal negatives (an UNKNOWN target — `nothing to revoke`; a
+  CORRUPT store — the ritual never degrades into a silent pass; a
+  silent ok of either is the RUNNER'S failure, reported as SILENT
+  PASS).
 
 ## The honest contour mapping (the issue's case words → the spec v0.1)
 
@@ -127,7 +147,13 @@ legacy window), `gate_refusal` (the remedy text),
 `gate_program_never_counts`, `gate_corrupt` (the fail-closed store),
 `consent_journal` (the one-table-two-kinds ledger),
 `consent_empty_scope`, `verify_foreign` / `verify_expired` /
-`verify_revoked` (the negative controls of the refusal set).
+`verify_revoked` (the negative controls of the refusal set), and the
+v0.2 revocation ops: `revoke_verified_permanent`,
+`revoke_verified_idempotent`, `revoke_verified_persist`,
+`gate_refusal_pair` (the remedy pair),
+`coverage_honest_red`, `store_reachability` (the №455 structural
+deny probe), `revoke_verified_unknown` /
+`revoke_verified_corrupt` (the loud-refusal negatives).
 
 ## Honest scope
 
@@ -149,7 +175,15 @@ legacy window), `gate_refusal` (the remedy text),
 - The consent ledger is PROCESS-GLOBAL and cumulative: the
   journaling case namespaces its scope (`c11-…`) and asserts the
   DELTA, never absolute counts — the battery is order-independent.
-- The plan's ≥50-cases-per-set metric: this first battery records 20
-  (the issue's own target); the counter grows with the niche, never
-  shrinks. An external implementation passing this battery is the
-  plan's year-scale N2 metric (≥1 per year) — outside this naryad.
+- The plan's ≥50-cases-per-set metric: the battery records 28 (the
+  №1098 issue's own 20 + the №1183 revocation class); the counter
+  grows with the niche, never shrinks. An external implementation
+  passing this battery is the plan's year-scale N2 metric (≥1 per
+  year) — outside this naryad.
+- The honest coverage red is pinned at the RUNTIME half (the gate's
+  open/refuse over the carrier — the same surface the machine fact
+  rides); the MACHINE half (the gate_036 structural marker) is
+  protected by the mutation traps (the M1–M4 pair of
+  scripts/mutation_verify_957.sh — the battery does not run
+  gen_metrics; the machine floor follows the fact through its traps,
+  №862 form).

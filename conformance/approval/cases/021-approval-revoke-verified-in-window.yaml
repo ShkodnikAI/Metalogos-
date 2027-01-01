@@ -1,0 +1,9 @@
+id: approval-021-revoke-verified-in-window
+spec_norm: "docs/spec/typed-approval.md v0.2 §The revocation ritual — the host-side lifecycle (permanence, ADR-0249 §2.3)"
+op: revoke_verified_permanent
+actor: owner
+carrier: cron_run
+ttl: 600
+expect:
+  verdict: ok
+  contains: ["live-open=true", "revoked-now=1", "refuses-inside-window=true", "remedy-pair=approve+revoke"]

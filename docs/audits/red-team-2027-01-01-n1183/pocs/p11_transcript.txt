@@ -1,0 +1,6 @@
+== approve with a whitespace actor (expect the loud refusal)
+error: approve: the actor must name the human who approved (non-empty String)
+exit=1
+== approve with an empty actor
+error: approve: the actor must name the human who approved (non-empty String)
+exit=1

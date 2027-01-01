@@ -1,0 +1,9 @@
+id: approval-022-revoke-verified-idempotent
+spec_norm: "docs/spec/typed-approval.md v0.2 §The revocation ritual (idempotence — the quiet ok, no second write, ADR-0249 §2.3)"
+op: revoke_verified_idempotent
+actor: owner
+carrier: cron_run
+ttl: 600
+expect:
+  verdict: ok
+  contains: ["revoked-now=1", "re-revoke-idempotent=true", "already-revoked=1", "store-bytes-unchanged=true"]

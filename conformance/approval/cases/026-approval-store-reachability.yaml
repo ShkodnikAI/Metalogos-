@@ -1,0 +1,7 @@
+id: approval-026-store-reachability
+spec_norm: "docs/spec/typed-approval.md v0.2 §The revocation ritual (the trust boundary does not move — the №455 deny vocabulary is structural: .metalogos/**, mandates.json, mandates.json.tmp — ADR-0211 §6 п.3)"
+op: store_reachability
+parts: [".metalogos", "mandates.json", "mandates.json.tmp"]
+expect:
+  verdict: ok
+  contains: ["deny-dir=.metalogos", "deny-name=mandates.json", "deny-name-tmp=mandates.json.tmp", "program-reachable=0"]

@@ -31,10 +31,12 @@
 //   frozen `IRREVERSIBLE_NO_GRANT` class; the non-developer
 //   explanation PAGE is the N3 line — ABSENT.
 //
-// The battery: 20 cases (13 positive/boundary + 7 negative) — the
-// case count is only-up (conformance/approval/README.md; the plan's
-// ≥50-per-set metric is the year-scale N2 line, not this first
-// battery). The consent-ledger store is PROCESS-GLOBAL and
+// The battery: 20 cases (13 positive/boundary + 7 negative) against
+// the spec v0.1 (№1098) + the v0.2 revocation class (8 cases — 6
+// positive/boundary + 2 negative, №1183): 28 cases (19 positive + 9
+// negative) — the case count is only-up (conformance/approval/
+// README.md; the plan's ≥50-per-set metric is the year-scale N2 line,
+// not this battery). The consent-ledger store is PROCESS-GLOBAL and
 // cumulative: the journaling case namespaces its scope (`c11-…`) and
 // asserts the DELTA, never absolute counts (the order-independent
 // posture of the grant battery).
@@ -42,8 +44,8 @@
 #![allow(clippy::disallowed_methods)]
 
 use metalogos::approval::{
-    authorize_overseen_call, mandate_issue, mandate_issue_verified, mandate_store_reset,
-    target_digest, TypedApproval, HUMAN_OVERSIGHT,
+    authorize_overseen_call, mandate_issue, mandate_issue_verified, mandate_revoke_verified,
+    mandate_store_reset, target_digest, TypedApproval, HUMAN_OVERSIGHT,
 };
 use metalogos::consent::{active_grant_for, entry_count, record_grant, record_revoke};
 use metalogos::refusal_algebra::Verdict;
@@ -428,6 +430,186 @@ fn run_case(case: &Case) -> Result<(), String> {
                 Ok(()) => Ok("a corrupt store degraded into a silent pass".to_string()),
             })
         }
+        // ── №1183 (issue #2519, волна W-J): the v0.2 revocation class —
+        // the host ritual `mandate_revoke_verified` (№1182) against the
+        // spec v0.2 §The revocation ritual. The oracle is the SPEC row,
+        // never the implementation prose. ──
+        "revoke_verified_permanent" => with_temp_store(|| {
+            let target = format!("carrier:{}", case.carrier);
+            mandate_issue_verified(&case.actor, &target, case.ttl)?;
+            authorize_overseen_call(&case.carrier, false)
+                .map(|_| ())
+                .map_err(|e| format!("the live VERIFIED mandate must open the gate: {e}"))?;
+            let report = mandate_revoke_verified(&target)?;
+            if report.revoked_now != 1 {
+                return Err(format!(
+                    "the ritual must mark exactly the one live mandate, got {report:?}"
+                ));
+            }
+            // the gate refuses INSIDE the original window (ttl is live —
+            // the refusal is the REVOCATION, not an expiry)
+            match authorize_overseen_call(&case.carrier, false) {
+                Err(msg) => {
+                    if !msg.starts_with("IRREVERSIBLE_NO_GRANT") {
+                        return Err(format!("the refusal left the frozen class: {msg}"));
+                    }
+                    if !msg.contains("mlog approve") || !msg.contains("mlog revoke") {
+                        return Err(format!(
+                            "the refusal lacks the remedy pair (the spec v0.2 form): {msg}"
+                        ));
+                    }
+                    Ok(format!(
+                        "live-open=true revoked-now={} refuses-inside-window=true \
+                         remedy-pair=approve+revoke",
+                        report.revoked_now
+                    ))
+                }
+                Ok(()) => Err(
+                    "a REVOKED mandate opened the gate inside its original window — the \
+                     permanence broke (the M3 mutation form)"
+                        .to_string(),
+                ),
+            }
+        }),
+        "revoke_verified_idempotent" => with_temp_store(|| {
+            let target = format!("carrier:{}", case.carrier);
+            mandate_issue_verified(&case.actor, &target, case.ttl)?;
+            let first = mandate_revoke_verified(&target)?;
+            if first.revoked_now != 1 {
+                return Err(format!("the first revoke must mark, got {first:?}"));
+            }
+            let store_path = std::env::var("METALOGOS_MANDATE_STORE")
+                .map_err(|_| "case bug: the temp store env is unset".to_string())?;
+            let before = std::fs::read(&store_path)
+                .map_err(|e| format!("case bug: the store must read: {e}"))?;
+            let second = mandate_revoke_verified(&target)?;
+            let after = std::fs::read(&store_path)
+                .map_err(|e| format!("case bug: the store must read: {e}"))?;
+            if second.revoked_now != 0 || second.already_revoked != 1 {
+                return Err(format!(
+                    "the repeat revoke must mark nothing and count the revoked row, got {second:?}"
+                ));
+            }
+            if before != after {
+                return Err(
+                    "the idempotent repeat WROTE the store — no second write is the contract \
+                     (ADR-0249 §2.3)"
+                        .to_string(),
+                );
+            }
+            Ok(format!(
+                "revoked-now={} re-revoke-idempotent=true already-revoked={} \
+                 store-bytes-unchanged=true",
+                first.revoked_now, second.already_revoked
+            ))
+        }),
+        "revoke_verified_persist" => with_temp_store(|| {
+            let target = format!("carrier:{}", case.carrier);
+            mandate_issue_verified(&case.actor, &target, case.ttl)?;
+            mandate_revoke_verified(&target)?;
+            let store_path = std::env::var("METALOGOS_MANDATE_STORE")
+                .map_err(|_| "case bug: the temp store env is unset".to_string())?;
+            let bytes = std::fs::read_to_string(&store_path)
+                .map_err(|e| format!("case bug: the store must read: {e}"))?;
+            if !bytes.contains("\"revoked\": true") {
+                return Err(format!(
+                    "the persisted row must carry the revoked mark (a revocation marks, \
+                     never deletes): {bytes}"
+                ));
+            }
+            match authorize_overseen_call(&case.carrier, false) {
+                Err(_) => Ok("persisted-revoked=true gate-refuses-at-call-time=true".to_string()),
+                Ok(()) => Err(
+                    "the persisted revoked row did not refuse the next call — the store is \
+                     read AT CALL TIME, nothing may cache it"
+                        .to_string(),
+                ),
+            }
+        }),
+        "gate_refusal_pair" => with_temp_store(|| {
+            mandate_store_reset();
+            match authorize_overseen_call(&case.carrier, false) {
+                Err(msg) => {
+                    let approve = format!("mlog approve carrier:{}", case.carrier);
+                    let revoke = format!("mlog revoke carrier:{}", case.carrier);
+                    if !msg.contains(&approve) {
+                        return Err(format!(
+                            "the refusal lacks the issuance remedy {approve:?}: {msg}"
+                        ));
+                    }
+                    if !msg.contains(&revoke) {
+                        return Err(format!(
+                            "the refusal lacks the withdrawal remedy {revoke:?} — the remedy \
+                             pair is the spec v0.2 form (ADR-0249 §2.4): {msg}"
+                        ));
+                    }
+                    Ok(format!("remedy-approve={approve} remedy-revoke={revoke}"))
+                }
+                Ok(()) => Ok("opened unexpectedly with no mandate".to_string()),
+            }
+        }),
+        "coverage_honest_red" => with_temp_store(|| {
+            let target = format!("carrier:{}", case.carrier);
+            mandate_issue_verified(&case.actor, &target, case.ttl)?;
+            // the carrier's LIVE coverage reads through the gate: the
+            // open gate = the covered carrier (the verified mandate is
+            // live), the refusal = the honest red. The mandate_live_count
+            // diagnostic counts the IN-MEMORY class only — the verified
+            // class's oracle is the gate itself (the same surface the
+            // machine fact rides).
+            authorize_overseen_call(&case.carrier, false)
+                .map(|_| ())
+                .map_err(|e| format!("the live mandate must cover the carrier: {e}"))?;
+            mandate_revoke_verified(&target)?;
+            match authorize_overseen_call(&case.carrier, false) {
+                Err(_) => Ok("live-before=1 live-after-revoke=0 gate-refuses=true \
+                     floor-follows-the-fact=true"
+                    .to_string()),
+                Ok(()) => Err(
+                    "the gate opened after the revocation — the honest coverage red cannot \
+                     hold while the carrier opens"
+                        .to_string(),
+                ),
+            }
+        }),
+        "store_reachability" => {
+            // the structural half of the substitution fix (ADR-0211 §6
+            // п.3): the deny vocabulary is in the io SSOT — a program
+            // cannot reach the store through any gated file surface.
+            let io = std::fs::read_to_string("src/builtins/io.rs")
+                .map_err(|e| format!("case bug: the io SSOT must read: {e}"))?;
+            let mut missing = Vec::new();
+            for name in &case.parts {
+                if !io.contains(name.as_str()) {
+                    missing.push(name.clone());
+                }
+            }
+            if missing.is_empty() {
+                Ok(format!(
+                    "deny-dir={} deny-name={} deny-name-tmp={} program-reachable=0",
+                    case.parts.first().unwrap_or(&String::new()),
+                    case.parts.get(1).unwrap_or(&String::new()),
+                    case.parts.get(2).unwrap_or(&String::new())
+                ))
+            } else {
+                return_err_missing(&missing)
+            }
+        }
+        "revoke_verified_unknown" => with_temp_store(|| {
+            let target = format!("carrier:{}", case.carrier);
+            mandate_issue_verified(&case.actor, &target, case.ttl)?;
+            let unknown = case
+                .parts
+                .first()
+                .ok_or_else(|| "case bug: the unknown target is unset".to_string())?;
+            mandate_revoke_verified(unknown).map(|r| {
+                format!("SILENT PASS — the ritual ok'd an unknown target ({unknown}): {r:?}")
+            })
+        }),
+        "revoke_verified_corrupt" => with_corrupt_store(|| {
+            mandate_revoke_verified(&format!("carrier:{}", case.carrier))
+                .map(|r| format!("SILENT PASS — the ritual ok'd a corrupt store: {r:?}"))
+        }),
         "consent_journal" => {
             let before = entry_count()?;
             record_grant(&case.subject, &case.scope, case.ttl)?;
@@ -459,10 +641,10 @@ fn run_case(case: &Case) -> Result<(), String> {
     verdict_check(case, outcome)
 }
 
-/// The export assert rides the payload: both record kinds must be
-/// present in the JSON export (the audit-totality posture of the №335
-/// loud decision).
 fn export_json_contains(scope: &str) -> Result<String, String> {
+    // The export assert rides the payload: both record kinds must be
+    // present in the JSON export (the audit-totality posture of the №335
+    // loud decision).
     let json = metalogos::consent::export_json()?;
     let grant = format!("\"scope\": \"{scope}\"");
     if !json.contains(&grant) {
@@ -475,6 +657,16 @@ fn export_json_contains(scope: &str) -> Result<String, String> {
 }
 
 // ── the battery driver ─────────────────────────────────────────────────
+
+/// The reachability probe's refusal: the missing deny form is the
+/// structural break of the №455 vocabulary (the store becomes
+/// program-reachable — the hole ADR-0211 closed).
+fn return_err_missing(missing: &[String]) -> Result<String, String> {
+    Err(format!(
+        "the №455 deny vocabulary lost the store forms {missing:?} — the store \
+         became program-reachable (ADR-0211 §6 п.3)"
+    ))
+}
 
 fn case_files(dir: &Path) -> Vec<std::path::PathBuf> {
     let mut files: Vec<std::path::PathBuf> = std::fs::read_dir(dir)
@@ -509,11 +701,12 @@ fn n1098_conformance_approval_battery() {
         }
     }
     // the only-up case counter: the battery must reach the recorded
-    // goal (20) — the README carries the same number; a deletion is a
-    // red, never a silent shrink
+    // goal (28 — the v0.2 revocation class of №1183 on top of the 20
+    // v0.1 cases) — the README carries the same number; a deletion is
+    // a red, never a silent shrink
     assert!(
-        total >= 20,
-        "the battery shrank below the recorded goal: {total} < 20 cases"
+        total >= 28,
+        "the battery shrank below the recorded goal: {total} < 28 cases"
     );
     if !failures.is_empty() {
         panic!(

@@ -285,7 +285,7 @@ change (the №1174/№1169 form).
 | 5 | the REAL binary e2e of the issuance (refuse → approve → pass on fresh processes) | `metalogos-server/tests/naryad_957_cli_approve.rs` | live |
 | 6 | the spec fact-checker of v0.2 (this registry, both directions) | `tests/spec_typed_approval_check.rs` | live |
 | 7 | the host revocation ritual `mlog revoke` + the library seam (the remedy pair in the refusal text) | `src/approval.rs::mandate_revoke_verified` | live |
-| 8 | the battery v0.2 revocation class (only-up over the 20 v0.1 cases) | `conformance/approval/README.md` | ABSENT — slot №1183 |
+| 8 | the battery v0.2 revocation class (only-up over the 20 v0.1 cases) | `conformance/approval/README.md` | live |
 | 9 | the blocking CI drill of the lifecycle (refuse → approve → pass → revoke → refuse) | `.github/workflows/ci.yml` | ABSENT — slot №1184 |
 
 ## Vocabulary

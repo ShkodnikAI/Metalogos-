@@ -1,0 +1,7 @@
+id: approval-024-remedy-pair
+spec_norm: "docs/spec/typed-approval.md v0.2 §The gate — the human remedy names the lifecycle PAIR (approve + revoke — ADR-0249 §2.4)"
+op: gate_refusal_pair
+carrier: cron_run
+expect:
+  verdict: ok
+  contains: ["remedy-approve=mlog approve carrier:cron_run", "remedy-revoke=mlog revoke carrier:cron_run"]

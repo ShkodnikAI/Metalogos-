@@ -2760,7 +2760,7 @@ dependencies = [
  "tempfile",
  "tesseract",
  "thiserror 2.0.21",
- "tokenizers 1.0.0",
+ "tokenizers 1.0.1",
  "url",
  "urlencoding",
  "uuid",
@@ -2777,7 +2777,7 @@ dependencies = [
  "image",
  "serde",
  "tempfile",
- "tokenizers 1.0.0",
+ "tokenizers 1.0.1",
 ]
 
 [[package]]
@@ -4883,9 +4883,9 @@ dependencies = [
 
 [[package]]
 name = "tokenizers"
-version = "1.0.0"
+version = "1.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5c2d3f54668c7380de2ef2613fc7a593ddb7bc6bcaef08e97d3c1e652b1c9e87"
+checksum = "6fa997010043d6c418dd332b62c93dbe4b4f1a024cf0255d6f9e7297c7aa9b5b"
 dependencies = [
  "tk-convert",
  "tk-encode",

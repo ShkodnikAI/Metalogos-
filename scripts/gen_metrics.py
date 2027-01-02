@@ -1918,22 +1918,29 @@ def slot_class_problems(rows: list[dict] | None = None) -> list[str]:
 
 
 def slot_class_counts(rows: list[dict] | None = None) -> dict:
-    """The three honest counts over the 13 slots: how many carry a
-    structural fact, how many a BEHAVIOURAL one, and how many have a USER
-    surface (builtin/cli/declaration — the analyzer path is not one).
+    """The three honest counts over the 13 slots: how many count a live
+    ANCHOR, how many a BEHAVIOURAL fact, and how many have a USER surface
+    (builtin/cli/declaration — the analyzer path is not one).
+
+    The STRUCTURAL count is the anchor count, NOT a class-label census:
+    the anchors are real on either class — a `behavioural` row still
+    carries its live `evidence=` needle (checked above), so flipping a
+    fact to class=behavioural does not drop its anchor. «A dropped anchor
+    is a gate failure, not a class change» — the №959 naryad's own test
+    pins it (`n959_the_three_counts_are_live_and_the_structural_one_
+    is_complete` asserts structural == 13 beside ten behavioural slots),
+    and the ADR-0221 §2.3a ratchet reads the same line: «the CI ratchet
+    over the structural anchors stands untouched».
 
     A slot counts for `behavioural` only if one of its facts is
     behavioural AND its roster row is problem-free; the same for the
-    surface. Fail-closed: any roster problem zeroes the behavioural and
-    surface counts rather than reporting a number that the tree does not
-    support."""
+    surface. Fail-closed: any roster problem zeroes all three counts
+    rather than reporting a number that the tree does not support."""
     if rows is None:
         rows = _slot_class_rows()
     slots = sorted({r["slot"] for r in rows}, key=lambda s: int(s[1:]))
     broken = bool(slot_class_problems(rows))
-    structural = sum(
-        1 for s in slots if any(r["slot"] == s and r["class"] == "structural" for r in rows)
-    )
+    structural = 0 if broken else sum(1 for s in slots if any(r["slot"] == s for r in rows))
     behavioural = 0 if broken else sum(
         1 for s in slots if any(r["slot"] == s and r["class"] == "behavioural" for r in rows)
     )

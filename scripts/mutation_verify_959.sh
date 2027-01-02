@@ -4,17 +4,20 @@
 #
 # The contract (pipeline v1.2): the tests must be RED under the mutation
 # the naryad names — a green-under-mutation test does not pin anything.
-# The issue's «сделано, когда» names this one exactly: declare a
-# structural fact behavioural WITHOUT an executable test and
-# `gen_metrics.py --check` must go RED.
+# The issue's «сделано, когда» names this one exactly: declare a fact
+# behavioural WITHOUT its executable test and `gen_metrics.py --check`
+# must go RED.
 #
-#   M1 — C8/REPLAY_MATCH (a purely structural, kernel-only fact with no
-#        executed test anywhere near it) is relabelled `behavioural`
+#   M1 — C8/REPLAY_MATCH (behavioural since the party-A flip №1188, with
+#        its live `exec=` needle) has the needle STRIPPED — the
+#        class-agnostic form of «behavioural with no executed test»
 #        -> `gen_metrics.py --check` MUST exit non-zero and the message
 #           MUST name the missing `exec=`.
 #
-#   M2 — C1/ATTEST_MAP (a real builtin surface) is relabelled
-#        `kernel-only`
+#   M2 — C1/ATTEST_MAP (a real builtin surface) is understated to
+#        `kernel-only` (the class-agnostic surface swap — whatever the
+#        class, the declared surface must agree with the reachability
+#        scan)
 #        -> `--check` MUST exit non-zero: an UNDERSTATED row hides a
 #           capability as surely as an overstated one overclaims it, and
 #           the gate refuses both directions.
@@ -36,14 +39,14 @@ cp "$ROSTER" "$BK" || exit 1
 fail() { cp "$BK" "$ROSTER"; echo "MUTATION VERIFY: FAIL — $1"; exit 1; }
 restore() { cp "$BK" "$ROSTER"; }
 
-echo "── M1: a structural fact relabelled behavioural, with no executed test ──"
+echo "── M1: a behavioural fact stripped of its executed test ──"
 python3 - <<'EOF'
 p = 'scripts/ci/slot_class_roster.txt'
 s = open(p, encoding='utf-8').read()
-needle = 'slot C8 fact=REPLAY_MATCH class=structural'
+needle = (' exec=tests/naryad_1188_behavioral_party_a.rs'
+          '#the C8 REPLAY_MATCH counter and the run must not diverge')
 assert needle in s, "the C8 row moved — repair the mutation target"
-open(p, 'w', encoding='utf-8').write(
-    s.replace(needle, 'slot C8 fact=REPLAY_MATCH class=behavioural', 1))
+open(p, 'w', encoding='utf-8').write(s.replace(needle, '', 1))
 EOF
 [ $? -eq 0 ] || fail "M1 could not be applied"
 if python3 -I scripts/gen_metrics.py --check >/tmp/n959_m1.log 2>&1; then
@@ -54,14 +57,14 @@ grep -q "class=behavioural with NO exec=" /tmp/n959_m1.log \
 echo "   M1 OK — RED, and the refusal names the missing executed test"
 restore
 
-echo "── M2: a real builtin surface relabelled kernel-only ──"
+echo "── M2: a real builtin surface understated to kernel-only ──"
 python3 - <<'EOF'
 p = 'scripts/ci/slot_class_roster.txt'
 s = open(p, encoding='utf-8').read()
-needle = 'slot C1 fact=ATTEST_MAP class=structural surface=builtin'
+needle = 'surface=builtin module=src/nn/attest.rs'
 assert needle in s, "the C1 row moved — repair the mutation target"
 open(p, 'w', encoding='utf-8').write(
-    s.replace(needle, 'slot C1 fact=ATTEST_MAP class=structural surface=kernel-only', 1))
+    s.replace(needle, 'surface=kernel-only module=src/nn/attest.rs', 1))
 EOF
 [ $? -eq 0 ] || fail "M2 could not be applied"
 if python3 -I scripts/gen_metrics.py --check >/tmp/n959_m2.log 2>&1; then

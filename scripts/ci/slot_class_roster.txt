@@ -72,13 +72,13 @@ slot C5 fact=OFFLINE_SUITE class=behavioural surface=builtin module=src/llm.rs e
 # PR — the both-directions gate above). The surface form is `cli` (the №1182
 # `Commands::Revoke` host-CLI precedent); the surfaces read and answer the
 # modules' own verdicts, they never change behaviour, state or policy.
-slot C6 fact=SEMA_EXTERNAL class=structural surface=cli module=src/semantic_types.rs evidence=metalogos-server/src/bin/mlog.rs#fn cmd_sema_types
+slot C6 fact=SEMA_EXTERNAL class=behavioural surface=cli module=src/semantic_types.rs evidence=metalogos-server/src/bin/mlog.rs#fn cmd_sema_types exec=tests/naryad_1189_behavioral_party_b.rs#the C6 SEMA_EXTERNAL counter and the run must not diverge
 slot C7 fact=REPRO_BITFORBIT class=behavioural surface=cli module=src/compliance_pack.rs evidence=src/compliance_pack.rs#pub fn exec=tests/naryad_1188_behavioral_party_a.rs#the C7 REPRO_BITFORBIT counter and the run must not diverge
 slot C8 fact=REPLAY_MATCH class=behavioural surface=builtin module=src/decision_trace.rs evidence=src/decision_trace.rs#pub fn exec=tests/naryad_1188_behavioral_party_a.rs#the C8 REPLAY_MATCH counter and the run must not diverge
-slot C9 fact=TAINT_GENERATOR_SPACE class=structural surface=cli module=src/audit.rs evidence=metalogos-server/src/bin/mlog.rs#fn cmd_audit_taint_roster
+slot C9 fact=TAINT_GENERATOR_SPACE class=behavioural surface=cli module=src/audit.rs evidence=metalogos-server/src/bin/mlog.rs#fn cmd_audit_taint_roster exec=tests/naryad_1189_behavioral_party_b.rs#the C9 TAINT_GENERATOR_SPACE counter and the run must not diverge
 slot C9 fact=TAINT_PROGRAMS_PER_RUN class=behavioural surface=cli module=src/audit.rs evidence=metalogos-server/src/bin/mlog.rs#fn cmd_audit_taint_roster exec=tests/naryad_956_delivery_forms.rs#the counter and the run must not diverge
 slot C10 fact=JURISDICTION_MATRIX class=behavioural surface=declaration module=src/jurisdiction.rs evidence=metalogos-server/src/mcp_policy.rs#jurisdiction:: exec=tests/naryad_1188_behavioral_party_a.rs#the C10 JURISDICTION_MATRIX counter and the run must not diverge
 slot C11 fact=APPROVAL_COVERAGE class=behavioural surface=builtin module=src/approval.rs evidence=src/builtins/approval.rs#approval:: exec=tests/naryad_1188_behavioral_party_a.rs#the C11 APPROVAL_COVERAGE counter and the run must not diverge
-slot C12 fact=REPRO_BITFORBIT class=structural surface=cli module=src/compliance.rs evidence=metalogos-server/src/bin/mlog.rs#fn cmd_compliance_verify
-slot C13 fact=INSTITUTIONAL_READY class=structural surface=cli module=src/provider_contract.rs evidence=metalogos-server/src/bin/mlog.rs#fn cmd_contract
-slot C13 fact=VERTICAL_PROFILES class=structural surface=cli module=src/vertical.rs evidence=metalogos-server/src/bin/mlog.rs#fn cmd_vertical
+slot C12 fact=REPRO_BITFORBIT class=behavioural surface=cli module=src/compliance.rs evidence=metalogos-server/src/bin/mlog.rs#fn cmd_compliance_verify exec=tests/naryad_1189_behavioral_party_b.rs#the C12 REPRO_BITFORBIT counter and the run must not diverge
+slot C13 fact=INSTITUTIONAL_READY class=behavioural surface=cli module=src/provider_contract.rs evidence=metalogos-server/src/bin/mlog.rs#fn cmd_contract exec=tests/naryad_1189_behavioral_party_b.rs#the C13 INSTITUTIONAL_READY counter and the run must not diverge
+slot C13 fact=VERTICAL_PROFILES class=behavioural surface=cli module=src/vertical.rs evidence=metalogos-server/src/bin/mlog.rs#fn cmd_vertical exec=tests/naryad_1189_behavioral_party_b.rs#the C13 VERTICAL_PROFILES counter and the run must not diverge

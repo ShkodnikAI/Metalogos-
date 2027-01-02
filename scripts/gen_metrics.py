@@ -274,6 +274,18 @@ GATE_046_GOALS = REPO / "scripts" / "ci" / "gate_046_goals.txt"
 TERMINAL_STOP_FLOOR_OWNER = 13
 TERMINAL_ADR_0221 = REPO / "docs" / "adr" / "0221-terminal-stop-1-0.md"
 
+# №1189 (волна W-AK, gh#2531): the §2.3a WAVE RATCHETS — the behavioural
+# and user-surface floors (ADR-0250 §2.4, the №841/№921 discipline). The
+# owner constants are the wave's TARGETS (the dispatch gh#2534: behavioural
+# 1 → 13, user-surface 9 → 13); the landed floor value is the FACTUAL
+# merged count at the PR's moment (the full party lands 13 and 13). The
+# floors are only-up: a lowering edit below the owner constants is the
+# loud FLOOR LOWERING REFUSED (the №776 form) — the tamper traps spring
+# on both. The structural floor above stands untouched (ADR-0221 §2.3a
+# verbatim: «the CI ratchet over the structural anchors stands untouched»).
+WAVE_BEHAVIOURAL_FLOOR_OWNER = 13
+WAVE_USER_SURFACE_FLOOR_OWNER = 13
+
 
 APPROVAL_RS = REPO / "src" / "approval.rs"
 CI_YML = REPO / ".github" / "workflows" / "ci.yml"
@@ -2629,6 +2641,7 @@ def terminal_stop_gate_check(
     slot_map: dict | None = None,
     roster_texts: dict | None = None,
     adr_text: str | None = None,
+    class_roster_text: str | None = None,
 ) -> int:
     """The gate_046 only-up floor over the TERMINAL_STOP aggregate —
     the gate_040–045 form (№924): the STRICT loader (fail-closed on a
@@ -2637,7 +2650,16 @@ def terminal_stop_gate_check(
     gh#1853 — 13, only-up; the floor-lowering class (г)) and the live
     13-slot verdict (the №735 aggregate — the same functions --check
     uses). Returns 0 green / 1 red / 2 broken — the main --check exit
-    form; the tamper traps call it with the substituted texts."""
+    form; the tamper traps call it with the substituted texts.
+
+    №1189 (волна W-AK): the §2.3a WAVE RATCHETS ride the same gate file
+    (goal_behavioural_min / goal_user_surface_min — ADR-0250 §2.4, the
+    №841/№921 discipline): the owner-constant lowering refusal and the
+    factual-count floor breach are enforced here beside the structural
+    floor — the 1.0 gate itself reads the behavioural ∧ user-surface
+    count per the amended definition. `class_roster_text` substitutes
+    the №959 roster IN MEMORY for the tamper traps (the live tree is
+    never touched)."""
     try:
         term_floors = load_floors_strict(GATE_046_GOALS, text=floor_text)
     except ValueError as exc:
@@ -2681,7 +2703,9 @@ def terminal_stop_gate_check(
     # readiness. The ADR-0221 amendment (§2.3a) is ACCEPTED — the owner's
     # verbatim «Принято», 2026-12-11 (naryad №1075): the 1.0 gate itself
     # reads the behavioural ∧ user-surface count per the amended definition.
-    problems = slot_class_problems()
+    problems = slot_class_problems(
+        None if class_roster_text is None else _slot_class_rows(class_roster_text)
+    )
     if problems:
         print(
             "FACT-CLASS DIVERGENCE (№959): the roster and the live tree "
@@ -2689,7 +2713,44 @@ def terminal_stop_gate_check(
             file=sys.stderr,
         )
         return 1
-    cls = slot_class_counts()
+    cls = slot_class_counts(
+        None if class_roster_text is None else _slot_class_rows(class_roster_text)
+    )
+    # №1189 (волна W-AK, gh#2531): the §2.3a wave ratchets — the
+    # behavioural and user-surface floors (ADR-0250 §2.4, the №841/№921
+    # discipline; the same file, the same strict loader, fail-closed on a
+    # missing key — a wave floor that silently vanished would read as a
+    # gate that never existed).
+    for key, owner, label, dict_key in (
+        ("goal_behavioural_min", WAVE_BEHAVIOURAL_FLOOR_OWNER, "behavioural", "behavioural"),
+        ("goal_user_surface_min", WAVE_USER_SURFACE_FLOOR_OWNER, "user-surface", "user_surface"),
+    ):
+        wave_floor = term_floors.get(key)
+        if wave_floor is None:
+            print(
+                f"ERROR: gate_046_goals.txt carries no {key} floor — the §2.3a "
+                "wave ratchet is missing (ADR-0250 §2.4)",
+                file=sys.stderr,
+            )
+            return 2
+        if wave_floor < owner:
+            print(
+                f"FLOOR LOWERING REFUSED: gate_046 {key} ({wave_floor}) is below "
+                f"the owner constant ({owner} — the wave W-AK dispatch constant, "
+                "gh#2534 / ADR-0250 §2.4); the floor is only-up — the change is "
+                "an explicit owner transaction",
+                file=sys.stderr,
+            )
+            return 1
+        if cls[dict_key] < wave_floor:
+            print(
+                f"FLOOR BREACH: TERMINAL_STOP {label} {cls[dict_key]}/{cls['slots']} < "
+                f"the {key} floor {wave_floor} (only-up) — the §2.3a closure state "
+                "does not hold (restore the executed test honestly — never a "
+                "relabel, never a silent gate edit)",
+                file=sys.stderr,
+            )
+            return 1
     print(
         f"OK: the №924 floor holds — TERMINAL_STOP {green}/{total} "
         f"(gate_046 floor {term_floor}, only-up) — the 13 capability "
@@ -3868,6 +3929,65 @@ def tamper_test() -> int:
         print(
             "tamper-test: TRAP FAILED — the lowered gate_046 floor was NOT "
             "refused (the lowering passed)",
+            file=sys.stderr,
+        )
+        return 1
+
+    # Trap 59 (the wave-floor lowering class (г), №1189): a wave ratchet
+    # (goal_behavioural_min) LOWERED below the owner constant is a loud
+    # refusal — the §2.3a floors are only-up (ADR-0250 §2.4, the №776
+    # form), the same transaction discipline the structural floor reads.
+    wave_lowered = roster_live.replace(
+        "goal_behavioural_min 13", "goal_behavioural_min 12", 1
+    )
+    if wave_lowered == roster_live:
+        print(
+            "tamper-test: TRAP FAILED — the wave ratchet anchor drifted "
+            "(goal_behavioural_min is missing from gate_046_goals.txt)",
+            file=sys.stderr,
+        )
+        return 1
+    if terminal_stop_gate_check(floor_text=wave_lowered) != 1:
+        print(
+            "tamper-test: TRAP FAILED — the lowered goal_behavioural_min was "
+            "NOT refused (the wave-floor lowering passed)",
+            file=sys.stderr,
+        )
+        return 1
+
+    # Trap 60 (the wave-floor breach class (а), №1189): a VALID roster —
+    # zero problems — whose behavioural count sits below the landed floor
+    # (a slot flipped back to structural) is a FLOOR BREACH, not a pass:
+    # the §2.3a closure state is only-up over the FACTUAL count. The
+    # flip-back is applied to an in-memory copy (the live tree untouched);
+    # the row keeps its exec= needle, so the roster stays problem-free and
+    # the refusal must come from the FLOOR, not from the class gate.
+    roster_copy = SLOT_CLASS_ROSTER.read_text(encoding="utf-8")
+    flipped_back = roster_copy.replace(
+        "slot C1 fact=ATTEST_MAP class=behavioural",
+        "slot C1 fact=ATTEST_MAP class=structural",
+        1,
+    )
+    if flipped_back == roster_copy:
+        print(
+            "tamper-test: TRAP FAILED — the C1 flip-back anchor drifted (the "
+            "party-A row moved — repair the trap target, not the gate)",
+            file=sys.stderr,
+        )
+        return 1
+    if _slot_class_rows(flipped_back) and slot_class_problems(
+        _slot_class_rows(flipped_back)
+    ):
+        print(
+            "tamper-test: TRAP FAILED — the flip-back roster is NOT problem-free "
+            "(the breach trap must prove the FLOOR fires, not the class gate)",
+            file=sys.stderr,
+        )
+        return 1
+    if terminal_stop_gate_check(class_roster_text=flipped_back) != 1:
+        print(
+            "tamper-test: TRAP FAILED — the below-floor behavioural count did "
+            "NOT breach the wave floor (the breach passed)",
             file=sys.stderr,
         )
         return 1

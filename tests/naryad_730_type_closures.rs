@@ -125,15 +125,17 @@ fn n730_open_fixed_list_ground_stays_unknown_in_registry() {
     // wave 54) closed graph_path, vision_list, vision_lora_load —
     // the spellings pinned in tests/naryad_744_lane_alpha_spellings.rs.
     for name in [
-        // the ПДн residue (10 after №740) — the movement №6 package,
-        // the query* three closed by №740 with the live-handler fact
-        "generate_key",
+        // the ПДн residue (7 after №1194) — the movement №6 package,
+        // the query* three closed by №740 with the live-handler fact;
+        // generate_key/memory_read/secret left the Unknown ground: №1194
+        // (волна W-AM, gh#2547) typed them typed-coarse (Secret / the
+        // Secret|String union, the №744 meta-less form) — the rows stay
+        // OPEN in goal032 (typed-coarse ≠ covered — §8.2/§8.3 ADR-0193)
+        // — tests/naryad_1194_type_closures.rs.
         "memory_open",
-        "memory_read",
         "recipe_list",
         "recipe_search",
         "request_body",
-        "secret",
         "session_poll_wake",
         "session_take_interrupt",
         "stdin",
@@ -155,7 +157,10 @@ fn n730_open_fixed_list_ground_stays_unknown_in_registry() {
         "forecast_next",
         "goal_make",
         "inspect",
-        "media_source_capture",
+        // media_source_capture left the Unknown ground: №1194 (W-AM,
+        // gh#2547) typed it Media (the №740 flat-set word, the LIVE
+        // dispatch arm) — typed-coarse, stays OPEN in goal032 —
+        // tests/naryad_1194_type_closures.rs.
         "pose_make",
         "reflex_bpe_load",
         // reflex_generate left the DEFAULT-build ground: №799 (gh#1546,
@@ -165,7 +170,11 @@ fn n730_open_fixed_list_ground_stays_unknown_in_registry() {
         // reflex_list left the refusal ground: №748 (gh#1392, wave 55)
         // closed it List<String> through the live shared dispatch —
         // tests/naryad_748_wall_walk.rs.
-        "reflex_load",
+        // reflex_load left the Unknown ground: №1194 (волна W-AM,
+        // gh#2547) typed it Reflex (the №740 flat-set word, the shared
+        // dispatch arm reflex.rs:1113) — typed-coarse, stays OPEN in
+        // goal032 (§8.2/§8.3 ADR-0193) —
+        // tests/naryad_1194_type_closures.rs.
         // resolve_skill_index — №751 (wave 56) re-classed the №717
         // "true stub" anchor: the row is LIVE on both lanes but the
         // lanes DIVERGE (the TW type_name SkillIndex_{dept} vs the
@@ -173,7 +182,10 @@ fn n730_open_fixed_list_ground_stays_unknown_in_registry() {
         // divergence class (the ADR-0075 family); the Unknown pin
         // stays — tests/naryad_751_endgame_walk.rs.
         "resolve_skill_index",
-        "series_make",
+        // reflex_load/series_make left the Unknown ground: №1194 (W-AM,
+        // gh#2547) typed them typed-coarse (Reflex / SeriesHandle — the
+        // №740 flat-set words); they stay OPEN in goal032 —
+        // tests/naryad_1194_type_closures.rs.
         "series_pull",
         "subgraph_extract",
         "trajectory_make",

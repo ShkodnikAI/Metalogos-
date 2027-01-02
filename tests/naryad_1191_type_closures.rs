@@ -221,21 +221,22 @@ fn n1191_the_spectral_unions_name_every_reachable_arm() {
 
 #[test]
 fn n1191_the_residual_32_stays_unknown_after_the_fresh_walk() {
-    // The dictionary lane (18) — the opaque handles without their
-    // spellings (or the bare-opaque ground the №748 reflex_load form
-    // keeps: typed-coarse WITHOUT closing → Unknown stays): secret,
-    // generate_key, memory_open, memory_read (the Secret|String union —
-    // the Secret arm is not covered-grade), series_make, series_pull,
-    // forecast_next, device_open, duplex_open, pose_make,
-    // trajectory_make, goal_make, subgraph_extract, media_source_capture
-    // (the fresh dispatch walk: the Ok arm IS Value::Media —
-    // media.rs:456), vision_load (the fresh walk: Value::Vision —
-    // vision.rs:637), request_body, call_llm_schema, config_load.
-    // The behavior lane (14): backend_select, session_poll_wake,
+    // The №1194 (волна W-AM, 02.01.2027) revision: the §8.3 dictionary
+    // tranche typed SIX rows typed-coarse (secret, generate_key,
+    // series_make, media_source_capture, reflex_load, memory_read — the
+    // typed pins live in tests/naryad_1194_type_closures.rs); they remain
+    // OPEN in goal032 (typed-coarse ≠ covered — §8.2/§8.3 ADR-0193), so
+    // the FIXED-list counter stands at 35/67. The honest-Unknown residual
+    // ground is now 26: the dictionary lane (12) — the opaque handles
+    // without their spellings: memory_open, series_pull, forecast_next,
+    // device_open, duplex_open, pose_make, trajectory_make, goal_make,
+    // subgraph_extract, vision_load (the fresh walk: Value::Vision —
+    // vision.rs:637), request_body, call_llm_schema, config_load. The
+    // behavior lane (14): backend_select, session_poll_wake,
     // session_take_interrupt (the №543 walls — NOT touched by the
     // dispatch), find, inspect, resolve_skill_index, stdin, recipe_list,
-    // recipe_search, reflex_bpe_load, reflex_generate, reflex_load,
-    // video_fetch_weights.
+    // recipe_search, reflex_bpe_load, reflex_generate,
+    // video_fetch_weights, voice_load.
     const RESIDUAL: &[&str] = &[
         "backend_select",
         "call_llm_schema",
@@ -244,22 +245,16 @@ fn n1191_the_residual_32_stays_unknown_after_the_fresh_walk() {
         "duplex_open",
         "find",
         "forecast_next",
-        "generate_key",
         "goal_make",
         "inspect",
-        "media_source_capture",
         "memory_open",
-        "memory_read",
         "pose_make",
         "recipe_list",
         "recipe_search",
         "reflex_bpe_load",
         "reflex_generate",
-        "reflex_load",
         "request_body",
         "resolve_skill_index",
-        "secret",
-        "series_make",
         "series_pull",
         "session_poll_wake",
         "session_take_interrupt",
@@ -270,7 +265,13 @@ fn n1191_the_residual_32_stays_unknown_after_the_fresh_walk() {
         "vision_load",
         "voice_load",
     ];
-    assert_eq!(RESIDUAL.len(), 32, "67 − 35 — the honest residual");
+    assert_eq!(
+        RESIDUAL.len(),
+        26,
+        "67 − 35 = 32 open of the FIXED list; №1194 (W-AM) typed six of \
+         them typed-coarse (still open — the honest §8.2/§8.3 fact), the \
+         Unknown ground is 26"
+    );
     // The NON-default-gated rows are ABSENT from the compiled default
     // registry (reflex_generate rides candle, video_fetch_weights rides
     // video, voice_load rides voice) — their Unknown ground lives on the

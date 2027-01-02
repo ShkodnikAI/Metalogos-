@@ -170,24 +170,30 @@ fn n748_the_wall_stays_unknown_in_registry() {
         "subgraph_extract",
         "forecast_next",
         "vision_load",
-        // opaque with a name — coarse, not covered (4)
-        "series_make",
-        "media_source_capture",
-        "secret",
-        "generate_key",
+        // opaque with a name — coarse, not covered: the FOUR left the
+        // Unknown ground — №1194 (волна W-AM, gh#2547) typed them
+        // typed-coarse (SeriesHandle / Media / Secret — the №740
+        // flat-set words); the rows stay OPEN in goal032 (typed-coarse
+        // ≠ covered — §8.2/§8.3 ADR-0193) —
+        // tests/naryad_1194_type_closures.rs.
         // data-dependent — the bare arms not covered (3)
         "call_llm_schema",
         "config_load",
         "find",
-        // the coarse-opaque dispatch arm (1)
-        "reflex_load",
+        // the coarse-opaque dispatch arm: reflex_load left the Unknown
+        // ground — №1194 (W-AM, gh#2547) typed it Reflex (the №740
+        // flat-set word) — typed-coarse, stays OPEN in goal032 —
+        // tests/naryad_1194_type_closures.rs.
         // owner-gated lanes — the (β) gate 7 (4)
         "session_poll_wake",
         "session_take_interrupt",
         "backend_select",
         "inspect",
-        // parked / dynamic (2)
-        "memory_read",
+        // parked / dynamic (1 after №1194): memory_read left the
+        // Unknown ground — №1194 (W-AM, gh#2547) typed it the
+        // Secret|String union (the №744 meta-less form; the Secret arm
+        // keeps the private lane honest) — typed-coarse, stays OPEN in
+        // goal032 — tests/naryad_1194_type_closures.rs.
         "request_body",
         // always-empty List (2)
         "recipe_list",

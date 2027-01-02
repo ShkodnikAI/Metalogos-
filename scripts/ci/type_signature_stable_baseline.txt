@@ -56,4 +56,11 @@ line stays outside the match)
 # parameterized/field-meta/precise metrics (their baselines raised in
 # THIS same PR, the №757/№613 procedure); grade_exact (experimental)
 # rides outside the PRIMARY denominator.
-# threshold_bp: 7735
+# №1194 (волна W-AM, 02.01.2027): FIVE of the six §8.3 dictionary-tranche
+# rows ride the stable tier (secret, generate_key, media_source_capture,
+# reflex_load, memory_read — series_make is experimental and rides
+# outside the №809 PRIMARY denominator) — the stable share 410/530 =
+# 7735 bp → 415/530 = 7830 bp (the floor follows the fact in THIS same
+# PR, №757/№613); typed-coarse by №644 — the goal032 counter does not
+# move (35/67, the honest delta 0, §8.2/§8.3 ADR-0193).
+# threshold_bp: 7830

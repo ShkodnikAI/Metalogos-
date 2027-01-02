@@ -45,5 +45,18 @@
 # THE ROSTER (the gate_045 field form — one floor line, machine-read by
 # load_floors_strict; the map above is the human-readable twin the
 # machine and the person read the same way):
+#
+# THE WAVE W-AK RATCHETS (naryad №1189, gh#2531; ADR-0221 §2.3a + ADR-0250
+# §2.4, the №841/№921 discipline): the behavioural and the user-surface
+# floors ride the SAME gate file — the dispatch constants are the wave
+# targets (behavioural 1 → 13, user-surface 9 → 13; the landed value is
+# the FACTUAL merged count at the PR's moment — the full party lands 13
+# and 13), only-up; a lowering edit is refused loudly (FLOOR LOWERING
+# REFUSED, the №776 form — the tamper traps spring on both). The
+# gate_046 structural floor above stands untouched — ADR-0221 §2.3a
+# verbatim: «the CI ratchet over the structural anchors stands
+# untouched».
 
 goal_terminal_stop_min 13
+goal_behavioural_min 13
+goal_user_surface_min 13

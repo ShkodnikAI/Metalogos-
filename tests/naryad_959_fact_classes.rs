@@ -72,9 +72,15 @@ fn n959_the_slot_class_roster_is_in_sync_with_the_tree() {
 
 /// The three counts are PRINTED, and the structural one still covers all
 /// 13 slots (the anchors are real; the only-up floor over them stands).
-/// The behavioural and user-surface counts are the honest additions, and
-/// they are deliberately allowed to be low — a low number that is true is
-/// the point of this naryad.
+/// The behavioural and user-surface counts are the honest additions. The
+/// №959-era text said they were «deliberately allowed to be low» — that
+/// was the wave's START state; the wave W-AK (the owner's dispatch word
+/// gh#2534, the contract ADR-0250 §2.3/§2.4) closed point (1) of the
+/// ADR-0221 §2.3a amendment (Accepted — the owner's verbatim «Принято»,
+/// ACC-1, 2026-12-11, №1075): every slot's fact is behavioural now, and
+/// the only-up discipline continues in the gate_046 wave floors
+/// (goal_behavioural_min / goal_user_surface_min — the FLOOR LOWERING
+/// REFUSED refusal).
 #[test]
 fn n959_the_three_counts_are_live_and_the_structural_one_is_complete() {
     let counts = gen_metrics_eval(
@@ -103,14 +109,22 @@ fn n959_the_three_counts_are_live_and_the_structural_one_is_complete() {
         behavioural <= slots && surface <= slots,
         "a count cannot exceed the slot set"
     );
-    // The honest direction of travel: both numbers may only be raised by
-    // WIRING something, never by relabelling. The roster check above is
-    // what enforces that; this assertion records the intent.
-    assert!(
-        behavioural < slots,
-        "if every slot is behavioural-GREEN, the ADR-0221 §2.3a amendment \
-         is satisfied — update this test and the 1.0 gate together, with \
-         the owner's acceptance, rather than letting it pass silently"
+    // The AMENDED state (the ADR-0221 §2.3a closure, the wave W-AK): the
+    // counts may only be RAISED by WIRING something, never by relabelling
+    // (the roster check above is what enforces that); with the party-B
+    // flips (№1189) every slot is behavioural-GREEN — this assert records
+    // the amendment state the gate_046 wave floors now hold only-up.
+    assert_eq!(
+        behavioural, slots,
+        "the ADR-0221 §2.3a closure state moved: behavioural {behavioural}/{slots} \
+         — if a slot UN-flipped, restore its executed test honestly (never a \
+         relabel); the wave floors live in scripts/ci/gate_046_goals.txt"
+    );
+    assert_eq!(
+        surface, slots,
+        "the user-surface closure state moved: {surface}/{slots} — every slot's \
+         capability must stay reachable through a builtin, the CLI or a \
+         declaration (the №959 both-directions gate)"
     );
 }
 

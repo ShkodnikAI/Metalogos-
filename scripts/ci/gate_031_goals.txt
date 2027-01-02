@@ -163,7 +163,12 @@ goal_sensitive_surface_bp: 4782
 # (110*10000)//145 = 7586 bp (the same-PR raise, №757).
 # №1125 (issue #2337): the sensitive-surface share moves 7660 -> 7674 with
 # the pattern_promote row (the machine source: sensitive_surface_share.py).
-fact_sensitive_surface_bp: 7701
+# №1191 (волна W-AL, 02.01.2027): metric_list parameterized List<String>
+# (the №631/№650 mirror, telemetry.rs:288-290) — the covered 134 →
+# 135/174; the machine read (135*10000)//174 = 7758 bp; the floor raised
+# in the SAME PR (the №757/№613 procedure — sensitive_surface_baseline.txt
+# 7600 → 7758, the standing owed 7701 move caught up in the same breath).
+fact_sensitive_surface_bp: 7758
 # №1059 (gh#2207, ZG-11): the classification grows by the two Internal
 # reads (the №316 rows) — the fixed-denominator coverage dilutes:
 # 7625 bp (the floor 7600 stays).

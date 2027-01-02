@@ -44,4 +44,16 @@ line stays outside the match)
 # №1034 (issue #2139, ADR-0225): the machine's own advisory note names
 # the raise (the stable share rose with the six typed pg rows):
 # stable 373/492 → 379/498 = 7581 bp (the №809 PRIMARY definition).
-# threshold_bp: 7581
+# threshold_bp was 7581 — superseded by the №1191 move below (the
+# gate parser reads the FIRST "# threshold_bp: N" line — the history
+# is prose here).
+#
+# №1191 (волна W-AL, 02.01.2027): the machine's own advisory note names
+# the raise — the stable share has stood at 410/530 = 7735 bp since the
+# W-J/W-AK moves (the owed same-PR raise recorded here, the №863 ride
+# form). №1191's spellings parameterize already-typed STABLE rows — the
+# stable count is unchanged (410/530); the movement lives in the
+# parameterized/field-meta/precise metrics (their baselines raised in
+# THIS same PR, the №757/№613 procedure); grade_exact (experimental)
+# rides outside the PRIMARY denominator.
+# threshold_bp: 7735

@@ -383,6 +383,15 @@ line stays outside the match)
 # gate parser reads the FIRST "# threshold_bp: N" line — the history
 # is prose here).
 #
-# №1034 (issue #2139, ADR-0225): the machine's own advisory note names
-# the raise: the general share rose to 7169 bp with the six typed rows.
-# threshold_bp: 7169
+# threshold_bp was 7169 — superseded by the №1191 move below (the
+# gate parser reads the FIRST "# threshold_bp: N" line — the history
+# is prose here).
+#
+# №1191 (волна W-AL, 02.01.2027): the machine's own advisory note names
+# the raise — the general share has stood at 439/592 = 7415 bp since the
+# W-J/W-AK typing moves (the owed same-PR raise recorded here, the №863
+# ride form). №1191's own spellings parameterize already-typed rows —
+# the typed count is unchanged (439/592); the movement lives in the
+# parameterized/field-meta/precise metrics (their baselines raised in
+# THIS same PR, the №757/№613 procedure).
+# threshold_bp: 7415

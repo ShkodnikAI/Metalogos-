@@ -373,4 +373,19 @@ line stays outside the match)
 # denominator by two (pg_query/pg_query_one: Source ∧ Secret; the row
 # results carry the whole-value labels — the coarse List/Struct
 # spelling is the honest one, the uncovered reason "typed-coarse").
-# threshold_bp: 7600
+# threshold_bp was 7600 — superseded by the №1191 move below (the
+# gate parser reads the FIRST "# threshold_bp: N" line — the history
+# is prose here).
+#
+# ── №1191 (волна W-AL, 02.01.2027): the sensitive-SOURCE closure —
+# metric_list parameterized List<String> (the №631/№650 mirror: the
+# ONLY Ok arm maps the BTreeMap keys to Value::String, telemetry.rs:
+# 288-290) — the covered 134 → 135/174; the machine read:
+# (135*10000)//174 = 7758 bp. The raise CATCHES UP the standing owed
+# move (the machine's own note named 7701 — the fact the W-J/W-AK
+# waves left above the №1034 floor, the №863 ride form) AND this PR's
+# own closure in the SAME PR (the №757/№613 procedure — the machine's
+# own note). The goal032 fixed-list counter is UNCHANGED 35/67 (the
+# honest delta 0 — the residual sits on the recorded lanes, ADR-0193
+# §6.1; the refusal inventory re-verified fresh in the №1191 PR).
+# threshold_bp: 7758

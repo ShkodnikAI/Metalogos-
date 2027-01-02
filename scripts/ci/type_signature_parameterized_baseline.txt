@@ -170,4 +170,24 @@ line stays outside the match)
 # (the №757/№613 procedure — the machine's own note).
 # parameterized: 100
 # LS rows: 130
-# threshold_bp: 7692
+# threshold_bp was 7692 — superseded by the №1191 move below (the
+# gate parser reads the FIRST "# threshold_bp: N" line — the history
+# is prose here).
+#
+# ── №1191 (волна W-AL, 02.01.2027): the coarse-signature tranche — the
+# №631/№650 mirror over the LIVE handlers: 18 bare List/Struct rows
+# parameterized (zip List<Struct<Pair{a:untrusted,b:untrusted}>>,
+# condense/regex_captures/metric_list List<String>, chunk/
+# pdf_extract_regions List<List>, extract_entities
+# List<Struct<Entity>{kind:internal,name:untrusted}>, and the ten
+# fixed-shape Struct metas: ask_approval/goal_complete/goals_reflect/
+# human_create/human_delete/learn_preference/memory_forget/
+# diagram_style/grade_exact/respond_html_doc/respond_html_status —
+# the set_header N7 form for the HttpResponse family); lomb_scargle and
+# spectral_peak LEAVE the denominator as the №740 unions (the №744
+# graph_path form — the two reachable arms named exactly). The machine
+# read: (145*10000)//159 = 9119 bp; the floor raised in the SAME PR
+# (the №757/№613 procedure — the machine's own note).
+# parameterized: 145
+# LS rows: 159
+# threshold_bp: 9119

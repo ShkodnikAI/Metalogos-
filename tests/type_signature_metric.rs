@@ -76,7 +76,13 @@ use metalogos::builtins::{sig_types::Type, BUILTIN_REGISTRY};
 // (the №736 intercept-walk lesson).
 // The floor 339 → 345 compiled; the SOURCE count 372/526 = 7072 bp (the
 // baseline file raised in the SAME PR — the №757/№613 procedure).
-const TYPED_FLOOR: usize = 345;
+// №1191 (волна W-AL, 02.01.2027): the compiled typed count is UNCHANGED
+// by the naryad (the 20 spellings parameterize/union-ize already-typed
+// rows — zero Unknown → typed moves); the floor raised to the live
+// compiled fact 430 with this record (the owed catch-up, the №863 ride
+// form — the source-side twin raised in the same PR:
+// type_signature_baseline.txt 7169 → 7415).
+const TYPED_FLOOR: usize = 430;
 
 #[test]
 fn typed_signature_share_never_falls_below_the_floor() {
@@ -174,7 +180,25 @@ fn every_typed_signature_is_the_honest_parse_of_its_path() {
 // and deny_event join (the live intercepts' shapes; the labeled Struct
 // head is parameterized by the №627 brace rule).
 // The compiled floor 77 → 80; the denominator 102 → 105.
-const PARAM_FLOOR: usize = 80;
+// №1191 (волна W-AL, 02.01.2027): the coarse-signature tranche — the
+// №631/№650 mirror over the LIVE handlers: 17 non-gated rows newly
+// parameterized (zip List<Struct<Pair{a:untrusted,b:untrusted}>>,
+// condense/regex_captures/metric_list List<String>, chunk/
+// pdf_extract_regions List<List>, extract_entities
+// List<Struct<Entity>{kind:internal,name:untrusted}>, ask_approval/
+// goal_complete/goals_reflect/human_create/human_delete/
+// learn_preference/diagram_style[svg=default]/grade_exact/
+// respond_html_doc/respond_html_status — the set_header N7 form for the
+// HttpResponse family; memory_forget rides the vec gate = source-only);
+// lomb_scargle and spectral_peak become the №740 unions (the №744
+// graph_path form — the two reachable arms named exactly) and LEAVE the
+// List/Struct denominator. The compiled floor 80 → 141; the compiled
+// denominator 157 → 155 — THE SHRINK IS THE FACT CHANGE the assert
+// names: the two heterogeneous-degraded rows typed AWAY from the
+// List/Struct base into the union category (recorded in the naryad and
+// the source baseline), the base never dilutes — the assert follows the
+// live fact with this record.
+const PARAM_FLOOR: usize = 141;
 /// The compiled denominator: 91 SOURCE List/Struct rows − the 4 gated
 /// vec/store rows (the same by-design source/compiled gap the TYPED_FLOOR
 /// comment documents — the gated rows are BARE List/Struct, so the
@@ -191,7 +215,11 @@ const PARAM_FLOOR: usize = 80;
 /// №740 (wave 53): query_row joins — 99 → 100.
 /// №744 (wave 54): graph_path + vision_list join — 100 → 102.
 /// №748 (wave 55): reflex_list + events_since + deny_event join — 102 → 105.
-const PARAM_LS_DENOM: usize = 105;
+/// №1191 (волна W-AL, 02.01.2027): 17 rows join the parameterized side
+/// (already counted in the base as bare List/Struct — the base shifts
+/// only by the EXITS): lomb_scargle + spectral_peak leave as the №740
+/// unions — 157 → 155 (the recorded fact change, the PARAM_FLOOR note).
+const PARAM_LS_DENOM: usize = 155;
 
 #[test]
 fn parameterized_signature_share_never_falls_below_the_floor() {
@@ -281,7 +309,16 @@ fn parameterized_signature_share_never_falls_below_the_floor() {
 // N7 (wave #1222, gh#1217): set_header ships Struct<HttpResponse> WITH
 // the 4-entry field_meta (all internal — the program-computed response
 // shape) — NOT gated, the compiled floor grows 44 → 45.
-const FIELDMETA_FLOOR: usize = 45;
+// №1191 (волна W-AL, 02.01.2027): ELEVEN fixed-shape Struct metas land
+// WITH their field_meta in this PR (ask_approval/goal_complete/
+// goals_reflect/human_create/human_delete/learn_preference/
+// memory_forget[vec-gated = source-only]/diagram_style[svg=default]/
+// grade_exact/respond_html_doc/respond_html_status — the №661
+// anti-dilution rule: no parameterized Struct row lands bare) — the
+// compiled floor 45 → 90 (the live compiled fact; the source twin
+// 9684 bp on type_signature_fieldmeta_baseline.txt, raised in the
+// SAME PR).
+const FIELDMETA_FLOOR: usize = 90;
 
 #[test]
 fn field_label_share_never_falls_below_the_floor() {
@@ -312,10 +349,12 @@ fn field_label_share_never_falls_below_the_floor() {
     // (the same №623 discipline — a coarse row typed away is a fact
     // change; record it in the naryad, then move this const). The №637
     // fact: 39 compiled Struct-param rows (40 source − llm_usage cfg(llm));
-    // №661: + canary_check → 40 compiled (42 source).
+    // №661: + canary_check → 40 compiled (42 source). №1191: + 10
+    // compiled metas → 90 (92 source − the 2 gated: memory_forget + the
+    // llm_usage cfg(llm) row).
     assert!(
-        structs >= 40,
-        "the parameterized-Struct denominator shrank: {} < 40 (№627: the \
+        structs >= 90,
+        "the parameterized-Struct denominator shrank: {} < 90 (№627: the \
          base the field-label share is computed over must not shrink)",
         structs
     );

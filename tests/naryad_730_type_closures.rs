@@ -170,7 +170,11 @@ fn n730_open_fixed_list_ground_stays_unknown_in_registry() {
         // reflex_list left the refusal ground: №748 (gh#1392, wave 55)
         // closed it List<String> through the live shared dispatch —
         // tests/naryad_748_wall_walk.rs.
-        "reflex_load",
+        // reflex_load left the Unknown ground: №1194 (волна W-AM,
+        // gh#2547) typed it Reflex (the №740 flat-set word, the shared
+        // dispatch arm reflex.rs:1113) — typed-coarse, stays OPEN in
+        // goal032 (§8.2/§8.3 ADR-0193) —
+        // tests/naryad_1194_type_closures.rs.
         // resolve_skill_index — №751 (wave 56) re-classed the №717
         // "true stub" anchor: the row is LIVE on both lanes but the
         // lanes DIVERGE (the TW type_name SkillIndex_{dept} vs the

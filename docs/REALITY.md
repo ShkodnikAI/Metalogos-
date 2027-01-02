@@ -443,13 +443,13 @@ shifted on main are recorded in this table and in section 0.
 
 ```
 typed signatures: 439/592 (74.15%)
-precise signatures: 402/592 (67.90%) — №560: the two shares side by side
-parameterized signatures: 127/161 (78.88%) — №623: the third share (among List/Struct)
-field-label signatures: 81/84 (96.42%) — №627: the fourth share (among the parameterized Struct rows)
+precise signatures: 420/592 (70.94%) — №560: the two shares side by side
+parameterized signatures: 145/159 (91.19%) — №623: the third share (among List/Struct)
+field-label signatures: 92/95 (96.84%) — №627: the fourth share (among the parameterized Struct rows)
 stable typed signatures: 410/530 (77.35%) — №809: the PRIMARY definition (ADR-0199; the full-526 figure above stays beside it)
-sensitive-surface coverage: 134/174 (7701 bp) — №644: the fixed-denominator share among Role::Source ∧ label ≠ Public
+sensitive-surface coverage: 135/174 (7758 bp) — №644: the fixed-denominator share among Role::Source ∧ label ≠ Public
   the denominator by label: Internal 135, Network 32, Secret 7 (the Public sources 5 excluded by the definition)
-  the uncovered by reason: struct-no-meta 3, typed-coarse 4, untyped 33 — the covered = typed ∧ (scalar ∨ parameterized) ∧ (¬Struct ∨ fields labeled)
+  the uncovered by reason: struct-no-meta 3, typed-coarse 3, untyped 33 — the covered = typed ∧ (scalar ∨ parameterized) ∧ (¬Struct ∨ fields labeled)
 ignore: 8
 ignore_todo: 0
 dead_code: 15
@@ -474,11 +474,11 @@ The §6.x wave-record sections moved to the monthly archive by №810 (the C4-a 
 | [docs/reality/2026-10.md](reality/2026-10.md) | 46 | 6.13 … 6.74 |
 | [docs/reality/2026-11.md](reality/2026-11.md) | 5 | 6.76 … 6.80 |
 | [docs/reality/2026-12.md](reality/2026-12.md) | 8 | 6.85 … 6.92 |
-| [docs/reality/2027-01.md](reality/2027-01.md) | 2 | 6.93 … 6.94 |
+| [docs/reality/2027-01.md](reality/2027-01.md) | 3 | 6.93 … 6.95 |
 | [docs/reality/release-0.40.0-retro-verification.md](reality/release-0.40.0-retro-verification.md) | 1 | 6.81 … 6.81 |
 | [docs/reality/release-0.40.1-verification.md](reality/release-0.40.1-verification.md) | 2 | 6.82 … 6.83 |
 | [docs/reality/release-0.40.2-verification.md](reality/release-0.40.2-verification.md) | 1 | 6.84 … 6.84 |
-| **total** | **78** | |
+| **total** | **79** | |
 
 <!-- END GENERATED REALITY STUB -->
 

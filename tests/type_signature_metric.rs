@@ -82,7 +82,18 @@ use metalogos::builtins::{sig_types::Type, BUILTIN_REGISTRY};
 // compiled fact 430 with this record (the owed catch-up, the №863 ride
 // form — the source-side twin raised in the same PR:
 // type_signature_baseline.txt 7169 → 7415).
-const TYPED_FLOOR: usize = 430;
+// №1194 (волна W-AM, 02.01.2027): the §8.3 dictionary tranche — SIX rows
+// newly TYPED on the default-feature build (NONE of them gated; the
+// cfg-sweep verified pre-commit, the №1191 lesson): secret Secret,
+// generate_key Secret, series_make SeriesHandle, media_source_capture
+// Media, reflex_load Reflex, memory_read Secret|String (the Type::Union
+// erasure — the №740 query/query_scalar form). The floor 430 → 436
+// compiled; the SOURCE count 439/592 = 7415 bp → 445/592 = 7516 bp (the
+// baseline file raised in the SAME PR — the №757/№613 procedure; the
+// stable twin 7735 → 7830 bp — five of the six ride the stable tier).
+// ALL SIX are typed-coarse by №644 — the goal032 counter does NOT move
+// (35/67, the honest delta 0 — §8.2/§8.3 ADR-0193).
+const TYPED_FLOOR: usize = 436;
 
 #[test]
 fn typed_signature_share_never_falls_below_the_floor() {

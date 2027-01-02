@@ -394,4 +394,18 @@ line stays outside the match)
 # the typed count is unchanged (439/592); the movement lives in the
 # parameterized/field-meta/precise metrics (their baselines raised in
 # THIS same PR, the №757/№613 procedure).
-# threshold_bp: 7415
+# №1194 (волна W-AM, 02.01.2027): the dictionary tranche of the §8.3
+# residual (ADR-0193) — SIX rows typed with the EXISTING №740 flat-set
+# words (secret → Secret, generate_key → Secret, series_make →
+# SeriesHandle, media_source_capture → Media, reflex_load → Reflex,
+# memory_read → the Secret|String union) — the typed share 439/592 =
+# 7415 bp → 445/592 = 7516 bp (the floor follows the fact in THIS same
+# PR, №757/№613). ALL SIX land typed-coarse by the №644 definition
+# (opaque handles / the well-formed-but-not-covered union — §8.2/§8.3
+# ADR-0193): the goal032 counter does NOT move (35/67, the honest delta
+# 0 recorded per-row in the registry comments), the sensitive-surface
+# 7758 bp stands (typed-coarse ≠ covered — the uncovered-by-reason
+# breakdown shifts untyped 33 → 27, typed-coarse 3 → 9). The stale
+# pre-№740 "no spelling" wordings (№712/№717) superseded by the №740
+# machine fact (the W-AL verification).
+# threshold_bp: 7516

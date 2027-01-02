@@ -304,13 +304,15 @@ fn n712_pdna_refusals_stay_unknown_in_registry() {
         // vocabulary (lane α) with the live handler fact — the
         // spellings pinned in tests/naryad_740_union_spellings.rs.
         "request_body",
-        "secret",
+        // secret/generate_key/memory_read left the Unknown ground: №1194
+        // (волна W-AM, gh#2547) typed them typed-coarse with the №740
+        // flat-set words (Secret / the Secret|String union, the №744
+        // meta-less form); the rows stay OPEN in goal032 (typed-coarse
+        // ≠ covered — §8.2/§8.3 ADR-0193) — tests/naryad_1194_type_closures.rs.
         "memory_open",
-        "memory_read",
         "stdin",
         "session_poll_wake",
         "session_take_interrupt",
-        "generate_key",
         "recipe_list",
         "recipe_search",
     ] {

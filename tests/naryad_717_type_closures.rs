@@ -304,7 +304,10 @@ fn n717_movement_refusals_stay_unknown_in_registry() {
         "find",
         "goal_make",
         "inspect",
-        "media_source_capture",
+        // media_source_capture left the Unknown ground: №1194 (W-AM,
+        // gh#2547) typed it Media (the №740 flat-set word, the LIVE
+        // dispatch arm) — typed-coarse, stays OPEN in goal032 —
+        // tests/naryad_1194_type_closures.rs.
         "pose_make",
         "recipe_search",
         "reflex_bpe_load",
@@ -315,9 +318,11 @@ fn n717_movement_refusals_stay_unknown_in_registry() {
         // reflex_list left the refusal ground: №748 (gh#1392, wave 55)
         // closed it List<String> through the live shared dispatch (lane
         // α; the №744 vision_list form) — tests/naryad_748_wall_walk.rs.
-        "reflex_load",
+        // reflex_load/series_make left the Unknown ground: №1194 (W-AM,
+        // gh#2547) typed them typed-coarse (Reflex / SeriesHandle — the
+        // №740 flat-set words); they stay OPEN in goal032 —
+        // tests/naryad_1194_type_closures.rs.
         "resolve_skill_index",
-        "series_make",
         "series_pull",
         "subgraph_extract",
         "trajectory_make",
@@ -325,15 +330,19 @@ fn n717_movement_refusals_stay_unknown_in_registry() {
         // re-verified №712/№669 — graph_path left: №744 (gh#1385,
         // wave 54) closed it (the №744 battery); the residue (13)
         "forecast_next",
-        "generate_key",
+        // generate_key/memory_read left the Unknown ground: №1194 (W-AM,
+        // gh#2547) typed them typed-coarse (Secret / the Secret|String
+        // union) — they stay OPEN in goal032 —
+        // tests/naryad_1194_type_closures.rs.
         "memory_open",
-        "memory_read",
         // query/query_row/query_scalar left the refusal ground: №740
         // (gh#1378, wave 53) closed them through the №740 UNION
         // vocabulary (lane α) — tests/naryad_740_union_spellings.rs.
         "recipe_list",
         "request_body",
-        "secret",
+        // secret left the Unknown ground: №1194 (W-AM, gh#2547) typed it
+        // Secret (the №740 flat-set word) — typed-coarse, stays OPEN in
+        // goal032 — tests/naryad_1194_type_closures.rs.
         "session_poll_wake",
         "session_take_interrupt",
         "stdin",

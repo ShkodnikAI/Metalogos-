@@ -900,14 +900,16 @@ fn readme_maturity_figure_carries_the_behavioral_split() {
     let readme = read_readme();
     let naked: Vec<&str> = readme
         .lines()
-        .filter(|l| l.contains("13/13") && !l.contains("behavioural 1/13"))
+        .filter(|l| l.contains("13/13") && !l.contains("behavioural "))
         .collect();
     assert!(
         naked.is_empty(),
         "README cites 13/13 without the №959 honesty split beside it (the audit F-9 \
-         shape): {:?} — the split «structural 13/13 · behavioural 1/13 · user-surface \
-         8/13» must ride the same line as the citation it honestifies (the source of \
-         the values is docs/metrics.md §TERMINAL_STOP by CLASS, never the README)",
+         shape): {:?} — the split (structural · behavioural · user-surface) must ride \
+         the same line as the citation it honestifies (the VALUES are the metrics.md \
+         §TERMINAL_STOP by CLASS row's, never the README's; the №1135 pin below holds \
+         them byte-identical, so this needle stays class-agnostic and survives the \
+         wave's honest count movement)",
         naked
     );
 }

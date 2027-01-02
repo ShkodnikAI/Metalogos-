@@ -15,11 +15,14 @@
 // drift between CI runs).
 //
 // THE MUTATION THIS FILE PINS (the issue's «сделано, когда»): declare a
-// structural fact behavioural WITHOUT an executable test and
-// `gen_metrics.py --check` must go RED. `n959_behavioural_without_exec_is_red`
-// performs exactly that mutation on a COPY of the roster and asserts the
-// refusal; `scripts/mutation_verify_959.sh` does the same against the live
-// tree.
+// fact behavioural WITHOUT its executable test and `gen_metrics.py --check`
+// must go RED. `n959_behavioural_without_exec_is_red` performs exactly that
+// mutation on a COPY of the roster text and asserts the refusal;
+// `scripts/mutation_verify_959.sh` does the same against the live tree.
+// (The mutation's shape is class-agnostic since the party-A flips — №1188:
+// a live `exec=` needle is stripped from a behavioural row; the original
+// «relabel structural → behavioural» form moved when the rows legitimately
+// flipped, and the test repaired its target, never the gate.)
 #![allow(clippy::disallowed_methods)]
 
 use std::path::{Path, PathBuf};
@@ -111,9 +114,9 @@ fn n959_the_three_counts_are_live_and_the_structural_one_is_complete() {
     );
 }
 
-/// THE MUTATION. A structural fact relabelled `behavioural` with no
-/// `exec=` must be REFUSED. The mutation runs on a temp copy of the
-/// roster — the live tree is never touched.
+/// THE MUTATION. A behavioural fact stripped of its `exec=` needle must be
+/// REFUSED. The mutation runs on a copy of the roster text in memory —
+/// the live tree is never touched.
 #[test]
 fn n959_behavioural_without_exec_is_red() {
     let roster = repo_root()
@@ -121,11 +124,15 @@ fn n959_behavioural_without_exec_is_red() {
         .join("ci")
         .join("slot_class_roster.txt");
     let text = std::fs::read_to_string(&roster).expect("the roster is readable");
-    // Relabel C8/REPLAY_MATCH — a purely structural fact, kernel-only, with
-    // no executed test anywhere near it.
+    // Strip C8/REPLAY_MATCH's exec= needle — the party-A flip (№1188) made
+    // the row behavioural WITH its live needle, so the mutation that pins
+    // «behavioural without an executable test» is now the needle-strip: a
+    // behavioural claim with no executed test behind it. (The original form
+    // — relabelling the structural row — moved when the row legitimately
+    // flipped; the target was repaired, the gate was not.)
     let mutated = text.replace(
-        "slot C8 fact=REPLAY_MATCH class=structural",
-        "slot C8 fact=REPLAY_MATCH class=behavioural",
+        " exec=tests/naryad_1188_behavioral_party_a.rs#the C8 REPLAY_MATCH counter and the run must not diverge",
+        "",
     );
     assert_ne!(
         mutated, text,
@@ -168,9 +175,13 @@ fn n959_an_understated_surface_is_red_too() {
         .join("ci")
         .join("slot_class_roster.txt");
     let text = std::fs::read_to_string(&roster).expect("the roster is readable");
+    // Understate C1/ATTEST_MAP — a real builtin surface. The party-A flip
+    // (№1188) made the row behavioural; the mutation is class-agnostic
+    // (whatever the class, the declared surface must AGREE with the
+    // reachability scan).
     let mutated = text.replace(
-        "slot C1 fact=ATTEST_MAP class=structural surface=builtin",
-        "slot C1 fact=ATTEST_MAP class=structural surface=kernel-only",
+        "surface=builtin module=src/nn/attest.rs",
+        "surface=kernel-only module=src/nn/attest.rs",
     );
     assert_ne!(mutated, text, "the C1 row moved — repair the target");
     let out = gen_metrics_eval(&format!(

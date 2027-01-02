@@ -124,4 +124,21 @@ lines stay outside the match)
 # (the №757/№613 procedure — the machine's own note).
 # field-label: 62
 # Struct rows: 64
-# threshold_bp: 9687
+# threshold_bp was 9687 — superseded by the №1191 move below (the
+# gate parser reads the FIRST "# threshold_bp: N" line — the history
+# is prose here).
+#
+# ── №1191 (волна W-AL, 02.01.2027): the floors follow the fact (the
+# №1034 form): ELEVEN fixed-shape Struct metas landed WITH their
+# field-meta in this PR (ask_approval/goal_complete/goals_reflect/
+# human_create/human_delete/learn_preference/memory_forget[vec-gated]/
+# diagram_style[svg-gated]/grade_exact/respond_html_doc/
+# respond_html_status — the №661 anti-dilution rule: no parameterized
+# Struct row lands bare). The machine read: (92*10000)//95 = 9684 bp —
+# the −3 bp against the old 9687 floor is the HONEST denominator
+# dilution the pg_query_one exception started (№1034: the dynamic Row
+# shape rides the whole-value posture, the meta cannot land); the floor
+# follows the fact DOWN with this record, exactly the №1034 form.
+# field-label: 92
+# Struct rows: 95
+# threshold_bp: 9684

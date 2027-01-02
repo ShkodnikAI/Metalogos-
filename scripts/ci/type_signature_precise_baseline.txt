@@ -200,4 +200,19 @@ line stays outside the match)
 # The honest trade is named: the №623 parameterized share ROSE
 # (105/135 → 109/139 = 7842 bp) — the movement this cycle lives in the
 # parameterized metric, exactly the №623 verdict.
-# threshold_bp: 4599
+# threshold_bp was 4599 — superseded by the №1191 move below (the
+# gate parser reads the FIRST "# threshold_bp: N" line — the history
+# is prose here).
+#
+# №1191 (волна W-AL, 02.01.2027): the coarse-signature tranche — 18
+# already-typed rows parameterized by the live handler facts (the №631/
+# №650 mirror rule: zip List<Struct<Pair{a,b}>>, condense
+# List<String>, chunk/pdf_extract_regions List<List>, regex_captures
+# List<String>, metric_list List<String>, extract_entities
+# List<Struct<Entity{...}>>, ask_approval/goal_complete/goals_reflect/
+# human_create/human_delete/learn_preference/memory_forget/diagram_style/
+# grade_exact/respond_html_doc/respond_html_status — the fixed-shape
+# Struct metas) — the precise count 402 → 420/592 = 7094 bp; the floor
+# raised in the SAME PR (the №757/№613 procedure — the machine's own
+# note).
+# threshold_bp: 7094

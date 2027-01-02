@@ -112,8 +112,7 @@ fn n1194_memory_read_carries_the_exact_two_arm_union() {
     // bare-String false-warn risk stays refused by construction).
     assert_eq!(Type::from_path("Secret|String"), Type::Union);
     assert_eq!(
-        m.field_meta,
-        "",
+        m.field_meta, "",
         "the meta-less armor form — a top-level union carries NO field-meta \
          (the №1191 lesson: the fill-site side-table must stay empty)"
     );
